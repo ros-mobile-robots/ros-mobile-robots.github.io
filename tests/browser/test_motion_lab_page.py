@@ -50,6 +50,11 @@ MOTION_TABLE_VIEWS = (
 )
 PAGE = '/development/simulation-test/'
 FIGURE = 'figure[data-ix="motion-lab"]'
+# The arc, the drive that the test doesn't have: its button, and the hint that shows in the check
+# table's place
+ARC = figures.CommandKind.ARC
+ARC_BUTTON = f'{FIGURE} [data-command="{ARC.value}"]'
+NO_CHECKS_HINT = f'{FIGURE} .ix-no-checks'
 # The figure starts within this time, also on a slow CI runner
 START_TIMEOUT_MS = 15000
 MILLISECONDS_PER_SECOND = 1000
@@ -106,8 +111,30 @@ DESCRIPTION = """figure => document.getElementById(document.querySelector(
     `${figure} .ix-live-plot`).getAttribute('aria-describedby')).textContent"""
 # Whether the figure is in the enlarged view's dialog
 IN_DIALOG = 'figure => Boolean(figure.closest("dialog"))'
+# The parts of the figure that a reader doesn't see whole in the window: not displayed, hidden, or
+# beyond an edge of the window
+OUTSIDE_WINDOW = """([figure, parts]) => parts.filter((part) => {
+    const element = document.querySelector(`${figure} ${part}`);
+    const box = element.getBoundingClientRect();
+    return box.width === 0 || box.height === 0
+        || !element.checkVisibility({ visibilityProperty: true })
+        || box.top < 0 || box.left < 0
+        || box.bottom > innerHeight || box.right > innerWidth;
+})"""
+# How far (px) the page scrolls sideways
+SIDEWAYS_SCROLL = 'document.documentElement.scrollWidth - document.documentElement.clientWidth'
 # Whether the keyboard's place is inside the figure
 FOCUS_IN_FIGURE = 'figure => document.querySelector(figure).contains(document.activeElement)'
+# Whether the keyboard's place is this element
+HAS_FOCUS = 'element => document.activeElement === element'
+# The drives (data-drive) of the parts that a reader sees
+VISIBLE_DRIVES = """parts => parts.filter(
+    (part) => part.checkVisibility({ visibilityProperty: true }))
+    .map((part) => part.dataset.drive)"""
+# The commands whose buttons are pressed
+PRESSED_COMMANDS = """buttons => buttons.filter(
+    (button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.dataset.command)"""
 # Call a function of diffdrive.js, the module that motion-lab.js imports from its own folder
 MODEL_CALL = """async ([name, parameters]) => {
   const figureScript = document.querySelector('script[src$="/motion-lab.js"]');
@@ -171,6 +198,13 @@ class ShownValue(NamedTuple):
 
     number: float
     unit: str
+
+
+class ShownPrompt(NamedTuple):
+    """An example's question and answer for one drive, as a reader sees them: plain text."""
+
+    question: str
+    answer: str
 
 
 class ShownDrive(NamedTuple):
@@ -267,6 +301,14 @@ def shown_decimal(value: float) -> str:
     return text.lstrip('−') if float(f'{value:.3f}') == 0 else text
 
 
+def shown_place(motion: figures.Motion) -> str:
+    """Return a motion from the start as the figure's sentences about the arc say it."""
+    return (
+        f'{shown_decimal(motion.forward)} m forward and {shown_decimal(motion.left)} m to the'
+        f' left, turned by {shown_decimal(motion.turned)} rad'
+    )
+
+
 def expected_description(drive: figures.Drive, kind: figures.CommandKind, sample: int) -> str:
     """Return what the drawing's description must say at a sample of a drive.
 
@@ -283,6 +325,11 @@ def expected_description(drive: figures.Drive, kind: figures.CommandKind, sample
             f'{time}the commanded distance is {shown_decimal(command.forward)} m. The odometry'
             f' reports {shown_decimal(odometry.forward)} m and the robot in the model has'
             f' travelled {shown_decimal(model.forward)} m.'
+        )
+    if kind is ARC:
+        return (
+            f'{time}the command puts the robot {shown_place(command)}. The odometry reports'
+            f' {shown_place(odometry)}. The robot in the model is {shown_place(model)}.'
         )
     distance = figures.motion_quantity_value(figures.Quantity.DISTANCE, model)
     return (
@@ -306,6 +353,21 @@ def expected_marker_centers(
     return MarkerCenters(
         odometry=scale.to_pixels(shown.odometry.position),
         model=scale.to_pixels(shown.frame.position),
+    )
+
+
+def announced_text(page: Page) -> str:
+    """Return what the figure's live region holds for screen readers, with single spaces."""
+    text: str = page.eval_on_selector(f'{FIGURE} .ix-announce', 'region => region.textContent')
+    return ' '.join(text.split())
+
+
+def shown_arc_prompt(example: figures.Example) -> ShownPrompt:
+    """Return an example's question and answer for the arc, as a reader sees them."""
+    values = figures.example_text_values(example, ARC)
+    prompt = example.arc_prompt
+    return ShownPrompt(
+        html_text(prompt.question.format(**values)), html_text(prompt.answer.format(**values))
     )
 
 
@@ -378,7 +440,7 @@ class TestMotionLabPage(SimulationTestPageCase):
     """The figure in the page: it starts, shows the script's numbers, and falls back."""
 
     def shown_example_drives(self) -> Iterator[ShownDrive]:
-        """Open the figure once and show each example's two drives at their end, in turn.
+        """Open the figure once and show each example's drives at their end, in turn.
 
         With reduced motion, the example's button shows its drive's end and its answer at once.
         """
@@ -386,7 +448,7 @@ class TestMotionLabPage(SimulationTestPageCase):
         for index, example in enumerate(figures.EXAMPLES):
             if index:
                 page.click(f'{FIGURE} .ix-next')
-            for kind in (example.command, figures.other_command(example.command)):
+            for kind in figures.example_drive_kinds(example):
                 page.click(f'{FIGURE} [data-command="{kind.value}"]')
                 page.click(f'{FIGURE} [data-example="{example.key}"]')
                 yield ShownDrive(page, example, kind, figures.example_drive(example, kind))
@@ -737,15 +799,7 @@ class TestMotionLabPage(SimulationTestPageCase):
                  '.ix-shown-answer', '.ix-summary',
                  f'#{figures.CONFIGURATION_SLIDERS[0].element_id}',
                  '.ix-check-rows tr:last-child')
-        outside = page.evaluate("""([figure, parts]) => parts.filter((part) => {
-            const element = document.querySelector(`${figure} ${part}`);
-            const box = element.getBoundingClientRect();
-            return box.width === 0 || box.height === 0
-                || !element.checkVisibility({ visibilityProperty: true })
-                || box.top < 0 || box.left < 0
-                || box.bottom > innerHeight || box.right > innerWidth;
-        })""", [FIGURE, list(parts)])
-        self.assertEqual(outside, [])
+        self.assertEqual(page.evaluate(OUTSIDE_WINDOW, [FIGURE, list(parts)]), [])
 
     def test_enlarged_figure_cuts_no_table_cell(self) -> None:
         # Enlarged on a 1440 px screen, the tables sit in the narrower right-hand column
@@ -947,7 +1001,8 @@ class TestMotionLabPage(SimulationTestPageCase):
     def test_stepper_question_and_command_sit_above_the_drawing(self) -> None:
         page = self.open_live_figure().page
         drawing = document_top_px(page, f'{FIGURE} .ix-plot')
-        for part in ('.ix-stepper', '.ix-current .ix-question', '[data-command="turn"]'):
+        for part in ('.ix-stepper', '.ix-current .ix-question', '[data-command="turn"]',
+                     f'[data-command="{ARC.value}"]'):
             self.assertTrue(page.is_visible(f'{FIGURE} {part}'), part)
             bottom = page.eval_on_selector(
                 f'{FIGURE} {part}',
@@ -964,11 +1019,11 @@ class TestMotionLabPage(SimulationTestPageCase):
                 self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
             page.click(f'{FIGURE} [data-example="{example.key}"]')
             self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
-            # The other drive's question shares the place
-            other = figures.other_command(example.command)
-            page.click(f'{FIGURE} [data-command="{other.value}"]')
-            self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first,
-                             f'{example.key}, other')
+            # The other drives' questions share the place
+            for other in figures.example_drive_kinds(example)[1:]:
+                page.click(f'{FIGURE} [data-command="{other.value}"]')
+                self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first,
+                                 f'{example.key}, {other.value}')
             page.click(f'{FIGURE} [data-command="{example.command.value}"]')
 
     def test_a_value_on_a_tolerance_boundary_passes(self) -> None:
@@ -1009,12 +1064,7 @@ class TestMotionLabPage(SimulationTestPageCase):
 
     def test_page_has_no_sideways_scrolling_on_a_320_px_screen(self) -> None:
         page = self.open_live_figure(**SMALL_PHONE).page
-        self.assertEqual(
-            page.evaluate(
-                'document.documentElement.scrollWidth - document.documentElement.clientWidth'
-            ),
-            0,
-        )
+        self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
 
     def test_initial_figure_controls_fit_a_320_px_viewport(self) -> None:
         page = self.open_live_figure(**SMALL_PHONE).page
@@ -1091,11 +1141,11 @@ class TestMotionLabPage(SimulationTestPageCase):
 
     def test_another_drives_end_never_answers_the_examples_question(self) -> None:
         # Reach the end with other values, go back to the middle, set the example's values again:
-        # the results show, but the question waits for its own drive's end. On both drives
+        # the results show, but the question waits for its own drive's end. On each drive
         example = figures.EXAMPLES[0]
         slider = slider_for(next(iter(figures.changed_settings(example.settings))))
         own = getattr(example.settings, slider.setting)
-        for kind in (example.command, figures.other_command(example.command)):
+        for kind in figures.example_drive_kinds(example):
             with self.subTest(drive=kind.value):
                 page = self.open_live_figure().page
                 page.click(f'{FIGURE} [data-command="{kind.value}"]')
@@ -1120,12 +1170,12 @@ class TestMotionLabPage(SimulationTestPageCase):
 
     def test_the_drawings_description_tells_what_it_shows_at_the_sliders_time(self) -> None:
         # For a screen reader, the drawing describes the time that it shows: each view's
-        # displacement so far, on the straight drive and on the turn
+        # displacement so far, on the straight drive, on the turn and on the arc
         example = figures.EXAMPLES[0]
         steps = ((0, FIRST_SAMPLE), (figures.TIME_SLIDER_STEPS // 2, MIDDLE_SAMPLE),
                  (figures.TIME_SLIDER_STEPS, LAST_SAMPLE))
         page = self.open_live_figure().page
-        for kind in (example.command, figures.other_command(example.command)):
+        for kind in figures.example_drive_kinds(example):
             drive = figures.example_drive(example, kind)
             page.click(f'{FIGURE} [data-command="{kind.value}"]')
             for step, sample in steps:
@@ -1332,6 +1382,201 @@ class TestMotionLabPage(SimulationTestPageCase):
         self.assertEqual(
             page.eval_on_selector_all(f'{FIGURE} .ix-answer:not([data-live])', VISIBLE_COUNT),
             len(figures.EXAMPLES))
+
+    def test_the_arc_button_asks_the_examples_arc_question_from_the_drives_start(self) -> None:
+        example = figures.EXAMPLES[0]
+        page = self.open_live_figure(reduced_motion='reduce').page
+        # The example's own drive is at its end, and the arc starts at its start
+        page.click(f'{FIGURE} .ix-play')
+        page.click(ARC_BUTTON)
+        self.assertEqual(page.eval_on_selector_all(f'{FIGURE} [data-command]', PRESSED_COMMANDS),
+                         [ARC.value])
+        questions = f'{FIGURE} .ix-current .ix-question'
+        self.assertEqual(page.eval_on_selector_all(questions, VISIBLE_DRIVES), [ARC.value])
+        self.assertEqual(html_text(page.inner_text(f'{questions}[data-drive="{ARC.value}"]')),
+                         shown_arc_prompt(example).question)
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0')
+        self.assertFalse(page.is_visible(f'{FIGURE} .ix-summary'))
+
+    def test_the_arc_shows_the_hint_in_the_check_tables_place_from_the_drives_start_on(
+        self,
+    ) -> None:
+        page = self.open_live_figure().page
+        self.assertFalse(page.is_visible(NO_CHECKS_HINT))
+        page.click(ARC_BUTTON)
+        # At the drive's start, while the tables still wait for its end
+        self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+        self.assertEqual(html_text(page.inner_text(NO_CHECKS_HINT)),
+                         html_text(figures.NO_CHECKS_HINT))
+        set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+        self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+        self.assertFalse(page.is_visible(f'{FIGURE} .ix-checks'))
+        # The motion table shows the prediction, and the hint follows the table
+        motion_table = f'{FIGURE} .ix-table:not(.ix-checks)'
+        self.assertTrue(page.is_visible(motion_table))
+        self.assertEqual(len(shown_motion_rows(page)), len(MOTION_TABLE_VIEWS))
+        table_bottom = page.eval_on_selector(
+            motion_table, 'table => table.getBoundingClientRect().bottom')
+        hint_top = page.eval_on_selector(
+            NO_CHECKS_HINT, 'hint => hint.getBoundingClientRect().top')
+        self.assertGreaterEqual(hint_top, table_bottom)
+
+    def test_a_drive_of_the_test_after_the_arc_shows_its_checks_again_without_the_hint(
+        self,
+    ) -> None:
+        kind = figures.CommandKind.TURN
+        page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        page.click(f'{FIGURE} [data-command="{kind.value}"]')
+        set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+        self.assertFalse(page.is_visible(NO_CHECKS_HINT))
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-checks'))
+        self.assertEqual(len(shown_check_rows(page)), len(figures.check_rows(kind)))
+
+    def test_the_arcs_summary_has_the_values_worked_out_by_hand_and_no_count_of_checks(
+        self,
+    ) -> None:
+        # The first example's radius is 10 % too big. The odometry reports the commanded arc on
+        # its circle of radius 0.4 m: 0.4 m x sin(1.5 rad) = 0.399 m forward and
+        # 0.4 m x (1 - cos(1.5 rad)) = 0.372 m to the left. The robot stops on that circle after
+        # 1.5 rad / 1.1 = 1.364 rad: 0.4 m x sin(1.364 rad) = 0.391 m forward and
+        # 0.4 m x (1 - cos(1.364 rad)) = 0.318 m to the left
+        page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+        self.assertEqual(
+            page.inner_text(f'{FIGURE} .ix-summary'),
+            'Remo, drive 0.6 m along an arc while turning 1.5 rad. The odometry reports 0.399 m'
+            ' forward and 0.372 m to the left, turned by 1.500 rad. In the model, the robot ends'
+            ' 0.391 m forward and 0.318 m to the left, turned by 1.364 rad. The test drives no'
+            ' arc, so this drive has no checks.',
+        )
+
+    def test_the_arcs_markers_follow_the_curve_that_the_scripts_model_computes(self) -> None:
+        example = figures.EXAMPLES[0]
+        drive = figures.example_drive(example, ARC)
+        inputs = figures.model_inputs(REMO, example.settings)
+        page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        at_start = expected_marker_centers(page, drive, inputs, FIRST_SAMPLE)
+        self.assert_markers_at(page, at_start, 'at the start')
+        for step, sample in ((figures.TIME_SLIDER_STEPS // 2, MIDDLE_SAMPLE),
+                             (figures.TIME_SLIDER_STEPS, LAST_SAMPLE)):
+            with self.subTest(step=step):
+                set_scrubber_step(page, step)
+                expected = expected_marker_centers(page, drive, inputs, sample)
+                # Ahead of the start and to its left: right and up in the drawing, whose y axis
+                # points down
+                self.assertGreater(expected.model.x, at_start.model.x + 1)
+                self.assertLess(expected.model.y, at_start.model.y - 1)
+                self.assert_markers_at(page, expected, f'step {step}')
+
+    def test_the_keyboard_reaches_the_arc_button_after_the_turn_button_and_presses_it(
+        self,
+    ) -> None:
+        page = self.open_live_figure().page
+        page.focus(f'{FIGURE} [data-command="{figures.CommandKind.TURN.value}"]')
+        page.keyboard.press('Tab')
+        self.assertTrue(page.eval_on_selector(ARC_BUTTON, HAS_FOCUS))
+        page.keyboard.press('Enter')
+        self.assertEqual(page.eval_on_selector_all(f'{FIGURE} [data-command]', PRESSED_COMMANDS),
+                         [ARC.value])
+        self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+        self.assertTrue(page.eval_on_selector(ARC_BUTTON, HAS_FOCUS))
+
+    def test_the_arcs_question_is_announced_with_the_hint(self) -> None:
+        example = figures.EXAMPLES[0]
+        page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        self.assertEqual(
+            announced_text(page),
+            f'Example 1 of {len(figures.EXAMPLES)}. {shown_arc_prompt(example).question}'
+            f' {html_text(figures.NO_CHECKS_HINT)}',
+        )
+
+    def test_the_question_of_a_drive_of_the_test_is_announced_without_the_hint(self) -> None:
+        example = figures.EXAMPLES[0]
+        other = figures.other_command(example.command)
+        values = figures.example_text_values(example, other)
+        question = html_text(example.other_prompt.question.format(**values))
+        page = self.open_live_figure().page
+        page.click(f'{FIGURE} [data-command="{other.value}"]')
+        self.assertEqual(announced_text(page),
+                         f'Example 1 of {len(figures.EXAMPLES)}. {question}')
+
+    def test_show_what_happens_shows_the_arcs_end_and_answer_at_once_with_reduced_motion(
+        self,
+    ) -> None:
+        example = figures.EXAMPLES[0]
+        drive = figures.example_drive(example, ARC)
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(ARC_BUTTON)
+        page.click(f'{FIGURE} [data-example="{example.key}"]')
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(figures.TIME_SLIDER_STEPS))
+        self.assert_drawing_shows_sample(page, drive, ARC, LAST_SAMPLE)
+        self.assertEqual(html_text(page.inner_text(f'{FIGURE} .ix-shown-answer')),
+                         f'What happens: {shown_arc_prompt(example).answer}')
+        self.assertTrue(page.eval_on_selector(f'{FIGURE} .ix-shown-answer', HAS_FOCUS))
+        self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+
+    def test_play_jumps_to_the_arcs_end_without_animation_with_reduced_motion(self) -> None:
+        example = figures.EXAMPLES[0]
+        drive = figures.example_drive(example, ARC)
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(ARC_BUTTON)
+        page.click(f'{FIGURE} .ix-play')
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(figures.TIME_SLIDER_STEPS))
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Play')
+        self.assert_drawing_shows_sample(page, drive, ARC, LAST_SAMPLE)
+
+    def test_paper_shows_the_static_drawing_and_nothing_of_the_arc_while_the_arc_shows(
+        self,
+    ) -> None:
+        page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+        self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+        page.emulate_media(media=PRINT)
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
+        for live_only in ('.ix-live-plot', '.ix-no-checks', f'[data-command="{ARC.value}"]',
+                          '.ix-shown-answer', '.ix-summary'):
+            self.assertFalse(page.is_visible(f'{FIGURE} {live_only}'), live_only)
+        # Paper has each example's question and answer for the drive that the example opens with
+        opening_drives = [example.command.value for example in figures.EXAMPLES]
+        for part in ('.ix-question', '.ix-answer'):
+            self.assertEqual(page.eval_on_selector_all(f'{FIGURE} {part}', VISIBLE_DRIVES),
+                             opening_drives, part)
+
+    def test_the_arc_at_its_end_keeps_the_page_and_the_hint_within_a_narrow_screen(self) -> None:
+        for size in (SMALL_PHONE, PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(**size).page
+                page.click(ARC_BUTTON)
+                set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+                self.assertTrue(page.is_visible(NO_CHECKS_HINT))
+                self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
+                self.assertFalse(page.eval_on_selector(
+                    NO_CHECKS_HINT, 'hint => hint.scrollWidth > hint.clientWidth'))
+
+    def test_the_arcs_motion_table_cuts_no_cell_on_a_phone(self) -> None:
+        # On the arc, all three columns hold a motion: none of them may run into the next one
+        page = self.open_live_figure(**PHONE).page
+        page.click(ARC_BUTTON)
+        set_scrubber_step(page, figures.TIME_SLIDER_STEPS)
+        rows = f'{FIGURE} .ix-motion-rows > tr'
+        self.assertEqual(page.eval_on_selector_all(rows, VISIBLE_COUNT), len(MOTION_TABLE_VIEWS))
+        self.assertEqual(page.evaluate(CUT_CELLS, FIGURE), [])
+
+    def test_enlarged_figure_shows_the_arcs_question_drawing_answer_and_hint_in_one_window(
+        self,
+    ) -> None:
+        page = self.open_live_figure(reduced_motion='reduce', **FULL_HD).page
+        page.click(ARC_BUTTON)
+        page.click(f'{FIGURE} [data-example="{figures.EXAMPLES[0].key}"]')
+        page.click(f'{FIGURE} .ix-enlarge')
+        parts = ('.ix-current .ix-question.ix-drive', '.ix-plot', '.ix-shown-answer',
+                 '.ix-summary', '.ix-motion-rows tr:last-child', '.ix-no-checks')
+        self.assertEqual(page.evaluate(OUTSIDE_WINDOW, [FIGURE, list(parts)]), [])
 
 
 class StandInRequest:

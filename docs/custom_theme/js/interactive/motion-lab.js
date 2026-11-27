@@ -33,6 +33,12 @@ function formatDecimal(value, digits = 3) {
   return rounded.toFixed(digits).replace('-', '−');
 }
 
+/** A motion from the start as a sentence says it: where the pose lies, and how far it has turned. */
+function formatPlace(motion) {
+  return `${formatDecimal(motion.forward)} m forward and ${formatDecimal(motion.left)} m to the left,`
+    + ` turned by ${formatDecimal(motion.turned)} rad`;
+}
+
 function svgElement(name, attributes = {}, text) {
   const element = document.createElementNS(SVG_NS, name);
   for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
@@ -432,12 +438,16 @@ function mountMotionLab(root) {
     const odometry = relativeMotion(start.odometry, shownSample.odometry);
     const model = relativeMotion(start.frame, shownSample.frame);
     const timePrefix = `At ${shownSample.t.toFixed(1)} s of ${inputs.command.duration.toFixed(1)} s, `;
-    find('.ix-now').textContent = kind === 'forward'
-      ? `${timePrefix}the commanded distance is ${formatDecimal(command.forward)} m. The odometry reports`
-        + ` ${formatDecimal(odometry.forward)} m and the robot in the model has travelled ${formatDecimal(model.forward)} m.`
-      : `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad. The odometry reports ${formatDecimal(odometry.turned)} rad`
+    const descriptions = {
+      forward: () => `${timePrefix}the commanded distance is ${formatDecimal(command.forward)} m. The odometry reports`
+        + ` ${formatDecimal(odometry.forward)} m and the robot in the model has travelled ${formatDecimal(model.forward)} m.`,
+      turn: () => `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad. The odometry reports ${formatDecimal(odometry.turned)} rad`
         + ` and the robot in the model has turned ${formatDecimal(model.turned)} rad. Its base_footprint is`
-        + ` ${formatDecimal(Math.hypot(model.forward, model.left))} m from its starting point.`;
+        + ` ${formatDecimal(Math.hypot(model.forward, model.left))} m from its starting point.`,
+      arc: () => `${timePrefix}the command puts the robot ${formatPlace(command)}. The odometry reports ${formatPlace(odometry)}.`
+        + ` The robot in the model is ${formatPlace(model)}.`,
+    };
+    find('.ix-now').textContent = descriptions[kind]();
   }
 
   /**
@@ -467,7 +477,10 @@ function mountMotionLab(root) {
     }).join('');
   }
 
+  /** The check table, or the hint in its place for a drive that the test has no checks for. */
   function renderCheckTable({ checks }) {
+    find('.ix-checks').hidden = checks.length === 0;
+    find('.ix-no-checks').hidden = checks.length > 0;
     find('.ix-check-rows').innerHTML = checks.map((check) => {
       const result = check.passes ? '<span class="ix-pass">✔ passes</span>' : '<span class="ix-fail">✖ fails</span>';
       return `<tr><th scope="row">${check.name}</th><td data-label="Allowed">${check.allowed}</td><td data-label="This drive">${formatDecimal(check.value)} ${check.unit}</td><td>${result}</td></tr>`;
@@ -476,15 +489,15 @@ function mountMotionLab(root) {
 
   function renderSummary({ kind, inputs, motion, checks }) {
     const { odometry, model } = motion;
-    let text = `${inputs.robot.name}, ${inputs.command.text}. `;
-    if (kind === 'forward') {
-      text += `The odometry reports ${formatDecimal(odometry.forward)} m. In the model, the robot drives ${formatDecimal(model.forward)} m. `;
-    } else {
-      text += `The odometry reports a turn of ${formatDecimal(odometry.turned)} rad. In the model, the robot turns ${formatDecimal(model.turned)} rad`
-        + ` and base_footprint ends ${formatDecimal(Math.hypot(model.forward, model.left))} m from its start. `;
-    }
+    const viewSentences = {
+      forward: () => `The odometry reports ${formatDecimal(odometry.forward)} m. In the model, the robot drives ${formatDecimal(model.forward)} m. `,
+      turn: () => `The odometry reports a turn of ${formatDecimal(odometry.turned)} rad. In the model, the robot turns ${formatDecimal(model.turned)} rad`
+        + ` and base_footprint ends ${formatDecimal(Math.hypot(model.forward, model.left))} m from its start. `,
+      arc: () => `The odometry reports ${formatPlace(odometry)}. In the model, the robot ends ${formatPlace(model)}. `,
+    };
+    let text = `${inputs.robot.name}, ${inputs.command.text}. ${viewSentences[kind]()}`;
     const failing = checks.filter((check) => !check.passes).map((check) => check.nameInSentence);
-    text += `${checks.length - failing.length} of ${checks.length} checks pass.`;
+    text += checks.length ? `${checks.length - failing.length} of ${checks.length} checks pass.` : data.texts.noChecks;
     // The failing checks' names are for screen readers: the check table shows them, and the box
     // keeps its size when other checks fail
     const summary = find('.ix-summary');
@@ -653,11 +666,15 @@ function mountMotionLab(root) {
     }
     if (appeared === 'results') scheduleSummaryAnnouncement();
   }
-  // Screen readers hear the new example's question
+  // Screen readers hear the new example's question, and with it the hint that shows in the check
+  // table's place for a drive without checks
   function announceQuestion() {
     clearTimeout(announceTimer);
     const question = find('.ix-current .ix-question.ix-drive').textContent;
-    find('.ix-announce').textContent = `${find('.ix-step-count').textContent}. ${question}`;
+    const heard = [`${find('.ix-step-count').textContent}.`, question];
+    const hint = find('.ix-no-checks');
+    if (!hint.hidden) heard.push(hint.textContent);
+    find('.ix-announce').textContent = heard.join(' ');
   }
 
   // --- Controls: Play and the time slider ----------------------------------------------------

@@ -117,6 +117,9 @@
 .ix .ix-pass, .ix .ix-fail { font-weight: 700; white-space: nowrap; }
 .ix .ix-pass { color: var(--ix-pass); }
 .ix .ix-fail { color: var(--ix-fail); }
+/* In the check table's place, for a drive that the test has no checks for. It doesn't wait for
+   the drive's end as the tables do */
+.md-typeset .ix .ix-no-checks { margin: .8em 0 0; padding-left: .6em; border-left: 3px solid var(--ix-line); font-size: .7rem; }
 /* In a narrow column each check is a small card: its name, then the allowed range and the value
    side by side, then the result on a line of its own */
 @container (max-width: 30rem) {

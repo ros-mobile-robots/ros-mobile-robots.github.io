@@ -4,8 +4,8 @@ The figure is on docs/development/simulation-test.md. Its include holds everythi
 needs:
 
 - the data for docs/custom_theme/js/interactive/motion-lab.js: the robots' wheel geometry, the
-  test's two commands, the rows of its checks with their texts, the model's limits, the guided
-  examples and the drawing's sizes;
+  test's two commands and the figure's arc, the rows of the test's checks with their texts, the
+  model's limits, the guided examples and the drawing's sizes;
 - a static drawing of the first example and the answers of all examples, computed here. They are
   what the page shows without JavaScript, and until the script has drawn the figure;
 - the controls, which the script shows once the figure works.
@@ -13,7 +13,8 @@ needs:
 The values come from the diffbot repository at SOURCE_COMMIT: wheel_radius and wheel_separation
 from diffbot_control/config/<robot>/geometry.yaml, the wheel width from the robots' descriptions
 (front_wheel.yaml, length), the commands and tolerances from diffbot_gazebo/test/test_drive.py.
-Update them here when they change there, and run from the repository root:
+The arc is the figure's own drive. test_drive.py drives no arc, so the arc has no checks.
+Update the values here when they change there, and run from the repository root:
 
     python3 scripts/figures/motion_lab_figures.py
 
@@ -75,14 +76,15 @@ class Robot(NamedTuple):
 
 
 class CommandKind(Enum):
-    """The two drives of the simulation test."""
+    """The figure's drives: the simulation test's two, and an arc, which the test doesn't drive."""
 
     FORWARD = 'forward'
     TURN = 'turn'
+    ARC = 'arc'
 
 
 class Command(NamedTuple):
-    """A velocity command of the test, held for its duration.
+    """A velocity command, held for its duration.
 
     linear_velocity is in m/s, angular_velocity in rad/s and duration in s.
     """
@@ -159,7 +161,16 @@ COMMANDS = {
     CommandKind.FORWARD: Command(linear_velocity=0.2, angular_velocity=0.0, duration=3.0),
     CommandKind.TURN: Command(linear_velocity=0.0, angular_velocity=0.5, duration=3.0),
 }
-# test_drive.py: the expected value and the delta of each assertAlmostEqual, in its order
+# The arc is the figure's own drive: the test's two velocities at once, for the test's duration.
+# Both wheels turn forward, the left one slower. The command ends as far along its arc as the
+# forward drive is long, turned as far as the turn turns
+COMMANDS[CommandKind.ARC] = Command(
+    linear_velocity=COMMANDS[CommandKind.FORWARD].linear_velocity,
+    angular_velocity=COMMANDS[CommandKind.TURN].angular_velocity,
+    duration=COMMANDS[CommandKind.FORWARD].duration,
+)
+# test_drive.py: the expected value and the delta of each assertAlmostEqual, in its order. The
+# arc has no entry: the test doesn't drive it
 CHECKS = {
     CommandKind.FORWARD: DriveChecks(
         each_view=(
@@ -197,17 +208,24 @@ def format_number(value: float) -> str:
 def command_text(kind: CommandKind) -> str:
     """Return what a command tells the robot, as a sentence says it: "drive 0.6 m"."""
     command = COMMANDS[kind]
-    if kind is CommandKind.FORWARD:
-        return f'drive {format_number(command.distance)} m'
-    return f'turn {format_number(command.angle)} rad on the spot'
+    distance, angle = format_number(command.distance), format_number(command.angle)
+    texts = {
+        CommandKind.FORWARD: f'drive {distance} m',
+        CommandKind.TURN: f'turn {angle} rad on the spot',
+        CommandKind.ARC: f'drive {distance} m along an arc while turning {angle} rad',
+    }
+    return texts[kind]
 
 
 def command_button_text(kind: CommandKind) -> str:
     """Return a command's button text: "Drive 0.6 m"."""
     command = COMMANDS[kind]
-    if kind is CommandKind.FORWARD:
-        return f'Drive {format_number(command.distance)} m'
-    return f'Turn {format_number(command.angle)} rad'
+    texts = {
+        CommandKind.FORWARD: f'Drive {format_number(command.distance)} m',
+        CommandKind.TURN: f'Turn {format_number(command.angle)} rad',
+        CommandKind.ARC: 'Drive an arc',
+    }
+    return texts[kind]
 
 
 class CheckRow(NamedTuple):
@@ -249,7 +267,12 @@ def agreement_check_row(check: Check) -> CheckRow:
 
 
 def check_rows(kind: CommandKind) -> List[CheckRow]:
-    """Return a test's checks in the test's order: each view's checks, then the agreement."""
+    """Return a drive's checks in the test's order: each view's checks, then the agreement.
+
+    The arc has none, because the test doesn't drive it.
+    """
+    if kind not in CHECKS:
+        return []
     checks = CHECKS[kind]
     rows = [
         view_check_row(check, view)
@@ -522,7 +545,7 @@ def failing_checks(kind: CommandKind, drive: Drive) -> List[str]:
 # --- The guided examples ---------------------------------------------------------------------
 
 class Prompt(NamedTuple):
-    """An example's question and answer for one of the test's drives.
+    """An example's question and answer for one drive.
 
     Both are HTML. Their {placeholders} are the names of example_text_values().
     """
@@ -532,10 +555,10 @@ class Prompt(NamedTuple):
 
 
 class Example(NamedTuple):
-    """A guided example: its settings, and a question and an answer for each of the test's drives.
+    """A guided example: its settings, and a question and an answer for each of the drives.
 
     command is the drive the example opens with, where its value matters most. primary_prompt is
-    for that drive, other_prompt for the other one.
+    for that drive, other_prompt for the test's other one and arc_prompt for the arc.
     """
 
     key: str
@@ -543,6 +566,7 @@ class Example(NamedTuple):
     settings: Settings
     primary_prompt: Prompt
     other_prompt: Prompt
+    arc_prompt: Prompt
 
 
 # Each example changes one setting of the example robot
@@ -576,6 +600,19 @@ EXAMPLES = (
                 ' {agreement_tolerance} rad.'
             ),
         ),
+        arc_prompt=Prompt(
+            question=(
+                '<b>The configured wheel radius is {radius_error} % too big.</b> When the robot is'
+                ' told to {command}, does the robot leave the commanded arc?'
+            ),
+            answer=(
+                'No. The controller commands fewer turns for both wheels, by the same share. So'
+                ' the robot stays on the commanded circle and stops early on it: it turns'
+                ' {model_turned} rad instead of {command_turned} rad. The odometry multiplies the'
+                ' wheel turns by the same too-big radius and reports the whole arc, which ends'
+                ' {gap_position_cm} cm further on.'
+            ),
+        ),
     ),
     Example(
         key='separation',
@@ -602,6 +639,19 @@ EXAMPLES = (
                 'All checks pass. Both wheels roll the same distance on this straight drive.'
                 ' Changing their configured separation leaves the forward distance at'
                 ' {model_forward} m in both views.'
+            ),
+        ),
+        arc_prompt=Prompt(
+            question=(
+                '<b>The configured wheel separation is {separation_error} % too small.</b> When'
+                ' the robot is told to {command}, does the robot end where the odometry says?'
+            ),
+            answer=(
+                'No. The controller sets the difference between the two wheel speeds from the'
+                ' configured separation, so that difference is {separation_error} % too small.'
+                ' The robot drives the same distance on a wider circle: it turns {model_turned}'
+                ' rad instead of {odometry_turned} rad and ends {gap_position_cm} cm from where'
+                ' the odometry says.'
             ),
         ),
     ),
@@ -635,6 +685,19 @@ EXAMPLES = (
                 ' pass.'
             ),
         ),
+        arc_prompt=Prompt(
+            question=(
+                '<b>What if <code>base_footprint</code> were {offset_cm} cm behind the axle?</b>'
+                ' When the robot is told to {command}, does <code>base_footprint</code> follow'
+                ' the commanded arc?'
+            ),
+            answer=(
+                "No. The axle's midpoint follows the commanded arc. <code>base_footprint</code>,"
+                ' {offset_cm} cm behind that midpoint, follows a curve of its own and ends'
+                ' {gap_position_cm} cm from where the odometry says. The odometry reports the'
+                ' commanded arc. Only the angle agrees: {model_turned} rad in both views.'
+            ),
+        ),
     ),
     Example(
         key='contact',
@@ -664,6 +727,18 @@ EXAMPLES = (
                 ' different distances. All checks for this straight drive pass.'
             ),
         ),
+        arc_prompt=Prompt(
+            question=(
+                '<b>What if the wheels pushed on the ground at their outer edges?</b> When the'
+                " robot is told to {command}, how does the robot's path change?"
+            ),
+            answer=(
+                'The robot drives the same distance on a wider circle, because its wheels push'
+                ' {contact_separation} m apart instead of {separation} m. The robot turns'
+                ' {model_turned} rad instead of {odometry_turned} rad and ends {gap_position_cm}'
+                ' cm from where the odometry says.'
+            ),
+        ),
     ),
     Example(
         key='tracking',
@@ -691,6 +766,18 @@ EXAMPLES = (
                 ' and the robot turns in place, so all checks pass in this figure.'
             ),
         ),
+        arc_prompt=Prompt(
+            question=(
+                '<b>The wheels reach only {tracking} % of their commanded speed.</b> When the'
+                ' robot is told to {command}, do the odometry and the true pose still agree?'
+            ),
+            answer=(
+                'Yes. Both wheels are slower by the same share, so the robot stays on the'
+                ' commanded circle and covers {tracking} % of the arc: it turns {model_turned}'
+                ' rad instead of {command_turned} rad. The odometry counts the wheel turns that'
+                ' really happened and reports the same pose.'
+            ),
+        ),
     ),
 )
 NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven'}
@@ -707,6 +794,13 @@ DIFFERS_TEXT = (
 )
 # The list under the sliders: the values that differ from the example's
 CHANGES_LEAD = 'Your values:'
+# In the place of the check table, while the figure shows a drive that the test doesn't have
+NO_CHECKS_HINT = (
+    '<b>No checks for this drive.</b> The simulation test drives no arc. So what the figure shows'
+    ' for the arc is its own prediction only, not a test.'
+)
+# The end of the summary for such a drive, in the place of the number of checks that pass
+NO_CHECKS_SUMMARY = 'The test drives no arc, so this drive has no checks.'
 
 
 def changed_settings(settings: Settings) -> Dict[str, int]:
@@ -719,12 +813,19 @@ def changed_settings(settings: Settings) -> Dict[str, int]:
 
 
 def other_command(kind: CommandKind) -> CommandKind:
-    """Return the test's other drive."""
+    """Return the test's other drive, for one of the test's two drives."""
     return CommandKind.TURN if kind is CommandKind.FORWARD else CommandKind.FORWARD
 
 
+def example_drive_kinds(example: Example) -> Tuple[CommandKind, ...]:
+    """Return an example's drives: the one it opens with, the test's other one, then the arc."""
+    return (example.command, other_command(example.command), CommandKind.ARC)
+
+
 def example_prompt(example: Example, kind: CommandKind) -> Prompt:
-    """Return a guided example's question and answer for one of the test's drives."""
+    """Return a guided example's question and answer for one drive."""
+    if kind is CommandKind.ARC:
+        return example.arc_prompt
     return example.primary_prompt if kind is example.command else example.other_prompt
 
 
@@ -740,8 +841,11 @@ def check_text_values(kind: CommandKind) -> Dict[str, str]:
     expected_turned is the expected angle, turned_tolerance its delta, agreement_tolerance the
     delta of the check that compares the odometry with the true pose. agreement_share is that
     delta as a share (percent) of the commanded distance or angle. For the separation example's
-    turn, this is the approximate percentage separation error at the agreement limit.
+    turn, this is the approximate percentage separation error at the agreement limit. The arc
+    has no checks and so none of these texts.
     """
+    if kind not in CHECKS:
+        return {}
     checks, command = CHECKS[kind], COMMANDS[kind]
     values = {}
     for check in checks.each_view:
@@ -762,6 +866,10 @@ def example_text_values(example: Example, kind: Optional[CommandKind] = None) ->
     inputs = model_inputs(robot, settings)
     # How much less the robot turns than its odometry reports
     less = 1 - drive.model.turned / drive.odometry.turned if drive.odometry.turned else 0.0
+    # How far apart the odometry and the true pose put base_footprint at the drive's end
+    position_gap = math.hypot(
+        drive.odometry.forward - drive.model.forward, drive.odometry.left - drive.model.left
+    )
     return {
         **check_text_values(kind),
         'command': command_text(kind),
@@ -773,7 +881,9 @@ def example_text_values(example: Example, kind: Optional[CommandKind] = None) ->
         'model_forward': f'{drive.model.forward:.3f}',
         'odometry_turned': f'{drive.odometry.turned:.3f}',
         'model_turned': f'{drive.model.turned:.3f}',
+        'command_turned': f'{drive.command.turned:.3f}',
         'gap_turned': f'{abs(drive.odometry.turned - drive.model.turned):.3f}',
+        'gap_position_cm': f'{position_gap * 100:.1f}',
         'model_distance_cm': f'{motion_quantity_value(Quantity.DISTANCE, drive.model) * 100:.1f}',
         'less_percent': f'{less * 100:.0f}',
         'contact_separation': f'{inputs.contact_separation:.3f}',
@@ -1285,7 +1395,10 @@ def commands_data() -> Dict[str, Dict[str, object]]:
 
 
 def checks_data() -> Dict[str, List[Dict[str, object]]]:
-    """Return each test's checks in its order, with their values and texts, by the test's kind."""
+    """Return each drive's checks in the test's order, with their values and texts, by its kind.
+
+    A drive that the test doesn't have, the arc, has an empty list.
+    """
     return {
         kind.value: [
             {
@@ -1328,6 +1441,7 @@ def figure_data() -> Dict[str, object]:
         'default': {'robot': EXAMPLE_ROBOT, 'command': first.command.value},
         'texts': {
             'show': SHOW_TEXT, 'replay': REPLAY_TEXT, 'changesLead': CHANGES_LEAD,
+            'noChecks': NO_CHECKS_SUMMARY,
         },
         'examples': [
             {
@@ -1363,11 +1477,10 @@ def example_item_html(example: Example) -> str:
     """Return an example's list item: its questions, its button and its answers, one per drive.
 
     The question and the answer of the drive that the example opens with show without
-    JavaScript, the other drive's only in the live figure.
+    JavaScript, the other drives' only in the live figure.
     """
-    kinds = (example.command, other_command(example.command))
     questions, answers = [], []
-    for kind in kinds:
+    for kind in example_drive_kinds(example):
         texts = example_text_values(example, kind)
         prompt = example_prompt(example, kind)
         live = '' if kind is example.command else ' data-live hidden'
@@ -1457,7 +1570,10 @@ def results_html() -> str:
 
 
 def tables_html() -> str:
-    """Return the places of the motion table and the check table, filled by the script."""
+    """Return the places of the motion table and the check table, filled by the script.
+
+    A drive without checks shows the hint in the check table's place.
+    """
     return ''.join([
         '<div class="ix-tables" data-live hidden>',
         '<table class="ix-table"><caption>Motion at the end of the drive, from the start pose, as'
@@ -1468,6 +1584,7 @@ def tables_html() -> str:
         ' drive</caption><thead><tr><th scope="col">Check</th><th scope="col">Allowed</th><th'
         ' scope="col">This drive</th><th scope="col">Result</th></tr></thead><tbody'
         ' class="ix-check-rows"></tbody></table>',
+        f'<p class="ix-no-checks" hidden>{NO_CHECKS_HINT}</p>',
         '</div>',
     ])
 
@@ -1517,7 +1634,7 @@ def settings_html() -> str:
 def caption_html() -> str:
     """Return the figure's caption: what the drawing shows, and what the figure computes."""
     return (
-        '<figcaption><p>One drive of the simulation test from above. Solid orange: where the'
+        '<figcaption><p>One drive from above. Solid orange: where the'
         " robot really is, in this figure's model. Dashed blue: where the odometry says the robot"
         ' is, drawn with the wheel radius and separation that the controller is configured with.'
         ' Gray cross: where the command alone would put the robot. Faint: the start. Both frames'
