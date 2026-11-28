@@ -1,18 +1,18 @@
 # Quaternions
 
-ROS represents a rotation with a unit quaternion, four numbers in the order $x, y, z, w$. Remo's inertial measurement unit (IMU) is mounted a quarter-turn from the chassis axes. Its mounting shows how those four numbers tell us which way a sensor reading points.
+ROS represents a rotation with a unit quaternion $\mathbf q$, four numbers $q_x$, $q_y$, $q_z$ and $q_w$ in this order. Remo's inertial measurement unit (IMU) is mounted a quarter-turn from the chassis axes. Its mounting shows how those four numbers tell us which way a sensor reading points.
 
 The sections go from the four numbers to the robots' messages:
 
-1. [A rotation as four numbers](#a-rotation-as-four-numbers): an axis and an angle, stored together.
-2. [The length 1 and the rotation that does nothing](#the-length-1-and-the-rotation-that-does-nothing): what a unit quaternion is and why four zeros can't represent a rotation.
-3. [Roll, pitch and yaw](#roll-pitch-and-yaw): the roll $\phi$, the pitch $\theta$ and the yaw $\psi$ as three angles for the same rotation, and the heading of a robot on the floor.
+1. [A rotation as four numbers](#a-rotation-as-four-numbers): an axis $\mathbf n$ and an angle $\alpha$, stored together.
+2. [The length 1 and the rotation that does nothing](#the-length-1-and-the-rotation-that-does-nothing): what a unit quaternion is, with the length $\lVert\mathbf q\rVert$ = 1, and why four zeros can't represent a rotation.
+3. [Roll, pitch and yaw](#roll-pitch-and-yaw): the roll $\phi$, the pitch $\theta$ and the yaw $\psi$ as three angles for the same rotation. The yaw $\psi$ gives the heading on a level floor.
 4. [Remo's IMU, turned by −90°](#remos-imu-turned-by-90): the worked example, from the robot's URDF model to the transform that ROS publishes.
 5. [How ROS stores a quaternion](#how-ros-stores-a-quaternion): the message's four fields, and which of the robots' messages hold an orientation.
 
 ## A rotation as four numbers
 
-A rotation in space turns a body by an angle about an axis. Every rotation has such an axis and an angle ([Euler's rotation theorem](https://en.wikipedia.org/wiki/Euler%27s_rotation_theorem)). A **quaternion** $\mathbf q$ stores the axis and the angle together in four numbers. For a rotation by the angle $\alpha$ about the axis with the unit vector $\mathbf n = (n_x, n_y, n_z)$, the quaternion is:
+A rotation in space turns a body by an angle $\alpha$ about an axis $\mathbf n$. Every rotation has such an axis and an angle ([Euler's rotation theorem](https://en.wikipedia.org/wiki/Euler%27s_rotation_theorem)). A **quaternion** $\mathbf q$ stores the axis and the angle together in four numbers. For a rotation by the angle $\alpha$ about the axis with the unit vector $\mathbf n = (n_x, n_y, n_z)$, the quaternion is:
 
 $$
 \mathbf q = \begin{pmatrix} q_x \\ q_y \\ q_z \\ q_w \end{pmatrix}
@@ -25,11 +25,11 @@ $$
 
 The four numbers are the parts of a quaternion, a number with one real and three imaginary parts, as a complex number has one real and one imaginary part. Wikipedia's [Quaternions and spatial rotation](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) shows how the products of quaternions rotate vectors. This page uses a quaternion only as the four numbers of a rotation.
 
-Three angles, the roll $\phi$, the pitch $\theta$ and the yaw $\psi$, can describe a rotation too, and [Roll, pitch and yaw](#roll-pitch-and-yaw) converts between the two forms. Three angles have special cases. At a pitch $\theta$ = ±90°, the roll and the yaw turn about the same axis, and several sets of angles describe the same rotation ([gimbal lock](https://en.wikipedia.org/wiki/Gimbal_lock)). A quaternion has no such special case. ROS's convention REP 103 prefers quaternions to the other forms of a rotation, for their compact form and because they have no such special cases ([REP 103: rotation representation](https://www.ros.org/reps/rep-0103.html#rotation-representation)). ROS's pose and transform messages carry their orientation or rotation as a quaternion.
+Three angles, the roll $\phi$, the pitch $\theta$ and the yaw $\psi$, can describe a rotation too, and [Roll, pitch and yaw](#roll-pitch-and-yaw) converts between the two forms. Three angles have special cases. At a pitch $\theta$ = ±90°, different pairs of a roll $\phi$ and a yaw $\psi$ give the same orientation ([gimbal lock](https://en.wikipedia.org/wiki/Gimbal_lock)). A quaternion has no such special case. ROS's convention REP 103 prefers quaternions to the other forms of a rotation, for their compact form and because they have no such special cases ([REP 103: rotation representation](https://www.ros.org/reps/rep-0103.html#rotation-representation)). ROS's pose and transform messages carry their orientation or rotation as a quaternion.
 
 ## The length 1 and the rotation that does nothing
 
-The length of a rotation's quaternion is always 1. The axis $\mathbf n$ is a unit vector, so $n_x^2 + n_y^2 + n_z^2 = 1$, and $\sin^2 + \cos^2 = 1$ for every angle:
+The length $\lVert\mathbf q\rVert$ of a rotation's quaternion is always 1. The axis $\mathbf n$ is a unit vector, so $n_x^2 + n_y^2 + n_z^2 = 1$, and $\sin^2 + \cos^2 = 1$ for every angle:
 
 $$
 \begin{aligned}
@@ -50,7 +50,7 @@ Four properties follow:
 
 ## Roll, pitch and yaw
 
-The roll $\phi$, the pitch $\theta$ and the yaw $\psi$ are the angles of three rotations, about the x, the y and the z axis. The robots' URDF models and tf2 use the same order: first the roll about the x axis, then the pitch about the fixed y axis, then the yaw about the fixed z axis. The fixed axes are those of the frame that the rotation starts from, the parent frame. ROS's [URDF specification of a joint](http://wiki.ros.org/urdf/XML/joint) defines the `rpy` of a joint's origin in this way, and tf2's [`setRPY()`](https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Quaternion.h#L91-L110) computes the quaternion for this order.
+The roll $\phi$, the pitch $\theta$ and the yaw $\psi$ are the angles of three rotations, about the x, the y and the z axis. The robots' URDF models and tf2 use the same order: first the roll $\phi$ about the x axis, then the pitch $\theta$ about the fixed y axis, then the yaw $\psi$ about the fixed z axis. The fixed axes are those of the frame that the rotation starts from, the parent frame. ROS's [URDF specification of a joint](http://wiki.ros.org/urdf/XML/joint) defines the `rpy` of a joint's origin in this way, and tf2's [`setRPY()`](https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Quaternion.h#L91-L110) computes the quaternion for this order.
 
 A rotation about one axis alone has a short quaternion. For the yaw $\psi$ alone, the rotation about the z axis, the axis is $\mathbf n = (0, 0, 1)$ and the angle $\alpha = \psi$:
 
@@ -58,7 +58,7 @@ $$
 \mathbf q = \left(0,\ 0,\ \sin\frac{\psi}{2},\ \cos\frac{\psi}{2}\right)
 $$
 
-Back from a yaw-only quaternion, the yaw is $\psi = 2\,\operatorname{atan2}(q_z, q_w)$, up to a full turn of 360°. A roll alone has only $q_x$ and $q_w$, and a pitch alone only $q_y$ and $q_w$.
+Back from a yaw-only quaternion, the yaw is $\psi = 2\,\operatorname{atan2}(q_z, q_w)$, up to a full turn of 360°. A roll $\phi$ alone has only $q_x$ and $q_w$, and a pitch $\theta$ alone only $q_y$ and $q_w$.
 
 For a unit quaternion whose pitch $\theta$ is strictly between −90° and +90° in this convention of fixed axes, the yaw is:
 
@@ -66,7 +66,7 @@ $$
 \psi = \operatorname{atan2}\big(2\,(q_w q_z + q_x q_y),\ 1 - 2\,(q_y^2 + q_z^2)\big)
 $$
 
-The result lies between −180° and +180°. At either pitch limit, the orientation is still defined, but the roll and the yaw aren't individually unique. For a pitch $\theta$ = +90° alone, $\mathbf q = (0, \sqrt{1/2}, 0, \sqrt{1/2})$, both arguments of $\operatorname{atan2}$ are 0.
+The result lies between −180° and +180°. At either pitch limit, $\theta$ = ±90°, the orientation is still defined, but the roll $\phi$ and the yaw $\psi$ aren't individually unique. For a pitch $\theta$ = +90° alone, $\mathbf q = (0, \sqrt{1/2}, 0, \sqrt{1/2})$, both arguments of $\operatorname{atan2}$ are 0.
 
 **The heading on the floor:** when the robot turns on a level floor, its heading is its yaw $\psi$ about the vertical z axis. The planar pose in [Odometry](../modeling-control/odometry.md) uses $\theta$ for that same heading. In the formulas on this page, the pitch $\theta$ about the y axis stays at zero throughout that turn. So the orientation in the robots' odometry messages is a yaw-only quaternion. The drive controller turns its heading into a quaternion with [`tf::createQuaternionMsgFromYaw()`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L434-L435) in ros_controllers 0.22.0. The simulation test turns the quaternion back into the heading with `euler_from_quaternion()`, as [Connecting to the robot](../../development/simulation-test.md#3-connecting-to-the-robot) on the Simulation Test page shows.
 
@@ -86,7 +86,7 @@ The result lies between −180° and +180°. At either pitch limit, the orientat
 
 ## Remo's IMU, turned by −90°
 
-Remo's IMU board lies flat on the breadboard, turned so that the board's y axis points forward, its x axis to the right and its z axis up. A tilt test on Remo showed these axes, as [Bench checks](../../packages/imu/driver-bno055.md#bench-checks) on the BNO055 page describes. Remo's URDF model in remo_description 2.5.0 turns the IMU's frame `imu_link` by −90° about the z axis of `chassis_link`, the frame at the center of Remo's base plate. The excerpt shows the comment and the two arguments, [`imu_xyz`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L26) for the position and [`imu_rpy`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L27) for the orientation, from [`remo.urdf.xacro`, lines 12–27](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L12-L27):
+Remo's IMU board lies flat on the breadboard, turned so that the board's y axis points forward, its x axis to the right and its z axis up. A tilt test on Remo showed these axes, as [Bench checks](../../packages/imu/driver-bno055.md#bench-checks) on the BNO055 page describes. Remo's URDF model in remo_description 2.5.0 turns the IMU's frame `imu_link` by the yaw $\psi$ = −90° about the z axis of `chassis_link`, the frame at the center of Remo's base plate. The excerpt shows the comment and the two arguments, [`imu_xyz`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L26) for the position and [`imu_rpy`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L27) for the orientation, from [`remo.urdf.xacro`, lines 12–27](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L12-L27):
 
 ```xml title="remo.urdf.xacro: the IMU's position and orientation" linenums="12" hl_lines="15 16"
 --8<-- "https://raw.githubusercontent.com/ros-mobile-robots/remo_description/2.5.0/urdf/remo.urdf.xacro:12:27"
@@ -104,7 +104,7 @@ $$
 
 The two nonzero components each have the square 1/2, so the exact quaternion has the length 1. The rounded decimals don't: their squares add up to 0.99998.
 
-The figure shows where the two numbers come from. Every yaw's quaternion lies on the unit circle, the circle of radius 1, because $q_z^2 + q_w^2 = 1$. Start at the point (1, 0) on the $q_w$ axis, the quaternion of the yaw 0. Follow the arc: it turns by half the yaw, $\psi/2$ = −45°, clockwise because the angle is negative, and points to $\mathbf q$ on the circle. The dashed lines from $\mathbf q$ to the two axes end at its two numbers. The opposite point $-\mathbf q$ is the second quaternion of the same rotation, which [The length 1 and the rotation that does nothing](#the-length-1-and-the-rotation-that-does-nothing) introduces:
+The figure shows where the two numbers come from. Every yaw's quaternion lies on the unit circle, the circle of radius 1, because $q_z^2 + q_w^2 = 1$. Start at the point (1, 0) on the $q_w$ axis, the quaternion of the yaw $\psi$ = 0. Follow the arc: it turns by half the yaw, $\psi/2$ = −45°, clockwise because the angle is negative, and points to $\mathbf q$ on the circle. The dashed lines from $\mathbf q$ to the two axes end at its two numbers. The opposite point $-\mathbf q$ is the second quaternion of the same rotation, which [The length 1 and the rotation that does nothing](#the-length-1-and-the-rotation-that-does-nothing) introduces:
 
 --8<-- "includes/math-quaternion-circle.html"
 
@@ -132,7 +132,7 @@ $$
 \end{aligned}
 $$
 
-The forward acceleration appears in the board's $f_y$ and in the robot's $f_x$. The angular velocity turns the same way: $(\omega_x, \omega_y, \omega_z)$ of `imu_link` becomes $(\omega_y, -\omega_x, \omega_z)$ of `chassis_link`. The yaw rate $\omega_z$ stays the same, because both z axes point up. The EKF turns the IMU's measurement into the robot's frame in this way, as [The frames](../../packages/imu/robot_localization.md#the-frames) on the Localization page explains. The same rotation takes the angular velocity's covariance into chassis coordinates as $R\,\boldsymbol\Sigma\,R^\mathsf T$. Here $\boldsymbol\Sigma = \sigma^2 I_3$, so the [covariance sphere](noise-and-covariance.md#the-covariance-ellipsoid) has the same radius in both frames.
+The forward acceleration appears in the board's $f_y$ and in the robot's $f_x$. The angular velocity turns the same way: $(\omega_x, \omega_y, \omega_z)$ of `imu_link` becomes $(\omega_y, -\omega_x, \omega_z)$ of `chassis_link`. The yaw rate $\omega_z$ stays the same, because both z axes point up. The EKF turns the IMU's measurement into the robot's frame in this way, as [The frames](../../packages/imu/robot_localization.md#the-frames) on the Localization page explains. The same rotation takes the angular velocity's covariance matrix $\boldsymbol\Sigma$ into chassis coordinates as $R\,\boldsymbol\Sigma\,R^\mathsf T$. Here $\boldsymbol\Sigma = \sigma^2 I_3$, with the same variance $\sigma^2$ on every axis, so the [covariance sphere](noise-and-covariance.md#the-covariance-ellipsoid) has the same radius in both frames.
 
 **In tf:** with the default of its setting `use_tf_static`, robot_state_publisher broadcasts the transform of each fixed joint of the robot's URDF model on the topic `/tf_static`, in its function [`publishFixedTransforms()`](https://github.com/ros/robot_state_publisher/blob/1.15.3/src/robot_state_publisher.cpp#L145-L168). The transform from `chassis_link` to `imu_link` carries the quaternion above as its rotation. `rosrun tf tf_echo chassis_link imu_link` prints the transform wherever robot_state_publisher runs with Remo's URDF model. For remo_description 2.5.0, in a ROS Noetic container on the PC, the output starts with these lines:
 
@@ -158,7 +158,7 @@ The fields `x`, `y`, `z` and `w` are $q_x$, $q_y$, $q_z$ and $q_w$. Some librari
 
 In the robots' messages, check where the four numbers come from and whether the orientation is available:
 
-- **The IMU's orientation:** on `/diffbot/imu/data_raw`, `orientation` of [`sensor_msgs/Imu`](noise-and-covariance.md#the-imus-message) is four zeros with −1 in `orientation_covariance[0]`, so the field holds no data. The BNO055 can compute its own orientation as a quaternion ([BNO055 datasheet, section 3.6.5.5 on page 37](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=37)). The chip's registers hold that quaternion with $q_w$ first. The firmware doesn't read that quaternion, because the EKF uses only the yaw rate.
+- **The IMU's orientation:** on `/diffbot/imu/data_raw`, `orientation` of [`sensor_msgs/Imu`](noise-and-covariance.md#the-imus-message) is four zeros with −1 in `orientation_covariance[0]`, so the field holds no data. The BNO055 can compute its own orientation as a quaternion ([BNO055 datasheet, section 3.6.5.5 on page 37](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=37)). The chip's registers hold that quaternion with $q_w$ first. The firmware doesn't read that quaternion, because the EKF uses only the yaw rate $\omega_z$.
 - **The odometry's orientation:** `pose.pose.orientation` of `nav_msgs/Odometry` holds the robot's heading as the quaternion of the yaw $\psi$ alone. The drive controller publishes this message on `/diffbot/mobile_base_controller/odom`, and the EKF on `/diffbot/odometry/filtered`, as [The two outputs](../../packages/imu/robot_localization.md#the-two-outputs) on the Localization page describes.
 - **The transforms:** each transform on `/tf` and `/tf_static` has a rotation, for example the heading, the yaw $\psi$, in the EKF's transform from `odom` to `base_footprint`, and Remo's −90° in the transform from `chassis_link` to `imu_link`.
 

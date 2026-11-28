@@ -256,6 +256,7 @@ class TestCovarianceMath(unittest.TestCase):
 
     def test_page_gives_the_example_ellipses_crossing_and_half_width_as_displacements(
             self) -> None:
+        """Compare the page's crossing, half width and rightmost point with the matrix."""
         figures = load_script()
         page = PAGE.read_text(encoding='utf-8')
         variance = figures.EXAMPLE_COVARIANCE.xx

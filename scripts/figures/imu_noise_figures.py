@@ -132,6 +132,10 @@ MEAN_BAR_START = 2.0
 MEAN_BAR_END = 9.8
 MEAN_BAR_HEIGHT = 9.5  # above the baseline
 MEAN_SYMBOL_WIDTH = 15  # the ω and its index z, for a symbol centered on a point
+# The symbols in the captions, in the page's math, which the site's KaTeX script renders
+MEAN_SYMBOL_HTML = '<span class="arithmatex">\\(\\bar\\omega_z\\)</span>'
+BIAS_SYMBOL_HTML = '<span class="arithmatex">\\(b\\)</span>'
+SPREAD_SYMBOL_HTML = '<span class="arithmatex">\\(s\\)</span>'
 
 # test_imu_noise_at_rest.py's values
 YAW_RATES_ONE_STEP_APART = (0, 1, 2)  # in output steps
@@ -377,10 +381,10 @@ def level_mark(figure: Figure, x: float, y: float) -> None:
 
 TRACE_LEGEND = (
     LegendEntry(reading_mark, (Span(f'reading, one every {1000 // SAMPLE_RATE} ms'),)),
-    LegendEntry(mean_mark, (Span(': its offset from zero is the bias '), Span('b', 'variable')),
+    LegendEntry(mean_mark, (Span(' estimates the bias '), Span('b', 'variable')),
                 starts_with_mean=True),
-    LegendEntry(spread_mark, (Span(' ± '), Span('s', 'variable'), Span(': the noise')),
-                starts_with_mean=True),
+    LegendEntry(spread_mark, (Span(' ± '), Span('s', 'variable'),
+                              Span(': one sample standard deviation')), starts_with_mean=True),
     LegendEntry(level_mark, (Span(f'output steps, {GYROSCOPE_STEP_TEXT} apart'),)),
 )
 
@@ -408,8 +412,9 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
     """Return a layout of the drawing of the first second's readings and their statistics."""
     bottom = trace_y((TRACE_LEVELS[0] - 0.5) * GYROSCOPE_STEP)
     figure = Figure(layout.name, 'Yaw-rate readings of a gyroscope at rest against time. '
-                    'The readings lie on output steps. Their mean lies above zero: the bias. '
-                    'A band of one standard deviation around the mean shows their spread',
+                    'The readings lie on output steps. Their mean lies above zero and estimates '
+                    'the bias. A band of one sample standard deviation around the mean shows '
+                    'their spread',
                     0, layout.width, layout.css_class)
     plot_right = layout.plot_right
     figure.text(4, 13, 'angular_velocity.z in rad/s', 'mono')
@@ -463,9 +468,10 @@ def write_trace() -> None:
         f'The dots are the {shown_count} readings of the first {shown_time}. '
         'The lines come from all '
         f'{len(trace.readings):,} readings of {TRACE_DURATION} s: '
-        f'the mean {signed_yaw_rate(trace.mean)} rad/s estimates the bias <em>b</em>, '
-        f'and the standard deviation <em>s</em> = {trace.standard_deviation:.5f} rad/s '
-        f'describes the noise. The readings take {trace.distinct_value_count} distinct values.')
+        f'the mean {MEAN_SYMBOL_HTML} = {signed_yaw_rate(trace.mean)} rad/s estimates the bias '
+        f'{BIAS_SYMBOL_HTML}, and the sample standard deviation {SPREAD_SYMBOL_HTML} = '
+        f'{trace.standard_deviation:.5f} rad/s describes the spread of the noise. The readings '
+        f'take {trace.distinct_value_count} distinct values.')
     write_layout_figure('includes/imu-noise-trace.html',
                         [trace_figure(trace, layout) for layout in TRACE_LAYOUTS], caption)
 
@@ -506,8 +512,8 @@ def write_three_readings() -> None:
     """Write the figure of the worked example."""
     write_figure(
         'includes/imu-noise-three-readings.html', three_readings_figure(),
-        f'Three readings one output step Δ = {GYROSCOPE_STEP_TEXT} apart. Their mean is Δ. The '
-        'arrows are the deviations from the mean: −Δ, 0 and +Δ.')
+        f'Three readings one output step Δ = {GYROSCOPE_STEP_TEXT} apart. Their mean '
+        f'{MEAN_SYMBOL_HTML} is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.')
 
 
 def variance_test_figure() -> Figure:
