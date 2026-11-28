@@ -16,9 +16,9 @@ An inertial measurement unit (IMU) measures how the robot turns and accelerates:
 
 The robot uses one value from it: the **yaw rate** $\omega_z$, the angular velocity about the upward axis. The [EKF](robot_localization.md) on the robot's computer fuses it with the wheel odometry, which, on its own, estimates turns less well. The BNO055 sits on the Teensy's I2C bus, and the Teensy's firmware publishes its measurements over [rosserial](../../processing_units/teensy-mcu.md#other-boards-such-as-an-arduino).
 
-To measure how far your robot's IMU is off at rest, its bias $b$, and how much its readings scatter, their standard deviation $s$, go to [Bias and noise at rest](#bias-and-noise-at-rest). One command measures both on a recording of the IMU's messages.
+To estimate your robot's gyroscope bias at rest and measure how much the IMU's readings scatter, go to [Bias and noise at rest](#bias-and-noise-at-rest). One command reads a recording of the IMU's messages and prints the estimate $\hat b$ of the gyroscope's remaining bias and the sample standard deviation $s$ of each axis.
 
-[Localization: Wheel Odometry and IMU (EKF)](robot_localization.md) explains the EKF. In the Gazebo simulation, a simulated IMU publishes on the same topic, with the same message type and frame and with the orientation marked unavailable, as [IMU: Simulation](simulation/index.md) shows. Its noise's standard deviation $\sigma$ and its [variances](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) $\sigma^2$ are settings of the simulation, not the firmware's, as [the simulation and the real robot](simulation/index.md#the-simulation-and-the-real-robot) explains.
+[Localization: Wheel Odometry and IMU (EKF)](robot_localization.md) explains the EKF. In the Gazebo simulation, a simulated IMU publishes on the same topic, with the same message type and frame and with the orientation marked unavailable, as [IMU: Simulation](simulation/index.md) shows. The simulation sets its noise's standard deviation $\sigma$, and its IMU plugin writes $\sigma^2$ as the [variances](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) in the message's covariances, instead of the firmware's settings, as [the simulation and the real robot](simulation/index.md#the-simulation-and-the-real-robot) explains.
 
 !!! info "Checked on Remo"
     The firmware passed the [bench checks](#bench-checks) on Remo with the wheels off the ground, using both a Teensy 3.2 and Remo's own Teensy 4.0 ([Teensy 4.0 results](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600460527)). A tilt test established the board's orientation. Remo's model includes that orientation and the separately checked position on the breadboard ([Remo's mounting](simulation/position-and-axes.md#the-mounting-on-each-robot)). On DiffBot, the IMU's mounting still needs to be measured, and the firmware checked on DiffBot itself. The EKF still needs a test with the real IMU.
@@ -103,7 +103,7 @@ A [tilt test](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomme
 
 ## Bias and noise at rest
 
-An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias** $b$, and they scatter around their average by the **noise** $n_i$ of each reading $i$. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure and calculates them by hand. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the estimate $\hat b$ of the gyroscope's remaining bias, and for each axis the readings' spread as the sample standard deviation $s$ and the sample variance $s^2$.
+An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias** $b$, and the **noise** $n_i$ makes each reading $i$ scatter around the readings' true mean. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure and calculates them by hand. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the estimate $\hat b$ of the gyroscope's remaining bias, and for each axis the readings' spread around their sample mean, as the sample standard deviation $s$ and the sample variance $s^2$.
 
 ### Run the tool on a recording
 
@@ -128,7 +128,7 @@ rosrun diffbot_bringup \
 
 The estimated bias $\hat b$ is small: 0.00005 rad/s is less than a twentieth of the smallest step $\Delta$ that the BNO055 can report. The sample variance $s^2$ is a baseline for the variances $\sigma^2$ in the IMU's messages, which tell the [EKF](robot_localization.md) how much to trust each reading, as [From the report to the EKF](#from-the-report-to-the-ekf) shows.
 
-The `\` at the end of a line continues the command on the next line, so the three lines above are one command. The tool only reads the file: it needs no robot and no ROS master. Its report starts with the messages and their time stamps. A table for the angular velocity and a table for the acceleration follow, each with one row for each axis. The yaw rate is the row `z` of `angular_velocity`, the value that the EKF uses. For the acceleration, the mean of an axis isn't a bias: it is the specific force at rest on that axis, which points opposite to gravity, together with the sensor's error, as [Read the report](#read-the-report) explains.
+The `\` at the end of a line continues the command on the next line, so the three lines above are one command. The tool only reads the file: it needs no robot and no ROS master. Its report starts with the messages and their time stamps. A table for the angular velocity and a table for the acceleration follow, each with one row for each axis. The yaw rate is the row `z` of `angular_velocity`, the value that the EKF uses. For the acceleration, the mean of an axis isn't a bias. At rest, the specific force points opposite to gravity, and the mean of each axis is that force's component on the axis plus the sensor's error, as [Read the report](#read-the-report) explains.
 
 The rest of this section explains the result:
 
@@ -280,10 +280,10 @@ Each table has one row for each axis and these columns:
 |:--|:--|
 | `3 readings` | Below the field's name: the number $N$ of readings of this field, the messages that have a measurement of it. The sample variance divides by $N - 1$. A [`sensor_msgs/Imu`](#what-the-firmware-publishes) message marks a field that it didn't measure with −1 as the first element of the field's covariance ([`Imu.msg`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L5-L13)). The tool leaves such a message out of the field's statistics. |
 | `mean` of `angular_velocity` | The mean of an axis, such as $\bar\omega_z$, estimates the gyroscope's **bias** $b$ on that axis: the offset of its readings while the robot doesn't turn. In the IMU mode that the firmware selects, the BNO055's fusion estimates the gyroscope's offset in the background and subtracts the estimate from the output ([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf), sections 3.6.5.1 and 3.6.5.3). So $\hat b = \bar\omega_z$ estimates the bias that remains in the corrected output. It isn't the bias of the raw sensor, which the firmware never reads. |
-| `mean` of `linear_acceleration` | The means $\bar{a}_x$, $\bar{a}_y$ and $\bar{a}_z$: the specific force at rest on each axis, which points opposite to gravity, plus the accelerometer's remaining error. One recording at rest can't separate the two. The components depend on how the robot stands, so they change from one recording to the next. |
+| `mean` of `linear_acceleration` | The means $\bar{a}_x$, $\bar{a}_y$ and $\bar{a}_z$. At rest, the specific force points opposite to gravity, and each mean is that force's component on its axis plus the accelerometer's remaining error. One recording at rest can't separate the two. The components depend on how the robot stands, so they change from one recording to the next. |
 | `variance` | The **noise**'s spread as the sample variance $s^2$: how far the readings scatter around their mean, as a squared distance in (rad/s)² or (m/s²)². [The variance and the standard deviation](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) on the Noise and Covariance page has the formula. The variances in the message's covariances have the same unit. |
 | `std dev` | The sample standard deviation $s$, the square root of the sample variance. Its unit is the readings' own, so it is easier to compare with them. |
-| `distinct values` | How many different values the axis read in this recording. The BNO055 reports in steps of $\Delta$ = 1/900 rad/s (0.0011 rad/s) and 1/100 m/s² (0.01 m/s²). When the spread $s$ is smaller than one step, the readings take only a handful of values around their mean. The count says how many steps the recording used. It doesn't say how large a step is. |
+| `distinct values` | How many different values the axis read in this recording. The BNO055 reports in steps of $\Delta$ = 1/900 rad/s (0.0011 rad/s) and 1/100 m/s² (0.01 m/s²). In Remo's two recordings, each gyroscope axis had $s < \Delta$ and took 7 to 11 different values ([Results on Remo](#results-on-remo)). The count says how many steps the recording used. It doesn't say how large a step is. |
 
 A report can be shorter. An IMU can leave a field out, and each field needs two readings for its table:
 
@@ -315,13 +315,13 @@ The excerpt shows the two functions of the tool that do this calculation, [lines
 
 Two readings are enough to calculate a variance, and the tool asks for no more. A recording is longer for a reason: 180 s at 50 Hz give about 9,000 readings, which describe that run far better than three. Three limits remain:
 
-- **Only this run:** the numbers describe one pose on one day. A robot that stands tilted has other shares of gravity on its axes, so the acceleration's means differ from one pose to the next. A share that stays the same during a recording adds no spread to that recording. A tilt that changes during the recording, a table that shakes or a wheel that still turns adds to the variances like the sensor's own noise.
+- **Only this run:** the numbers describe one pose on one day. A robot that stands tilted has other components of the specific force on its axes, so the acceleration's means differ from one pose to the next. A component that stays the same during a recording adds no spread to that recording. A tilt that changes during the recording, a table that shakes or a wheel that still turns adds to the variances like the sensor's own noise.
 - **Readings that follow each other can depend on each other:** a bias that drifts slowly, for example with the temperature, moves many readings in the same direction. Then 9,000 readings say less than 9,000 independent ones would.
 - **At rest only:** driving adds vibration from the motors and the floor, which a recording at rest doesn't contain.
 
 ### From the report to the EKF
 
-One number of the report has a counterpart in the robot's configuration: the variance of the yaw rate. The figure follows the number from the recording to the filter:
+One number of the report has a counterpart in the robot's configuration: the yaw rate's measured sample variance $s^2$ against its variance $\sigma^2$, a setting of the firmware. The figure follows the number from the recording to the filter:
 
 ```mermaid
 graph TB
@@ -357,9 +357,9 @@ Remo was recorded twice for 180 s at rest: with a Teensy 3.2 on 2026-10-31 ([the
 | Gyroscope distinct values x, y, z | 7, 8, 9 | 10, 11, 9 |
 | Acceleration's sample std dev $s$, x, y, z (m/s²) | 0.020, 0.024, 0.028 | 0.013, 0.026, 0.036 |
 | Acceleration distinct values x, y, z | 11, 14, 17 | 11, 19, 21 |
-| Gravity's magnitude $\lVert\bar{\mathbf a}\rVert$ | 9.742 m/s² | 9.792 m/s² |
+| Estimated gravity magnitude $\lVert\bar{\mathbf a}\rVert$ | 9.742 m/s² | 9.792 m/s² |
 
-Both boards give the same picture, as expected: the Teensy only reads the sensor's registers. The magnitude $\lvert\hat b\rvert$ of the gyroscope's estimated bias stays below 0.0001 rad/s, less than a tenth of one output step $\Delta$. Its standard deviation $s$ is smaller than one step too, so each axis read only 7 to 11 different values in 180 s. Its variance $s^2$, 2 to 7 · 10⁻⁷ (rad/s)², is about a thousand times smaller than the firmware's starting value $\sigma^2$ = 4 · 10⁻⁴ (rad/s)².
+Both boards give the same picture, as expected: the Teensy only reads the sensor's registers. The magnitude $\lvert\hat b\rvert$ of the gyroscope's estimated bias stays below 0.0001 rad/s, less than a tenth of one output step $\Delta$. Its sample standard deviation $s$ is smaller than one step too, and each axis read only 7 to 11 different values in 180 s. Its variance $s^2$, 2 to 7 · 10⁻⁷ (rad/s)², is about a thousand times smaller than the firmware's starting value $\sigma^2$ = 4 · 10⁻⁴ (rad/s)².
 
 ### How the tool is tested
 
