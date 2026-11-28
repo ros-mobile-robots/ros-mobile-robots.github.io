@@ -16,7 +16,7 @@ An inertial measurement unit (IMU) measures how the robot turns and accelerates:
 
 The robot uses one value from it: the **yaw rate** $\omega_z$, the angular velocity about the upward axis. The [EKF](robot_localization.md) on the robot's computer fuses it with the wheel odometry, which, on its own, estimates turns less well. The BNO055 sits on the Teensy's I2C bus, and the Teensy's firmware publishes its measurements over [rosserial](../../processing_units/teensy-mcu.md#other-boards-such-as-an-arduino).
 
-To estimate your robot's gyroscope bias at rest and measure how much the IMU's readings scatter, go to [Bias and noise at rest](#bias-and-noise-at-rest). One command reads a recording of the IMU's messages and prints the estimate $\hat b$ of the gyroscope's remaining bias and the sample standard deviation $s$ of each axis.
+To estimate your robot's remaining gyroscope bias $b$ at rest and measure how much the IMU's readings scatter, go to [Bias and noise at rest](#bias-and-noise-at-rest). One command reads a recording of the IMU's messages and prints the estimate $\hat b$ of the gyroscope's remaining bias and the sample standard deviation $s$ of each axis.
 
 [Localization: Wheel Odometry and IMU (EKF)](robot_localization.md) explains the EKF. In the Gazebo simulation, a simulated IMU publishes on the same topic, with the same message type and frame and with the orientation marked unavailable, as [IMU: Simulation](simulation/index.md) shows. The simulation sets its noise's standard deviation $\sigma$, and its IMU plugin writes $\sigma^2$ as the [variances](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) in the message's covariances, instead of the firmware's settings, as [the simulation and the real robot](simulation/index.md#the-simulation-and-the-real-robot) explains.
 
@@ -103,7 +103,7 @@ A [tilt test](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomme
 
 ## Bias and noise at rest
 
-An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias** $b$, and the **noise** $n_i$ makes each reading $i$ scatter around the readings' true mean. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure and calculates them by hand. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the estimate $\hat b$ of the gyroscope's remaining bias, and for each axis the readings' spread around their sample mean, as the sample standard deviation $s$ and the sample variance $s^2$.
+An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias** $b$, and the **noise** $n_i$ makes the readings scatter around their true mean. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure. Its worked example uses three readings to estimate the bias and to calculate the sample variance and the sample standard deviation. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the estimate $\hat b$ of the gyroscope's remaining bias, and for each axis the readings' spread around their sample mean, as the sample standard deviation $s$ and the sample variance $s^2$.
 
 ### Run the tool on a recording
 
@@ -321,7 +321,7 @@ Two readings are enough to calculate a variance, and the tool asks for no more. 
 
 ### From the report to the EKF
 
-One number of the report has a counterpart in the robot's configuration: the yaw rate's measured sample variance $s^2$ against its variance $\sigma^2$, a setting of the firmware. The figure follows the number from the recording to the filter:
+Compare the yaw rate's sample variance $s^2$ from the recording with the variance $\sigma^2$ set in the firmware. The figure follows the measured value from the recording and the setting from the firmware to the filter:
 
 ```mermaid
 graph TB
