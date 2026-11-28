@@ -7,10 +7,11 @@ repository. The theory page shows the first two includes, and the tests page the
 the others. The script writes these includes, which follow the site's light and dark colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
-  the mean plus and minus one standard deviation, and a legend of the marks. The readings are a
-  synthetic example, made here from a seed: a gyroscope with a bias large enough to see, on the
-  BNO055's output steps. The dots are the first second, the lines come from all 180 s. The
-  figure has a narrow layout and a wide one for a text column with room for it.
+  the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
+  mean by its symbol, an ω with a bar and the index z, as the page's formulas do. The readings are
+  a synthetic example, made here from a seed: a gyroscope with a bias large enough to see, on the
+  BNO055's output steps. The dots are the first second, the lines come from all 180 s. The figure
+  has a narrow layout and a wide one for a text column with room for it.
 - includes/imu-noise-three-readings.html: three readings one output step apart, their mean and
   their deviations from it. The worked example of the sample variance.
 - includes/imu-noise-test-variance.html: the four values 1, 2, 3 and 4 of the test of the sample
@@ -82,6 +83,7 @@ NOISE_RULES = (
     ('.lv-noise .lv-fig .spread-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6;'
                                        'stroke-dasharray:5 3'),
     ('.lv-noise .lv-fig .reading', f'fill:{FG};fill-opacity:.85;stroke:none'),
+    ('.lv-noise .lv-fig .mean-bar', f'fill:none;stroke:{FG};stroke-width:1.1'),
     ('.lv-noise .lv-fig .deviation-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6'),
     ('.lv-noise .lv-fig .deviation-head', 'fill:var(--lv-imu);stroke:none'),
     ('.lv-noise .lv-fig .step-line', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.5'),
@@ -124,6 +126,12 @@ TRACE_PLOT_TOP = 24
 TRACE_PIXELS_PER_STEP = 26
 TRACE_LEGEND_ROW_HEIGHT = 18
 TRACE_LEGEND_SWATCH_WIDTH = 24
+# The bar over the ω of the mean's symbol, from the start of the symbol's text. KaTeX_Math's
+# italic ω at 14 px is about 9 px wide, and its slant moves the glyph's top to the right
+MEAN_BAR_START = 2.0
+MEAN_BAR_END = 9.8
+MEAN_BAR_HEIGHT = 9.5  # above the baseline
+MEAN_SYMBOL_WIDTH = 15  # the ω and its index z, for a symbol centered on a point
 
 # test_imu_noise_at_rest.py's values
 YAW_RATES_ONE_STEP_APART = (0, 1, 2)  # in output steps
@@ -164,7 +172,7 @@ class TraceReferenceLine(NamedTuple):
 
     yaw_rate: float
     kind: TraceLineKind
-    label: str
+    after_mean: Sequence[Span]  # the label's text after the mean's symbol
 
 
 class AxisLabel(NamedTuple):
@@ -332,7 +340,17 @@ class LegendEntry(NamedTuple):
 
     # Gets the figure, the mark's left edge and the baseline of the entry's text
     draw_mark: Callable[[Figure, float, float], None]
-    label: str
+    label: Sequence[Span]  # the text, after the mean's symbol if starts_with_mean
+    starts_with_mean: bool = False
+
+
+def mean_symbol(figure: Figure, x: float, y: float, after: Sequence[Span] = (),
+                css_class: str = '') -> None:
+    """Add the mean's symbol at x, y, an italic ω with a bar and the index z, then after."""
+    figure.rich_text(x, y, (Span('ω', 'variable'), Span('z', 'subscript index')) + tuple(after),
+                     css_class=css_class)
+    figure.path(f'M{x + figure.fixed(MEAN_BAR_START):.1f},{y - MEAN_BAR_HEIGHT:.1f} '
+                f'H{x + figure.fixed(MEAN_BAR_END):.1f}', 'mean-bar')
 
 
 def reading_mark(figure: Figure, x: float, y: float) -> None:
@@ -358,10 +376,12 @@ def level_mark(figure: Figure, x: float, y: float) -> None:
 
 
 TRACE_LEGEND = (
-    LegendEntry(reading_mark, f'reading, one every {1000 // SAMPLE_RATE} ms'),
-    LegendEntry(mean_mark, 'mean: its offset from zero is the bias'),
-    LegendEntry(spread_mark, 'mean ± s: the noise'),
-    LegendEntry(level_mark, f'output steps, {GYROSCOPE_STEP_TEXT} apart'),
+    LegendEntry(reading_mark, (Span(f'reading, one every {1000 // SAMPLE_RATE} ms'),)),
+    LegendEntry(mean_mark, (Span(': its offset from zero is the bias '), Span('b', 'variable')),
+                starts_with_mean=True),
+    LegendEntry(spread_mark, (Span(' ± '), Span('s', 'variable'), Span(': the noise')),
+                starts_with_mean=True),
+    LegendEntry(level_mark, (Span(f'output steps, {GYROSCOPE_STEP_TEXT} apart'),)),
 )
 
 
@@ -375,7 +395,11 @@ def trace_legend(figure: Figure, top: float, layout: TraceLayout) -> float:
         x = 4 + index % layout.legend_columns * column_width
         y = top + index // layout.legend_columns * TRACE_LEGEND_ROW_HEIGHT
         entry.draw_mark(figure, x, y)
-        figure.text(x + TRACE_LEGEND_SWATCH_WIDTH + 6, y, entry.label)
+        text_x = x + TRACE_LEGEND_SWATCH_WIDTH + 6
+        if entry.starts_with_mean:
+            mean_symbol(figure, text_x, y, entry.label)
+        else:
+            figure.rich_text(text_x, y, entry.label)
     rows = math.ceil(len(TRACE_LEGEND) / layout.legend_columns)
     return top + (rows - 1) * TRACE_LEGEND_ROW_HEIGHT + 6
 
@@ -400,16 +424,16 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
     figure.path(f'M{TRACE_PLOT_LEFT},{trace_y(0):.1f} H{plot_right}', 'zero-line')
     lines = (
         TraceReferenceLine(trace.mean + trace.standard_deviation, TraceLineKind.SPREAD,
-                           'mean + s'),
-        TraceReferenceLine(trace.mean, TraceLineKind.MEAN, 'mean'),
+                           (Span(' + '), Span('s', 'variable'))),
+        TraceReferenceLine(trace.mean, TraceLineKind.MEAN, ()),
         TraceReferenceLine(trace.mean - trace.standard_deviation, TraceLineKind.SPREAD,
-                           'mean − s'),
+                           (Span(' − '), Span('s', 'variable'))),
     )
     for line in lines:
         y = trace_y(line.yaw_rate)
         figure.path(f'M{TRACE_PLOT_LEFT},{y:.1f} H{plot_right}', line.kind.value)
         text_class = 'strong' if line.kind is TraceLineKind.MEAN else ''
-        figure.text(plot_right + 5, y + 4, line.label, text_class)
+        mean_symbol(figure, plot_right + 5, y + 4, line.after_mean, text_class)
         figure.text(layout.width - 2, y + 4, signed_value_with_decimals(line.yaw_rate, 4),
                     text_class, 'end')
     figure.text(plot_right + 5, trace_y(0) + 4, 'zero')
@@ -439,9 +463,9 @@ def write_trace() -> None:
         f'The dots are the {shown_count} readings of the first {shown_time}. '
         'The lines come from all '
         f'{len(trace.readings):,} readings of {TRACE_DURATION} s: '
-        f'the mean {signed_yaw_rate(trace.mean)} rad/s is the bias, '
-        f'and the standard deviation <em>s</em> = {trace.standard_deviation:.5f} rad/s is the '
-        f'noise. The readings take {trace.distinct_value_count} distinct values.')
+        f'the mean {signed_yaw_rate(trace.mean)} rad/s estimates the bias <em>b</em>, '
+        f'and the standard deviation <em>s</em> = {trace.standard_deviation:.5f} rad/s '
+        f'describes the noise. The readings take {trace.distinct_value_count} distinct values.')
     write_layout_figure('includes/imu-noise-trace.html',
                         [trace_figure(trace, layout) for layout in TRACE_LAYOUTS], caption)
 
@@ -466,7 +490,7 @@ def three_readings_figure() -> Figure:
     mean_x = sum(positions) / len(positions)
     figure.path(f'M{first_x - 40},{axis_y} H{positions[-1] + 40}', 'axis')
     figure.path(f'M{mean_x:.1f},{axis_y - 44} V{axis_y + 8}', 'mean-line')
-    figure.text(mean_x, axis_y - 50, 'mean', 'strong', 'middle')
+    mean_symbol(figure, mean_x - MEAN_SYMBOL_WIDTH / 2, axis_y - 50, css_class='strong')
     for x, deviation in ((positions[0], '−Δ'), (positions[-1], '+Δ')):
         deviation_arrow(figure, mean_x, x, axis_y - 24, deviation)
     for x, steps in zip(positions, YAW_RATES_ONE_STEP_APART):

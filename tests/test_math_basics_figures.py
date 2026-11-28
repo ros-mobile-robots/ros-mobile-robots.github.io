@@ -55,7 +55,7 @@ ELLIPSE_SAMPLING_TOLERANCE = 0.001  # cm
 PHONE_DRAWING_WIDTH = 358  # px
 TEXT_COLUMN_DRAWING_WIDTH = 688  # px
 # The round cloud's sample covariance in the page's text, such as "about −0.009 cm²"
-ROUND_CLOUD_SENTENCE = r'its 200 pairs have a sample covariance of about (\S+) cm²'
+ROUND_CLOUD_SENTENCE = r'its 200 pairs have a sample covariance \$s_\{xy\}\$ of about (\S+) cm²'
 # An axis of the quaternion figure has its name this close to the tip of its arrowhead
 AXIS_NAME_REACH = 20  # px
 # The name of an axis of the quaternion figure as the drawing writes it: its place, then q with
@@ -263,8 +263,8 @@ class TestCovarianceMath(unittest.TestCase):
         half_width = math.sqrt(variance)
         self.assertIn('the ellipse crosses at a positive displacement of '
                       f'$4/\\sqrt{{{variance:g}}}$ cm, about {crossing:.2f} cm.', page)
-        self.assertIn(f'The standard deviation of $x$ is $\\sqrt{{{variance:g}}}$ cm, about '
-                      f'{half_width:.2f} cm.', page)
+        self.assertIn('The standard deviation of $x$ is '
+                      f'$\\sigma_x = \\sqrt{{{variance:g}}}$ cm, about {half_width:.2f} cm.', page)
         self.assertIn("At the ellipse's rightmost point, "
                       f'$x - \\mu_x = \\sqrt{{{variance:g}}}$ cm.', page)
 

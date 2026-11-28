@@ -103,7 +103,7 @@ A [tilt test](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomme
 
 ## Bias and noise at rest
 
-An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias**, and they scatter around their average, the **noise**. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure and calculates them by hand. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the gyroscope's remaining bias and the noise of each axis.
+An IMU at rest should read an angular velocity of zero and an acceleration of gravity's size. A real one doesn't: its readings have an offset, the **bias** $b$, and they scatter around their average by the **noise** $n_i$ of each reading $i$. [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) on the Noise and Covariance page shows both in a figure and calculates them by hand. The tool [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in the diffbot repository reads a recording of the IMU's messages, made while the robot stood still, and prints the gyroscope's remaining bias and the noise of each axis.
 
 ### Run the tool on a recording
 
@@ -279,8 +279,8 @@ Each table has one row for each axis and these columns:
 | Column | What it means |
 |:--|:--|
 | `3 readings` | Below the field's name: how many messages have a measurement of this field. A [`sensor_msgs/Imu`](#what-the-firmware-publishes) message marks a field that it didn't measure with −1 as the first element of the field's covariance ([`Imu.msg`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L5-L13)). The tool leaves such a message out of the field's statistics. |
-| `mean` of `angular_velocity` | The gyroscope's **bias**: what the gyroscope reads while the robot doesn't turn. In the IMU mode that the firmware selects, the BNO055's fusion estimates the gyroscope's offset in the background and subtracts the estimate from the output ([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf), sections 3.6.5.1 and 3.6.5.3). So the mean is the bias that remains in the corrected output. It isn't the bias of the raw sensor, which the firmware never reads. |
-| `mean` of `linear_acceleration` | Gravity's share on each axis, plus the accelerometer's remaining error. One recording at rest can't separate the two. The shares depend on how the robot stands, so they change from one recording to the next. |
+| `mean` of `angular_velocity` | The mean of an axis, such as $\bar\omega_z$, estimates the gyroscope's **bias** $b$ on that axis: what the gyroscope reads while the robot doesn't turn. In the IMU mode that the firmware selects, the BNO055's fusion estimates the gyroscope's offset in the background and subtracts the estimate from the output ([datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf), sections 3.6.5.1 and 3.6.5.3). So the mean is the bias that remains in the corrected output. It isn't the bias of the raw sensor, which the firmware never reads. |
+| `mean` of `linear_acceleration` | The means $\bar{a}_x$, $\bar{a}_y$ and $\bar{a}_z$: gravity's share on each axis, plus the accelerometer's remaining error. One recording at rest can't separate the two. The shares depend on how the robot stands, so they change from one recording to the next. |
 | `variance` | The **noise** as a variance $s^2$: how far the readings scatter around their mean, as a squared distance in (rad/s)² or (m/s²)². [The variance and the standard deviation](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) on the Noise and Covariance page has the formula. The variances in the message's covariances have the same unit. |
 | `std dev` | The standard deviation $s$, the square root of the variance. Its unit is the readings' own, so it is easier to compare with them. |
 | `distinct values` | How many different values the axis read in this recording. The BNO055 reports in steps of 1/900 rad/s (0.0011 rad/s) and 1/100 m/s² (0.01 m/s²). When the noise is smaller than one step, the readings take only a handful of values around their mean. The count says how many steps the recording used. It doesn't say how large a step is. |
@@ -291,10 +291,10 @@ A report can be shorter. An IMU can leave a field out, and each field needs two 
 - **Fewer than two readings of the acceleration:** the report has no line about gravity.
 - **No field with two readings:** the tool prints one line with the reason and ends with status 1.
 
-The last line is gravity as the IMU measures it: the length of the mean acceleration. A robot that stands tilted measures gravity on all three axes, and the length puts the three shares together again:
+The last line is gravity as the IMU measures it: the length $\lVert\bar{\mathbf a}\rVert$ of the mean acceleration $\bar{\mathbf a}$. A robot that stands tilted measures gravity on all three axes, and the length puts the three shares together again:
 
 $$
-\sqrt{\bar{a}_x^2 + \bar{a}_y^2 + \bar{a}_z^2}
+\lVert\bar{\mathbf a}\rVert = \sqrt{\bar{a}_x^2 + \bar{a}_y^2 + \bar{a}_z^2}
 $$
 
 $\bar{a}_x$, $\bar{a}_y$ and $\bar{a}_z$ are the means of the three acceleration axes. Remo's means of −0.23153, +0.07258 and +9.78867 m/s² give $\sqrt{0.0536 + 0.0053 + 95.8181}$ m/s² = 9.792 m/s². The result should be close to 9.81 m/s², however the robot stands.
@@ -305,7 +305,7 @@ The tool refuses a recording that it can't interpret. It then prints one line th
 
 ### How the tool calculates
 
-The row `z` of the example report comes from three readings of the yaw rate, 0, $\Delta$ and $2\Delta$, with the BNO055's output step $\Delta$ = 1/900 rad/s. Their mean is $\Delta$, their sample variance $s^2$ is $\Delta^2$, and their standard deviation $s$ is $\Delta$. These are the three numbers of the row `z`: `+0.00111`, `1.235e-06` and `0.00111`. The last column of the row, `3`, counts the three different values. [The variance and the standard deviation](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) on the Noise and Covariance page works the three numbers out by hand and says why the sample variance divides by $N - 1$, the number of readings minus one.
+The row `z` of the example report comes from three readings of the yaw rate, 0, $\Delta$ and $2\Delta$, with the BNO055's output step $\Delta$ = 1/900 rad/s. Their mean $\bar\omega_z$ is $\Delta$, their sample variance $s^2$ is $\Delta^2$, and their standard deviation $s$ is $\Delta$. These are the three numbers of the row `z`: `+0.00111`, `1.235e-06` and `0.00111`. The last column of the row, `3`, counts the three different values. [The variance and the standard deviation](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) on the Noise and Covariance page works the three numbers out by hand and says why the sample variance divides by $N - 1$, the number $N$ of readings minus one.
 
 The excerpt shows the two functions of the tool that do this calculation, [lines 577–596 of `imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L577-L596). [`axis_statistics()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L592-L596) gets the readings of one axis as [`values`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L592). It takes their mean from Python's [`statistics.mean()`](https://docs.python.org/3.8/library/statistics.html#statistics.mean) and their sample variance from [`sample_variance()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L577-L589). That function passes the readings to Python's [`statistics.variance()`](https://docs.python.org/3.8/library/statistics.html#statistics.variance), which divides by $N - 1$, as fractions. A fraction holds a floating-point number exactly, so the mean, the deviations and their squares aren't rounded on the way:
 
@@ -359,7 +359,7 @@ Remo was recorded twice for 180 s at rest: with a Teensy 3.2 on 2026-10-31 ([the
 | Acceleration distinct values x, y, z | 11, 14, 17 | 11, 19, 21 |
 | Gravity | 9.742 m/s² | 9.792 m/s² |
 
-Both boards give the same picture, as expected: the Teensy only reads the sensor's registers. The gyroscope's bias stays below 0.0001 rad/s, less than a tenth of one output step. Its standard deviation is smaller than one step too, so each axis read only 7 to 11 different values in 180 s. Its variance, 2 to 7 · 10⁻⁷ (rad/s)², is about a thousand times smaller than the firmware's starting value of 4 · 10⁻⁴ (rad/s)².
+Both boards give the same picture, as expected: the Teensy only reads the sensor's registers. The gyroscope's estimated bias $\hat b$ stays below 0.0001 rad/s, less than a tenth of one output step $\Delta$. Its standard deviation $s$ is smaller than one step too, so each axis read only 7 to 11 different values in 180 s. Its variance $s^2$, 2 to 7 · 10⁻⁷ (rad/s)², is about a thousand times smaller than the firmware's starting value $\sigma^2$ = 4 · 10⁻⁴ (rad/s)².
 
 ### How the tool is tested
 

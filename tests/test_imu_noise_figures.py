@@ -42,6 +42,13 @@ INCLUDE_NAMES = ['imu-noise-test-flow.html', 'imu-noise-test-gravity.html',
 ASCII_LOCALE = {'LC_ALL': 'C', 'LANG': 'C', 'PYTHONCOERCECLOCALE': '0', 'PYTHONUTF8': '0'}
 # The drawings write their coordinates with one decimal
 SVG_COORDINATE_TOLERANCE = 0.1
+# The text that a label with the mean's symbol starts with: the ω and its index z. The bar
+# over the ω is a path of its own
+MEAN_SYMBOL_TEXT = 'ωz'
+# The bar must lie over the ω: within this distance right of the text's start and this height
+# range above its baseline
+MEAN_BAR_REACH = 12
+MEAN_BAR_HEIGHTS = (6, 12)
 # The synthetic recording that the trace figure's caption describes
 EXPECTED_DURATION_SECONDS = 180
 EXPECTED_SAMPLE_RATE_HZ = 50
@@ -189,7 +196,8 @@ class TestTraceLayouts(unittest.TestCase):
             elements = list(ElementTree.fromstring(figures.trace_figure(trace, layout).svg()))
             mean_label_index = next(
                 index for index, element in enumerate(elements)
-                if element.tag == 'text' and (element.text or '').startswith('mean:'))
+                if element.tag == 'text'
+                and ''.join(element.itertext()).startswith(f'{MEAN_SYMBOL_TEXT}:'))
             self.assertEqual(elements[mean_label_index - 1].get('class'), 'mean-line',
                              layout.name)
 
@@ -248,9 +256,33 @@ class TestTraceLayouts(unittest.TestCase):
         trace = figures.synthetic_trace()
         for layout in figures.TRACE_LAYOUTS:
             svg = figures.trace_figure(trace, layout).svg()
+            texts = [''.join(element.itertext())
+                     for element in ElementTree.fromstring(svg).iter('text')]
             for entry in figures.TRACE_LEGEND:
-                self.assertEqual(svg.count(f'>{entry.label}</text>'), 1,
-                                 f'{entry.label} in {layout.name}')
+                label = ((MEAN_SYMBOL_TEXT if entry.starts_with_mean else '')
+                         + ''.join(span.content for span in entry.label))
+                self.assertEqual(texts.count(label), 1, f'{label} in {layout.name}')
+
+    def test_trace_lines_are_labeled_with_the_mean_and_s_from_top_to_bottom(self) -> None:
+        """Check the labels beside the three lines: the mean plus s, the mean, the mean minus s."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        for layout in figures.TRACE_LAYOUTS:
+            svg = ElementTree.fromstring(figures.trace_figure(trace, layout).svg())
+            beside = sorted((float(element.attrib['y']), ''.join(element.itertext()))
+                            for element in svg.iter('text')
+                            if float(element.attrib['x']) == layout.plot_right + 5)
+            self.assertEqual([label for _, label in beside],
+                             ['ωz + s', 'ωz', 'ωz − s', 'zero'], layout.name)
+
+    def test_trace_legend_names_the_bias_b_and_the_spread_s(self) -> None:
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        for layout in figures.TRACE_LAYOUTS:
+            svg = ElementTree.fromstring(figures.trace_figure(trace, layout).svg())
+            texts = [''.join(element.itertext()) for element in svg.iter('text')]
+            self.assertIn('ωz: its offset from zero is the bias b', texts, layout.name)
+            self.assertIn('ωz ± s: the noise', texts, layout.name)
 
     def test_trace_legend_has_two_rows_fewer_in_two_columns_than_in_one(self) -> None:
         figures = load_script()
@@ -267,6 +299,37 @@ class TestTraceLayouts(unittest.TestCase):
             drawings = wrapped_figures[0].findall('svg')
             self.assertEqual([drawing.get('class') for drawing in drawings],
                              ['lv-fig lv-layout-narrow', 'lv-fig lv-layout-wide'], include_name)
+
+
+class TestMeanSymbol(unittest.TestCase):
+    """Each label with the mean's symbol has the bar over its ω, in the trace and the readings."""
+
+    def test_every_mean_symbol_has_one_bar_over_its_omega(self) -> None:
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        drawings = [figures.trace_figure(trace, layout) for layout in figures.TRACE_LAYOUTS]
+        drawings.append(figures.three_readings_figure())
+        for drawing in drawings:
+            svg = ElementTree.fromstring(drawing.svg())
+            starts = [(float(element.attrib['x']), float(element.attrib['y']))
+                      for element in svg.iter('text')
+                      if ''.join(element.itertext()).startswith(MEAN_SYMBOL_TEXT)]
+            bars = [tuple(float(value) for value in re.findall(r'[\d.]+', element.attrib['d']))
+                    for element in svg.iter('path') if element.get('class') == 'mean-bar']
+            self.assertTrue(starts, drawing.name)
+            self.assertEqual(len(bars), len(starts), drawing.name)
+            for x, y in starts:
+                over = [(start, bar_y, end) for start, bar_y, end in bars
+                        if x < start < end < x + MEAN_BAR_REACH
+                        and MEAN_BAR_HEIGHTS[0] < y - bar_y < MEAN_BAR_HEIGHTS[1]]
+                self.assertEqual(len(over), 1, f'{drawing.name} at {x}, {y}')
+
+    def test_three_readings_figure_labels_the_mean_line_with_the_symbol(self) -> None:
+        figures = load_script()
+        svg = ElementTree.fromstring(figures.three_readings_figure().svg())
+        texts = [''.join(element.itertext()) for element in svg.iter('text')]
+        self.assertIn(MEAN_SYMBOL_TEXT, texts)
+        self.assertNotIn('mean', texts)
 
 
 class TestPlotLayouts(unittest.TestCase):
