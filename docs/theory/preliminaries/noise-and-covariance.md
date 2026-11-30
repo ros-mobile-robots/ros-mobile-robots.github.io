@@ -32,6 +32,8 @@ The figure follows the model through one turn of a robot. At the marked reading,
 
 --8<-- "includes/imu-noise-turn.html"
 
+The figure's bias and noise are enlarged so that both show. On Remo at rest, the estimated bias stayed below 0.0001 rad/s and the sample standard deviation below 0.001 rad/s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
+
 Kalibr's model lets the bias drift slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, $b(t) = b$. Every reading then has the same true mean $\mu = b$, and the model becomes $\omega_{z,i} = b + n_i$.
 
 The next figure plots the readings $\omega_{z,i}$ of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate $\omega_{z,\text{true}}$ = 0 rad/s. Compare the line of the mean $\bar\omega_z$ with the zero line to see the estimated bias $\hat b = \bar\omega_z$, and compare the dots with the band to see their scatter around the sample mean:

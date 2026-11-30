@@ -75,6 +75,9 @@ HEAD = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-
 # rate plus the bias, and the reading
 EXPECTED_MARKED_RATES = (0.50, 0.60, 0.54)
 EXPECTED_MARKED_SECONDS = 0.90
+# On the ramp up at 0.40 s: the true yaw rate and the true yaw rate plus the bias, in rad/s
+EXPECTED_RAMP_SECONDS = 0.40
+EXPECTED_RAMP_RATES = (0.125, 0.225)
 # A reading on the ramp up, which lies on neither curve
 RAMP_READING_INDEX = 20
 # A point of a curve's path or a dot
@@ -451,11 +454,17 @@ class TestTurnFigure(unittest.TestCase):
             curves = {element.get('class'): element.attrib['d'] for element in svg.iter('path')
                       if element.get('class') in ('true-line', 'shifted-line')
                       and len(element.attrib['d']) > 100}
-            for kind, rate in (('true-line', true_rate), ('shifted-line', shifted)):
-                points = [(float(x), float(y)) for x, y in PATH_POINT.findall(curves[kind])]
-                _, y = min(points, key=lambda point: abs(point[0] - marked_x))
-                self.assertAlmostEqual(y, figures.turn_y(rate), delta=SVG_COORDINATE_TOLERANCE,
-                                       msg=f'{kind} in {layout.name}')
+            ramp_x = figures.turn_x(EXPECTED_RAMP_SECONDS, layout)
+            ramp_true, ramp_shifted = EXPECTED_RAMP_RATES
+            expected_points = (('true-line', marked_x, true_rate),
+                               ('shifted-line', marked_x, shifted),
+                               ('true-line', ramp_x, ramp_true),
+                               ('shifted-line', ramp_x, ramp_shifted))
+            for kind, x, rate in expected_points:
+                points = [(float(px), float(py)) for px, py in PATH_POINT.findall(curves[kind])]
+                point = min(points, key=lambda candidate: abs(candidate[0] - x))
+                self.assertLess(math.dist(point, (x, figures.turn_y(rate))),
+                                SVG_COORDINATE_TOLERANCE, f'{kind} at {x} in {layout.name}')
             dots = [(float(element.attrib['cx']), float(element.attrib['cy']))
                     for element in svg.iter('circle') if element.get('class') == 'reading']
             for sample in samples:

@@ -162,9 +162,6 @@ TURN_SEED = 11
 TURN_PEAK = 0.5  # rad/s, the true yaw rate while the robot turns
 TURN_BIAS = 0.1  # rad/s
 TURN_NOISE = 0.03  # rad/s, the noise's standard deviation
-# The figure's caption compares them with Remo's recordings at rest
-REMO_LARGEST_BIAS = 0.0001  # rad/s, the largest estimated bias of Remo's gyroscope axes
-REMO_LARGEST_SPREAD = 0.001  # rad/s, above the largest sample standard deviation
 TURN_MARKED_INDEX = 45  # the reading at 0.9 s, whose bias and noise the figure marks
 TURN_MARKED_NOISE = -0.06  # rad/s, below the shifted line, so that the arrows point apart
 TURN_RATE_RANGE = (-0.1, 0.7)  # rad/s, the plot's y axis
@@ -687,9 +684,8 @@ def write_turn() -> None:
         '<strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at '
         f'{TURN_PEAK:g} rad/s that starts and ends at rest. The bias {BIAS_SYMBOL_HTML} = '
         f"{TURN_BIAS:g} rad/s and the noise model's standard deviation {NOISE_SIGMA_HTML} = "
-        f'{TURN_NOISE:g} rad/s are enlarged so that both show. On Remo at rest, the estimated '
-        f'bias stayed below {REMO_LARGEST_BIAS:g} rad/s and the sample standard deviation below '
-        f'{REMO_LARGEST_SPREAD:g} rad/s. The readings have no output steps. At the time '
+        f'{TURN_NOISE:g} rad/s are enlarged so that both show, and the synthetic readings have no '
+        'output steps. At the time '
         f'{TIME_SYMBOL_HTML} = {marked.seconds:.2f} s, the bias raises the true yaw rate from '
         f'{marked.true_rate:.2f} to {shifted:.2f} rad/s, and the chosen noise '
         f'{NOISE_SYMBOL_HTML} = {signed_value_with_decimals(marked.noise, 2)} rad/s puts the '
