@@ -37,8 +37,10 @@ NOISE_INCLUDE_NAMES = ['math-covariance-axes.html', 'math-covariance-scatter.htm
 QUATERNION_INCLUDE_NAME = 'math-quaternion-circle.html'
 INCLUDE_NAMES = NOISE_INCLUDE_NAMES + [QUATERNION_INCLUDE_NAME]
 # The includes of scripts/figures/imu_noise_figures.py that the page shows first, in "The noise
-# of one value": the readings at rest against time, and the three readings of the worked example
-OTHER_SCRIPTS_INCLUDES = ['imu-noise-trace.html', 'imu-noise-three-readings.html']
+# of one value": the readings during a turn, the readings at rest against time, and the three
+# readings of the worked example
+OTHER_SCRIPTS_INCLUDES = ['imu-noise-turn.html', 'imu-noise-trace.html',
+                          'imu-noise-three-readings.html']
 # A row of the page's table of the shares inside: the standard deviations, then the shares for
 # one, two and three values, such as "| 1 standard deviation | 68.3 % | 39.3 % | 19.9 % |"
 SHARES_ROW = re.compile(r'\| (\d) standard deviations? \| ([\d.]+ %) \| ([\d.]+ %) \| '
@@ -195,13 +197,13 @@ class TestIncludes(unittest.TestCase):
     def test_quaternions_page_shows_only_the_quaternion_figure(self) -> None:
         self.assertEqual(page_include_names(QUATERNIONS_PAGE), [QUATERNION_INCLUDE_NAME])
 
-    def test_page_shows_the_trace_and_the_three_readings_before_the_scripts_figures(
+    def test_page_shows_the_turn_the_trace_and_the_three_readings_before_the_scripts_figures(
             self) -> None:
         self.assertEqual(page_include_names()[:len(OTHER_SCRIPTS_INCLUDES)],
                          OTHER_SCRIPTS_INCLUDES)
 
     def test_pages_includes_have_no_id_in_common(self) -> None:
-        # The page shows this script's figures and two of imu_noise_figures.py
+        # The page shows this script's figures and three of imu_noise_figures.py
         shown = page_include_names()
         self.assertEqual(len(shown), len(NOISE_INCLUDE_NAMES) + len(OTHER_SCRIPTS_INCLUDES))
         ids: List[str] = []

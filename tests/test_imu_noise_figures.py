@@ -32,11 +32,12 @@ CLASS_LIST_ENTRY = re.compile(
     r'(?P<counts>[\d +]+) tests:\*\*')
 # The includes whose figure has a narrow and a wide layout
 TWO_LAYOUT_INCLUDES = ['imu-noise-test-flow.html', 'imu-noise-test-intervals.html',
-                       'imu-noise-test-stamps-back.html', 'imu-noise-trace.html']
+                       'imu-noise-test-stamps-back.html', 'imu-noise-trace.html',
+                       'imu-noise-turn.html']
 INCLUDE_NAMES = ['imu-noise-test-flow.html', 'imu-noise-test-gravity.html',
                  'imu-noise-test-intervals.html', 'imu-noise-test-measured.html',
                  'imu-noise-test-stamps-back.html', 'imu-noise-test-variance.html',
-                 'imu-noise-three-readings.html', 'imu-noise-trace.html']
+                 'imu-noise-three-readings.html', 'imu-noise-trace.html', 'imu-noise-turn.html']
 # With these variables, Python's default encoding for a text file is ASCII: the C locale, without
 # Python's own switch to UTF-8 for that locale
 ASCII_LOCALE = {'LC_ALL': 'C', 'LANG': 'C', 'PYTHONCOERCECLOCALE': '0', 'PYTHONUTF8': '0'}
@@ -57,6 +58,16 @@ MEAN_SYMBOL_REACH = 16
 # The trace's legend as a reader sees it, one entry for each kind of mark
 EXPECTED_LEGEND = ['reading, one every 20 ms', 'ωz estimates the bias b',
                    'ωz ± s: one sample standard deviation', 'output steps, 1/900 rad/s apart']
+# The turn figure's legend as a reader sees it, and the labels of its two arrows
+EXPECTED_TURN_LEGEND = ['ωz,true(t): the true yaw rate', 'ωz,true(t) + b: shifted by the bias',
+                        'ωz,i: a reading, one every 20 ms']
+TURN_ARROW_LABELS = ['b', 'ni']
+# The turn's true yaw rate may change by at most this much between two points 10 ms apart: a
+# smooth start and end, not a jump
+TURN_LARGEST_STEP = 0.03  # rad/s
+# A vertical line with an arrowhead: the line's start and end, and the head's tip
+VERTICAL_LINE = re.compile(r'M(-?[\d.]+),(-?[\d.]+) V(-?[\d.]+)')
+HEAD_TIP = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L')
 # The synthetic recording that the trace figure's caption describes
 EXPECTED_DURATION_SECONDS = 180
 EXPECTED_SAMPLE_RATE_HZ = 50
@@ -344,6 +355,88 @@ class TestMeanSymbol(unittest.TestCase):
         self.assertLess(label_x, line_x)
         self.assertLess(line_x, label_x + MEAN_SYMBOL_REACH)
         self.assertLess(label_y, line_top)
+
+
+class TestTurnFigure(unittest.TestCase):
+    """The turn figure shows the model: the true yaw rate, plus the bias, plus the noise."""
+
+    def test_turn_rests_then_turns_then_rests_with_a_smooth_start_and_end(self) -> None:
+        """Check the true yaw rate: 0 at both ends, the peak in the middle, no jump."""
+        figures = load_script()
+        duration = sum(figures.TURN_PHASES)
+        self.assertEqual(figures.turn_true_rate(0), 0)
+        self.assertEqual(figures.turn_true_rate(duration), 0)
+        self.assertAlmostEqual(figures.turn_true_rate(duration / 2), figures.TURN_PEAK)
+        rates = [figures.turn_true_rate(step / 100) for step in range(round(duration * 100) + 1)]
+        self.assertLessEqual(max(abs(after - before) for before, after in zip(rates, rates[1:])),
+                             TURN_LARGEST_STEP)
+
+    def test_turn_readings_are_20_ms_apart_and_add_up_the_model(self) -> None:
+        """Check each reading against the true yaw rate plus the bias plus its noise."""
+        figures = load_script()
+        samples = figures.turn_samples()
+        self.assertEqual(samples[0].seconds, 0)
+        self.assertAlmostEqual(samples[-1].seconds, sum(figures.TURN_PHASES))
+        for before, after in zip(samples, samples[1:]):
+            self.assertAlmostEqual(after.seconds - before.seconds, 1 / EXPECTED_SAMPLE_RATE_HZ)
+        for sample in samples:
+            self.assertAlmostEqual(sample.true_rate, figures.turn_true_rate(sample.seconds))
+            self.assertAlmostEqual(sample.reading,
+                                   sample.true_rate + figures.TURN_BIAS + sample.noise)
+
+    def test_marked_reading_lies_between_the_true_and_the_shifted_curve(self) -> None:
+        """Check that the marked noise is negative and smaller than the bias, so arrows part."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        self.assertLess(marked.noise, 0)
+        self.assertLess(marked.true_rate, marked.reading)
+        self.assertLess(marked.reading, marked.true_rate + figures.TURN_BIAS)
+
+    def test_each_turn_layout_draws_the_bias_up_and_the_noise_down_at_the_marked_reading(
+            self) -> None:
+        """Check where each arrow starts and where its head's tip ends, in both layouts."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        shifted = marked.true_rate + figures.TURN_BIAS
+        expected = {'bias': (figures.turn_y(marked.true_rate), figures.turn_y(shifted)),
+                    'noise': (figures.turn_y(shifted), figures.turn_y(marked.reading))}
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            paths = {element.get('class'): element.attrib['d'] for element in svg.iter('path')}
+            for kind, (start_y, tip_y) in expected.items():
+                line = VERTICAL_LINE.fullmatch(paths[f'{kind}-line'])
+                tip = HEAD_TIP.match(paths[f'{kind}-head'])
+                assert line is not None and tip is not None
+                self.assertAlmostEqual(float(line.group(2)), start_y,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{kind} {layout.name}')
+                self.assertAlmostEqual(float(tip.group(2)), tip_y,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{kind} {layout.name}')
+                self.assertAlmostEqual(float(tip.group(1)), float(line.group(1)),
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{kind} {layout.name}')
+            bias_line = VERTICAL_LINE.fullmatch(paths['bias-line'])
+            noise_line = VERTICAL_LINE.fullmatch(paths['noise-line'])
+            assert bias_line is not None and noise_line is not None
+            bias_x, noise_x = float(bias_line.group(1)), float(noise_line.group(1))
+            marked_x = figures.turn_x(marked.seconds, layout)
+            self.assertLess(bias_x, marked_x, layout.name)
+            self.assertLess(marked_x, noise_x, layout.name)
+
+    def test_each_turn_layout_draws_every_reading_and_the_legends_dot(self) -> None:
+        """Count the readings' dots: one per sample and one in the legend."""
+        figures = load_script()
+        count = len(figures.turn_samples())
+        for layout in figures.TURN_LAYOUTS:
+            svg = figures.turn_figure(layout).svg()
+            self.assertEqual(svg.count('class="reading"'), count + 1, layout.name)
+
+    def test_each_turn_layout_shows_its_legend_and_arrow_labels_once(self) -> None:
+        """Check the three legend entries and the labels b and n_i by their text."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            texts = [''.join(element.itertext()) for element in svg.iter('text')]
+            for label in EXPECTED_TURN_LEGEND + TURN_ARROW_LABELS:
+                self.assertEqual(texts.count(label), 1, f'{label} in {layout.name}')
 
 
 class TestPlotLayouts(unittest.TestCase):
