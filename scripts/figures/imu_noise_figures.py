@@ -154,15 +154,17 @@ BIAS_SYMBOL_HTML = '<span class="arithmatex">\\(b\\)</span>'
 SPREAD_SYMBOL_HTML = '<span class="arithmatex">\\(s\\)</span>'
 NOISE_SYMBOL_HTML = '<span class="arithmatex">\\(n_i\\)</span>'
 NOISE_SIGMA_HTML = '<span class="arithmatex">\\(\\sigma\\)</span>'
+TIME_SYMBOL_HTML = '<span class="arithmatex">\\(t_i\\)</span>'
 
 # The turn figure: an idealized synthetic example of the model during a turn, without output
-# steps. Its bias and noise are far larger than a BNO055's, so that both show
+# steps. Its bias and noise are enlarged, so that both show
 TURN_SEED = 11
 TURN_PEAK = 0.5  # rad/s, the true yaw rate while the robot turns
 TURN_BIAS = 0.1  # rad/s
 TURN_NOISE = 0.03  # rad/s, the noise's standard deviation
-# s: at rest, speeding up, turning, slowing down, at rest
-TURN_PHASES = (0.3, 0.3, 0.6, 0.3, 0.3)
+# The figure's caption compares them with Remo's recordings at rest
+REMO_LARGEST_BIAS = 0.0001  # rad/s, the largest estimated bias of Remo's gyroscope axes
+REMO_LARGEST_SPREAD = 0.001  # rad/s, above the largest sample standard deviation
 TURN_MARKED_INDEX = 45  # the reading at 0.9 s, whose bias and noise the figure marks
 TURN_MARKED_NOISE = -0.06  # rad/s, below the shifted line, so that the arrows point apart
 TURN_RATE_RANGE = (-0.1, 0.7)  # rad/s, the plot's y axis
@@ -432,13 +434,14 @@ TRACE_LEGEND = (
 )
 
 
-def trace_legend(figure: Figure, top: float, layout: TraceLayout) -> float:
-    """Add the legend of the trace figure's marks, in the layout's columns, from top.
+def draw_legend(figure: Figure, entries: Sequence[LegendEntry], top: float,
+                layout: TraceLayout) -> float:
+    """Add a legend of a figure's marks, in the layout's columns, from top.
 
     Return the y below the legend's last row.
     """
     column_width = (layout.width - 8) / layout.legend_columns
-    for index, entry in enumerate(TRACE_LEGEND):
+    for index, entry in enumerate(entries):
         x = 4 + index % layout.legend_columns * column_width
         y = top + index // layout.legend_columns * TRACE_LEGEND_ROW_HEIGHT
         entry.draw_mark(figure, x, y)
@@ -447,7 +450,7 @@ def trace_legend(figure: Figure, top: float, layout: TraceLayout) -> float:
             mean_symbol(figure, text_x, y, entry.label)
         else:
             figure.rich_text(text_x, y, entry.label)
-    rows = math.ceil(len(TRACE_LEGEND) / layout.legend_columns)
+    rows = math.ceil(len(entries) / layout.legend_columns)
     return top + (rows - 1) * TRACE_LEGEND_ROW_HEIGHT + 6
 
 
@@ -495,7 +498,7 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
         figure.text(x, bottom + 17, f'{tenths / 10:g}', 'note', 'middle')
     figure.text((TRACE_PLOT_LEFT + plot_right) / 2, bottom + 36,
                 'seconds after the first header stamp', 'note', 'middle')
-    legend_bottom = trace_legend(figure, bottom + 62, layout)
+    legend_bottom = draw_legend(figure, TRACE_LEGEND, bottom + 62, layout)
     figure.height = int(legend_bottom) + 4
     return figure
 
@@ -519,6 +522,27 @@ def write_trace() -> None:
                         [trace_figure(trace, layout) for layout in TRACE_LAYOUTS], caption)
 
 
+class TurnPhases(NamedTuple):
+    """The durations of the turn's five phases, in s."""
+
+    rest_before: float
+    speeding_up: float
+    turning: float
+    slowing_down: float
+    rest_after: float
+
+
+TURN_PHASES = TurnPhases(rest_before=0.3, speeding_up=0.3, turning=0.6, slowing_down=0.3,
+                         rest_after=0.3)
+
+
+class TurnArrowKind(Enum):
+    """The two arrows at the marked reading, by their CSS classes' start."""
+
+    BIAS = 'bias'
+    NOISE = 'noise'
+
+
 class TurnSample(NamedTuple):
     """One reading of the turn figure and the parts that the model adds up."""
 
@@ -530,15 +554,19 @@ class TurnSample(NamedTuple):
 
 def turn_true_rate(seconds: float) -> float:
     """Return the true yaw rate of the turn: rest, a smooth start, a steady turn, a smooth end."""
-    rest, start, turning, end, _ = TURN_PHASES
-    if seconds < rest:
+    phases = TURN_PHASES
+    turning_from = phases.rest_before + phases.speeding_up
+    slowing_from = turning_from + phases.turning
+    if seconds < phases.rest_before:
         return 0.0
-    if seconds < rest + start:
-        return TURN_PEAK * (1 - math.cos(math.pi * (seconds - rest) / start)) / 2
-    if seconds < rest + start + turning:
+    if seconds < turning_from:
+        share = (seconds - phases.rest_before) / phases.speeding_up
+        return TURN_PEAK * (1 - math.cos(math.pi * share)) / 2
+    if seconds < slowing_from:
         return TURN_PEAK
-    if seconds < rest + start + turning + end:
-        return TURN_PEAK * (1 + math.cos(math.pi * (seconds - rest - start - turning) / end)) / 2
+    if seconds < slowing_from + phases.slowing_down:
+        share = (seconds - slowing_from) / phases.slowing_down
+        return TURN_PEAK * (1 + math.cos(math.pi * share)) / 2
     return 0.0
 
 
@@ -582,12 +610,12 @@ def shifted_line_mark(figure: Figure, x: float, y: float) -> None:
 
 
 TURN_LEGEND = (
-    (true_line_mark, true_rate_spans((Span(': the true yaw rate'),))),
-    (shifted_line_mark, true_rate_spans((Span(' + '), Span('b', 'variable'),
-                                         Span(': shifted by the bias')))),
-    (reading_mark, (Span('ω', 'variable'), Span('z', 'subscript index'),
-                    Span(',', 'subscript'), Span('i', 'subscript index'),
-                    Span(f': a reading, one every {1000 // SAMPLE_RATE} ms'))),
+    LegendEntry(true_line_mark, true_rate_spans((Span(': the true yaw rate'),))),
+    LegendEntry(shifted_line_mark, true_rate_spans((Span(' + '), Span('b', 'variable'),
+                                                    Span(': shifted by the bias')))),
+    LegendEntry(reading_mark, (Span('ω', 'variable'), Span('z', 'subscript index'),
+                               Span(',', 'subscript'), Span('i', 'subscript index'),
+                               Span(f': a reading, one every {1000 // SAMPLE_RATE} ms'))),
 )
 
 
@@ -600,12 +628,12 @@ def turn_curve(layout: TraceLayout, offset: float) -> str:
 
 
 def turn_arrow(figure: Figure, x: float, start_rate: float, end_rate: float,
-               kind: str) -> None:
+               kind: TurnArrowKind) -> None:
     """Add a vertical arrow at x from one yaw rate to another, of the kind bias or noise."""
     start_y, end_y = turn_y(start_rate), turn_y(end_rate)
     direction = 1 if end_y > start_y else -1
-    figure.path(f'M{x:.1f},{start_y:.1f} V{end_y - direction * 5:.1f}', f'{kind}-line')
-    figure.path(arrow_head(x, end_y, 0, direction), f'{kind}-head')
+    figure.path(f'M{x:.1f},{start_y:.1f} V{end_y - direction * 5:.1f}', f'{kind.value}-line')
+    figure.path(arrow_head(x, end_y, 0, direction), f'{kind.value}-head')
 
 
 def turn_figure(layout: TraceLayout) -> Figure:
@@ -631,8 +659,8 @@ def turn_figure(layout: TraceLayout) -> Figure:
     x = turn_x(marked.seconds, layout)
     shifted = marked.true_rate + TURN_BIAS
     figure.circle(x, turn_y(marked.reading), 3, 'marked-reading')
-    turn_arrow(figure, x - TURN_ARROW_OFFSET, marked.true_rate, shifted, 'bias')
-    turn_arrow(figure, x + TURN_ARROW_OFFSET, shifted, marked.reading, 'noise')
+    turn_arrow(figure, x - TURN_ARROW_OFFSET, marked.true_rate, shifted, TurnArrowKind.BIAS)
+    turn_arrow(figure, x + TURN_ARROW_OFFSET, shifted, marked.reading, TurnArrowKind.NOISE)
     bias_label_y = (turn_y(marked.true_rate) + turn_y(shifted)) / 2 + 4
     noise_label_y = (turn_y(shifted) + turn_y(marked.reading)) / 2 + 4
     figure.rich_text(x - TURN_ARROW_OFFSET - 5, bias_label_y, (Span('b', 'variable'),),
@@ -646,29 +674,26 @@ def turn_figure(layout: TraceLayout) -> Figure:
         figure.text(tick_x, bottom + 17, f'{tenths / 10:g}', 'note', 'middle')
     figure.rich_text((TURN_PLOT_LEFT + plot_right) / 2, bottom + 36,
                      (Span('time '), Span('t', 'variable'), Span(' in s')), 'middle', 'note')
-    column_width = (layout.width - 8) / layout.legend_columns
-    top = bottom + 62
-    for index, (draw_mark, label) in enumerate(TURN_LEGEND):
-        legend_x = 4 + index % layout.legend_columns * column_width
-        legend_y = top + index // layout.legend_columns * TRACE_LEGEND_ROW_HEIGHT
-        draw_mark(figure, legend_x, legend_y)
-        figure.rich_text(legend_x + TRACE_LEGEND_SWATCH_WIDTH + 6, legend_y, label)
-    rows = math.ceil(len(TURN_LEGEND) / layout.legend_columns)
-    figure.height = int(top + (rows - 1) * TRACE_LEGEND_ROW_HEIGHT + 10)
+    legend_bottom = draw_legend(figure, TURN_LEGEND, bottom + 62, layout)
+    figure.height = int(legend_bottom) + 4
     return figure
 
 
 def write_turn() -> None:
     """Write the turn figure in both layouts, with the example's values in its caption."""
     marked = turn_samples()[TURN_MARKED_INDEX]
+    shifted = marked.true_rate + TURN_BIAS
     caption = (
         '<strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at '
         f'{TURN_PEAK:g} rad/s that starts and ends at rest. The bias {BIAS_SYMBOL_HTML} = '
-        f'{TURN_BIAS:g} rad/s and the noise, with the standard deviation {NOISE_SIGMA_HTML} = '
-        f"{TURN_NOISE:g} rad/s, are far larger than a BNO055's, and the readings have no output "
-        f'steps. At the marked reading, {marked.seconds:g} s after the start, the bias lifts the '
-        f'true yaw rate to the dashed curve, and the noise {NOISE_SYMBOL_HTML} = '
-        f'{signed_value_with_decimals(marked.noise, 2)} rad/s moves the reading from there.')
+        f"{TURN_BIAS:g} rad/s and the noise model's standard deviation {NOISE_SIGMA_HTML} = "
+        f'{TURN_NOISE:g} rad/s are enlarged so that both show. On Remo at rest, the estimated '
+        f'bias stayed below {REMO_LARGEST_BIAS:g} rad/s and the sample standard deviation below '
+        f'{REMO_LARGEST_SPREAD:g} rad/s. The readings have no output steps. At the time '
+        f'{TIME_SYMBOL_HTML} = {marked.seconds:.2f} s, the bias raises the true yaw rate from '
+        f'{marked.true_rate:.2f} to {shifted:.2f} rad/s, and the chosen noise '
+        f'{NOISE_SYMBOL_HTML} = {signed_value_with_decimals(marked.noise, 2)} rad/s puts the '
+        f'marked reading at {marked.reading:.2f} rad/s.')
     write_layout_figure('includes/imu-noise-turn.html',
                         [turn_figure(layout) for layout in TURN_LAYOUTS], caption)
 

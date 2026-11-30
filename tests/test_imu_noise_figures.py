@@ -6,6 +6,7 @@ Run from the repository root: python -m unittest discover -s tests
 """
 
 import importlib.util
+import math
 import os
 from pathlib import Path
 import re
@@ -68,6 +69,16 @@ TURN_LARGEST_STEP = 0.03  # rad/s
 # A vertical line with an arrowhead: the line's start and end, and the head's tip
 VERTICAL_LINE = re.compile(r'M(-?[\d.]+),(-?[\d.]+) V(-?[\d.]+)')
 HEAD_TIP = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L')
+# An arrowhead: its tip, then the two corners of its base
+HEAD = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+) z')
+# The example's three yaw rates at the marked reading, in rad/s: the true yaw rate, the true yaw
+# rate plus the bias, and the reading
+EXPECTED_MARKED_RATES = (0.50, 0.60, 0.54)
+EXPECTED_MARKED_SECONDS = 0.90
+# A reading on the ramp up, which lies on neither curve
+RAMP_READING_INDEX = 20
+# A point of a curve's path or a dot
+PATH_POINT = re.compile(r'(-?[\d.]+),(-?[\d.]+)')
 # The synthetic recording that the trace figure's caption describes
 EXPECTED_DURATION_SECONDS = 180
 EXPECTED_SAMPLE_RATE_HZ = 50
@@ -413,6 +424,14 @@ class TestTurnFigure(unittest.TestCase):
                                        delta=SVG_COORDINATE_TOLERANCE, msg=f'{kind} {layout.name}')
                 self.assertAlmostEqual(float(tip.group(1)), float(line.group(1)),
                                        delta=SVG_COORDINATE_TOLERANCE, msg=f'{kind} {layout.name}')
+                head = HEAD.fullmatch(paths[f'{kind}-head'])
+                assert head is not None
+                tip_head_y = float(head.group(2))
+                base_ys = (float(head.group(4)), float(head.group(6)))
+                # The base lies behind the tip: below it for an arrow up, above it for one down
+                pointing_up = tip_y < start_y
+                for base_y in base_ys:
+                    self.assertEqual(base_y > tip_head_y, pointing_up, f'{kind} {layout.name}')
             bias_line = VERTICAL_LINE.fullmatch(paths['bias-line'])
             noise_line = VERTICAL_LINE.fullmatch(paths['noise-line'])
             assert bias_line is not None and noise_line is not None
@@ -420,6 +439,40 @@ class TestTurnFigure(unittest.TestCase):
             marked_x = figures.turn_x(marked.seconds, layout)
             self.assertLess(bias_x, marked_x, layout.name)
             self.assertLess(marked_x, noise_x, layout.name)
+
+    def test_each_turn_layout_plots_the_curves_and_the_readings_at_their_values(self) -> None:
+        """Check the curves at the marked time, the marked dot and every reading's dot."""
+        figures = load_script()
+        true_rate, shifted, reading = EXPECTED_MARKED_RATES
+        samples = figures.turn_samples()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            marked_x = figures.turn_x(EXPECTED_MARKED_SECONDS, layout)
+            curves = {element.get('class'): element.attrib['d'] for element in svg.iter('path')
+                      if element.get('class') in ('true-line', 'shifted-line')
+                      and len(element.attrib['d']) > 100}
+            for kind, rate in (('true-line', true_rate), ('shifted-line', shifted)):
+                points = [(float(x), float(y)) for x, y in PATH_POINT.findall(curves[kind])]
+                _, y = min(points, key=lambda point: abs(point[0] - marked_x))
+                self.assertAlmostEqual(y, figures.turn_y(rate), delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{kind} in {layout.name}')
+            dots = [(float(element.attrib['cx']), float(element.attrib['cy']))
+                    for element in svg.iter('circle') if element.get('class') == 'reading']
+            for sample in samples:
+                expected = (figures.turn_x(sample.seconds, layout), figures.turn_y(sample.reading))
+                self.assertTrue(any(math.dist(dot, expected) < SVG_COORDINATE_TOLERANCE
+                                    for dot in dots), f'{sample.seconds} s in {layout.name}')
+            ramp = samples[RAMP_READING_INDEX]
+            for rate in (ramp.true_rate, ramp.true_rate + figures.TURN_BIAS):
+                self.assertGreater(abs(figures.turn_y(ramp.reading) - figures.turn_y(rate)),
+                                   SVG_COORDINATE_TOLERANCE)
+            marked = [element for element in svg.iter('circle')
+                      if element.get('class') == 'marked-reading']
+            self.assertEqual(len(marked), 1, layout.name)
+            self.assertAlmostEqual(float(marked[0].attrib['cx']), marked_x,
+                                   delta=SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(float(marked[0].attrib['cy']), figures.turn_y(reading),
+                                   delta=SVG_COORDINATE_TOLERANCE)
 
     def test_each_turn_layout_draws_every_reading_and_the_legends_dot(self) -> None:
         """Count the readings' dots: one per sample and one in the legend."""
