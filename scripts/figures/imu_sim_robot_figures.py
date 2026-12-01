@@ -1,6 +1,6 @@
 """Generate the figures of the IMU Simulation pages that show a robot.
 
-It writes three includes, as inline SVG that follows the site's light and dark colors:
+It writes five includes, as inline SVG that follows the site's light and dark colors:
 
 - includes/imu-sim-frames.html, for docs/packages/imu/simulation/position-and-axes.md:
   chassis_link, imu_joint and imu_link, in one tab per robot. Remo from above and from the
@@ -15,6 +15,11 @@ It writes three includes, as inline SVG that follows the site's light and dark c
   sensor reads, at rest, while the robot speeds up and in a turn. The three drawings are a
   level, noise-free example: the floor is level, the motion is exactly the named one, and the
   readings have no noise. They don't show a recorded run.
+- includes/quaternions-remo-mounting.html, for docs/theory/preliminaries/quaternions.md: Remo's
+  frames from above, the drawing of the frames' figure, with a caption that traces imu_link's
+  axes onto chassis_link's.
+- includes/quaternions-roll-pitch-yaw.html, for the same page: a positive roll, pitch and yaw
+  about chassis_link's fixed axes, one drawing each.
 
 Remo is a schematic, drawn to scale from the numbers of its public model, remo_description 2.5.0
 (urdf/remo.urdf.xacro and config/remo/*.yaml). DiffBot is a schematic from the numbers of
@@ -158,6 +163,26 @@ IMU_AXES: FrameAxes = (
     Vector3(-math.sin(IMU_YAW), math.cos(IMU_YAW), 0.0),
     UP)
 AXIS_NAMES = ('x', 'y', 'z')
+
+
+class RotationAngle(NamedTuple):
+    """One of the three angles of a rotation about chassis_link's fixed axes."""
+
+    name: str  # roll, pitch or yaw
+    symbol: str
+    axis: Vector3  # the axis that the robot turns about
+    turning: Vector3  # an axis that a positive angle turns ...
+    toward: Vector3  # ... toward this direction
+    effect: str  # what a positive angle does to the robot
+    first_angle: float  # degrees, where the curved arrow starts, so that its head shows
+
+
+ROTATION_ANGLES = (
+    RotationAngle('roll', 'φ', FORWARD, LEFT, UP, 'lifts the left side', 200.0),
+    RotationAngle('pitch', 'θ', LEFT, FORWARD, Vector3(0.0, 0.0, -1.0), 'lowers the front',
+                  130.0),
+    RotationAngle('yaw', 'ψ', UP, FORWARD, LEFT, 'turns the robot to the left', -170.0),
+)
 # The labels of the frames' tabs, the same as those of the Markdown tabs on the page
 REMO_TAB_LABEL = 'Remo'
 DIFFBOT_TAB_LABEL = 'DiffBot'
@@ -797,9 +822,9 @@ def frames_on_diffbot_figure() -> Figure:
     return figure
 
 
-def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: float,
-                          radius: float, first_angle: float) -> List[Point]:
-    """Return the points of an arrow that turns about an axis in the positive direction.
+def rotation_arrow_positions(origin: Vector3, axis: Vector3, distance: float, radius: float,
+                             first_angle: float) -> List[Vector3]:
+    """Return the positions of an arrow that turns about an axis in the positive direction.
 
     Positive follows the right-hand rule: with the right thumb along the axis, the fingers curl
     in the arrow's direction. distance is how far along the axis the arrow's circle lies, and
@@ -810,13 +835,19 @@ def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: 
     first = normalized(cross(axis, helper))
     second = cross(axis, first)
     center = offset_point(origin, axis, distance)
-    points = []
+    positions = []
     for step in range(0, 291, 10):
         angle = math.radians(first_angle + step)
-        position = offset_point(offset_point(center, first, radius * math.cos(angle)), second,
-                                radius * math.sin(angle))
-        points.append(view.project(position))
-    return points
+        positions.append(offset_point(offset_point(center, first, radius * math.cos(angle)),
+                                      second, radius * math.sin(angle)))
+    return positions
+
+
+def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: float,
+                          radius: float, first_angle: float) -> List[Point]:
+    """Return the drawn points of an arrow that turns about an axis in the positive direction."""
+    return [view.project(position) for position in
+            rotation_arrow_positions(origin, axis, distance, radius, first_angle)]
 
 
 def angular_velocity_figure() -> Figure:
@@ -859,6 +890,61 @@ def angular_velocity_figure() -> Figure:
     figure.text(Point(180, 306), 'Each curved arrow shows the direction that counts', 'note',
                 'middle')
     figure.text(Point(180, 321), 'as positive for the angular velocity about its axis', 'note',
+                'middle')
+    return figure
+
+
+# The roll, pitch and yaw drawings: their size in SVG units, the scale of Remo in SVG units per m,
+# and the drawn length of chassis_link's axes. Remo is smaller than in the other drawings, so
+# that the axes and the curved arrows stand clear of it
+ROTATION_WIDTH = 200
+ROTATION_HEIGHT = 220
+ROTATION_SCALE = 700
+ROTATION_AXIS_LENGTH = 84
+
+
+def signed_axis_name(direction: Vector3) -> str:
+    """Return the name of a direction along one of chassis_link's axes, such as +x or −z."""
+    for axis, name in zip(CHASSIS_AXES, AXIS_NAMES):
+        along = dot(direction, axis)
+        if abs(abs(along) - 1) < 1e-9:
+            return f'{"+" if along > 0 else "−"}{name}'
+    raise ValueError(f'{direction} lies along none of the axes')
+
+
+def rotation_angle_figure(angle: RotationAngle) -> Figure:
+    """Return the drawing of one positive angle about one of chassis_link's axes."""
+    axis_name = signed_axis_name(angle.axis)[1:]
+    turning, toward = signed_axis_name(angle.turning), signed_axis_name(angle.toward)
+    figure = Figure(f'rotation-{angle.name}', ROTATION_WIDTH, ROTATION_HEIGHT,
+                    f'A positive {angle.name} {angle.symbol} about chassis_link’s {axis_name} '
+                    'axis',
+                    'Remo from behind and above, with chassis_link’s axes at the center of '
+                    'the base plate: x in red forward, y in green to the left and z in blue up. '
+                    f'A curved arrow turns about the {axis_name} axis in the positive direction '
+                    f'of the {angle.name}. It turns {turning} toward {toward}, so the robot '
+                    f'{angle.effect}.')
+    middle = ROTATION_WIDTH / 2
+    view = view_from_behind(ROTATION_SCALE, Point(middle - 4, 128), 30, 35)
+    figure.text(Point(middle, 18), f'{angle.name} {angle.symbol} about {axis_name}', 'title',
+                'middle')
+    figure.elements.append('<g class="context">')
+    draw_remo_from_behind(figure, view)
+    figure.elements.append('</g>')
+    length = ROTATION_AXIS_LENGTH / view.scale
+    start = view.project(CHASSIS_ORIGIN)
+    for axis, name in zip(CHASSIS_AXES, AXIS_NAMES):
+        end = view.project(offset_point(CHASSIS_ORIGIN, axis, length))
+        figure.arrow(start, end, name, 9)
+        offset = Point(end.x - start.x, end.y - start.y)
+        reach = math.hypot(*offset)
+        figure.text(Point(end.x + 10 * offset.x / reach, end.y + 10 * offset.y / reach + 4),
+                    name, f'{name} halo', 'middle')
+    figure.curved_arrow(rotation_arrow_points(view, CHASSIS_ORIGIN, angle.axis, 0.66 * length,
+                                              0.24 * length, angle.first_angle),
+                        f'turn {axis_name}', 8)
+    figure.circle(start, 3, 'dot')
+    figure.text(Point(middle, ROTATION_HEIGHT - 8), f'{turning} turns toward {toward}', 'note',
                 'middle')
     return figure
 
@@ -1211,11 +1297,40 @@ def write_specific_force() -> None:
         PanelWidths(basis=FORCE_PANEL_WIDTH, widest=FORCE_PANEL_WIDTH)))
 
 
+def write_quaternion_mounting() -> None:
+    """Write the include with Remo's frames from above, for the Quaternions page."""
+    caption = ('Remo’s frames from above, to scale, the drawing of [Position and Axes]'
+               '(../../packages/imu/simulation/position-and-axes.md#the-mounting-on-each-robot). '
+               'Trace `imu_link`’s axes onto `chassis_link`’s: its y axis (green) points along '
+               '`chassis_link`’s +x, forward, and its x axis (red) along `chassis_link`’s −y, to '
+               'the robot’s right. Both z axes point up, out of the drawing. This is the yaw '
+               f'$\\psi$ = {format_degrees(IMU_YAW)} of `imu_joint`.')
+    write_include('includes/quaternions-remo-mounting.html', figure_element(
+        'imu', panels_html([Panel(frames_from_above_figure())]), caption,
+        PanelWidths(basis=300, widest=400)))
+
+
+def write_rotation_angles() -> None:
+    """Write the include with a positive roll, pitch and yaw, for the Quaternions page."""
+    panels = [Panel(rotation_angle_figure(angle),
+                    f'A positive {angle.name} {angle.symbol} {angle.effect}.')
+              for angle in ROTATION_ANGLES]
+    caption = ('Positive angles about `chassis_link`’s fixed axes, on Remo from behind and '
+               'above: x forward (red), y to the left (green) and z up (blue). Point your right '
+               'thumb along an axis: your fingers curl in the direction of the curved arrow. '
+               'URDF and tf2 turn first by the roll about x, then by the pitch about y, then by '
+               'the yaw about z, all about these fixed axes.')
+    write_include('includes/quaternions-roll-pitch-yaw.html', figure_element(
+        'imu', panels_html(panels), caption, PanelWidths(basis=200, widest=260)))
+
+
 def main() -> None:
-    """Write the three includes."""
+    """Write the five includes."""
     write_frames()
     write_angular_velocity()
     write_specific_force()
+    write_quaternion_mounting()
+    write_rotation_angles()
 
 
 if __name__ == '__main__':

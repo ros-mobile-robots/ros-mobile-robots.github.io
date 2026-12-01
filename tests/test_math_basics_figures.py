@@ -194,8 +194,16 @@ class TestIncludes(unittest.TestCase):
         for include_name in NOISE_INCLUDE_NAMES:
             self.assertEqual(shown.count(include_name), 1, include_name)
 
-    def test_quaternions_page_shows_only_the_quaternion_figure(self) -> None:
-        self.assertEqual(page_include_names(QUATERNIONS_PAGE), [QUATERNION_INCLUDE_NAME])
+    def test_quaternions_page_shows_its_three_figures_in_order_with_distinct_ids(self) -> None:
+        """Check the roll, pitch and yaw, the circle and Remo's mounting, in the page's order."""
+        shown = page_include_names(QUATERNIONS_PAGE)
+        self.assertEqual(shown, ['quaternions-roll-pitch-yaw.html', QUATERNION_INCLUDE_NAME,
+                                 'quaternions-remo-mounting.html'])
+        ids: List[str] = []
+        for include_name in shown:
+            ids += re.findall(r' id="([^"]+)"',
+                              (ROOT / 'includes' / include_name).read_text(encoding='utf-8'))
+        self.assertEqual(len(ids), len(set(ids)))
 
     def test_page_shows_the_turn_the_trace_and_the_three_readings_before_the_scripts_figures(
             self) -> None:

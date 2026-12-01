@@ -52,6 +52,10 @@ Four properties follow:
 
 The roll $\phi$, the pitch $\theta$ and the yaw $\psi$ are the angles of three rotations, about the x, the y and the z axis. The robots' URDF models and tf2 use the same order: first the roll $\phi$ about the x axis, then the pitch $\theta$ about the fixed y axis, then the yaw $\psi$ about the fixed z axis. The fixed axes are those of the frame that the rotation starts from, the parent frame. ROS's [URDF specification of a joint](http://wiki.ros.org/urdf/XML/joint) defines the `rpy` of a joint's origin in this way, and tf2's [`setRPY()`](https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Quaternion.h#L91-L110) computes the quaternion for this order.
 
+The figure shows one positive angle at a time on Remo, about `chassis_link`'s fixed axes. Trace each curved arrow: the roll $\phi$ turns +y toward +z and lifts the left side, the pitch $\theta$ turns +x toward −z and lowers the front, and the yaw $\psi$ turns +x toward +y, a turn to the left:
+
+--8<-- "includes/quaternions-roll-pitch-yaw.html"
+
 A rotation about one axis alone has a short quaternion. For the yaw $\psi$ alone, the rotation about the z axis, the axis is $\mathbf n = (0, 0, 1)$ and the angle $\alpha = \psi$:
 
 $$
@@ -120,6 +124,10 @@ $$
 - **First column, the x axis of `imu_link`:** $(0, -1, 0)$, the negative y axis of `chassis_link`. `chassis_link`'s y axis points to the left ([REP 103](https://www.ros.org/reps/rep-0103.html#axis-orientation)), so the board's x axis points to the right.
 - **Second column, the y axis of `imu_link`:** $(1, 0, 0)$, forward.
 - **Third column, the z axis of `imu_link`:** $(0, 0, 1)$, up, as the z axis of `chassis_link`.
+
+The figure shows both frames on Remo from above. Trace the three columns in it: `imu_link`'s x axis points to the robot's right, its y axis forward, and both z axes point up, out of the drawing:
+
+--8<-- "includes/quaternions-remo-mounting.html"
 
 These are the axes that the tilt test found. $R$ also turns a reading of the IMU into `chassis_link`'s axes. The accelerometer's reading is the specific force $\mathbf f$ (m/s²), the acceleration minus gravity, which reads about +9.8 m/s² upward at rest, as the box at the top of [IMU: Bosch BNO055](../../packages/imu/driver-bno055.md) explains. When Remo speeds up forward by 0.5 m/s², in example values:
 

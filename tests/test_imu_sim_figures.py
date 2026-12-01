@@ -36,7 +36,9 @@ import imu_sim_test_figures  # noqa: E402
 INCLUDE_NAMES = {
     'imu_sim_figures.py': ['imu-sim-threads.html'],
     'imu_sim_robot_figures.py': ['imu-sim-angular-velocity.html', 'imu-sim-frames.html',
-                                 'imu-sim-specific-force.html'],
+                                 'imu-sim-specific-force.html',
+                                 'quaternions-remo-mounting.html',
+                                 'quaternions-roll-pitch-yaw.html'],
     'imu_sim_test_figures.py': ['imu-sim-test-at-rest.html', 'imu-sim-test-left-turn.html',
                                 'imu-sim-test-reset.html'],
 }
@@ -281,6 +283,83 @@ class TestDirections(unittest.TestCase):
         self.assertEqual(float(rotation.group(1)), -90.0)
 
 
+class TestRotationAngles(unittest.TestCase):
+    """The roll, pitch and yaw drawings turn the way the right-hand rule says."""
+
+    # The angles as the Quaternions page names them: the angle, its symbol, the axis it turns
+    # about, and which axis turns toward which direction
+    EXPECTED = [('roll', 'φ', 'x', '+y', '+z'), ('pitch', 'θ', 'y', '+x', '−z'),
+                ('yaw', 'ψ', 'z', '+x', '+y')]
+
+    def test_each_angle_names_its_symbol_axis_and_turn_as_the_page_does(self) -> None:
+        """Check the angles' names, symbols, axes and turns against the page's list."""
+        name_of = imu_sim_robot_figures.signed_axis_name
+        angles = [(angle.name, angle.symbol, name_of(angle.axis)[1:], name_of(angle.turning),
+                   name_of(angle.toward)) for angle in imu_sim_robot_figures.ROTATION_ANGLES]
+        self.assertEqual(angles, self.EXPECTED)
+
+    def test_each_positive_angle_turns_its_axis_by_the_right_hand_rule(self) -> None:
+        """Check that the axis times the turning axis gives the direction it turns toward."""
+        for angle in imu_sim_robot_figures.ROTATION_ANGLES:
+            with self.subTest(angle=angle.name):
+                turned = imu_sim_robot_figures.cross(angle.axis, angle.turning)
+                self.assertEqual(tuple(turned), tuple(angle.toward))
+
+    def test_each_curved_arrow_turns_positively_about_its_axis(self) -> None:
+        """Check each step of the arrow's positions in 3D, not only in one view."""
+        for angle in imu_sim_robot_figures.ROTATION_ANGLES:
+            with self.subTest(angle=angle.name):
+                positions = imu_sim_robot_figures.rotation_arrow_positions(
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03, 0.01,
+                    angle.first_angle)
+                center = imu_sim_robot_figures.offset_point(
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03)
+                for first, second in zip(positions, positions[1:]):
+                    step = imu_sim_robot_figures.cross(
+                        imu_sim_robot_figures.Vector3(*(a - c for a, c in zip(first, center))),
+                        imu_sim_robot_figures.Vector3(*(b - c for b, c in zip(second, center))))
+                    self.assertGreater(imu_sim_robot_figures.dot(step, angle.axis), 0)
+
+    def test_each_drawing_has_its_title_turn_and_curved_arrow_about_its_axis(self) -> None:
+        """Check each drawing's title and note by their text, and its curved arrow's class."""
+        for angle, (name, symbol, axis, turning, toward) in zip(
+                imu_sim_robot_figures.ROTATION_ANGLES, self.EXPECTED):
+            with self.subTest(angle=name):
+                root = svg_root(imu_sim_robot_figures.rotation_angle_figure(angle))
+                texts = [''.join(element.itertext()) for element in root.iter('text')]
+                self.assertIn(f'{name} {symbol} about {axis}', texts)
+                self.assertIn(f'{turning} turns toward {toward}', texts)
+                curved = elements_with_class(root, 'polyline', 'turn')
+                self.assertEqual([line.get('class') for line in curved], [f'shaft turn {axis}'])
+
+    def test_each_curved_arrow_wraps_around_its_own_drawn_axis(self) -> None:
+        """Check that the arc's middle lies nearer its own axis's arrow than the others'."""
+        for angle, (name, _, axis, _, _) in zip(imu_sim_robot_figures.ROTATION_ANGLES,
+                                                self.EXPECTED):
+            with self.subTest(angle=name):
+                root = svg_root(imu_sim_robot_figures.rotation_angle_figure(angle))
+                arc = polyline_points(elements_with_class(root, 'polyline', 'turn')[0])
+                middle = board_drawings.Point(sum(point.x for point in arc) / len(arc),
+                                              sum(point.y for point in arc) / len(arc))
+                distances = {}
+                for shaft in elements_with_class(root, 'polyline', 'shaft'):
+                    names = shaft.get('class', '').split()
+                    if 'turn' in names:
+                        continue
+                    start, end = polyline_points(shaft)[0], polyline_points(shaft)[-1]
+                    distances[names[-1]] = distance_to_line(middle, start, end)
+                self.assertEqual(min(distances, key=lambda key: distances[key]), axis,
+                                 distances)
+
+    def test_quaternion_mounting_shows_remos_frames_from_above_and_links_their_page(self) -> None:
+        """Check the written include: the drawing from above, and the caption's link and yaw."""
+        include = run_with_an_ascii_locale('imu_sim_robot_figures.py')[
+            'quaternions-remo-mounting.html'].decode('utf-8')
+        self.assertIn('id="imu-frames-above-title"', include)
+        self.assertIn('position-and-axes.md#the-mounting-on-each-robot', include)
+        self.assertIn('$\\psi$ = −90°', include)
+
+
 class TestTextsFromValues(unittest.TestCase):
     """The drawings' texts take their numbers from the scripts' constants."""
 
@@ -418,6 +497,14 @@ def vertical_path_positions(path: ElementTree.Element) -> List[float]:
 def circle_center(circle: ElementTree.Element) -> board_drawings.Point:
     """Return the center of a circle element."""
     return board_drawings.Point(attribute_number(circle, 'cx'), attribute_number(circle, 'cy'))
+
+
+def distance_to_line(point: board_drawings.Point, start: board_drawings.Point,
+                     end: board_drawings.Point) -> float:
+    """Return the distance of a point from the line through start and end."""
+    along = (end.x - start.x, end.y - start.y)
+    offset = (point.x - start.x, point.y - start.y)
+    return abs(along[0] * offset[1] - along[1] * offset[0]) / math.hypot(*along)
 
 
 def polyline_points(polyline: ElementTree.Element) -> List[board_drawings.Point]:
