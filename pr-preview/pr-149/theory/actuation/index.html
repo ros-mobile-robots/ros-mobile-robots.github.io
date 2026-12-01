@@ -5290,15 +5290,16 @@ None of them is a measurement on a robot.</p>
 <h2 id="the-brushed-dc-motor">The brushed <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> motor</h2>
 <figure>
   <a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img src="/pr-preview/pr-149/resources/hardware/encoder/DG01D-E_exposed_encoder.jpg" alt="DG01D-E seen from the encoder end, with the motor case visible through a side slot and the gearbox output shaft at the far end" width="480" height="431" loading="lazy"></a>
-  <figcaption>Look through the side opening beside the green encoder board to find the silver case of the brushed DC motor. Follow the blue housing to the metal output shaft of the 1:48 gearbox.</figcaption>
+  <figcaption>Look through the side opening beside the green encoder board to find the silver case of the brushed DC motor. Follow the blue housing to the metal output shaft of the gearbox.</figcaption>
 </figure>
 
-<p>A voltage across the two terminals of a brushed <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> motor drives a current through its windings.
-Current in the motor windings produces a magnetic field.
-Its interaction with the stator field produces torque on the shaft.
+<p>A voltage across the two terminals of a brushed <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> motor drives a current through its windings, the motor's coils of wire.
+The windings sit on the rotor, the part that turns with the shaft.
+The stator is the fixed part of the motor around the rotor.
+Current in the windings produces a magnetic field.
+The interaction of that field with the stator's field produces torque, a turning effect, on the shaft.
 The shaft starts turning when that torque overcomes the load and friction.
-The stator is the fixed part of the motor, around the windings that turn with the shaft.
-Brushes make contact with a rotating switch called a commutator.
+Brushes, fixed electrical contacts, press on a rotating switch called a commutator.
 The commutator directs the current through successive windings as the shaft turns (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf">Microchip's application note AN905, Brushed <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> Motor Fundamentals</a>, Principles of Operation).
 Permanent-magnet motors are the most common type of brushed <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> motor (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2">AN905, Permanent Magnet</a>).
 In such a motor, magnets make the stator field, and reversing the terminal voltage drives the current in the opposite direction.
@@ -5493,16 +5494,19 @@ Follow side a of the winding from the first view to the second, half a turn late
   <figcaption>The rotor of another small motor. Follow the thin wires from the copper windings to the commutator, the copper sleeve on the shaft that slots divide into segments. Photo: <a href="https://commons.wikimedia.org/wiki/File:Small_DC_Motor_Rotor.JPG">Small DC Motor Rotor</a> by Jjmontero9, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></figcaption>
 </figure>
 
-<p>The DG01D-E's <a href="https://cdn.sparkfun.com/assets/8/3/b/e/4/DS-16413-DG01D-E_Motor_with_Encoder.pdf">datasheet</a> lists a voltage of 3 V to 9 V, a gear ratio of 1:48 and a speed of 90 RPM at 4.5 V.
+<p>The DG01D-E's <a href="https://cdn.sparkfun.com/assets/8/3/b/e/4/DS-16413-DG01D-E_Motor_with_Encoder.pdf">datasheet</a> lists a voltage of 3 V to 9 V, a gear ratio of 1:48 and a speed of 90 revolutions per minute (RPM) at 4.5 V.
 It doesn't name the load for that speed.
-The gearbox lets the wheel turn more slowly than the motor shaft and increases the torque available at the wheel.
+The gearbox has a 1:48 reduction, so about 48 turns of the motor shaft give one turn of the output shaft.
+It lets the wheel turn more slowly than the motor shaft and increases the torque available at the wheel.
 <a href="../../DG01D-E-motor-with-encoder/">Motor and Encoder</a> explains how the encoder ticks relate to one wheel revolution.</p>
 <p>So a motor driver has two jobs.
-It sets the polarity of the voltage across the motor for the direction, and the average of that voltage for the speed.</p>
+It sets the direction by choosing which motor terminal is positive relative to the other.
+It sets the speed by adjusting the average voltage across the motor.</p>
 <h2 id="the-h-bridge">The H-bridge</h2>
 <p>An H-bridge connects a motor to its supply in either direction.
 It has four switches, Q1 to Q4, in two half-bridges, one on each side of the motor.
-Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905, Figure 8</a>).
+A closed switch conducts, and an open switch doesn't.
+Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905, Figure 8</a>).
 When both switches in a half-bridge are open, neither switch connects its motor terminal to +V or ground.
 The terminal can then float: the bridge no longer drives its voltage.
 A spinning motor can still produce a voltage across its terminals.
@@ -5780,13 +5784,13 @@ Which way a wheel turns depends on how its motor leads are connected.</p>
 <tr>
 <td>Forward</td>
 <td>Q1 and Q4</td>
-<td>CW</td>
+<td>Clockwise (CW)</td>
 <td>Forward</td>
 </tr>
 <tr>
 <td>Reverse</td>
 <td>Q2 and Q3</td>
-<td>CCW</td>
+<td>Counterclockwise (CCW)</td>
 <td>Reverse</td>
 </tr>
 <tr>
@@ -5810,17 +5814,20 @@ In the Brake mode shown here, they close and connect both motor terminals to gro
 This is low-side braking.</p>
 <p>In the four modes shown, Forward, Reverse and Brake each keep one switch closed per half-bridge.
 Coast leaves both motor terminals undriven on purpose (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905, next to Table 1</a>).</p>
-<p>The two columns on the right give each chip's own name for the mode:</p>
+<p>The two columns on the right give each chip's own name for the mode.
+The chips select a mode with their control inputs.
+High and low are the two voltage levels that a control input reads as 1 and 0:</p>
 <ul>
-<li><strong>TB6612:</strong> With its standby input STBY high and its <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> input high, the TB6612 selects clockwise (CW) for its input IN1 high and IN2 low, counterclockwise (CCW) for the opposite pair, and Stop for two low inputs. Stop turns both outputs off, which the datasheet calls high impedance. Short brake connects both outputs to ground (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">TB6612FNG datasheet, H-SW Control Function</a>).</li>
+<li><strong>TB6612:</strong> With its standby input STBY high and its <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> input high, the inputs IN1 and IN2 select the mode. IN1 high and IN2 low select CW. The opposite pair selects CCW. Two low inputs select Stop. Stop turns both outputs off, which the datasheet calls high impedance. Short brake connects both outputs to ground (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">TB6612FNG datasheet, H-SW Control Function</a>).</li>
 <li><strong>L298:</strong> A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it (<a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6">L298 datasheet, Figure 6</a>). The figure shows the low-side brake.</li>
 </ul>
 <p>Closing both switches in one half-bridge would short +V to ground.
 Those pairs are Q1 and Q2 on the left, and Q3 and Q4 on the right.
 This is called shoot-through, and it can destroy the switches (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905, next to Table 1</a>).
-The TB6612 inserts a brief interval with the switches off during transitions to prevent it (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">TB6612FNG datasheet, H-SW Operating Description</a>).</p>
-<p>The four panels show ideal switches.
+The TB6612 inserts a brief interval with the switches off during transitions to prevent shoot-through (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">TB6612FNG datasheet, H-SW Operating Description</a>).</p>
+<p>The figure's four panels show ideal switches.
 A real bridge also has a diode across each switch, D1 to D4 in <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905, Figure 8</a>.
+A diode lets current flow mainly in one direction.
 If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
 The diodes give the current a path and protect the switches.</p>
 <h2 id="pwm-and-the-duty-cycle"><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> and the duty cycle</h2>
@@ -5831,8 +5838,9 @@ This is called pulse-width modulation (<abbr title="Pulse-width modulation. Swit
 During each drive pulse, Q1 and Q4 are closed.
 Between pulses, Q2 and Q4 are closed for low-side braking.
 With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
-The on-time is <span class="arithmatex">\(t_\text{on}\)</span>.
-One full cycle takes the time <span class="arithmatex">\(T\)</span>, the period, so the duty cycle <span class="arithmatex">\(D\)</span> is</p>
+Each drive pulse lasts the on-time <span class="arithmatex">\(t_\text{on}\)</span>.
+From the start of one drive pulse to the start of the next is one period, which lasts the time <span class="arithmatex">\(T\)</span>.
+The duty cycle <span class="arithmatex">\(D\)</span> is the share of the period that the drive pulse takes:</p>
 <div class="arithmatex">\[
 D = \frac{t_\text{on}}{T}
 \]</div>
@@ -5840,12 +5848,19 @@ D = \frac{t_\text{on}}{T}
 <div class="arithmatex">\[
 V_\text{average} = D \, V_\text{supply}
 \]</div>
-<p>The winding's inductance smooths the current, which can keep flowing between the voltage pulses (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5">AN905, Speed Control</a>).</p>
+<p>The winding's inductance opposes changes in its current.
+The current can therefore keep flowing through the braking path between the voltage pulses (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5">AN905, Speed Control</a>).</p>
 <p>The figure draws the motor voltage <span class="arithmatex">\(V_\text{motor}(t)\)</span> against the time <span class="arithmatex">\(t\)</span>, for three duty cycles. With ideal switches and a period that starts at <span class="arithmatex">\(t = 0\)</span>, the voltage is</p>
 <div class="arithmatex">\[
 V_\text{motor}(t) = \begin{cases} V_\text{supply} &amp; \text{for } 0 \le t &lt; t_\text{on} \\ 0\ \text{V} &amp; \text{for } t_\text{on} \le t &lt; T \end{cases}
 \]</div>
-<p>and every period repeats it. In each row, compare the wave with its dashed line, the average <span class="arithmatex">\(V_\text{average}\)</span>. The bottom row marks its on-time <span class="arithmatex">\(t_\text{on}\)</span> above its first pulse and the period <span class="arithmatex">\(T\)</span> below it:</p>
+<p>and every period repeats it.</p>
+<p>On Remo, while driving is enabled, each wheel's <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> controller compares the wheel's requested and measured speeds.
+On each scheduled control step, it produces a signed motor command <span class="arithmatex">\(u\)</span> from −255 to 255.
+<a href="../../packages/diffbot_base/pid/#the-feedback-loop-of-one-wheel">The feedback loop of one wheel</a> follows one such command.
+The sign selects forward or reverse, and the magnitude <span class="arithmatex">\(\lvert u \rvert\)</span> sets the duty cycle.
+Each row of the figure shows one positive command, held steady.
+In each row, compare the wave with its dashed line, the average <span class="arithmatex">\(V_\text{average}\)</span>. The bottom row marks its on-time <span class="arithmatex">\(t_\text{on}\)</span> above its first pulse and the period <span class="arithmatex">\(T\)</span> below it:</p>
 <!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
 <style>
 .md-typeset .ac-space{container-type:inline-size;margin:1em 0}
@@ -5925,10 +5940,9 @@ V_\text{motor}(t) = \begin{cases} V_\text{supply} &amp; \text{for } 0 \le t &lt;
 <p>The figure's supply of 9.6 V is the nominal voltage of Remo's eight NiMH cells (<a href="../../power-supply/#remos-nimh-cells">Remo's NiMH cells</a> on the Power Supply page).
 The plot shows voltage, not speed.
 A wheel at a duty cycle of 50 % need not turn at half of its full speed, because the speed also depends on the load (<a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5">AN905, Feedback Mechanisms</a>).</p>
-<p>On Remo, while driving is enabled, each wheel's <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> controller produces a signed motor command <span class="arithmatex">\(u\)</span> from −255 to 255 on each scheduled control step.
-<a href="../../packages/diffbot_base/pid/#the-feedback-loop-of-one-wheel">The feedback loop of one wheel</a> follows one such command.
-The sign selects forward or reverse, and the magnitude <span class="arithmatex">\(\lvert u \rvert\)</span> sets the duty cycle.
-For each step of the magnitude, Adafruit's library switches the voltage on for 16 of the 4096 counts of a <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> period (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256"><code>Adafruit_DCMotor::setSpeed()</code></a>, version 1.1.4):</p>
+<p>On Remo's driver board, a PCA9685 chip makes the <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> signal.
+It divides each <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> period into 4096 equal time slots, its counts.
+For each step of the magnitude <span class="arithmatex">\(\lvert u \rvert\)</span>, Adafruit's library switches the voltage on for 16 more counts (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256"><code>Adafruit_DCMotor::setSpeed()</code></a>, version 1.1.4):</p>
 <div class="arithmatex">\[
 D = \frac{16 \cdot \lvert u \rvert}{4096}
 \]</div>
@@ -5966,7 +5980,7 @@ D = \frac{16 \cdot \lvert u \rvert}{4096}
 </table>
 <details class="example">
 <summary>How Remo sets direction, duty cycle and frequency</summary>
-<p>Remo's microcontroller (<abbr title="Microcontroller unit. A small computer on one chip that runs one program in real time, such as the Teensy that controls the motors.">MCU</abbr>), a Teensy, commands the FeatherWing over <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr>.
+<p>Remo's microcontroller (<abbr title="Microcontroller unit. A small computer on one chip that runs one program in real time, such as the Teensy that controls the motors.">MCU</abbr>), a Teensy, commands the FeatherWing over <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr>, a two-wire bus between chips.
 When the wheel command is valid and a control step is due, <code>BaseController::write()</code> passes each wheel's command to <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36"><code>AdafruitMotorController::setSpeed()</code></a> as <code>value</code>.
 In the excerpt, follow the sign of <code>value</code> to the call of <code>pMotor_-&gt;run()</code>, and its magnitude to the call of <code>pMotor_-&gt;setSpeed()</code>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">adafruit_feather_wing.cpp: setSpeed()</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">16</span>
@@ -6019,7 +6033,7 @@ The firmware's <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282
 <li><strong>Zero command:</strong> A zero command calls <code>run(RELEASE)</code>, which sets both direction inputs low, then <code>setSpeed(0)</code>, which requests zero <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> duty. <a href="https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference">Adafruit's library reference</a> says that <code>RELEASE</code> cuts power to the motor and applies no braking. The firmware sends this same command to both motors <a href="../../packages/diffbot_base/low-level/#when-a-command-is-too-old">when the wheel command expires</a>.</li>
 <li><strong>Duty cycle:</strong> <code>Adafruit_DCMotor::setSpeed()</code> multiplies the magnitude by 16 and sets the TB6612's <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> input high for that many of the 4096 counts of each period.</li>
 <li><strong>Between the drive pulses:</strong> During a nonzero forward or reverse command, each low <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> interval puts the TB6612 in short brake. Both motor terminals connect to ground until the next drive pulse (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">TB6612FNG datasheet, H-SW Control Function</a>).</li>
-<li><strong>Frequency:</strong> A PCA9685 chip on the FeatherWing generates the direction and <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> signals (<a href="https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts">Adafruit's guide, Pinouts</a>). Remo requests 1600 Hz: the firmware's <a href="../../packages/diffbot_base/low-level/#connecting-the-firmware-in-maincpp"><code>setup()</code></a> calls <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49"><code>AdafruitMotorController::begin()</code></a> without an argument, and 1600 is its default. Adafruit's library multiplies that request by 0.9, then rounds the calculated prescaler value of 3.24 to 3 (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57"><code>Adafruit_MS_PWMServoDriver::setPWMFreq()</code></a>). With the PCA9685's typical 25 MHz clock, the nominal <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the smallest that the chip's prescaler takes, so 1526 Hz is its highest <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> frequency (<a href="https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25">PCA9685 datasheet, section 7.3.5</a>).</li>
+<li><strong>Frequency:</strong> A PCA9685 chip on the FeatherWing generates the direction and <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> signals (<a href="https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts">Adafruit's guide, Pinouts</a>). Remo requests 1600 Hz: the firmware's <a href="../../packages/diffbot_base/low-level/#connecting-the-firmware-in-maincpp"><code>setup()</code></a> calls <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49"><code>AdafruitMotorController::begin()</code></a> without an argument, and 1600 is its default. Adafruit's library multiplies that request by 0.9 and calculates a prescaler setting of 3.24. It rounds that value to 3 and writes it to the PCA9685. The chip divides its clock by the stored value plus 1, so each <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> count takes four clock ticks (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57"><code>Adafruit_MS_PWMServoDriver::setPWMFreq()</code></a>). With the PCA9685's typical 25 MHz clock, the nominal <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the smallest that the chip's prescaler takes, so 1526 Hz is its highest <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> frequency (<a href="https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25">PCA9685 datasheet, section 7.3.5</a>).</li>
 </ul>
 <p>These statements come from the code, the library and the datasheets.
 The frequency is a calculation: the frequency of the PCA9685's clock on Remo isn't measured.
@@ -6031,8 +6045,9 @@ It has no assertion about the signals at the motor terminals.</p>
 The node for that path, <code>motor_driver.py</code> of the <code>grove_motor_driver</code> package, is commented out as deprecated in <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_bringup/launch/minimal.launch#L20-L23"><code>minimal.launch</code></a>.
 So the launch files at the pinned commit start no node that sends motor commands to DiffBot's driver.</p>
 <h2 id="the-voltage-that-the-driver-loses">The voltage that the driver loses</h2>
-<p>During a drive pulse, the current passes through two switches.
-Their voltage drops reduce the voltage across the motor:</p>
+<p>The figures above show ideal switches.
+The real switches are transistors inside the driver chip, and a transistor needs some voltage across it while it carries current.
+During a drive pulse, the current passes through two switches, so the motor gets the supply voltage minus the two switches' voltage drops:</p>
 <ul>
 <li><strong>L298 (DiffBot):</strong> At 1 A, ST lists a total drop of 1.8 V minimum and 3.2 V maximum for the two transistors, under its test conditions: a motor supply of 42 V, a logic supply of 5 V and a junction temperature of 25 °C (<a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3">L298 datasheet, Electrical Characteristics</a>). The L298 uses bipolar output transistors.</li>
 <li><strong>TB6612 (Remo):</strong> At 1 A, Toshiba lists a typical total drop of 0.5 V for the two switches, with both supplies at 5 V (<a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5">TB6612FNG datasheet, Electrical Characteristics</a>). The TB6612 uses MOSFETs.</li>
