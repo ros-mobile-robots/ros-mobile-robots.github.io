@@ -984,10 +984,10 @@ def draw_on_time(drawing: Drawing, layout: PwmLayout, top: float, pulse: Pulse) 
 
 
 def draw_axes_names(drawing: Drawing, layout: PwmLayout, bottom: float) -> None:
-    """Add what the rows plot above them, and the time at the end of the bottom line."""
-    drawing.text_markup(4, AXES_LABEL_Y, f'motor voltage {MOTOR_VOLTAGE_MARKUP} in V against '
-                        f'the time {TIME_MARKUP}', 'note')
-    drawing.text_markup(layout.plot_right, bottom, f'time {TIME_MARKUP}', 'note', 'end')
+    """Add the voltage that the rows plot above them, and the time at the bottom line's end."""
+    drawing.text_markup(4, AXES_LABEL_Y, f'motor terminal voltage {MOTOR_VOLTAGE_MARKUP} (V)',
+                        'note')
+    drawing.text_markup(layout.plot_right, bottom, f'time {TIME_MARKUP} (ms)', 'note', 'end')
 
 
 def pwm_figure(layout: PwmLayout) -> str:

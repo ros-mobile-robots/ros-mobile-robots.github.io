@@ -1180,24 +1180,42 @@ class TestDrawnPwm(unittest.TestCase):
             pulse = last_row.pulses[0]
             bracket = only(drawn_paths(drawing, 'on-time'))[0]
             self.assertEqual((bracket.x1, bracket.x2), (pulse.x1, pulse.x2), layout_class)
-            self.assertLess(bracket.y1, last_row.supply_level, layout_class)
             name = only(label for label in drawn_labels(drawing) if label.text == 'ton')
             self.assertAlmostEqual(name.x, (pulse.x1 + pulse.x2) / 2, COORDINATE_PLACES,
                                    layout_class)
+            # Between the second row's lower level and the bottom row's upper level, so the
+            # bracket belongs to the bottom row
+            rows = drawn_rows(drawing)
+            self.assertLess(rows[-2].zero_level, name.y, layout_class)
             self.assertLess(name.y, bracket.y1, layout_class)
+            self.assertLess(bracket.y1, rows[-1].supply_level, layout_class)
 
     def test_the_drawing_names_the_motor_voltage_over_time_and_the_time(self) -> None:
         """Check the line above the rows and the time at the end of the bottom line."""
         for layout_class, drawing in self.drawings:
             rows = drawn_rows(drawing)
             labels = drawn_labels(drawing)
-            axes = only(label for label in labels if label.text.startswith('motor voltage'))
-            self.assertEqual(axes.text, 'motor voltage Vmotor(t) in V against the time t',
-                             layout_class)
+            axes = only(label for label in labels if label.text.startswith('motor terminal'))
+            self.assertEqual(axes.text, 'motor terminal voltage Vmotor(t) (V)', layout_class)
             self.assertLess(axes.y, rows[0].supply_level, layout_class)
-            time = only(label for label in labels if label.text == 'time t')
+            time = only(label for label in labels if label.text == 'time t (ms)')
             self.assertEqual(time.x, rows[-1].end_x, layout_class)
             self.assertGreater(time.y, rows[-1].zero_level, layout_class)
+
+    def test_the_voltage_and_the_on_time_are_written_with_their_subscripts(self) -> None:
+        """Check that motor and on are lowered subscripts, and that (t) is back on the line."""
+        for layout_class, drawing in self.drawings:
+            for start, subscript, after in (('motor terminal', 'motor', '('), ('ton', 'on', '')):
+                text = only(element for element in drawing.iter('text')
+                            if ''.join(element.itertext()).startswith(start))
+                spans = list(text.iter('tspan'))
+                lowered = only(span for span in spans if span.text == subscript)
+                self.assertEqual(lowered.get('class'), 'sub', (layout_class, subscript))
+                self.assertGreater(float(lowered.get('dy', 0)), 0, (layout_class, subscript))
+                if after:
+                    raised = only(span for span in spans if span.text == after)
+                    self.assertEqual(float(raised.get('dy', 0)), -float(lowered.get('dy', 0)),
+                                     layout_class)
 
     def test_the_caption_names_the_rows_commands_duty_cycles_and_averages(self) -> None:
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', figures.pwm_include()))
