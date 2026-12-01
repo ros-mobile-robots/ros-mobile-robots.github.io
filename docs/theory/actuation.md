@@ -61,8 +61,9 @@ It sets the polarity of the voltage across the motor for the direction, and the 
 An H-bridge connects a motor to its supply in either direction.
 It has four switches, Q1 to Q4, in two half-bridges, one on each side of the motor.
 Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground ([AN905, Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
-When both switches on a side are open, that terminal can float.
-A floating terminal is connected to neither +V nor ground.
+When both switches in a half-bridge are open, neither switch connects its motor terminal to +V or ground.
+The terminal can then float: the bridge no longer drives its voltage.
+A spinning motor can still produce a voltage across its terminals.
 Drawn as a circuit, the two half-bridges and the motor between them look like the letter H, which gives the circuit its name.
 
 --8<-- "includes/actuation-h-bridge.html"
@@ -83,9 +84,13 @@ Q1 and Q3 each connect one motor terminal to +V when closed.
 Q2 and Q4 are the low-side switches.
 In the Brake mode shown here, they close and connect both motor terminals to ground.
 This is low-side braking.
+
+In the four modes shown, Forward, Reverse and Brake each keep one switch closed per half-bridge.
+Coast leaves both motor terminals undriven on purpose ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
+
 The two columns on the right give each chip's own name for the mode:
 
-- **TB6612:** With its standby input STBY high and its PWM input high, the TB6612 selects clockwise (CW) for its input IN1 high and IN2 low, counterclockwise (CCW) for the opposite pair, and Stop for two low inputs. Stop turns both outputs off, so both motor terminals float. Short brake connects both outputs to ground ([TB6612FNG datasheet, H-SW Control Function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
+- **TB6612:** With its standby input STBY high and its PWM input high, the TB6612 selects clockwise (CW) for its input IN1 high and IN2 low, counterclockwise (CCW) for the opposite pair, and Stop for two low inputs. Stop turns both outputs off, which the datasheet calls high impedance. Short brake connects both outputs to ground ([TB6612FNG datasheet, H-SW Control Function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
 - **L298:** A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it ([L298 datasheet, Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6)). The figure shows the low-side brake.
 
 Closing both switches in one half-bridge would short +V to ground.
@@ -95,8 +100,8 @@ The TB6612 inserts a brief interval with the switches off during transitions to 
 
 The four panels show ideal switches.
 A real bridge also has a diode across each switch, D1 to D4 in [AN905, Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
-When the switches turn off, the winding still carries current.
-The diodes give that current a path and protect the switches.
+If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
+The diodes give the current a path and protect the switches.
 
 ## PWM and the duty cycle
 
