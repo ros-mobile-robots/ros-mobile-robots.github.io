@@ -3419,6 +3419,7 @@ class SpreadInterval(NamedTuple):
     """An interval of the comparison: one standard deviation to both sides of zero."""
 
     name: str  # the start of the label above the interval
+    symbol: str  # the standard deviation's symbol, in italics after the name
     standard_deviation: float  # rad/s
     css_class: str
 
@@ -3451,6 +3452,7 @@ class CardRow(NamedTuple):
     label: str
     value: str = ''
     label_class: str = ''
+    symbol: Tuple[Span, ...] = ()  # the value's symbol, after the label
 
 
 class ReportToEkfLayout(NamedTuple):
@@ -3482,8 +3484,10 @@ def remo_yaw_rate_at_rest() -> ReportRow:
 
 def spread_intervals(measured: ReportRow) -> Sequence[SpreadInterval]:
     """Return the two intervals of the comparison, the measured one first."""
-    return (SpreadInterval('Measured at rest', measured.standard_deviation, 'measured-interval'),
-            SpreadInterval('Firmware setting', FIRMWARE_STANDARD_DEVIATION, 'setting-interval'))
+    return (SpreadInterval('Measured at rest', 's', measured.standard_deviation,
+                           'measured-interval'),
+            SpreadInterval('Firmware setting', 'σ', FIRMWARE_STANDARD_DEVIATION,
+                           'setting-interval'))
 
 
 def width_ratio(measured: ReportRow) -> float:
@@ -3567,7 +3571,8 @@ def report_rows(measured: ReportRow) -> Sequence[CardRow]:
 def setting_rows() -> Sequence[CardRow]:
     """Return the setting's name, its variance, and the standard deviation whose square it is."""
     return (CardRow('angular_velocity_variance', label_class='mono'),
-            CardRow('variance', variance_text(FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 0)),
+            CardRow('variance', variance_text(FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 0),
+                    symbol=(Span('σ', 'variable'), Span('²'))),
             CardRow('', f'= ({FIRMWARE_STANDARD_DEVIATION:g} rad/s)²'))
 
 
@@ -3577,7 +3582,10 @@ def value_card(figure: Figure, card: Box, title: str, rows: Sequence[CardRow]) -
     figure.text(card.x + 8, card.y + 18, title, 'strong')
     for index, row in enumerate(rows):
         baseline = card.y + 36 + index * VALUE_CARD_ROW_HEIGHT
-        if row.label:
+        if row.symbol:
+            figure.rich_text(card.x + 8, baseline,
+                             (Span(f'{row.label} ', row.label_class),) + row.symbol)
+        elif row.label:
             figure.text(card.x + 8, baseline, row.label, row.label_class)
         if row.value:
             figure.text(card.right - 8, baseline, row.value, '', 'end')
@@ -3602,7 +3610,7 @@ def interval_row(figure: Figure, zero_x: float, label_baseline: float, scale: fl
     reach = interval.standard_deviation * scale
     top = label_baseline + INTERVAL_BELOW_LABEL
     figure.rich_text(zero_x, label_baseline,
-                     (Span(f'{interval.name} '),
+                     (Span(f'{interval.name} ('), Span(interval.symbol, 'variable'), Span(') '),
                       Span(spread_text(interval.standard_deviation), 'strong')), 'middle')
     figure.path(f'M{zero_x:.1f},{top - ZERO_GUIDE_REACH:.1f} V{guide_bottom:.1f}',
                 'zero-guide')

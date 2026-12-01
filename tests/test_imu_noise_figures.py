@@ -671,14 +671,25 @@ def zero_tick(drawing: ElementTree.Element) -> float:
     return ticks[1]
 
 
+def above_interval(interval: DrawnBox) -> DrawnBox:
+    """Return the line right above an interval's middle, where its label is anchored."""
+    return DrawnBox('', interval.middle_x, interval.y - INTERVAL_LABEL_REACH, 0,
+                    INTERVAL_LABEL_REACH)
+
+
 def interval_label(drawing: ElementTree.Element, interval: DrawnBox) -> str:
     """Return the text of the one line that stands right above an interval, at its middle."""
-    above = DrawnBox('', interval.middle_x, interval.y - INTERVAL_LABEL_REACH, 0,
-                     INTERVAL_LABEL_REACH)
-    labels = [text.content for text in texts_in(drawing, above)]
+    labels = [text.content for text in texts_in(drawing, above_interval(interval))]
     if len(labels) != 1:
         raise ReadError(f'the lines {labels} stand right above the {interval.css_class}')
     return labels[0]
+
+
+def italic_words(drawing: ElementTree.Element, box: DrawnBox) -> List[str]:
+    """Return the words set as variables, in italics, in the lines anchored in the box."""
+    return [span.text or '' for text in drawing.iter('text')
+            if box.holds(DrawnPoint(float(text.get('x') or 'nan'), float(text.get('y') or 'nan')))
+            for span in text.iter('tspan') if span.get('class') == 'variable']
 
 
 def card_rows(drawing: ElementTree.Element, card: DrawnBox) -> Dict[str, str]:
@@ -3020,8 +3031,8 @@ class TestReportToEkfFigure(unittest.TestCase):
         """Read the line above each interval and compare it with the page's value for it."""
         measured = remo_z_value(STD_DEV_ROW)
         setting = page_setting('standard_deviation')
-        expected_labels = {MEASURED_INTERVAL_CLASS: f'Measured at rest ±{measured} rad/s',
-                           SETTING_INTERVAL_CLASS: f'Firmware setting ±{setting} rad/s'}
+        expected_labels = {MEASURED_INTERVAL_CLASS: f'Measured at rest (s) ±{measured} rad/s',
+                           SETTING_INTERVAL_CLASS: f'Firmware setting (σ) ±{setting} rad/s'}
         for layout, drawing in report_to_ekf_drawings().items():
             labels = {interval_class: interval_label(drawing, drawn_box(drawing, interval_class))
                       for interval_class in expected_labels}
@@ -3098,13 +3109,25 @@ class TestReportToEkfFigure(unittest.TestCase):
             card = box_with_text(drawing, REPORT_CARD_TITLE)
             self.assertEqual(card_rows(drawing, card), expected_rows, layout)
 
+    def test_each_layout_sets_the_symbols_of_the_intervals_and_the_setting_in_italics(
+            self) -> None:
+        """Read the variables above each interval and on the setting's card."""
+        expected = {MEASURED_INTERVAL_CLASS: ['s'], SETTING_INTERVAL_CLASS: ['σ']}
+        for layout, drawing in report_to_ekf_drawings().items():
+            symbols = {interval_class: italic_words(
+                drawing, above_interval(drawn_box(drawing, interval_class)))
+                for interval_class in expected}
+            self.assertEqual(symbols, expected, layout)
+            card = box_with_text(drawing, SETTING_CARD_TITLE)
+            self.assertEqual(italic_words(drawing, card), ['σ'], layout)
+
     def test_each_layouts_setting_card_shows_the_variance_as_the_square_of_the_setting(
             self) -> None:
         """Compare the card's rows with the two sides of the page's equation."""
         expected_rows = {
             SETTING_CARD_TITLE: '',
             'angular_velocity_variance': '',
-            'variance': f"{page_setting('variance')} {VARIANCE_UNIT}",
+            'variance σ²': f"{page_setting('variance')} {VARIANCE_UNIT}",
             '': f"= ({page_setting('standard_deviation')} rad/s)²",
         }
         for layout, drawing in report_to_ekf_drawings().items():
