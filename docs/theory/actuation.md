@@ -79,12 +79,17 @@ Which way a wheel turns depends on how its motor leads are connected.
 | Brake | Q2 and Q4 | Short brake | Fast motor stop |
 
 The closed switches are those of [AN905, Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+Q1 and Q3 each connect one motor terminal to +V when closed.
+Q2 and Q4 are the low-side switches.
+In the Brake mode shown here, they close and connect both motor terminals to ground.
+This is low-side braking.
 The two columns on the right give each chip's own name for the mode:
 
 - **TB6612:** With its standby input STBY high and its PWM input high, the TB6612 selects clockwise (CW) for its input IN1 high and IN2 low, counterclockwise (CCW) for the opposite pair, and Stop for two low inputs. Stop turns both outputs off, so both motor terminals float. Short brake connects both outputs to ground ([TB6612FNG datasheet, H-SW Control Function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
 - **L298:** A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it ([L298 datasheet, Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6)). The figure shows the low-side brake.
 
-Closing both switches on the same side would short +V to ground.
+Closing both switches in one half-bridge would short +V to ground.
+Those pairs are Q1 and Q2 on the left, and Q3 and Q4 on the right.
 This is called shoot-through, and it can destroy the switches ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
 The TB6612 inserts a brief interval with the switches off during transitions to prevent it ([TB6612FNG datasheet, H-SW Operating Description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
 
@@ -99,7 +104,9 @@ To lower the average voltage, a motor driver doesn't make a lower voltage.
 It switches the full supply voltage $V_\text{supply}$ on and off many times per second.
 This is called pulse-width modulation (PWM).
 
-In the example below, the bridge alternates between Forward and low-side Brake.
+In this PWM example, the [H-bridge](#the-h-bridge) alternates between Forward and Brake.
+During each drive pulse, Q1 and Q4 are closed.
+Between pulses, Q2 and Q4 are closed for low-side braking.
 With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
 The on-time is $t_\text{on}$.
 One full cycle takes the time $T$, the period, so the duty cycle $D$ is
