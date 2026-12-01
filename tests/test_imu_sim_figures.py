@@ -351,6 +351,33 @@ class TestRotationAngles(unittest.TestCase):
                 self.assertEqual(min(distances, key=lambda key: distances[key]), axis,
                                  distances)
 
+    def test_each_drawn_arrow_runs_the_way_its_axis_points_from_the_viewer(self) -> None:
+        """Check the drawn arc's turn on the screen and its arrowhead at the arc's end.
+
+        Seen from behind and above, x and y point away from the viewer and z points at the
+        viewer. A positive turn about an axis that points away runs clockwise on the screen, one
+        about an axis that points at the viewer counterclockwise.
+        """
+        clockwise = {'x': True, 'y': True, 'z': False}
+        for angle, (name, _, axis, _, _) in zip(imu_sim_robot_figures.ROTATION_ANGLES,
+                                                self.EXPECTED):
+            with self.subTest(angle=name):
+                root = svg_root(imu_sim_robot_figures.rotation_angle_figure(angle))
+                arc = polyline_points(elements_with_class(root, 'polyline', 'turn')[0])
+                # The shoelace sum of the arc's vertices. SVG's y axis points down, so a positive
+                # sum is a clockwise turn on the screen
+                area = sum(first.x * second.y - second.x * first.y
+                           for first, second in zip(arc, arc[1:] + arc[:1]))
+                self.assertEqual(area > 0, clockwise[axis], area)
+                heads = [head for head in elements_with_class(root, 'polygon', 'head')
+                         if 'turn' in head.get('class', '').split()]
+                self.assertEqual(len(heads), 1)
+                tip = polygon_points(heads[0])[0]
+                before, last = arc[-2], arc[-1]
+                along = ((last.x - before.x) * (tip.x - last.x)
+                         + (last.y - before.y) * (tip.y - last.y))
+                self.assertGreater(along, 0)
+
     def test_quaternion_mounting_shows_remos_frames_from_above_and_links_their_page(self) -> None:
         """Check the written include: the drawing from above, and the caption's link and yaw."""
         include = run_with_an_ascii_locale('imu_sim_robot_figures.py')[
@@ -505,6 +532,12 @@ def distance_to_line(point: board_drawings.Point, start: board_drawings.Point,
     along = (end.x - start.x, end.y - start.y)
     offset = (point.x - start.x, point.y - start.y)
     return abs(along[0] * offset[1] - along[1] * offset[0]) / math.hypot(*along)
+
+
+def polygon_points(polygon: ElementTree.Element) -> List[board_drawings.Point]:
+    """Return the corners of a polygon element, in their order."""
+    return [board_drawings.Point(*(float(number) for number in pair.split(',')))
+            for pair in polygon.attrib['points'].split()]
 
 
 def polyline_points(polyline: ElementTree.Element) -> List[board_drawings.Point]:

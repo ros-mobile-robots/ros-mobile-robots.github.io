@@ -181,7 +181,7 @@ ROTATION_ANGLES = (
     RotationAngle('roll', 'φ', FORWARD, LEFT, UP, 'lifts the left side', 200.0),
     RotationAngle('pitch', 'θ', LEFT, FORWARD, Vector3(0.0, 0.0, -1.0), 'lowers the front',
                   130.0),
-    RotationAngle('yaw', 'ψ', UP, FORWARD, LEFT, 'turns the robot to the left', -170.0),
+    RotationAngle('yaw', 'ψ', UP, FORWARD, LEFT, 'turns the robot to the left', -140.0),
 )
 # The labels of the frames' tabs, the same as those of the Markdown tabs on the page
 REMO_TAB_LABEL = 'Remo'
@@ -922,8 +922,8 @@ def rotation_angle_figure(angle: RotationAngle) -> Figure:
                     'Remo from behind and above, with chassis_link’s axes at the center of '
                     'the base plate: x in red forward, y in green to the left and z in blue up. '
                     f'A curved arrow turns about the {axis_name} axis in the positive direction '
-                    f'of the {angle.name}. It turns {turning} toward {toward}, so the robot '
-                    f'{angle.effect}.')
+                    f'of the {angle.name}. It turns {turning} toward {toward}. A positive '
+                    f'{angle.name} {angle.effect}.')
     middle = ROTATION_WIDTH / 2
     view = view_from_behind(ROTATION_SCALE, Point(middle - 4, 128), 30, 35)
     figure.text(Point(middle, 18), f'{angle.name} {angle.symbol} about {axis_name}', 'title',
