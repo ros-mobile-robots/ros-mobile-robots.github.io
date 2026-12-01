@@ -1261,8 +1261,10 @@ class TestPage(unittest.TestCase):
     def test_the_duty_formula_has_the_librarys_counts(self) -> None:
         self.assertIn(f'D = \\frac{{{figures.COUNTS_PER_STEP} \\cdot \\lvert u \\rvert}}'
                       f'{{{figures.COUNTS_PER_PERIOD}}}', self.page)
-        self.assertIn(f'on for {figures.COUNTS_PER_STEP} of the {figures.COUNTS_PER_PERIOD} '
-                      'counts of a PWM period', self.page)
+        self.assertIn(f'It divides each PWM period into {figures.COUNTS_PER_PERIOD} '
+                      'equal time slots', self.page)
+        self.assertIn(f'switches the voltage on for {figures.COUNTS_PER_STEP} more counts',
+                      self.page)
 
     def test_the_command_range_is_that_of_the_highest_command(self) -> None:
         self.assertIn(f'a signed motor command $u$ from −{figures.MAX_COMMAND} to '
@@ -1274,8 +1276,8 @@ class TestPage(unittest.TestCase):
                 f'Remo requests {figures.REQUESTED_FREQUENCY_HZ} Hz',
                 f'and {figures.REQUESTED_FREQUENCY_HZ} is its default',
                 f'multiplies that request by {figures.LIBRARY_FREQUENCY_FACTOR:g}',
-                f'rounds the calculated prescaler value of '
-                f'{figures.prescaler_before_rounding():.2f} to {figures.prescaler()}',
+                f'calculates a prescaler setting of {figures.prescaler_before_rounding():.2f}',
+                f'It rounds that value to {figures.prescaler()} and writes it to the PCA9685',
                 f"the PCA9685's typical {megahertz:g} MHz clock",
                 f'{figures.OSCILLATOR_HZ:,} Hz / ({figures.COUNTS_PER_PERIOD} × '
                 f'({figures.prescaler()} + 1)), about {figures.frequency_hz():.0f} Hz',
