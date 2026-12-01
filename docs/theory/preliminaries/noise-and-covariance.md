@@ -1,8 +1,8 @@
 # Noise and Covariance
 
-A stationary gyroscope gives slightly different readings from one sample to the next. The variance $\sigma^2$ describes the spread on one axis. The covariance $\sigma_{xy}$ describes how the errors on two axes $x$ and $y$ vary together. The robots' [extended Kalman filter (EKF)](../../packages/imu/robot_localization.md) uses these uncertainties when it combines the gyroscope with wheel odometry. The gyroscope is part of the robots' inertial measurement unit (IMU), the [BNO055](../../packages/imu/driver-bno055.md).
+A stationary gyroscope gives slightly different readings from one sample to the next. The variance $\sigma^2$ describes the spread on one axis. The covariance $\sigma_{xy}$ describes how the errors on two axes $x$ and $y$ vary together. Wheel encoders measure how far the robot's wheels turn, and the robot estimates its motion from those readings: the [wheel odometry](../modeling-control/odometry.md). A ROS program in the package robot_localization runs the robots' [extended Kalman filter (EKF)](../../packages/imu/robot_localization.md). Both the wheels and the gyroscope give an estimate of how fast the robot turns. The filter uses the uncertainty of each reading and of its own estimate to decide how far to adjust that estimate. The gyroscope is part of the robots' inertial measurement unit (IMU), the [BNO055](../../packages/imu/driver-bno055.md).
 
-The sections build on each other, from one measured value to a vector of values and then to the filter:
+The sections build on each other, from one measured value to a vector, an ordered list of values, and then to the filter. A covariance matrix arranges the variances and covariances of a vector's values in rows and columns:
 
 1. [The noise of one value](#the-noise-of-one-value): the bias $b$ and the noise $n_i$ in a figure, then the sample mean $\bar\omega_z$, the sample variance $s^2$ and the sample standard deviation $s$, worked by hand for three readings of a gyroscope.
 2. [The normal distribution](#the-normal-distribution): the shape of the noise $n$ that the simulated IMU adds, and why the EKF describes an error by a mean $\boldsymbol\mu$ and a covariance matrix $\boldsymbol\Sigma$.
@@ -11,16 +11,16 @@ The sections build on each other, from one measured value to a vector of values 
 5. [How ROS messages store a covariance](#how-ros-messages-store-a-covariance): a matrix as an array of 9 or 36 numbers, and the arrays with a special meaning.
 6. [What the EKF does with a variance](#what-the-ekf-does-with-a-variance): how a measurement's variance $R_k$, compared with the prediction's variance $P_k^-$, sets the measurement's weight $K_k$ at a step $k$ of the filter.
 
-Each example says where its numbers come from: a setting in the robots' code, a measurement on Remo, or example values that make a formula easy to follow. The robots' odometry messages also carry the robot's heading $\theta$ as a quaternion. The [Quaternions](quaternions.md) page explains those four numbers.
+Each example says where its numbers come from: a setting in the robots' code, a measurement on Remo, or example values that make a formula easy to follow. The heading $\theta$ is the direction that the robot faces on the floor. The robots' odometry messages store it as four numbers called a quaternion, which the [Quaternions](quaternions.md) page explains.
 
 ## The noise of one value
 
-A gyroscope measures how fast the sensor turns, as an angular velocity $\boldsymbol\omega$ in rad/s. The robots' EKF uses one of its three values, the yaw rate $\omega_z$, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time $t_i$, nominally every 20 ms on the robots. The true yaw rate changes over time, $\omega_{z,\text{true}}(t)$. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:
+A gyroscope measures how fast the sensor turns, as an angular velocity $\boldsymbol\omega$ in rad/s. The robots' EKF uses one of its three values, the yaw rate $\omega_z$, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time $t_i$, nominally every 20 ms on the robots. The index $i$ numbers the readings, and $t_i$ is the time of reading $i$. The true yaw rate changes over time, $\omega_{z,\text{true}}(t)$. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:
 
-- **The bias $b(t)$:** the offset of the true mean $\mu(t)$ from the true value. The true mean is the expected reading at the time $t$, for the robot's motion and the current bias. The bias changes only slowly. A single reading can still lie on the other side of the true value.
-- **The noise $n_i$:** the difference between the reading at the time $t_i$ and the true mean $\mu(t_i)$. It differs from one reading to the next. Across all the readings that the sensor could give at that moment, it has the expected value $\mathrm E[n_i]$ = 0.
+- **The bias $b(t)$:** the offset of the true mean $\mu(t)$ from the true value. The true mean is the average reading that we would expect at the time $t$, for the robot's motion and the current bias. More likely readings count more toward that average, which is called the expected value. The bias changes only slowly. A single reading can still lie on the other side of the true value.
+- **The noise $n_i$:** the difference between the reading at the time $t_i$ and the true mean $\mu(t_i)$. It differs from one reading to the next. Measured from the true mean, the noise has the expected value $\mathrm E[n_i]$ = 0.
 
-So the true mean is the true yaw rate plus the bias, $\mu(t_i) = \omega_{z,\text{true}}(t_i) + b(t_i)$. A common model of a gyroscope adds both errors to the true value ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). At the time $t_i$, the gyroscope reports the reading $\omega_{z,i}$:
+So the true mean is the true yaw rate plus the bias, $\mu(t_i) = \omega_{z,\text{true}}(t_i) + b(t_i)$. A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). At the time $t_i$, the gyroscope reports the reading $\omega_{z,i}$:
 
 $$
 \omega_{z,i} = \omega_{z,\text{true}}(t_i) + b(t_i) + n_i
@@ -28,15 +28,15 @@ $$
 
 Kalibr writes the same model in continuous time, with a tilde for the reported value: $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. The [IMU simulation pages](../../packages/imu/simulation/measurement-to-message.md) use the tilde too, $\tilde{\boldsymbol\omega} = \boldsymbol\omega + \mathbf n_\omega$, without a bias. On this page, $\omega_{z,i}$ is the reported value of sample $i$.
 
-The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias $b$, then from that line to the reading, its noise $n_i$:
+The figure's caption gives the noise's standard deviation $\sigma$, the typical spread of the readings around their true mean, in the readings' own unit. The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias $b$, then from that line to the reading, its noise $n_i$:
 
 --8<-- "includes/imu-noise-turn.html"
 
-The figure's bias and noise are enlarged so that both show. On Remo at rest, the estimated bias stayed below 0.0001 rad/s and the sample standard deviation below 0.001 rad/s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
+In both 180 s recordings of Remo at rest, the estimated bias on each gyroscope axis was below 0.0001 rad/s in magnitude. Each axis had a sample standard deviation $s$, the readings' measured spread, below 0.001 rad/s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
 
-Kalibr's model lets the bias drift slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, $b(t) = b$. Every reading then has the same true mean $\mu = b$, and the model becomes $\omega_{z,i} = b + n_i$.
+In Kalibr's model, the bias starts at an offset, and small random changes add up from one sample to the next. The bias drifts slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, $b(t) = b$. Every reading then has the same true mean $\mu = b$, and the model becomes $\omega_{z,i} = b + n_i$.
 
-The next figure plots the readings $\omega_{z,i}$ of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate $\omega_{z,\text{true}}$ = 0 rad/s. Compare the line of the mean $\bar\omega_z$ with the zero line to see the estimated bias $\hat b = \bar\omega_z$, and compare the dots with the band to see their scatter around the sample mean:
+The next figure plots the readings $\omega_{z,i}$ of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate $\omega_{z,\text{true}}$ = 0 rad/s. The bar in $\bar\omega_z$ marks the mean of this recording, and the hat in $\hat b$ marks a value estimated from it. Compare the line of the mean $\bar\omega_z$ with the zero line to see the estimated bias $\hat b = \bar\omega_z$, and compare the dots with the band to see their scatter around the sample mean:
 
 --8<-- "includes/imu-noise-trace.html"
 
@@ -69,7 +69,7 @@ $$
 \bar\omega_z = \frac{0 + \Delta + 2\Delta}{3} = \Delta = 0.00111\ \text{rad/s}
 $$
 
-At rest, $\omega_{z,\text{true}}(t)$ = 0 rad/s, and every reading has the true mean $\mu = b$. The noise has the expected value $\mathrm E[n_i]$ = 0, so the sample mean estimates the bias, $\hat b = \bar\omega_z$, here one step $\Delta$. More independent readings reduce the uncertainty of that estimate while the bias stays steady. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.
+At rest, $\omega_{z,\text{true}}(t)$ = 0 rad/s, and every reading has the true mean $\mu = b$. The noise has the expected value $\mathrm E[n_i]$ = 0, so the sample mean estimates the bias, $\hat b = \bar\omega_z$, here one step $\Delta$. More independent readings reduce the uncertainty of that estimate while the bias stays steady. Readings are independent when knowing the noise in one tells nothing about the noise in another. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.
 
 ### The variance and the standard deviation
 
@@ -97,13 +97,13 @@ $$
 The formula has three parts that need a reason:
 
 - **The squares:** a deviation above the mean and one below would cancel in a plain sum. Their squares are never negative, so every deviation adds to the scatter, and a deviation of 0, like the middle reading's, adds nothing. A large deviation adds much more than a small one.
-- **$N - 1$ instead of $N$:** the deviations $\omega_{z,i} - \bar\omega_z$ are measured from the readings' own mean $\bar\omega_z$, not as $\omega_{z,i} - \mu$ from the true mean $\mu$, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the $N$ deviations add up to 0, so only $N - 1$ of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings from the same distribution, dividing by $N - 1$ gives an unbiased estimate of the variance, one that is right on average ([Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction)). With $N$, the example's variance would be two thirds of $\Delta^2$.
+- **$N - 1$ instead of $N$:** the deviations $\omega_{z,i} - \bar\omega_z$ are measured from the readings' own mean $\bar\omega_z$, not as $\omega_{z,i} - \mu$ from the true mean $\mu$, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the $N$ deviations add up to 0, so only $N - 1$ of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings, taken under the same conditions with the same probabilities, dividing by $N - 1$ gives an unbiased estimate of the variance, one that is right on average ([Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction)). With $N$, the example's variance would be two thirds of $\Delta^2$.
 - **At least two readings:** one reading has no scatter, and its $N - 1$ is 0.
 
 !!! info "Why filters compute with variances"
     For two independent errors, the variance of their sum is the sum of their variances. Standard deviations don't add up this way. Take two independent errors $e_1$ and $e_2$ of one value, with the standard deviations $\sigma_1$ and $\sigma_2$. Their sum $e = e_1 + e_2$ has the variance $\sigma_e^2 = \sigma_1^2 + \sigma_2^2$, so its standard deviation is $\sigma_e = \sqrt{\sigma_1^2 + \sigma_2^2}$, not $\sigma_1 + \sigma_2$. So filters such as the EKF compute with variances. For two errors that aren't independent, the variance of the sum also contains twice their covariance, which can make it larger or smaller. When $e_2 = -e_1$, for example, the sum is always 0 and has the variance 0, however much each error varies. [The covariance of two values](#the-covariance-of-two-values) explains the covariance and says what independent means.
 
-The table compares the uncertainty of the angular velocity from four sources. Remo's recordings give the sample standard deviation $s$ and the sample variance $s^2$. The simulation sets a standard deviation $\sigma$, and the table squares it. The firmware and the drive controller set a variance $\sigma^2$, and the table gives its square root:
+The table compares the uncertainty of the angular velocity from four sources. Remo's recordings give the sample standard deviation $s$ and the sample variance $s^2$. The simulated sensor, a Gazebo plugin, sets a standard deviation $\sigma$, and the table squares it. The firmware, the program on the robot's microcontroller, and the drive controller, which estimates the motion from the wheels, set a variance $\sigma^2$. The table gives its square root:
 
 | Source | Standard deviation | Variance |
 |:--|:--|:--|
@@ -116,7 +116,7 @@ The firmware's starting value is about a thousand times the sample variance $s^2
 
 ## The normal distribution
 
-The variance says how far the noise scatters, but not how often each value appears. A **distribution** says that. The best known one is the **normal distribution**, also called the Gaussian distribution. The robots' simulation adds normally distributed noise to each component of the angular velocity. The EKF models an uncertainty with a mean and a covariance, the two things that determine a normal distribution. For a value $x$ with the mean $\mu$ and the standard deviation $\sigma$, the normal distribution has this density $p(x)$, the bell curve:
+The variance says how far the noise scatters, but not how often each value appears. A **distribution** says that. The best known one is the **normal distribution**, also called the Gaussian distribution. The robots' simulation adds normally distributed noise to each component of the angular velocity. The EKF models an uncertainty with a mean and a covariance, the two things that determine a normal distribution. For a value $x$ with the mean $\mu$ and the standard deviation $\sigma$, the normal distribution has this probability density $p(x)$, the bell curve. In the formula, $\exp(a)$ means $e^a$:
 
 $$
 p(x) = \frac{1}{\sigma\sqrt{2\pi}}\,\exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right)
@@ -134,9 +134,9 @@ The figure draws the density $p(n)$ of the simulated IMU's noise $n$. Each brack
 
 --8<-- "includes/math-normal-distribution.html"
 
-**Why this distribution:** a sum of many small independent errors with finite variances can be approximately normal when no single one of them dominates ([central limit theorem](https://en.wikipedia.org/wiki/Central_limit_theorem)). A normal distribution of several values together, a joint normal distribution, is determined by its mean vector $\boldsymbol\mu$ and its covariance matrix $\boldsymbol\Sigma$. So a filter that models its errors this way only has to carry a mean and a covariance from one step to the next. The Kalman filter does so exactly when the motion and the measurements are linear. The EKF propagates an approximation through the robot's nonlinear motion. *Probabilistic Robotics* by Thrun, Burgard and Fox derives these filters in its chapter 3, "Gaussian Filters" ([Amazon.com][amazon_book_probabilistic_robotics_us], [Amazon.de][amazon_book_probabilistic_robotics_ger], affiliate links).
+**Why this distribution:** a sum of many small independent errors with finite variances can be approximately normal when no single one of them dominates ([central limit theorem](https://en.wikipedia.org/wiki/Central_limit_theorem)). Several values are jointly normal when every weighted sum of them is normally distributed. Their joint normal distribution is determined by its mean vector $\boldsymbol\mu$ and its covariance matrix $\boldsymbol\Sigma$. So a filter that models its errors this way only has to carry a mean and a covariance from one step to the next. A filter's state is the set of values that it estimates, such as the position and the heading. In a linear model, a change of a predicted value is a weighted sum of changes of the state's values, and a known input or offset can also shift the prediction. With a normal starting estimate and independent, added normal noise, linear motion and measurement models keep the estimate's distribution normal, and the Kalman filter carries it exactly. A robot's motion isn't linear. For a straight move of the length $d$ at the heading $\theta$, the change of $x$ is $d\cos\theta$, which depends on the heading through a cosine. The EKF carries an approximation through that nonlinear motion. *Probabilistic Robotics* by Thrun, Burgard and Fox derives these filters in its chapter 3, "Gaussian Filters" ([Amazon.com][amazon_book_probabilistic_robotics_us], [Amazon.de][amazon_book_probabilistic_robotics_ger], affiliate links).
 
-**A limit of the normal model:** the BNO055 reports whole steps $\Delta$ of 1/900 rad/s. In Remo's two recordings at rest, each gyroscope axis had a sample standard deviation $s$ smaller than one step and took 7 to 11 different values in 180 s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo)). A histogram of them has a few bars, not a smooth bell. The figure above draws the density of the simulation's noise, not a histogram of measured readings. For the real sensor, the normal distribution is a model of the noise, not an exact description of the readings. The filter's weighting in [What the EKF does with a variance](#what-the-ekf-does-with-a-variance) computes with means and variances only, so its arithmetic works for errors that aren't exactly normal too.
+**A limit of the normal model:** the BNO055 reports whole steps $\Delta$ of 1/900 rad/s. In Remo's two recordings at rest, each gyroscope axis had a sample standard deviation $s$ smaller than one step and took 7 to 11 different values in 180 s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo)). A histogram of them, a chart that counts the readings in each range, has a few bars, not a smooth bell. The figure above draws the density of the simulation's noise, not a histogram of measured readings. For the real sensor, the normal distribution is a model of the noise, not an exact description of the readings. The filter's weighting in [What the EKF does with a variance](#what-the-ekf-does-with-a-variance) computes with means and variances only, so its arithmetic works for errors that aren't exactly normal too.
 
 ## The covariance of two values
 
@@ -156,7 +156,7 @@ The covariance $\sigma_{xy}$ of the distribution, the population covariance, is 
 
 The products count with their sizes, so a few large products can decide the sign against many small ones. Take these six pairs of deviations, in example values: (3, 3), (−3, −3), (1, −1), (1, −1), (−1, 1) and (−1, 1). Four of the six products are negative. The sample covariance is still positive, $s_{xy}$ = (9 + 9 − 1 − 1 − 1 − 1) / 5 = 2.8.
 
-The figure shows example pairs from a distribution with a positive covariance and from one with the covariance 0: the deviations $x - \mu_x$ and $y - \mu_y$ of a position from its mean $(\mu_x, \mu_y)$, in cm. The sign in each quadrant is the sign of the product $(x - \mu_x)(y - \mu_y)$ there. Compare the two clouds. In this example of a positive covariance, many dots lie in the two quadrants marked +, where both deviations have the same sign. In the example of the covariance 0, dots appear about equally often in all four quadrants. The signs and the sizes of the products both matter. The two ellipses over each cloud mark the Mahalanobis distances $d$ = 1 and 2 from the mean of the cloud's distribution, a distance that [The covariance ellipsoid](#the-covariance-ellipsoid) defines:
+The figure shows example pairs from a distribution with a positive covariance and from one with the covariance 0: the deviations $x - \mu_x$ and $y - \mu_y$ of a position from its mean $(\mu_x, \mu_y)$, in cm. The sign in each quadrant is the sign of the product $(x - \mu_x)(y - \mu_y)$ there. Compare the two clouds. In this example of a positive covariance, many dots lie in the two quadrants marked +, where both deviations have the same sign. In the example of the covariance 0, dots appear about equally often in all four quadrants. The signs and the sizes of the products both matter. The two ellipses over each cloud mark the distances 1 and 2 from the mean of the cloud's distribution, measured after accounting for the spread in each direction. This is the Mahalanobis distance $d$, which [The covariance ellipsoid](#the-covariance-ellipsoid) defines:
 
 --8<-- "includes/math-covariance-scatter.html"
 
@@ -195,7 +195,7 @@ Independence guarantees the factorization in the middle line: the expected value
 --8<-- "{{ ekf_src_raw }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp:164:166"
 ```
 
-The plugin's noise model treats the three errors as independent: the noise on one axis says nothing about the noise on another, and the covariance of every two axes is 0. That is why the plugin's message has zeros off the diagonal of its covariance matrices, which [The covariance matrix and its ellipsoid](#the-covariance-matrix-and-its-ellipsoid) introduces.
+The plugin's noise model treats the three errors as independent: the noise on one axis says nothing about the noise on another, and the covariance of every two axes is 0. That is why the plugin's message has zeros off the diagonal of its covariance matrices, the line from the top left to the bottom right, which [The covariance matrix and its ellipsoid](#the-covariance-matrix-and-its-ellipsoid) introduces.
 
 Two limits apply:
 
@@ -222,7 +222,7 @@ $$
 - **Off the diagonal:** the covariances, such as $\sigma_{\omega_x \omega_y}$, each one twice. The matrix is symmetric, $\sigma_{\omega_x \omega_y} = \sigma_{\omega_y \omega_x}$, because the product of two deviations is the same in either order.
 - **The units:** each element has the unit of its row's value times the unit of its column's value. All nine elements of $\boldsymbol\Sigma_{\boldsymbol\omega}$ are in (rad/s)². In the covariance matrix of the wheel odometry's velocities, which mixes m/s and rad/s, the element of the forward speed $v_x$ and the yaw rate $\omega_z$ is in m·rad/s².
 
-In one formula, the matrix is the expected value of the deviation vector times its own transpose, $\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\boldsymbol\omega - \boldsymbol\mu)(\boldsymbol\omega - \boldsymbol\mu)^\mathsf T\big]$, with the mean $\boldsymbol\mu$. A column of three deviations times a row of the same three deviations gives all nine products at once.
+In one formula, the matrix is the expected value of the deviation vector times its own transpose, $\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\boldsymbol\omega - \boldsymbol\mu)(\boldsymbol\omega - \boldsymbol\mu)^\mathsf T\big]$, with the mean $\boldsymbol\mu$. The superscript $\mathsf T$ means transpose: it turns the column of deviations into a row. A column of three deviations times a row of the same three deviations gives all nine products at once.
 
 For the angular velocity and the acceleration, the robots' IMU messages carry diagonal matrices, with the same variance on every axis and zeros everywhere else. For the simulated IMU's angular velocity, with $\sigma^2 = 2.5 \cdot 10^{-5}$ (rad/s)², the matrix is:
 
@@ -230,7 +230,7 @@ $$
 \boldsymbol\Sigma_{\boldsymbol\omega} = \begin{pmatrix} \sigma^2 & 0 & 0 \\ 0 & \sigma^2 & 0 \\ 0 & 0 & \sigma^2 \end{pmatrix} = \sigma^2 I_3
 $$
 
-$I_3$ is the 3 × 3 identity matrix. The firmware's matrix has the same form with 4 · 10⁻⁴ (rad/s)², as [What the firmware publishes](../../packages/imu/driver-bno055.md#what-the-firmware-publishes) lists.
+$I_3$ is the 3 × 3 identity matrix, with ones on the diagonal and zeros elsewhere. The firmware's matrix has the same form with 4 · 10⁻⁴ (rad/s)², as [What the firmware publishes](../../packages/imu/driver-bno055.md#what-the-firmware-publishes) lists.
 
 ### The covariance ellipsoid
 
@@ -244,7 +244,7 @@ These points form an **ellipsoid** around the mean. Its semi-axes, the half widt
 
 - **Equal variances with zero covariances off the diagonal:** the ellipsoid is a sphere of radius $\sigma$. The simulated IMU's angular velocity has a sphere with the radius 0.005 rad/s, and the firmware's covariance a sphere with the radius 0.02 rad/s.
 - **Different variances:** the ellipsoid is stretched along the axis with the largest standard deviation.
-- **Covariances off the diagonal:** the ellipsoid turns. Its axes, the **principal axes**, point along the matrix's **eigenvectors** $\mathbf v_k$, the directions that the matrix only stretches: $\boldsymbol\Sigma \mathbf v_k = \lambda_k \mathbf v_k$. The matrix's **eigenvalues** $\lambda_k$, the stretch factors, are the variances along the principal axes. So the ellipsoid's semi-axes are the square roots $\sqrt{\lambda_k}$ of the eigenvalues, the standard deviations along the principal axes. The general equation of the ellipsoid is $\mathbf e^\mathsf T \boldsymbol\Sigma^{-1} \mathbf e = 1$, which gives the equation above for a diagonal matrix.
+- **Covariances off the diagonal:** the ellipsoid turns. Its axes, the **principal axes**, point along the matrix's **eigenvectors** $\mathbf v_k$, the directions that the matrix only stretches: $\boldsymbol\Sigma \mathbf v_k = \lambda_k \mathbf v_k$. The matrix's **eigenvalues** $\lambda_k$, the stretch factors, are the variances along the principal axes. So the ellipsoid's semi-axes are the square roots $\sqrt{\lambda_k}$ of the eigenvalues, the standard deviations along the principal axes. When every principal axis has a positive variance, $\boldsymbol\Sigma$ has an inverse $\boldsymbol\Sigma^{-1}$: applying $\boldsymbol\Sigma^{-1}$ to $\boldsymbol\Sigma\mathbf v$ gives back the vector $\mathbf v$. The ellipsoid then fulfills the general equation $\mathbf e^\mathsf T \boldsymbol\Sigma^{-1} \mathbf e = 1$, which gives the equation above for a diagonal matrix.
 
 The ellipsoid describes the spread of the values, which is all that a covariance matrix holds. It doesn't say how the values are distributed.
 
@@ -266,13 +266,13 @@ $$
 
 Without the covariance $\sigma_{xy}$ = 3 cm², the ellipse would be a circle with the radius $\sqrt{5}$ cm ≈ 2.24 cm. With the covariance, the matrix has the eigenvalue $\lambda_1$ = 8 cm² along the direction $\mathbf v_1 = (1, 1)$, at 45° between the x and the y axis, and the eigenvalue $\lambda_2$ = 2 cm² along $\mathbf v_2 = (1, -1)$, at a right angle to the first. So the ellipse has the semi-axis $\sqrt{\lambda_1} = \sqrt{8}$ cm ≈ 2.83 cm along the 45° line and $\sqrt{\lambda_2} = \sqrt{2}$ cm ≈ 1.41 cm across. The positive covariance turns the ellipse toward the direction in which $x$ and $y$ are both larger or both smaller. Such a covariance appears, for example, when a robot drives at 45° to the x axis and is unsure how far the robot drove. An error in the distance then moves the estimate along the robot's path, in $x$ and $y$ together.
 
-The figure shows this ellipse of one standard deviation. Follow the two thick semi-axes from the mean: they lie along the eigenvectors $\mathbf v_1$ and $\mathbf v_2$, and the longer one is turned by 45° from the x axis. The dashed circle is the ellipse without the covariance:
+The figure shows this ellipse of one standard deviation. Compare its spread along the x axis with the length of its tilted long semi-axis:
 
 --8<-- "includes/math-covariance-axes.html"
 
 **A radius isn't the standard deviation of a component:** the ellipse's radius is a standard deviation only along a principal axis. On the horizontal line through the mean, the ellipse crosses at a positive displacement of $4/\sqrt{5}$ cm, about 1.79 cm. The standard deviation of $x$ is $\sigma_x = \sqrt{5}$ cm, about 2.24 cm. At the ellipse's rightmost point, $x - \mu_x = \sqrt{5}$ cm. So the standard deviation of a component is half the ellipse's width along the component's axis, not the ellipse's radius in that direction.
 
-**The share inside:** the shares in the table hold for a vector whose values are jointly normal, with a positive-definite covariance matrix. Jointly normal means that every weighted sum of the values is normally distributed. For such a vector, the density is constant on each ellipsoid, and the table gives the probability that the vector lies inside the ellipsoid. The probability depends on how many values the vector has. One value has an interval, two values an ellipse and three values an ellipsoid:
+**The share inside:** the shares in the table hold for a vector whose values are jointly normal, with a positive-definite covariance matrix. For such a vector, the density is constant on each ellipsoid, and the table gives the probability that the vector lies inside the ellipsoid. The probability depends on how many values the vector has. One value has an interval, two values an ellipse and three values an ellipsoid:
 
 | Inside | 1 value | 2 values | 3 values |
 |:--|:--|:--|:--|
@@ -280,17 +280,17 @@ The figure shows this ellipse of one standard deviation. Follow the two thick se
 | 2 standard deviations | 95.4 % | 86.5 % | 73.9 % |
 | 3 standard deviations | 99.7 % | 98.9 % | 97.1 % |
 
-The shares follow from the [chi-squared distribution](https://en.wikipedia.org/wiki/Chi-squared_distribution) with one, two and three degrees of freedom. So for a vector of three jointly normal values, the ellipsoid of one standard deviation holds only about a fifth of the vectors.
+For jointly normal errors, the squared distance $d^2$ follows a [chi-squared distribution](https://en.wikipedia.org/wiki/Chi-squared_distribution), whose degrees of freedom equal the number of values, here one, two and three. The shares follow from it. So for a vector of three jointly normal values, the ellipsoid of one standard deviation holds only about a fifth of the vectors.
 
-The figure shows the ellipses of one, two and three standard deviations of the example matrix, the deviations with the Mahalanobis distance $d$ = 1, 2 and 3. The label on each ellipse is the share for two values from the table, the share of the positions inside that ellipse:
+The figure shows the ellipses of one, two and three standard deviations of the example matrix, the deviations with the Mahalanobis distance $d$ = 1, 2 and 3. Trace the innermost ellipse and read the share of the positions that it encloses:
 
 --8<-- "includes/math-covariance-shares.html"
 
-**In RViz:** RViz's Odometry display draws the covariance of each pose, as [Comparing the two odometries](../../packages/imu/robot_localization.md#comparing-the-two-odometries) on the Localization page sets the display up. RViz 1.14.26 draws the position's covariance as this ellipsoid, with semi-axes of one standard deviation along the eigenvectors, in its function [`computeShapeScaleAndOrientation3D()`](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_visual.cpp#L100-L137). The display's setting [Scale](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_property.cpp#L68-L71) multiplies the semi-axes, and its default 1 shows one standard deviation. When the pose's variances of the height $z$, the roll and the pitch are 0 or less, RViz draws the ellipse of $x$ and $y$ instead ([`pose_2d_`](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_visual.cpp#L338)).
+**In RViz:** RViz shows a robot's data in 3D. Its Odometry display can draw the uncertainty of each pose, the robot's position and orientation. [Comparing the two odometries](../../packages/imu/robot_localization.md#comparing-the-two-odometries) on the Localization page sets the display up. RViz 1.14.26 draws the position's covariance as this ellipsoid, with semi-axes of one standard deviation along the eigenvectors, in its function [`computeShapeScaleAndOrientation3D()`](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_visual.cpp#L100-L137). The display's setting [Scale](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_property.cpp#L68-L71) multiplies the semi-axes, and its default 1 shows one standard deviation. When the pose's variances of the height $z$, the roll about x and the pitch about y are 0 or less, RViz draws the ellipse of $x$ and $y$ instead ([`pose_2d_`](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/covariance_visual.cpp#L338)).
 
 ## How ROS messages store a covariance
 
-A ROS message has no type for a matrix. A message stores a covariance matrix as an array of numbers, row by row: first the elements of the first row, then those of the second, and so on. The message definitions call this order **row major**. ROS's convention [REP 103: covariance representation](https://www.ros.org/reps/rep-0103.html#covariance-representation) asks for the same order in every message. With $n$ rows and $n$ columns, counted from 0 as in C++ and Python, the element in row $i$ and column $j$ has the index $k$ in the array:
+A ROS message is a named set of data fields that programs exchange. It has no type for a matrix. A message stores a covariance matrix as an array of numbers, row by row: first the elements of the first row, then those of the second, and so on. The message definitions call this order **row major**. ROS's convention [REP 103: covariance representation](https://www.ros.org/reps/rep-0103.html#covariance-representation) asks for the same order in every message. With $n$ rows and $n$ columns, counted from 0 as in C++ and Python, the element in row $i$ and column $j$ has the index $k$ in the array:
 
 $$
 k = n\,i + j
@@ -298,7 +298,7 @@ $$
 
 The robots' messages have arrays of two sizes:
 
-- **A 3 × 3 matrix, `float64[9]`:** $n$ = 3. The variances, $i = j$, lie at the indices 0, 4 and 8.
+- **A 3 × 3 matrix, `float64[9]`:** an array of nine numbers, $n$ = 3. The variances, $i = j$, lie at the indices 0, 4 and 8.
 - **A 6 × 6 matrix, `float64[36]`:** $n$ = 6. The variances lie at the indices 0, 7, 14, 21, 28 and 35.
 
 The index of each element of a 3 × 3 matrix, at the element's place, with the variances in bold:
@@ -333,11 +333,11 @@ The robots' IMU messages use the first and the third kind:
 - **The firmware on the robot:** the firmware writes its setting [`angular_velocity_variance`]({{ ekf_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L71), 4 · 10⁻⁴ (rad/s)², to the indices 0, 4 and 8 of `angular_velocity_covariance`, its setting for the acceleration, 10⁻² (m/s²)², to the same indices of `linear_acceleration_covariance`, and −1 to `orientation_covariance[0]`. [What the firmware publishes](../../packages/imu/driver-bno055.md#what-the-firmware-publishes) lists the fields.
 - **The simulation:** the IMU plugin writes [`gn2`]({{ ekf_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L169) $= \sigma^2$ = 2.5 · 10⁻⁵, the square of its noise's standard deviation $\sigma$, to the indices 0, 4 and 8 of each matrix, in (rad/s)² for the angular velocity and in (m/s²)² for the acceleration. The adapter [`imu_raw_adapter.py`]({{ ekf_src_url }}/diffbot_gazebo/scripts/imu_raw_adapter.py) then replaces the orientation's matrix with its constant [`ORIENTATION_UNAVAILABLE`]({{ ekf_src_url }}/diffbot_gazebo/scripts/imu_raw_adapter.py#L20), −1 and eight zeros, so that the simulated message has the firmware's form.
 
-The three meanings belong to `sensor_msgs/Imu`. The covariances of `nav_msgs/Odometry` don't define them.
+The three meanings belong to `sensor_msgs/Imu`. The covariances of the odometry message, `nav_msgs/Odometry`, don't define them.
 
 ### The odometry's message
 
-A [`nav_msgs/Odometry`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/nav_msgs/msg/Odometry.msg) message, which the drive controller and the EKF publish, has two 6 × 6 matrices: [`pose.covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/PoseWithCovariance.msg#L9) for the pose and [`twist.covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg#L9) for the velocities. The excerpt shows the definition of the pose's type, [`geometry_msgs/PoseWithCovariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/PoseWithCovariance.msg), whose comment names the order of the six values:
+A [`nav_msgs/Odometry`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/nav_msgs/msg/Odometry.msg) message, which the drive controller and the EKF publish, has two 6 × 6 matrices: [`pose.covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/PoseWithCovariance.msg#L9) for the pose and [`twist.covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg#L9) for the twist, the linear and angular velocities. The excerpt shows the definition of the pose's type, [`geometry_msgs/PoseWithCovariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/PoseWithCovariance.msg), whose comment names the order of the six values:
 
 ```text title="PoseWithCovariance.msg: a pose with its covariance" linenums="1" hl_lines="5 6 7 8 9"
 --8<-- "https://raw.githubusercontent.com/ros/common_msgs/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/PoseWithCovariance.msg"
@@ -351,7 +351,9 @@ A [`nav_msgs/Odometry`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4
 
 ## What the EKF does with a variance
 
-The robots' EKF configuration combines the wheel odometry's yaw rate and the IMU's yaw rate into one estimate, as [What the filter fuses](../../packages/imu/robot_localization.md#what-the-filter-fuses) on the Localization page explains. The variances decide how much each measurement counts. Consider a single value $x$ of the filter's state that a sensor measures directly, at the step $k$ of the filter, the time $t_k$. The filter's prediction $\hat x_k^-$ of the value has the variance $P_k^-$, and a measurement $z_k$ of the same value has the variance $R_k$. The two errors are independent, and both variances are positive. Then the filter's correction step has three formulas. They give the estimate $\hat x_k$ after the update and its variance $P_k$:
+The robots' EKF configuration combines the wheel odometry's yaw rate and the IMU's yaw rate into one estimate, as [What the filter fuses](../../packages/imu/robot_localization.md#what-the-filter-fuses) on the Localization page explains. The variances decide how much each measurement counts. The first measurement initializes the filter. After that, when a measurement's time is later than the filter's last one, the filter predicts its state forward to that time. Then it uses the measurement to correct the estimate. A second measurement with the same time stamp corrects the estimate again, without a new prediction.
+
+Consider a single value $x$ of the state that a sensor measures directly, at the step $k$ of the filter, the time $t_k$. The filter's prediction $\hat x_k^-$ of the value has the variance $P_k^-$. The hat marks an estimate, and the superscript minus marks its value before the measurement. A measurement $z_k$ of the same value has the variance $R_k$. The two errors are independent, and both variances are positive. Then the filter's correction step has three formulas. They give the estimate $\hat x_k$ after the update and its variance $P_k$:
 
 $$
 \begin{aligned}
@@ -380,7 +382,7 @@ $$
 
 The fused yaw rate lies close to the IMU's, because the IMU's variance is 75 times smaller than the wheels'. The order doesn't matter: starting from the IMU's yaw rate and fusing the wheels' gives $K_k$ = 0.013 and the same 0.4605 rad/s. In the simulation, the IMU's variance is 2.5 · 10⁻⁵ (rad/s)², and $K_k$ is 0.9992.
 
-The example leaves out the filter's other step, the prediction, which supplies $\hat x_k^-$ and $P_k^-$. The full filter predicts the state from the step $k - 1$ to the step $k$ and propagates the estimate's covariance matrix $\mathbf P$ through the motion model. For the elapsed time $\Delta t_k = t_k - t_{k-1}$, the filter adds $\Delta t_k\,\mathbf Q$ to the predicted covariance: $\mathbf P_k^- = \mathbf F_k \mathbf P_{k-1} \mathbf F_k^\mathsf T + \Delta t_k\,\mathbf Q$. $\mathbf Q$ is the process-noise covariance matrix per second, the uncertainty of the motion model itself. The robots use robot_localization's default for it. The excerpt shows this step in robot_localization 2.7.7, from [`ekf.cpp`, lines 379–383](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L379-L383). `transferFunctionJacobian_` is the motion model's matrix $\mathbf F_k$, its Jacobian for the step from $k - 1$ to $k$, `delta` the elapsed time $\Delta t_k$ in s, and `processNoiseCovariance` the process-noise covariance $\mathbf Q$:
+The example leaves out the filter's other step, the prediction, which supplies $\hat x_k^-$ and $P_k^-$. The full filter predicts the state from the step $k - 1$ to the step $k$ with its motion model, the equations that predict the state after the elapsed time $\Delta t_k = t_k - t_{k-1}$. The model's Jacobian $\mathbf F_k$ describes how that prediction changes near the previous estimate. Each of its elements gives the sensitivity of one predicted value to a small change of one starting value, with the others held fixed. The EKF uses this matrix to carry the estimate's covariance matrix $\mathbf P$ through the step, and it adds $\Delta t_k\,\mathbf Q$: $\mathbf P_k^- = \mathbf F_k \mathbf P_{k-1} \mathbf F_k^\mathsf T + \Delta t_k\,\mathbf Q$. $\mathbf Q$ is the process-noise covariance matrix per second, the uncertainty of the motion model itself. The robots use robot_localization's default for it. The excerpt shows this step in robot_localization 2.7.7, from [`ekf.cpp`, lines 379–383](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L379-L383). In it, `transferFunctionJacobian_` is the Jacobian $\mathbf F_k$. `delta` is the elapsed time $\Delta t_k$ in s. `processNoiseCovariance` is the process-noise covariance $\mathbf Q$:
 
 ```cpp title="ekf.cpp: the covariance in the prediction" linenums="379"
 --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp:379:383"
