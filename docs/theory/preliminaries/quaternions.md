@@ -1,6 +1,8 @@
 # Quaternions
 
-ROS represents a rotation with a unit quaternion $\mathbf q$, four numbers $q_x$, $q_y$, $q_z$ and $q_w$ in this order. Remo's inertial measurement unit (IMU) is mounted a quarter-turn from the chassis axes. Its mounting shows how those four numbers tell us which way a sensor reading points.
+A unit quaternion $\mathbf q$ uses four numbers to represent a rotation by an angle $\alpha$ about an axis $\mathbf n$. It can describe how a sensor's axes are oriented relative to the robot's axes. ROS uses quaternions for the orientation in a pose and the rotation in a transform, as [How ROS stores a quaternion](#how-ros-stores-a-quaternion) shows.
+
+Seen from above, the x axis of Remo's inertial measurement unit (IMU) points to the robot's right, a clockwise quarter turn from the chassis's forward x axis. [Remo's IMU, turned by −90°](#remos-imu-turned-by-90) shows the mounting from above and works out its quaternion.
 
 The sections go from the four numbers to the robots' messages:
 
