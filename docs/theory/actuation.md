@@ -7,6 +7,9 @@ Remo uses the [Adafruit DC Motor + Stepper FeatherWing](https://www.adafruit.com
 DiffBot uses the [Grove I2C Motor Driver V1.3](../grove_motor_driver.md) with an L298.
 
 This page follows one motor: why a voltage turns it, how the four switches of an H-bridge reverse that voltage, how PWM sets its average, and how much voltage a driver loses.
+The explanations of the motor, the H-bridge and PWM follow Microchip's application note AN905, [*Brushed DC Motor Fundamentals*](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf).
+An application note is a chip maker's guide to using a kind of part.
+The page cites it as AN905, with the section, figure or table that a statement comes from.
 The values come from the parts' datasheets, from Adafruit's library and from Remo's firmware.
 None of them is a measurement on a robot.
 
@@ -24,12 +27,16 @@ Current in the windings produces a magnetic field.
 The interaction of that field with the stator's field produces torque, a turning effect, on the shaft.
 The shaft starts turning when that torque overcomes the load and friction.
 Brushes, fixed electrical contacts, press on a rotating switch called a commutator.
-The commutator directs the current through successive windings as the shaft turns ([Microchip's application note AN905, Brushed DC Motor Fundamentals](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf), Principles of Operation).
+The commutator directs the current through successive windings as the shaft turns ([AN905, Principles of Operation](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=1)).
 Permanent-magnet motors are the most common type of brushed DC motor ([AN905, Permanent Magnet](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2)).
 In such a motor, magnets make the stator field, and reversing the terminal voltage drives the current in the opposite direction.
 The torque reverses as the current reverses.
 At the same load, a higher voltage gives a higher steady speed.
 Load, heat and wear change the speed too ([AN905, Feedback Mechanisms](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)).
+A turning motor also works as a generator ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
+As the windings turn through the magnets' field, they generate a voltage called back electromotive force, back EMF.
+It opposes the applied voltage when the supply drives the motor ([counter-electromotive force](https://en.wikipedia.org/wiki/Counter-electromotive_force)).
+The faster the rotor turns, the larger this generated voltage ([AN905, back-EMF measurement](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=6)).
 
 The figure shows how the brushes and the commutator keep the torque in one direction.
 It looks along the shaft of a motor with a single winding, from the commutator's end.
@@ -62,12 +69,13 @@ It sets the speed by adjusting the average voltage across the motor.
 ## The H-bridge
 
 An H-bridge connects a motor to its supply in either direction.
-It has four switches, Q1 to Q4, in two half-bridges, one on each side of the motor.
+It has four switches, named Q1 to Q4 as in AN905's Figure 8, in two half-bridges, one on each side of the motor.
 A closed switch conducts, and an open switch doesn't.
 Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference ([AN905, Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
-When both switches in a half-bridge are open, neither switch connects its motor terminal to +V or ground.
-The terminal can then float: the bridge no longer drives its voltage.
-A spinning motor can still produce a voltage across its terminals.
+With both switches of a half-bridge open, the half-bridge stops driving its motor terminal, so the terminal can float: no switch holds it at +V or at 0 V.
+In the Coast panel of the figure below, with ideal switches, neither terminal is held at a fixed voltage relative to ground.
+A voltmeter across the two terminals can still read the [back EMF](#the-brushed-dc-motor) of a motor that keeps turning.
+The open circuit gives that voltage no path for a current, so the bridge neither drives nor brakes the motor.
 Drawn as a circuit, the two half-bridges and the motor between them look like the letter H, which gives the circuit its name.
 
 --8<-- "includes/actuation-h-bridge.html"
@@ -83,7 +91,7 @@ Which way a wheel turns depends on how its motor leads are connected.
 | Coast | none | Stop | Free running motor stop |
 | Brake | Q2 and Q4 | Short brake | Fast motor stop |
 
-The closed switches are those of [AN905, Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+AN905 lists the same closed switches in its [Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
 Q1 and Q3 each connect one motor terminal to +V when closed.
 Q2 and Q4 are the low-side switches.
 In the Brake mode shown here, they close and connect both motor terminals to ground.
