@@ -368,15 +368,24 @@ class TestRotationAngles(unittest.TestCase):
                 # sum is a clockwise turn on the screen
                 area = sum(first.x * second.y - second.x * first.y
                            for first, second in zip(arc, arc[1:] + arc[:1]))
-                self.assertEqual(area > 0, clockwise[axis], area)
+                if clockwise[axis]:
+                    self.assertGreater(area, 0)
+                else:
+                    self.assertLess(area, 0)
                 heads = [head for head in elements_with_class(root, 'polygon', 'head')
                          if 'turn' in head.get('class', '').split()]
                 self.assertEqual(len(heads), 1)
-                tip = polygon_points(heads[0])[0]
+                tip, first_corner, second_corner = polygon_points(heads[0])
+                base_middle = board_drawings.Point((first_corner.x + second_corner.x) / 2,
+                                                   (first_corner.y + second_corner.y) / 2)
                 before, last = arc[-2], arc[-1]
-                along = ((last.x - before.x) * (tip.x - last.x)
-                         + (last.y - before.y) * (tip.y - last.y))
+                # The head points along the arc's last segment, from its base to its tip
+                along = ((last.x - before.x) * (tip.x - base_middle.x)
+                         + (last.y - before.y) * (tip.y - base_middle.y))
                 self.assertGreater(along, 0)
+                # The arc ends inside the head, so the head sits on the arc
+                self.assertTrue(inside_triangle(last, (tip, first_corner, second_corner)),
+                                (last, tip, first_corner, second_corner))
 
     def test_quaternion_mounting_shows_remos_frames_from_above_and_links_their_page(self) -> None:
         """Check the written include: the drawing from above, and the caption's link and yaw."""
@@ -532,6 +541,17 @@ def distance_to_line(point: board_drawings.Point, start: board_drawings.Point,
     along = (end.x - start.x, end.y - start.y)
     offset = (point.x - start.x, point.y - start.y)
     return abs(along[0] * offset[1] - along[1] * offset[0]) / math.hypot(*along)
+
+
+def inside_triangle(point: board_drawings.Point,
+                    corners: Tuple[board_drawings.Point, board_drawings.Point,
+                                   board_drawings.Point]) -> bool:
+    """Return whether a point lies inside a triangle or on one of its edges."""
+    sides = []
+    for start, end in zip(corners, corners[1:] + corners[:1]):
+        sides.append((end.x - start.x) * (point.y - start.y)
+                     - (end.y - start.y) * (point.x - start.x))
+    return all(side >= 0 for side in sides) or all(side <= 0 for side in sides)
 
 
 def polygon_points(polygon: ElementTree.Element) -> List[board_drawings.Point]:
