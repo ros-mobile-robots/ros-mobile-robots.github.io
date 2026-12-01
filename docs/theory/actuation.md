@@ -116,6 +116,14 @@ $$
 
 The winding's inductance smooths the current, which can keep flowing between the voltage pulses ([AN905, Speed Control](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)).
 
+The figure draws the motor voltage $V_\text{motor}(t)$ against the time $t$, for three duty cycles. With ideal switches and a period that starts at $t$ = 0, the voltage is
+
+$$
+V_\text{motor}(t) = \begin{cases} V_\text{supply} & \text{for } 0 \le t < t_\text{on} \\ 0\ \text{V} & \text{for } t_\text{on} \le t < T \end{cases}
+$$
+
+and every period repeats it. In each row, compare the wave with its dashed line, the average $V_\text{average}$. The bottom row marks its on-time $t_\text{on}$ above its first pulse and the period $T$ below it:
+
 --8<-- "includes/actuation-pwm.html"
 
 The figure's supply of 9.6 V is the nominal voltage of Remo's eight NiMH cells ([Remo's NiMH cells](../power-supply.md#remos-nimh-cells) on the Power Supply page).

@@ -14,51 +14,61 @@
 .ac-fig .average{fill:none;stroke:var(--ac-current);stroke-width:1.8;stroke-dasharray:5 3}
 .ac-fig .average-label{font-size:11px;font-weight:700}
 .ac-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.ac-fig .on-time{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.ac-fig .sub{font-size:9.5px}
 .ac-fig .symbol{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:12.5px}
 </style>
 <div class="ac-space">
 <figure class="ac-figure">
-<svg class="ac-fig ac-narrow" viewBox="0 0 360 288" role="img" aria-labelledby="ac-narrow-pwm-title"><title id="ac-narrow-pwm-title">Motor voltage at three PWM duty cycles</title>
-<text class="name strong" x="80" y="32" text-anchor="end">25 %</text>
-<text class="note" x="80" y="46" text-anchor="end">command 64</text>
-<path class="wave" d="M90,58 V18 H111.5 V58 H176 V18 H197.5 V58 H262 V18 H283.5 V58 H348"/>
-<path class="average" d="M90,48 H348"/>
-<text class="average-label" x="348" y="74" text-anchor="end">average 2.4 V</text>
-<text class="name strong" x="80" y="112" text-anchor="end">50 %</text>
-<text class="note" x="80" y="126" text-anchor="end">command 128</text>
-<path class="wave" d="M90,138 V98 H133 V138 H176 V98 H219 V138 H262 V98 H305 V138 H348"/>
-<path class="average" d="M90,118 H348"/>
-<text class="average-label" x="348" y="154" text-anchor="end">average 4.8 V</text>
-<text class="name strong" x="80" y="192" text-anchor="end">75 %</text>
-<text class="note" x="80" y="206" text-anchor="end">command 192</text>
-<path class="wave" d="M90,218 V178 H154.5 V218 H176 V178 H240.5 V218 H262 V178 H326.5 V218 H348"/>
-<path class="average" d="M90,188 H348"/>
-<text class="average-label" x="348" y="234" text-anchor="end">average 7.2 V</text>
-<text class="note" x="100.75" y="12" text-anchor="middle">9.6 V</text>
-<text class="note" x="143.75" y="74" text-anchor="middle">0 V</text>
-<path class="dimension" d="M90,246 H176 M90,243 V249 M176,243 V249"/>
-<text class="note" x="133" y="260" text-anchor="middle">One period <tspan class="symbol">T</tspan><tspan dx="1.5"> ≈ 0.66 ms</tspan></text>
+<svg class="ac-fig ac-narrow" viewBox="0 0 360 310" role="img" aria-labelledby="ac-narrow-pwm-title"><title id="ac-narrow-pwm-title">Motor voltage at three PWM duty cycles</title>
+<text class="name strong" x="80" y="54" text-anchor="end">25 %</text>
+<text class="note" x="80" y="68" text-anchor="end">command 64</text>
+<path class="wave" d="M90,80 V40 H111.5 V80 H176 V40 H197.5 V80 H262 V40 H283.5 V80 H348"/>
+<path class="average" d="M90,70 H348"/>
+<text class="average-label" x="348" y="96" text-anchor="end">average 2.4 V</text>
+<text class="name strong" x="80" y="134" text-anchor="end">50 %</text>
+<text class="note" x="80" y="148" text-anchor="end">command 128</text>
+<path class="wave" d="M90,160 V120 H133 V160 H176 V120 H219 V160 H262 V120 H305 V160 H348"/>
+<path class="average" d="M90,140 H348"/>
+<text class="average-label" x="348" y="176" text-anchor="end">average 4.8 V</text>
+<text class="name strong" x="80" y="214" text-anchor="end">75 %</text>
+<text class="note" x="80" y="228" text-anchor="end">command 192</text>
+<path class="wave" d="M90,240 V200 H154.5 V240 H176 V200 H240.5 V240 H262 V200 H326.5 V240 H348"/>
+<path class="average" d="M90,210 H348"/>
+<text class="average-label" x="348" y="256" text-anchor="end">average 7.2 V</text>
+<text class="note" x="100.75" y="34" text-anchor="middle">9.6 V</text>
+<text class="note" x="143.75" y="96" text-anchor="middle">0 V</text>
+<path class="on-time" d="M90,192 H154.5 M90,189 V195 M154.5,189 V195"/>
+<text class="note" x="122.25" y="187" text-anchor="middle"><tspan class="symbol">t</tspan><tspan class="sub" dy="3">on</tspan></text>
+<path class="dimension" d="M90,268 H176 M90,265 V271 M176,265 V271"/>
+<text class="note" x="133" y="282" text-anchor="middle">One period <tspan class="symbol">T</tspan><tspan dx="1.5"> ≈ 0.66 ms</tspan></text>
+<text class="note" x="4" y="14" text-anchor="start">motor voltage <tspan class="symbol">V</tspan><tspan class="sub" dy="3">motor</tspan><tspan dy="-3">(</tspan><tspan class="symbol">t</tspan>) in V against the time <tspan class="symbol">t</tspan></text>
+<text class="note" x="348" y="282" text-anchor="end">time <tspan class="symbol">t</tspan></text>
 </svg>
-<svg class="ac-fig ac-wide" viewBox="0 0 540 288" role="img" aria-labelledby="ac-wide-pwm-title"><title id="ac-wide-pwm-title">Motor voltage at three PWM duty cycles</title>
-<text class="name strong" x="80" y="32" text-anchor="end">25 %</text>
-<text class="note" x="80" y="46" text-anchor="end">command 64</text>
-<path class="wave" d="M90,58 V18 H126.5 V58 H236 V18 H272.5 V58 H382 V18 H418.5 V58 H528"/>
-<path class="average" d="M90,48 H528"/>
-<text class="average-label" x="528" y="74" text-anchor="end">average 2.4 V</text>
-<text class="name strong" x="80" y="112" text-anchor="end">50 %</text>
-<text class="note" x="80" y="126" text-anchor="end">command 128</text>
-<path class="wave" d="M90,138 V98 H163 V138 H236 V98 H309 V138 H382 V98 H455 V138 H528"/>
-<path class="average" d="M90,118 H528"/>
-<text class="average-label" x="528" y="154" text-anchor="end">average 4.8 V</text>
-<text class="name strong" x="80" y="192" text-anchor="end">75 %</text>
-<text class="note" x="80" y="206" text-anchor="end">command 192</text>
-<path class="wave" d="M90,218 V178 H199.5 V218 H236 V178 H345.5 V218 H382 V178 H491.5 V218 H528"/>
-<path class="average" d="M90,188 H528"/>
-<text class="average-label" x="528" y="234" text-anchor="end">average 7.2 V</text>
-<text class="note" x="108.25" y="12" text-anchor="middle">9.6 V</text>
-<text class="note" x="181.25" y="74" text-anchor="middle">0 V</text>
-<path class="dimension" d="M90,246 H236 M90,243 V249 M236,243 V249"/>
-<text class="note" x="163" y="260" text-anchor="middle">One period <tspan class="symbol">T</tspan><tspan dx="1.5"> ≈ 0.66 ms</tspan></text>
+<svg class="ac-fig ac-wide" viewBox="0 0 540 310" role="img" aria-labelledby="ac-wide-pwm-title"><title id="ac-wide-pwm-title">Motor voltage at three PWM duty cycles</title>
+<text class="name strong" x="80" y="54" text-anchor="end">25 %</text>
+<text class="note" x="80" y="68" text-anchor="end">command 64</text>
+<path class="wave" d="M90,80 V40 H126.5 V80 H236 V40 H272.5 V80 H382 V40 H418.5 V80 H528"/>
+<path class="average" d="M90,70 H528"/>
+<text class="average-label" x="528" y="96" text-anchor="end">average 2.4 V</text>
+<text class="name strong" x="80" y="134" text-anchor="end">50 %</text>
+<text class="note" x="80" y="148" text-anchor="end">command 128</text>
+<path class="wave" d="M90,160 V120 H163 V160 H236 V120 H309 V160 H382 V120 H455 V160 H528"/>
+<path class="average" d="M90,140 H528"/>
+<text class="average-label" x="528" y="176" text-anchor="end">average 4.8 V</text>
+<text class="name strong" x="80" y="214" text-anchor="end">75 %</text>
+<text class="note" x="80" y="228" text-anchor="end">command 192</text>
+<path class="wave" d="M90,240 V200 H199.5 V240 H236 V200 H345.5 V240 H382 V200 H491.5 V240 H528"/>
+<path class="average" d="M90,210 H528"/>
+<text class="average-label" x="528" y="256" text-anchor="end">average 7.2 V</text>
+<text class="note" x="108.25" y="34" text-anchor="middle">9.6 V</text>
+<text class="note" x="181.25" y="96" text-anchor="middle">0 V</text>
+<path class="on-time" d="M90,192 H199.5 M90,189 V195 M199.5,189 V195"/>
+<text class="note" x="144.75" y="187" text-anchor="middle"><tspan class="symbol">t</tspan><tspan class="sub" dy="3">on</tspan></text>
+<path class="dimension" d="M90,268 H236 M90,265 V271 M236,265 V271"/>
+<text class="note" x="163" y="282" text-anchor="middle">One period <tspan class="symbol">T</tspan><tspan dx="1.5"> ≈ 0.66 ms</tspan></text>
+<text class="note" x="4" y="14" text-anchor="start">motor voltage <tspan class="symbol">V</tspan><tspan class="sub" dy="3">motor</tspan><tspan dy="-3">(</tspan><tspan class="symbol">t</tspan>) in V against the time <tspan class="symbol">t</tspan></text>
+<text class="note" x="528" y="282" text-anchor="end">time <tspan class="symbol">t</tspan></text>
 </svg>
 <figcaption>Compare one period in each row. With an ideal supply of 9.6 V and ideal switches, the commands 64, 128 and 192 apply the voltage for 25 %, 50 % and 75 % of the period. The dashed lines show the averages, 2.4 V, 4.8 V and 7.2 V. The example period lasts about 0.66 ms.</figcaption>
 </figure>

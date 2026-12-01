@@ -822,13 +822,22 @@ PERIODS = 3  # that a row shows
 PLOT_LEFT = 90  # the waveforms start here, after the row's label
 PLOT_RIGHT_MARGIN = 12
 LABEL_GAP = 10  # from a row's label to its waveform
-ROW_TOP = 18
+AXES_LABEL_Y = 14  # the line above the rows that names what the rows plot
+ROW_TOP = 40
 ROW_HEIGHT = 80
 WAVE_HEIGHT = 40  # the supply voltage, in units
 LEVEL_LABEL_GAP = 6  # from the wave to the label of a voltage level above it
 BELOW_WAVE_DROP = 16  # from the bottom of a row's wave to the baseline of a text below it
 PERIOD_BRACKET_RISE = 12  # from the bottom of the last row to the bracket under one period
 PERIOD_LABEL_DROP = 14
+ON_TIME_BRACKET_RISE = 8  # from the top of the last row's wave to the bracket of its on-time
+ON_TIME_LABEL_RISE = 5  # from that bracket to the baseline of its label
+# The symbols of the figure's texts, in the page's math font: the motor voltage over time, the
+# time and the on-time
+MOTOR_VOLTAGE_MARKUP = ('<tspan class="symbol">V</tspan><tspan class="sub" dy="3">motor</tspan>'
+                        '<tspan dy="-3">(</tspan><tspan class="symbol">t</tspan>)')
+TIME_MARKUP = '<tspan class="symbol">t</tspan>'
+ON_TIME_MARKUP = '<tspan class="symbol">t</tspan><tspan class="sub" dy="3">on</tspan>'
 BOTTOM_MARGIN = 30
 PWM_RULES = COMMON_RULES + (
     ('.ac-fig .wave', f'fill:none;stroke:{FG};stroke-width:1.8'),
@@ -838,6 +847,8 @@ PWM_RULES = COMMON_RULES + (
     # for small text. The dashed line carries the color
     ('.ac-fig .average-label', 'font-size:11px;font-weight:700'),
     ('.ac-fig .dimension', f'fill:none;stroke:{FG_LIGHT};stroke-width:1'),
+    ('.ac-fig .on-time', f'fill:none;stroke:{FG_LIGHT};stroke-width:1'),
+    ('.ac-fig .sub', 'font-size:9.5px'),
     ('.ac-fig .symbol', 'font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;'
                         'font-size:12.5px'),
 )
@@ -962,6 +973,23 @@ def draw_period(drawing: Drawing, layout: PwmLayout, y: float) -> None:
                         f'<tspan dx="1.5"> ≈ {period_ms():.2f} ms</tspan>', 'note', 'middle')
 
 
+def draw_on_time(drawing: Drawing, layout: PwmLayout, top: float, pulse: Pulse) -> None:
+    """Add a bracket over a row's first pulse at top, with the on-time's symbol above it."""
+    y = top - ON_TIME_BRACKET_RISE
+    end_x = PLOT_LEFT + pulse.duty * layout.period_width
+    drawing.line(f'M{PLOT_LEFT:g},{y:g} H{end_x:g} M{PLOT_LEFT:g},{y - 3:g} V{y + 3:g} '
+                 f'M{end_x:g},{y - 3:g} V{y + 3:g}', 'on-time')
+    drawing.text_markup((PLOT_LEFT + end_x) / 2, y - ON_TIME_LABEL_RISE, ON_TIME_MARKUP, 'note',
+                        'middle')
+
+
+def draw_axes_names(drawing: Drawing, layout: PwmLayout, bottom: float) -> None:
+    """Add what the rows plot above them, and the time at the end of the bottom line."""
+    drawing.text_markup(4, AXES_LABEL_Y, f'motor voltage {MOTOR_VOLTAGE_MARKUP} in V against '
+                        f'the time {TIME_MARKUP}', 'note')
+    drawing.text_markup(layout.plot_right, bottom, f'time {TIME_MARKUP}', 'note', 'end')
+
+
 def pwm_figure(layout: PwmLayout) -> str:
     """Return the SVG element of one row of waveforms for each command, in a layout."""
     rows = pulses()
@@ -970,7 +998,10 @@ def pwm_figure(layout: PwmLayout) -> str:
         draw_pulse_row(drawing, layout, ROW_TOP + index * ROW_HEIGHT, pulse)
     draw_level_labels(drawing, layout, ROW_TOP, rows[0])
     rows_bottom = ROW_TOP + len(rows) * ROW_HEIGHT
-    draw_period(drawing, layout, rows_bottom - PERIOD_BRACKET_RISE)
+    draw_on_time(drawing, layout, ROW_TOP + (len(rows) - 1) * ROW_HEIGHT, rows[-1])
+    period_y = rows_bottom - PERIOD_BRACKET_RISE
+    draw_period(drawing, layout, period_y)
+    draw_axes_names(drawing, layout, period_y + PERIOD_LABEL_DROP)
     title = f'Motor voltage at {NUMBER_WORDS[len(rows)]} PWM duty cycles'
     return svg_element(f'{layout.css_class}-pwm', f'ac-fig {layout.css_class}',
                        (layout.width, rows_bottom + BOTTOM_MARGIN), title, drawing.elements,

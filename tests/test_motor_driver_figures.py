@@ -1173,6 +1173,32 @@ class TestDrawnPwm(unittest.TestCase):
                                    layout_class)
             self.assertGreater(name.y, bracket.y1, layout_class)
 
+    def test_the_bracket_over_the_last_rows_first_pulse_names_its_on_time(self) -> None:
+        """Check that the bottom row's first pulse carries the bracket and the symbol of t_on."""
+        for layout_class, drawing in self.drawings:
+            last_row = drawn_rows(drawing)[-1]
+            pulse = last_row.pulses[0]
+            bracket = only(drawn_paths(drawing, 'on-time'))[0]
+            self.assertEqual((bracket.x1, bracket.x2), (pulse.x1, pulse.x2), layout_class)
+            self.assertLess(bracket.y1, last_row.supply_level, layout_class)
+            name = only(label for label in drawn_labels(drawing) if label.text == 'ton')
+            self.assertAlmostEqual(name.x, (pulse.x1 + pulse.x2) / 2, COORDINATE_PLACES,
+                                   layout_class)
+            self.assertLess(name.y, bracket.y1, layout_class)
+
+    def test_the_drawing_names_the_motor_voltage_over_time_and_the_time(self) -> None:
+        """Check the line above the rows and the time at the end of the bottom line."""
+        for layout_class, drawing in self.drawings:
+            rows = drawn_rows(drawing)
+            labels = drawn_labels(drawing)
+            axes = only(label for label in labels if label.text.startswith('motor voltage'))
+            self.assertEqual(axes.text, 'motor voltage Vmotor(t) in V against the time t',
+                             layout_class)
+            self.assertLess(axes.y, rows[0].supply_level, layout_class)
+            time = only(label for label in labels if label.text == 'time t')
+            self.assertEqual(time.x, rows[-1].end_x, layout_class)
+            self.assertGreater(time.y, rows[-1].zero_level, layout_class)
+
     def test_the_caption_names_the_rows_commands_duty_cycles_and_averages(self) -> None:
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', figures.pwm_include()))
         commands = [row.command_label.replace('command ', '') for row in EXPECTED_ROWS]
