@@ -307,17 +307,18 @@ class TestRotationAngles(unittest.TestCase):
 
     def test_each_curved_arrow_turns_positively_about_its_axis(self) -> None:
         """Check each step of the arrow's positions in 3D, not only in one view."""
+        distance, radius = 0.03, 0.01  # of the curved arrow from the origin and the axis, in m
         for angle in imu_sim_robot_figures.ROTATION_ANGLES:
             with self.subTest(angle=angle.name):
                 positions = imu_sim_robot_figures.rotation_arrow_positions(
-                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03, 0.01,
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, distance, radius,
                     angle.first_angle)
                 center = board_drawings.offset_point(
-                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03)
-                for first, second in zip(positions, positions[1:]):
-                    step = board_drawings.cross(
-                        board_drawings.Vector3(*(a - c for a, c in zip(first, center))),
-                        board_drawings.Vector3(*(b - c for b, c in zip(second, center))))
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, distance)
+                spokes = [board_drawings.offset_point(position, center, -1)
+                          for position in positions]
+                for spoke, next_spoke in zip(spokes, spokes[1:]):
+                    step = board_drawings.cross(spoke, next_spoke)
                     self.assertGreater(board_drawings.dot(step, angle.axis), 0)
 
     def test_each_drawing_has_its_title_turn_and_curved_arrow_about_its_axis(self) -> None:

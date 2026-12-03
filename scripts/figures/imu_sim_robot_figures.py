@@ -50,6 +50,7 @@ from board_drawings import figure_element
 from board_drawings import offset_point
 from board_drawings import PanelWidths
 from board_drawings import Point
+from board_drawings import point_beyond
 from board_drawings import ROTATION_VIEW_AZIMUTH
 from board_drawings import ROTATION_VIEW_ELEVATION
 from board_drawings import style_element
@@ -866,10 +867,8 @@ def rotation_angle_figure(angle: RotationAngle) -> Figure:
     for axis, name in zip(CHASSIS_AXES, AXIS_NAMES):
         end = view.project(offset_point(CHASSIS_ORIGIN, axis, length))
         figure.arrow(start, end, name, 9)
-        offset = Point(end.x - start.x, end.y - start.y)
-        reach = math.hypot(*offset)
-        figure.text(Point(end.x + 10 * offset.x / reach, end.y + 10 * offset.y / reach + 4),
-                    name, f'{name} halo', 'middle')
+        beyond = point_beyond(start, end, 10)
+        figure.text(Point(beyond.x, beyond.y + 4), name, f'{name} halo', 'middle')
     figure.curved_arrow(rotation_arrow_points(view, CHASSIS_ORIGIN, angle.axis, 0.66 * length,
                                               0.24 * length, angle.first_angle),
                         f'turn {axis_name}', 8)

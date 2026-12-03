@@ -12,8 +12,9 @@ rectangle in a drawing, and Drawing, which collects the elements of one layout a
 rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML around a
 drawing it has figure_element(), the figure with its panels and its caption, and tab_set(), a set
 of content tabs. normal_values() makes the random values of a figure's example, the same in every
-run. Figures of something in space share Vector3, its functions dot(), cross(), normalized(),
-offset_point() and direction_across(), and View, which projects a position onto the drawing.
+run. point_beyond() places a name beyond an arrow's end. Figures of something in space share
+Vector3, its functions dot(), cross(), normalized(), offset_point() and direction_across(), and
+View, which projects a position onto the drawing.
 """
 
 import math
@@ -33,6 +34,9 @@ NUMBER_DISC_RADIUS = 8
 # degrees. The Quaternions page shows these drawings one after the other
 ROTATION_VIEW_AZIMUTH = 30
 ROTATION_VIEW_ELEVATION = 35
+# direction_across() starts from the direction across an axis and z, or across the axis and x when
+# the axis' z component is at least this large
+NEARLY_VERTICAL = 0.9
 
 
 def escape(text: str) -> str:
@@ -60,6 +64,13 @@ class Box(NamedTuple):
     y: float
     width: float
     height: float
+
+
+def point_beyond(start: Point, end: Point, distance: float) -> Point:
+    """Return the point that lies distance beyond end on the line from start to end."""
+    reach = math.hypot(end.x - start.x, end.y - start.y)
+    return Point(end.x + distance * (end.x - start.x) / reach,
+                 end.y + distance * (end.y - start.y) / reach)
 
 
 class Vector3(NamedTuple):
@@ -104,7 +115,7 @@ def direction_across(axis: Vector3, degrees: float) -> Vector3:
     A growing angle turns the direction by the right-hand rule: with the right thumb along the
     axis, the fingers curl in its direction.
     """
-    helper = Vector3(0.0, 0.0, 1.0) if abs(axis.z) < 0.9 else Vector3(1.0, 0.0, 0.0)
+    helper = Vector3(0.0, 0.0, 1.0) if abs(axis.z) < NEARLY_VERTICAL else Vector3(1.0, 0.0, 0.0)
     first = normalized(cross(axis, helper))
     second = cross(axis, first)
     angle = math.radians(degrees)

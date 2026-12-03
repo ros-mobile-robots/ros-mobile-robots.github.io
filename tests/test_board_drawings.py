@@ -244,10 +244,11 @@ class TestDirectionAcross(unittest.TestCase):
     AXES = (board_drawings.Vector3(0.0, 0.0, 1.0), board_drawings.Vector3(0.0, 0.0, -1.0),
             board_drawings.Vector3(1.0, 0.0, 0.0), board_drawings.Vector3(0.0, 0.6, 0.8),
             board_drawings.Vector3(0.28, 0.0, 0.96))
+    ANGLES = (0, 75, 200)  # degrees
 
     def test_direction_across_is_a_unit_vector_at_a_right_angle_to_its_axis(self) -> None:
         for axis in self.AXES:
-            for degrees in (0, 75, 200):
+            for degrees in self.ANGLES:
                 with self.subTest(axis=axis, degrees=degrees):
                     direction = board_drawings.direction_across(axis, degrees)
                     self.assertAlmostEqual(board_drawings.dot(direction, direction), 1)
@@ -255,13 +256,27 @@ class TestDirectionAcross(unittest.TestCase):
 
     def test_direction_across_turns_by_its_angle_about_the_axis_by_the_right_hand_rule(
             self) -> None:
+        start, turn = 20, 75  # degrees
         for axis in self.AXES:
             with self.subTest(axis=axis):
-                first = board_drawings.direction_across(axis, 20)
-                second = board_drawings.direction_across(axis, 95)
-                turn = board_drawings.dot(board_drawings.cross(first, second), axis)
-                self.assertAlmostEqual(math.degrees(math.atan2(
-                    turn, board_drawings.dot(first, second))), 75)
+                first = board_drawings.direction_across(axis, start)
+                second = board_drawings.direction_across(axis, start + turn)
+                sine = board_drawings.dot(board_drawings.cross(first, second), axis)
+                cosine = board_drawings.dot(first, second)
+                self.assertAlmostEqual(math.degrees(math.atan2(sine, cosine)), turn)
+
+
+class TestPointBeyond(unittest.TestCase):
+    """The point beyond an arrow's end, where its name stands."""
+
+    def test_point_beyond_lies_on_the_line_at_its_distance_from_the_end(self) -> None:
+        # The line from start to end has the direction (3, 4) / 5
+        start, end = board_drawings.Point(10, 20), board_drawings.Point(40, 60)
+        distance = 10
+        expected = board_drawings.Point(46, 68)
+        beyond = board_drawings.point_beyond(start, end, distance)
+        self.assertAlmostEqual(beyond.x, expected.x)
+        self.assertAlmostEqual(beyond.y, expected.y)
 
 
 class TestNormalValues(unittest.TestCase):

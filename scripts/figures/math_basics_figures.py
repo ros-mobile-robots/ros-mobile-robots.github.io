@@ -55,6 +55,7 @@ from board_drawings import normal_values
 from board_drawings import normalized
 from board_drawings import offset_point
 from board_drawings import Point
+from board_drawings import point_beyond
 from board_drawings import ROTATION_VIEW_AZIMUTH
 from board_drawings import ROTATION_VIEW_ELEVATION
 from board_drawings import Vector3
@@ -832,12 +833,20 @@ EXAMPLE_START = -205
 # The viewpoint is that of the roll, pitch and yaw drawings. The lengths are in the length of n
 ROTATION_VIEW = view_from_behind(104, Point(156, 152), ROTATION_VIEW_AZIMUTH,
                                  ROTATION_VIEW_ELEVATION)
-COORDINATE_AXIS_REACH = 1.22
+COORDINATE_AXIS_REACH = 1.45
 EXAMPLE_AXIS_REACH = 1.42  # the end of the dashed line along n
 EXAMPLE_ARROW_LENGTH = 0.95
 ANGLE_ARROW_RADIUS = 0.42
 ANGLE_NAME_RADIUS = 0.6
-PLANE_STEP = 5  # degrees
+ARC_STEP = 5  # degrees between the points of an arc
+# The size of the arrows' heads, and how far a name stands beyond its arrow's end, in px. The name
+# of n stands beside its arrow, because the dashed line of the axis goes on beyond the end
+ARROW_HEAD_SIZE = 9
+ANGLE_HEAD_SIZE = 8
+AXIS_NAME_DISTANCE = 10
+BEFORE_NAME_DISTANCE = 11
+AFTER_NAME_DISTANCE = 13
+AXIS_VECTOR_NAME_OFFSET = Point(-12, 2)
 ORIGIN = Vector3(0.0, 0.0, 0.0)
 COORDINATE_AXES = {'x': Vector3(1.0, 0.0, 0.0), 'y': Vector3(0.0, 1.0, 0.0),
                    'z': Vector3(0.0, 0.0, 1.0)}
@@ -860,42 +869,41 @@ def path_through(points: Sequence[Point]) -> str:
 
 def arc_points(radius: float, first: float, last: float) -> List[Point]:
     """Return the drawn points of an arc about the example axis between two angles in degrees."""
-    steps = max(1, round(abs(last - first) / PLANE_STEP))
+    steps = max(1, round(abs(last - first) / ARC_STEP))
     return [projected_rotation_point(first + (last - first) * step / steps, radius)
             for step in range(steps + 1)]
 
 
-def add_arrow(figure: Figure, end: Point, css_class: str, head_class: str) -> None:
+def add_arrow_from_origin(figure: Figure, end: Point, css_class: str, head_class: str) -> None:
     """Add an arrow from the drawing's origin to end, with its head."""
     start = ROTATION_VIEW.origin
     figure.path(f'M{start.x:.1f},{start.y:.1f} L{end.x:.1f},{end.y:.1f}', css_class)
-    figure.path(arrow_head(end.x, end.y, end.x - start.x, end.y - start.y, 9), head_class)
+    figure.path(arrow_head(end.x, end.y, end.x - start.x, end.y - start.y, ARROW_HEAD_SIZE),
+                head_class)
 
 
 def add_name_beyond(figure: Figure, end: Point, spans: Sequence[Span], distance: float) -> None:
     """Add a name at a distance in px beyond an arrow's end, away from the drawing's origin."""
-    offset = Point(end.x - ROTATION_VIEW.origin.x, end.y - ROTATION_VIEW.origin.y)
-    reach = math.hypot(*offset)
-    figure.rich_text(end.x + distance * offset.x / reach,
-                     end.y + distance * offset.y / reach + BASELINE_SHIFT * VARIABLE_SIZE,
-                     spans, 'middle', 'halo')
+    beyond = point_beyond(ROTATION_VIEW.origin, end, distance)
+    figure.rich_text(beyond.x, beyond.y + BASELINE_SHIFT * VARIABLE_SIZE, spans, 'middle', 'halo')
 
 
 def add_coordinate_axes(figure: Figure) -> None:
     """Add the x, y and z axes as thin arrows with their names."""
     for name, direction in COORDINATE_AXES.items():
         end = ROTATION_VIEW.project(offset_point(ORIGIN, direction, COORDINATE_AXIS_REACH))
-        add_arrow(figure, end, 'axis', 'axis-head')
-        add_name_beyond(figure, end, (Span(name, 'variable'),), 10)
+        add_arrow_from_origin(figure, end, 'axis', 'axis-head')
+        add_name_beyond(figure, end, (Span(name, 'variable'),), AXIS_NAME_DISTANCE)
 
 
-def add_angle_arrow(figure: Figure) -> None:
+def add_example_angle_arrow(figure: Figure) -> None:
     """Add the curved arrow of the example angle, with its head and the name α."""
     last = EXAMPLE_START + EXAMPLE_ANGLE
     points = arc_points(ANGLE_ARROW_RADIUS, EXAMPLE_START, last)
     figure.path(path_through(points), 'angle-arc')
     tip, before = points[-1], points[-2]
-    figure.path(arrow_head(tip.x, tip.y, tip.x - before.x, tip.y - before.y, 8), 'angle-head')
+    figure.path(arrow_head(tip.x, tip.y, tip.x - before.x, tip.y - before.y, ANGLE_HEAD_SIZE),
+                'angle-head')
     middle = projected_rotation_point(EXAMPLE_START + EXAMPLE_ANGLE / 2, ANGLE_NAME_RADIUS)
     figure.rich_text(middle.x, middle.y + BASELINE_SHIFT * VARIABLE_SIZE,
                      (Span('α', 'variable'),), 'middle')
@@ -911,25 +919,27 @@ def rotation_axis_angle_figure() -> Figure:
     add_coordinate_axes(figure)
     axis_end = ROTATION_VIEW.project(offset_point(ORIGIN, EXAMPLE_AXIS, EXAMPLE_AXIS_REACH))
     figure.path(path_through([ROTATION_VIEW.origin, axis_end]), 'reference')
-    add_angle_arrow(figure)
+    add_example_angle_arrow(figure)
     before = projected_rotation_point(EXAMPLE_START, EXAMPLE_ARROW_LENGTH)
     after = projected_rotation_point(EXAMPLE_START + EXAMPLE_ANGLE, EXAMPLE_ARROW_LENGTH)
-    add_arrow(figure, before, 'arrow-before', 'estimate-head')
-    add_arrow(figure, after, 'arrow-after', 'estimate-head')
-    add_name_beyond(figure, before, (Span('v', 'vector'),), 11)
-    add_name_beyond(figure, after, (Span('v′', 'vector'),), 13)
+    add_arrow_from_origin(figure, before, 'arrow-before', 'estimate-head')
+    add_arrow_from_origin(figure, after, 'arrow-after', 'estimate-head')
+    add_name_beyond(figure, before, (Span('v', 'vector'),), BEFORE_NAME_DISTANCE)
+    add_name_beyond(figure, after, (Span('v′', 'vector'),), AFTER_NAME_DISTANCE)
     tip = ROTATION_VIEW.project(EXAMPLE_AXIS)
-    add_arrow(figure, tip, 'axis-arrow', 'angle-head')
-    figure.rich_text(tip.x - 12, tip.y + 2, (Span('n', 'vector'),), 'end', 'halo')
+    add_arrow_from_origin(figure, tip, 'axis-arrow', 'angle-head')
+    figure.rich_text(tip.x + AXIS_VECTOR_NAME_OFFSET.x, tip.y + AXIS_VECTOR_NAME_OFFSET.y,
+                     (Span('n', 'vector'),), 'end', 'halo')
     return figure
 
 
 def rotation_axis_angle_caption() -> str:
     """Return the caption of the figure of the axis and the angle."""
-    return ('The axis runs along the arrow <strong>n</strong>. The rotation by the angle '
-            '<em>α</em> turns the arrow <strong>v</strong> (dashed) to <strong>v′</strong> '
-            '(solid). In this example, both lie in the shaded plane, which is perpendicular to '
-            '<strong>n</strong>.')
+    return ('The thin arrows <em>x</em>, <em>y</em> and <em>z</em> are the coordinate axes. The '
+            'arrow <strong>n</strong> is the axis of the rotation and lies along none of them. '
+            'The rotation by the angle <em>α</em> turns the arrow <strong>v</strong> (dashed) to '
+            '<strong>v′</strong> (solid). In this example, both lie in the shaded plane, which '
+            'is perpendicular to <strong>n</strong>.')
 
 
 def write_rotation_axis_angle() -> None:
