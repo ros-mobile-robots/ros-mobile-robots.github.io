@@ -17,16 +17,18 @@ Each example says where its numbers come from: a setting in the robots' code, a 
 
 A gyroscope measures how fast the sensor turns, as an angular velocity $\boldsymbol\omega$ in rad/s. The robots' EKF uses one of its three values, the yaw rate $\omega_z$, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time $t_i$, nominally every 20 ms on the robots. The index $i$ numbers the readings, and $t_i$ is the time of reading $i$. The true yaw rate changes over time, $\omega_z(t)$. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:
 
-- **The bias $b(t)$:** the offset of the true mean $\mu(t)$ from the true value. The true mean is the average reading that we would expect at the time $t$, for the robot's motion and the current bias. More likely readings count more toward that average, which is called the expected value. The bias changes only slowly. A single reading can still lie on the other side of the true value.
-- **The noise $n_i$:** the difference between the reading at the time $t_i$ and the true mean $\mu(t_i)$. It differs from one reading to the next. Measured from the true mean, the noise has the expected value $\mathrm E[n_i]$ = 0.
+- **The bias $b(t)$:** an error that shifts every reading the same way, up or down. It changes only slowly, so the readings of a short recording share nearly the same bias.
+- **The noise $n_i$:** an error that differs from one reading to the next, up or down by chance. In this model, the noise has the expected value $\mathrm E[n_i]$ = 0. An expected value is what the average of many independent repetitions tends to.
 
-So the true mean is the true yaw rate plus the bias, $\mu(t_i) = \omega_z(t_i) + b(t_i)$. A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). At the time $t_i$, the gyroscope reports the reading $\tilde\omega_{z,i}$:
+Imagine that we could repeat the measurement independently many times at the same time $t$, with the same motion and the same bias. The average noise would tend to 0, and the average reading would tend to the true mean $\mu(t) = \omega_z(t) + b(t)$: the true yaw rate plus the bias. The readings scatter around the true mean, and a single reading can fall on either side of it.
+
+A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). The tilde marks a value that the sensor reports, and the plain symbol is the true value, as in Kalibr's notation. At the time $t_i$, the gyroscope reports the reading $\tilde\omega_{z,i}$:
 
 $$
 \tilde\omega_{z,i} = \omega_z(t_i) + b(t_i) + n_i
 $$
 
-The tilde marks a value that the sensor reports, and the plain symbol is the true value. This is Kalibr's notation. Kalibr writes the model in continuous time, as $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. All IMU pages write a reported value with the tilde. The simulated IMU has the same model without a bias, as [From Measurement to Message](../../packages/imu/simulation/measurement-to-message.md#reading-the-sensor-and-adding-noise) shows.
+Kalibr writes the model in continuous time, as $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. All IMU pages write a reported value with the tilde. The simulated IMU has the same model without a bias, as [From Measurement to Message](../../packages/imu/simulation/measurement-to-message.md#reading-the-sensor-and-adding-noise) shows.
 
 The figure's caption gives the noise's standard deviation $\sigma$, the typical spread of the readings around their true mean, in the readings' own unit. The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias $b$, then from that line to the reading, its noise $n_i$:
 
