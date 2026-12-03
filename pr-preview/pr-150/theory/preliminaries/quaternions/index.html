@@ -5608,6 +5608,7 @@
 .imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
 .imu-fig .turn{stroke-width:2}
 .imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
 .imu-fig .dashed{stroke-dasharray:4 3}
 .imu-fig .head{stroke:none}
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
@@ -5805,6 +5806,7 @@ q_w &amp;= c_\text{r}\,c_\text{p}\,c_\text{y} + s_\text{r}\,s_\text{p}\,s_\text{
 .imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
 .imu-fig .turn{stroke-width:2}
 .imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
 .imu-fig .dashed{stroke-dasharray:4 3}
 .imu-fig .head{stroke:none}
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
@@ -6052,7 +6054,7 @@ R &amp;= \begin{pmatrix} \cos\psi &amp; -\sin\psi &amp; 0 \\ \sin\psi &amp; \cos
 <li><strong>Third column, the z axis of <code>imu_link</code>:</strong> <span class="arithmatex">\((0, 0, 1)\)</span>, up, as the z axis of <code>chassis_link</code>.</li>
 </ul>
 <p>Match the three columns of <span class="arithmatex">\(R\)</span> to the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s labeled x, y and z axes in the <a href="#remos-imu-mounting">figure of the mounting</a>.</p>
-<p>These are the axes that the tilt test found. The accelerometer's reading is the specific force <span class="arithmatex">\(\mathbf f\)</span> (m/s²), the acceleration minus gravity, which reads about +9.8 m/s² upward at rest, as the box at the top of <a href="../../../packages/imu/driver-bno055/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Bosch BNO055</a> explains. When Remo speeds up forward by 0.5 m/s², in example values:</p>
+<p>These are the axes that the tilt test found. Without errors, the accelerometer reads the specific force <span class="arithmatex">\(\mathbf f\)</span> (m/s²), the acceleration minus gravity, which is about +9.8 m/s² upward at rest, as the box at the top of <a href="../../../packages/imu/driver-bno055/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Bosch BNO055</a> explains. When Remo speeds up forward by 0.5 m/s², in example values:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 \mathbf f_\text{chassis} &amp;= R\,\mathbf f_\text{imu} \\

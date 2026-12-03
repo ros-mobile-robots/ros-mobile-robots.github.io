@@ -5610,7 +5610,7 @@
 <p>A stationary gyroscope gives slightly different readings from one sample to the next. The variance <span class="arithmatex">\(\sigma^2\)</span> describes the spread on one axis. The covariance <span class="arithmatex">\(\sigma_{xy}\)</span> describes how the errors on two axes <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> vary together. Wheel encoders measure how far the robot's wheels turn, and the robot estimates its motion from those readings: the <a href="../../modeling-control/odometry/">wheel odometry</a>. A ROS program in the package robot_localization runs the robots' <a href="../../../packages/imu/robot_localization/">extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a>. Both the wheels and the gyroscope give an estimate of how fast the robot turns. The filter uses the uncertainty of each reading and of its own estimate to decide how far to adjust that estimate. The gyroscope is part of the robots' inertial measurement unit (<abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>), the <a href="../../../packages/imu/driver-bno055/">BNO055</a>.</p>
 <p>The sections build on each other, from one measured value to a vector, an ordered list of values, and then to the filter. A covariance matrix arranges the variances and covariances of a vector's values in rows and columns:</p>
 <ol>
-<li><a href="#the-noise-of-one-value">The noise of one value</a>: the bias <span class="arithmatex">\(b\)</span> and the noise <span class="arithmatex">\(n_i\)</span> in a figure, then the sample mean <span class="arithmatex">\(\bar\omega_z\)</span>, the sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span>, worked by hand for three readings of a gyroscope.</li>
+<li><a href="#the-noise-of-one-value">The noise of one value</a>: the bias <span class="arithmatex">\(b\)</span> and the noise <span class="arithmatex">\(n_i\)</span> in a figure, then the sample mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span>, the sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span>, worked by hand for three readings of a gyroscope.</li>
 <li><a href="#the-normal-distribution">The normal distribution</a>: the shape of the noise <span class="arithmatex">\(n\)</span> that the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> adds, and why the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> describes an error by a mean <span class="arithmatex">\(\boldsymbol\mu\)</span> and a covariance matrix <span class="arithmatex">\(\boldsymbol\Sigma\)</span>.</li>
 <li><a href="#the-covariance-of-two-values">The covariance of two values</a>: whether the errors of two values go up and down together, measured by their covariance <span class="arithmatex">\(\sigma_{xy}\)</span>, and why independent errors have the covariance 0.</li>
 <li><a href="#the-covariance-matrix-and-its-ellipsoid">The covariance matrix and its ellipsoid</a>: all variances and covariances of a vector in one matrix <span class="arithmatex">\(\boldsymbol\Sigma\)</span>, and the shape that the matrix describes.</li>
@@ -5619,16 +5619,17 @@
 </ol>
 <p>Each example says where its numbers come from: a setting in the robots' code, a measurement on Remo, or example values that make a formula easy to follow. The heading <span class="arithmatex">\(\theta\)</span> is the direction that the robot faces on the floor. The robots' odometry messages store it as four numbers called a quaternion, which the <a href="../quaternions/">Quaternions</a> page explains.</p>
 <h2 id="the-noise-of-one-value">The noise of one value</h2>
-<p>A gyroscope measures how fast the sensor turns, as an angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> in rad/s. The robots' <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses one of its three values, the yaw rate <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time <span class="arithmatex">\(t_i\)</span>, nominally every 20 ms on the robots. The index <span class="arithmatex">\(i\)</span> numbers the readings, and <span class="arithmatex">\(t_i\)</span> is the time of reading <span class="arithmatex">\(i\)</span>. The true yaw rate changes over time, <span class="arithmatex">\(\omega_{z,\text{true}}(t)\)</span>. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:</p>
+<p>A gyroscope measures how fast the sensor turns, as an angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> in rad/s. The robots' <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses one of its three values, the yaw rate <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time <span class="arithmatex">\(t_i\)</span>, nominally every 20 ms on the robots. The index <span class="arithmatex">\(i\)</span> numbers the readings, and <span class="arithmatex">\(t_i\)</span> is the time of reading <span class="arithmatex">\(i\)</span>. The true yaw rate changes over time, <span class="arithmatex">\(\omega_z(t)\)</span>. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:</p>
 <ul>
-<li><strong>The bias <span class="arithmatex">\(b(t)\)</span>:</strong> the offset of the true mean <span class="arithmatex">\(\mu(t)\)</span> from the true value. The true mean is the average reading that we would expect at the time <span class="arithmatex">\(t\)</span>, for the robot's motion and the current bias. More likely readings count more toward that average, which is called the expected value. The bias changes only slowly. A single reading can still lie on the other side of the true value.</li>
-<li><strong>The noise <span class="arithmatex">\(n_i\)</span>:</strong> the difference between the reading at the time <span class="arithmatex">\(t_i\)</span> and the true mean <span class="arithmatex">\(\mu(t_i)\)</span>. It differs from one reading to the next. Measured from the true mean, the noise has the expected value <span class="arithmatex">\(\mathrm E[n_i]\)</span> = 0.</li>
+<li><strong>The bias <span class="arithmatex">\(b(t)\)</span>:</strong> an error that shifts every reading the same way, up or down. It changes only slowly, so the readings of a short recording share nearly the same bias.</li>
+<li><strong>The noise <span class="arithmatex">\(n_i\)</span>:</strong> an error that differs from one reading to the next, up or down by chance. In this model, the noise has the expected value <span class="arithmatex">\(\mathrm E[n_i]\)</span> = 0. An expected value is what the average of many independent repetitions tends to.</li>
 </ul>
-<p>So the true mean is the true yaw rate plus the bias, <span class="arithmatex">\(\mu(t_i) = \omega_{z,\text{true}}(t_i) + b(t_i)\)</span>. A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it (<a href="https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28">Kalibr: <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> noise model</a>). At the time <span class="arithmatex">\(t_i\)</span>, the gyroscope reports the reading <span class="arithmatex">\(\omega_{z,i}\)</span>:</p>
+<p>Imagine that we could repeat the measurement independently many times at the same time <span class="arithmatex">\(t\)</span>, with the same motion and the same bias. The average noise would tend to 0, and the average reading would tend to the true mean <span class="arithmatex">\(\mu(t) = \omega_z(t) + b(t)\)</span>: the true yaw rate plus the bias. The readings scatter around the true mean, and a single reading can fall on either side of it.</p>
+<p>A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it (<a href="https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28">Kalibr: <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> noise model</a>). The tilde marks a value that the sensor reports, and the plain symbol is the true value, as in Kalibr's notation. At the time <span class="arithmatex">\(t_i\)</span>, the gyroscope reports the reading <span class="arithmatex">\(\tilde\omega_{z,i}\)</span>:</p>
 <div class="arithmatex">\[
-\omega_{z,i} = \omega_{z,\text{true}}(t_i) + b(t_i) + n_i
+\tilde\omega_{z,i} = \omega_z(t_i) + b(t_i) + n_i
 \]</div>
-<p>The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has the same model without a bias, as <a href="../../../packages/imu/simulation/measurement-to-message/#reading-the-sensor-and-adding-noise">From Measurement to Message</a> shows. Kalibr writes the model in continuous time, with a tilde for the reported value: <span class="arithmatex">\(\tilde\omega(t) = \omega(t) + b(t) + n(t)\)</span>. Where the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> pages compare a reported value with its value without errors, the reported value has the plain symbol, and the other one has the subscript "true".</p>
+<p>Kalibr writes the model in continuous time, as <span class="arithmatex">\(\tilde\omega(t) = \omega(t) + b(t) + n(t)\)</span>. All <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> pages write a reported value with the tilde. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has the same model without a bias, as <a href="../../../packages/imu/simulation/measurement-to-message/#reading-the-sensor-and-adding-noise">From Measurement to Message</a> shows.</p>
 <p>The figure's caption gives the noise's standard deviation <span class="arithmatex">\(\sigma\)</span>, the typical spread of the readings around their true mean, in the readings' own unit. The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias <span class="arithmatex">\(b\)</span>, then from that line to the reading, its noise <span class="arithmatex">\(n_i\)</span>:</p>
 <!-- Written by scripts/figures/imu_noise_figures.py -->
 <style>
@@ -5725,7 +5726,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -5874,11 +5875,12 @@
 <text class="note" x="249.0" y="267.0" text-anchor="middle">1.5</text>
 <text class="note" x="167.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
 <path class="true-line" d="M4.0,308.0 H28.0"></path>
-<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
 <path class="shifted-line" d="M4.0,326.0 H28.0"></path>
-<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
 <circle class="reading" cx="16.0" cy="344.0" r="2"></circle>
 <text x="34.0" y="348.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<path class="accent" d="M36.6,339.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
 </svg>
 <svg class="lv-fig lv-layout-wide" viewBox="0 0 540 340" role="img" aria-labelledby="imu-noise-turn-wide-title"><title id="imu-noise-turn-wide-title">A turn of a robot against time: the true yaw rate, the same curve shifted up by the bias, and the readings scattered around the shifted curve. At one reading, an arrow up marks the bias and an arrow down the noise</title>
 <text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
@@ -6011,19 +6013,20 @@
 <text class="note" x="530.0" y="267.0" text-anchor="middle">1.8</text>
 <text class="note" x="287.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
 <path class="true-line" d="M4.0,308.0 H28.0"></path>
-<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
 <path class="shifted-line" d="M270.0,308.0 H294.0"></path>
-<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
 <circle class="reading" cx="16.0" cy="326.0" r="2"></circle>
 <text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<path class="accent" d="M36.6,321.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
 </svg>
 <figcaption><strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at 0.5 rad/s that starts and ends at rest. The bias <span class="arithmatex">\(b\)</span> = 0.1 rad/s and the noise model's standard deviation <span class="arithmatex">\(\sigma\)</span> = 0.03 rad/s are enlarged so that both show, and the synthetic readings have no output steps. At the time <span class="arithmatex">\(t_i\)</span> = 0.90 s, the bias raises the true yaw rate from 0.50 to 0.60 rad/s, and the chosen noise <span class="arithmatex">\(n_i\)</span> = −0.06 rad/s puts the marked reading at 0.54 rad/s.</figcaption>
 </figure>
 </div>
 
 <p>In both 180 s recordings of Remo at rest, the estimated bias on each gyroscope axis was below 0.0001 rad/s in magnitude. Each axis had a sample standard deviation <span class="arithmatex">\(s\)</span>, the readings' measured spread, below 0.001 rad/s (<a href="../../../packages/imu/driver-bno055/#results-on-remo">Results on Remo</a> on the BNO055 page).</p>
-<p>In Kalibr's model, the bias starts at an offset, and small random changes add up from one sample to the next. The bias drifts slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, <span class="arithmatex">\(b(t) = b\)</span>. Every reading then has the same true mean <span class="arithmatex">\(\mu = b\)</span>, and the model becomes <span class="arithmatex">\(\omega_{z,i} = b + n_i\)</span>.</p>
-<p>The next figure plots the readings <span class="arithmatex">\(\omega_{z,i}\)</span> of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate <span class="arithmatex">\(\omega_{z,\text{true}}\)</span> = 0 rad/s. The bar in <span class="arithmatex">\(\bar\omega_z\)</span> marks the mean of this recording, and the hat in <span class="arithmatex">\(\hat b\)</span> marks a value estimated from it. Compare the line of the mean <span class="arithmatex">\(\bar\omega_z\)</span> with the zero line to see the estimated bias <span class="arithmatex">\(\hat b = \bar\omega_z\)</span>, and compare the dots with the band to see their scatter around the sample mean:</p>
+<p>In Kalibr's model, the bias starts at an offset, and small random changes add up from one sample to the next. The bias drifts slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, <span class="arithmatex">\(b(t) = b\)</span>. Every reading then has the same true mean <span class="arithmatex">\(\mu = b\)</span>, and the model becomes <span class="arithmatex">\(\tilde\omega_{z,i} = b + n_i\)</span>.</p>
+<p>The next figure plots the readings <span class="arithmatex">\(\tilde\omega_{z,i}\)</span> of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate <span class="arithmatex">\(\omega_z\)</span> = 0 rad/s. The bar in <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> marks the mean of this recording, and the hat in <span class="arithmatex">\(\hat b\)</span> marks a value estimated from it. Compare the line of the mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> with the zero line to see the estimated bias <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span>, and compare the dots with the band to see their scatter around the sample mean:</p>
 <!-- Written by scripts/figures/imu_noise_figures.py -->
 <style>
 .md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
@@ -6119,7 +6122,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6167,15 +6170,18 @@
 <path class="zero-line" d="M52,141.0 H182"></path>
 <path class="spread-line" d="M52,88.3 H182"></path>
 <text x="187.0" y="92.3" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> + </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M189.0,82.8 H196.8"></path>
+<path class="accent" d="M189.6,83.7 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M188.4,80.1 H197.2"></path>
 <text x="298.0" y="92.3" text-anchor="end">+0.0023</text>
 <path class="mean-line" d="M52,106.5 H182"></path>
 <text class="strong" x="187.0" y="110.5" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M189.0,101.0 H196.8"></path>
+<path class="accent" d="M189.6,101.9 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M188.4,98.3 H197.2"></path>
 <text class="strong" x="298.0" y="110.5" text-anchor="end">+0.0015</text>
 <path class="spread-line" d="M52,124.6 H182"></path>
 <text x="187.0" y="128.6" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> − </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M189.0,119.1 H196.8"></path>
+<path class="accent" d="M189.6,120.0 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M188.4,116.4 H197.2"></path>
 <text x="298.0" y="128.6" text-anchor="end">+0.0007</text>
 <text x="187.0" y="145.0" text-anchor="start">zero</text>
 <text x="298.0" y="145.0" text-anchor="end">0</text>
@@ -6241,11 +6247,13 @@
 <text x="34.0" y="242.0" text-anchor="start"><tspan>reading, one every 20 ms</tspan></text>
 <path class="mean-line" d="M4.0,256.0 H28.0"></path>
 <text x="34.0" y="260.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> estimates the bias </tspan><tspan class="variable">b</tspan></text>
-<path class="mean-bar" d="M36.0,250.5 H43.8"></path>
+<path class="accent" d="M36.6,251.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M35.4,247.8 H44.2"></path>
 <rect class="spread-band" x="4.0" y="269.0" width="24.0" height="10.0" rx="0"></rect>
 <path class="spread-line" d="M4.0,269.0 H28.0 M4.0,279.0 H28.0"></path>
 <text x="34.0" y="278.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> ± </tspan><tspan class="variable">s</tspan><tspan>: one sample standard deviation</tspan></text>
-<path class="mean-bar" d="M36.0,268.5 H43.8"></path>
+<path class="accent" d="M36.6,269.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M35.4,265.8 H44.2"></path>
 <path class="level" d="M4.0,292.0 H28.0"></path>
 <text x="34.0" y="296.0" text-anchor="start"><tspan>output steps, 1/900 rad/s apart</tspan></text>
 </svg>
@@ -6267,15 +6275,18 @@
 <path class="zero-line" d="M52,141.0 H412"></path>
 <path class="spread-line" d="M52,88.3 H412"></path>
 <text x="417.0" y="92.3" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> + </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M419.0,82.8 H426.8"></path>
+<path class="accent" d="M419.6,83.7 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M418.4,80.1 H427.2"></path>
 <text x="538.0" y="92.3" text-anchor="end">+0.0023</text>
 <path class="mean-line" d="M52,106.5 H412"></path>
 <text class="strong" x="417.0" y="110.5" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M419.0,101.0 H426.8"></path>
+<path class="accent" d="M419.6,101.9 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M418.4,98.3 H427.2"></path>
 <text class="strong" x="538.0" y="110.5" text-anchor="end">+0.0015</text>
 <path class="spread-line" d="M52,124.6 H412"></path>
 <text x="417.0" y="128.6" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> − </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M419.0,119.1 H426.8"></path>
+<path class="accent" d="M419.6,120.0 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M418.4,116.4 H427.2"></path>
 <text x="538.0" y="128.6" text-anchor="end">+0.0007</text>
 <text x="417.0" y="145.0" text-anchor="start">zero</text>
 <text x="538.0" y="145.0" text-anchor="end">0</text>
@@ -6347,35 +6358,37 @@
 <text x="34.0" y="242.0" text-anchor="start"><tspan>reading, one every 20 ms</tspan></text>
 <path class="mean-line" d="M270.0,238.0 H294.0"></path>
 <text x="300.0" y="242.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> estimates the bias </tspan><tspan class="variable">b</tspan></text>
-<path class="mean-bar" d="M302.0,232.5 H309.8"></path>
+<path class="accent" d="M302.6,233.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M301.4,229.8 H310.2"></path>
 <rect class="spread-band" x="4.0" y="251.0" width="24.0" height="10.0" rx="0"></rect>
 <path class="spread-line" d="M4.0,251.0 H28.0 M4.0,261.0 H28.0"></path>
 <text x="34.0" y="260.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> ± </tspan><tspan class="variable">s</tspan><tspan>: one sample standard deviation</tspan></text>
-<path class="mean-bar" d="M36.0,250.5 H43.8"></path>
+<path class="accent" d="M36.6,251.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M35.4,247.8 H44.2"></path>
 <path class="level" d="M270.0,256.0 H294.0"></path>
 <text x="300.0" y="260.0" text-anchor="start"><tspan>output steps, 1/900 rad/s apart</tspan></text>
 </svg>
-<figcaption><strong>A synthetic example, not a recording of a robot.</strong> A gyroscope at rest that reads in steps of 1/900 rad/s, like the BNO055. The dots are the 50 readings of the first second. The lines come from all 9,000 readings of 180 s: the mean <span class="arithmatex">\(\bar\omega_z\)</span> = +0.00148 rad/s estimates the bias <span class="arithmatex">\(b\)</span>, and the sample standard deviation <span class="arithmatex">\(s\)</span> = 0.00078 rad/s describes the spread of the noise. The readings take 6 distinct values.</figcaption>
+<figcaption><strong>A synthetic example, not a recording of a robot.</strong> A gyroscope at rest that reads in steps of 1/900 rad/s, like the BNO055. The dots are the 50 readings of the first second. The lines come from all 9,000 readings of 180 s: the mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> = +0.00148 rad/s estimates the bias <span class="arithmatex">\(b\)</span>, and the sample standard deviation <span class="arithmatex">\(s\)</span> = 0.00078 rad/s describes the spread of the noise. The readings take 6 distinct values.</figcaption>
 </figure>
 </div>
 
 <ul>
-<li><strong>The line of the mean:</strong> here <span class="arithmatex">\(\bar\omega_z\)</span> lies above zero, so the estimated bias <span class="arithmatex">\(\hat b\)</span> is positive.</li>
+<li><strong>The line of the mean:</strong> here <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> lies above zero, so the estimated bias <span class="arithmatex">\(\hat b\)</span> is positive.</li>
 <li><strong>The band:</strong> the band spans one sample standard deviation <span class="arithmatex">\(s\)</span> on each side of the mean.</li>
 <li><strong>The steps:</strong> the readings lie on the dotted lines only, because the sensor reports whole steps. The BNO055 reports the angular velocity in steps of <span class="arithmatex">\(\Delta\)</span> = 1/900 rad/s, about 0.00111 rad/s (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35">BNO055 datasheet, table 3-22 on page 35</a>).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">The example's values</p>
-<p>The figure's bias <span class="arithmatex">\(b\)</span> = 0.0015 rad/s is a setting of its script, <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/figures/imu_noise_figures.py"><code>TRACE_BIAS</code> in <code>imu_noise_figures.py</code></a>. It is about 30 times the bias <span class="arithmatex">\(\hat b\)</span> estimated on Remo, so that the figure can show the bias. At this scale, Remo's estimate <span class="arithmatex">\(\hat b = \bar\omega_z\)</span> = +0.00005 rad/s would appear just above the zero line (<a href="../../../packages/imu/driver-bno055/#results-on-remo">Results on Remo</a> on the BNO055 page).</p>
+<p>The figure's bias <span class="arithmatex">\(b\)</span> = 0.0015 rad/s is a setting of its script, <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/figures/imu_noise_figures.py"><code>TRACE_BIAS</code> in <code>imu_noise_figures.py</code></a>. It is about 30 times the bias <span class="arithmatex">\(\hat b\)</span> estimated on Remo, so that the figure can show the bias. At this scale, Remo's estimate <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span> = +0.00005 rad/s would appear just above the zero line (<a href="../../../packages/imu/driver-bno055/#results-on-remo">Results on Remo</a> on the BNO055 page).</p>
 </div>
 <p><a href="../../../packages/imu/driver-bno055/#bias-and-noise-at-rest">Bias and noise at rest</a> on the same page shows how to record a robot's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> and measure both.</p>
-<p>A recording of <span class="arithmatex">\(N\)</span> readings <span class="arithmatex">\(\omega_{z,1}, \omega_{z,2}, \dots, \omega_{z,N}\)</span> at rest describes both with three numbers. The sample mean <span class="arithmatex">\(\bar\omega_z\)</span> says where the readings lie. The sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span> say how far they scatter. The example below uses three readings, so that every step can be followed by hand. Remo's recording of 180 s contains thousands.</p>
+<p>A recording of <span class="arithmatex">\(N\)</span> readings <span class="arithmatex">\(\tilde\omega_{z,1}, \tilde\omega_{z,2}, \dots, \tilde\omega_{z,N}\)</span> at rest describes both with three numbers. The sample mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> says where the readings lie. The sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span> say how far they scatter. The example below uses three readings, so that every step can be followed by hand. Remo's recording of 180 s contains thousands.</p>
 <h3 id="the-mean">The mean</h3>
-<p>The mean <span class="arithmatex">\(\bar\omega_z\)</span> is the sum of the readings, divided by their number <span class="arithmatex">\(N\)</span>:</p>
+<p>The mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> is the sum of the readings, divided by their number <span class="arithmatex">\(N\)</span>:</p>
 <div class="arithmatex">\[
-\bar\omega_z = \frac{1}{N}\sum_{i=1}^{N} \omega_{z,i}
+\overline{\tilde\omega}_z = \frac{1}{N}\sum_{i=1}^{N} \tilde\omega_{z,i}
 \]</div>
-<p>Take three readings of a gyroscope at rest, one step <span class="arithmatex">\(\Delta\)</span> = 1/900 rad/s of the BNO055 apart: <span class="arithmatex">\(\omega_{z,1}\)</span> = 0 rad/s, <span class="arithmatex">\(\omega_{z,2} = \Delta\)</span> and <span class="arithmatex">\(\omega_{z,3} = 2\Delta\)</span>. The figure shows the three readings on an axis, with their mean and with an arrow for each reading's deviation from the mean:</p>
+<p>Take three readings of a gyroscope at rest, one step <span class="arithmatex">\(\Delta\)</span> = 1/900 rad/s of the BNO055 apart: <span class="arithmatex">\(\tilde\omega_{z,1}\)</span> = 0 rad/s, <span class="arithmatex">\(\tilde\omega_{z,2} = \Delta\)</span> and <span class="arithmatex">\(\tilde\omega_{z,3} = 2\Delta\)</span>. The figure shows the three readings on an axis, with their mean and with an arrow for each reading's deviation from the mean:</p>
 <!-- Written by scripts/figures/imu_noise_figures.py -->
 <style>
 .md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
@@ -6471,7 +6484,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6496,47 +6509,48 @@
 .lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
 </style>
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise">
-<svg class="lv-fig" viewBox="0 0 300 126" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings on an axis: zero, one output step and two output steps. Their mean is one step. The outer readings deviate from the mean by one step each</title>
-<path class="axis" d="M22,78 H278"></path>
-<path class="mean-line" d="M150.0,34 V86"></path>
-<text class="strong" x="142.5" y="28.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M144.5,18.5 H152.3"></path>
-<path class="deviation-line" d="M150.0,54 H68.0"></path>
-<path class="deviation-head" d="M63.0,54.0 L70.0,49.8 L70.0,58.2 z"></path>
-<text class="strong" x="106.0" y="48.0" text-anchor="middle">−Δ</text>
-<path class="deviation-line" d="M150.0,54 H232.0"></path>
-<path class="deviation-head" d="M237.0,54.0 L230.0,58.2 L230.0,49.8 z"></path>
-<text class="strong" x="194.0" y="48.0" text-anchor="middle">+Δ</text>
-<circle class="imu-dot" cx="62.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="62.0" y="100.0" text-anchor="middle">0</text>
-<text class="note" x="62.0" y="116.0" text-anchor="middle">0.00000</text>
-<circle class="imu-dot" cx="150.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="150.0" y="100.0" text-anchor="middle">Δ</text>
-<text class="note" x="150.0" y="116.0" text-anchor="middle">0.00111</text>
-<circle class="imu-dot" cx="238.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="238.0" y="100.0" text-anchor="middle">2Δ</text>
-<text class="note" x="238.0" y="116.0" text-anchor="middle">0.00222</text>
+<svg class="lv-fig" viewBox="0 0 300 136" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings on an axis: zero, one output step and two output steps. Their mean is one step. The outer readings deviate from the mean by one step each</title>
+<path class="axis" d="M22,88 H278"></path>
+<path class="mean-line" d="M150.0,44 V96"></path>
+<text class="strong" x="142.5" y="38.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<path class="accent" d="M145.1,29.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M143.9,25.8 H152.7"></path>
+<path class="deviation-line" d="M150.0,64 H68.0"></path>
+<path class="deviation-head" d="M63.0,64.0 L70.0,59.8 L70.0,68.2 z"></path>
+<text class="strong" x="106.0" y="58.0" text-anchor="middle">−Δ</text>
+<path class="deviation-line" d="M150.0,64 H232.0"></path>
+<path class="deviation-head" d="M237.0,64.0 L230.0,68.2 L230.0,59.8 z"></path>
+<text class="strong" x="194.0" y="58.0" text-anchor="middle">+Δ</text>
+<circle class="imu-dot" cx="62.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="62.0" y="110.0" text-anchor="middle">0</text>
+<text class="note" x="62.0" y="126.0" text-anchor="middle">0.00000</text>
+<circle class="imu-dot" cx="150.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="150.0" y="110.0" text-anchor="middle">Δ</text>
+<text class="note" x="150.0" y="126.0" text-anchor="middle">0.00111</text>
+<circle class="imu-dot" cx="238.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="238.0" y="110.0" text-anchor="middle">2Δ</text>
+<text class="note" x="238.0" y="126.0" text-anchor="middle">0.00222</text>
 <text class="mono" x="4.0" y="13.0" text-anchor="start">angular_velocity.z in rad/s</text>
 </svg>
-<figcaption>Three readings one output step Δ = 1/900 rad/s apart. Their mean <span class="arithmatex">\(\bar\omega_z\)</span> is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.</figcaption>
+<figcaption>Three readings one output step Δ = 1/900 rad/s apart. Their mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.</figcaption>
 </figure>
 
 <p>Their mean is:</p>
 <div class="arithmatex">\[
-\bar\omega_z = \frac{0 + \Delta + 2\Delta}{3} = \Delta = 0.00111\ \text{rad/s}
+\overline{\tilde\omega}_z = \frac{0 + \Delta + 2\Delta}{3} = \Delta = 0.00111\ \text{rad/s}
 \]</div>
-<p>At rest, <span class="arithmatex">\(\omega_{z,\text{true}}(t)\)</span> = 0 rad/s, and every reading has the true mean <span class="arithmatex">\(\mu = b\)</span>. The noise has the expected value <span class="arithmatex">\(\mathrm E[n_i]\)</span> = 0, so the sample mean estimates the bias, <span class="arithmatex">\(\hat b = \bar\omega_z\)</span>, here one step <span class="arithmatex">\(\Delta\)</span>. More independent readings reduce the uncertainty of that estimate while the bias stays steady. Readings are independent when knowing the noise in one tells nothing about the noise in another. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.</p>
+<p>At rest, <span class="arithmatex">\(\omega_z(t)\)</span> = 0 rad/s, and every reading has the true mean <span class="arithmatex">\(\mu = b\)</span>. The noise has the expected value <span class="arithmatex">\(\mathrm E[n_i]\)</span> = 0, so the sample mean estimates the bias, <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span>, here one step <span class="arithmatex">\(\Delta\)</span>. More independent readings reduce the uncertainty of that estimate while the bias stays steady. Readings are independent when knowing the noise in one tells nothing about the noise in another. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.</p>
 <h3 id="the-variance-and-the-standard-deviation">The variance and the standard deviation</h3>
 <p>The noise <span class="arithmatex">\(n_i\)</span> has two numbers of its own. They describe all the readings that the sensor could give:</p>
 <ul>
 <li><strong>The variance <span class="arithmatex">\(\sigma^2\)</span>:</strong> the expected squared distance of a reading from its true mean, <span class="arithmatex">\(\sigma^2 = \mathrm E[n_i^2]\)</span>. At rest, that true mean is <span class="arithmatex">\(\mu = b\)</span> for every reading. The variance is in the square of the readings' unit, here (rad/s)².</li>
 <li><strong>The standard deviation <span class="arithmatex">\(\sigma\)</span>:</strong> the square root of the variance. Its unit is the readings' own, here rad/s, so the standard deviation says directly how far a reading typically lies from its true mean.</li>
 </ul>
-<p>Nobody knows these two numbers exactly for a real sensor. A recording at rest estimates them, as the sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span>. To calculate the sample variance <span class="arithmatex">\(s^2\)</span>, add the squared deviations <span class="arithmatex">\((\omega_{z,i} - \bar\omega_z)^2\)</span> of all <span class="arithmatex">\(N\)</span> readings from their sample mean <span class="arithmatex">\(\bar\omega_z\)</span>, then divide the sum by <span class="arithmatex">\(N - 1\)</span>:</p>
+<p>Nobody knows these two numbers exactly for a real sensor. A recording at rest estimates them, as the sample variance <span class="arithmatex">\(s^2\)</span> and the sample standard deviation <span class="arithmatex">\(s\)</span>. To calculate the sample variance <span class="arithmatex">\(s^2\)</span>, add the squared deviations <span class="arithmatex">\((\tilde\omega_{z,i} - \overline{\tilde\omega}_z)^2\)</span> of all <span class="arithmatex">\(N\)</span> readings from their sample mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span>, then divide the sum by <span class="arithmatex">\(N - 1\)</span>:</p>
 <div class="arithmatex">\[
-s^2 = \frac{1}{N-1}\sum_{i=1}^{N} \left(\omega_{z,i} - \bar\omega_z\right)^2
+s^2 = \frac{1}{N-1}\sum_{i=1}^{N} \left(\tilde\omega_{z,i} - \overline{\tilde\omega}_z\right)^2
 \]</div>
-<p>The three readings deviate from their sample mean <span class="arithmatex">\(\bar\omega_z = \Delta\)</span> by <span class="arithmatex">\(\omega_{z,i} - \bar\omega_z\)</span> = <span class="arithmatex">\(-\Delta\)</span>, 0 and <span class="arithmatex">\(+\Delta\)</span>. Their sample variance <span class="arithmatex">\(s^2\)</span> and sample standard deviation <span class="arithmatex">\(s\)</span> are:</p>
+<p>The three readings deviate from their sample mean <span class="arithmatex">\(\overline{\tilde\omega}_z = \Delta\)</span> by <span class="arithmatex">\(\tilde\omega_{z,i} - \overline{\tilde\omega}_z\)</span> = <span class="arithmatex">\(-\Delta\)</span>, 0 and <span class="arithmatex">\(+\Delta\)</span>. Their sample variance <span class="arithmatex">\(s^2\)</span> and sample standard deviation <span class="arithmatex">\(s\)</span> are:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 s^2 &amp;= \frac{(-\Delta)^2 + 0^2 + \Delta^2}{3 - 1} = \Delta^2 \\
@@ -6547,7 +6561,7 @@ s &amp;= \sqrt{s^2} = \Delta = 0.00111\ \text{rad/s}
 <p>The formula has three parts that need a reason:</p>
 <ul>
 <li><strong>The squares:</strong> a deviation above the mean and one below would cancel in a plain sum. Their squares are never negative, so every deviation adds to the scatter, and a deviation of 0, like the middle reading's, adds nothing. A large deviation adds much more than a small one.</li>
-<li><strong><span class="arithmatex">\(N - 1\)</span> instead of <span class="arithmatex">\(N\)</span>:</strong> the deviations <span class="arithmatex">\(\omega_{z,i} - \bar\omega_z\)</span> are measured from the readings' own mean <span class="arithmatex">\(\bar\omega_z\)</span>, not as <span class="arithmatex">\(\omega_{z,i} - \mu\)</span> from the true mean <span class="arithmatex">\(\mu\)</span>, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the <span class="arithmatex">\(N\)</span> deviations add up to 0, so only <span class="arithmatex">\(N - 1\)</span> of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings, taken under the same conditions with the same probabilities, dividing by <span class="arithmatex">\(N - 1\)</span> gives an unbiased estimate of the variance, one that is right on average (<a href="https://en.wikipedia.org/wiki/Bessel%27s_correction">Bessel's correction</a>). With <span class="arithmatex">\(N\)</span>, the example's variance would be two thirds of <span class="arithmatex">\(\Delta^2\)</span>.</li>
+<li><strong><span class="arithmatex">\(N - 1\)</span> instead of <span class="arithmatex">\(N\)</span>:</strong> the deviations <span class="arithmatex">\(\tilde\omega_{z,i} - \overline{\tilde\omega}_z\)</span> are measured from the readings' own mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span>, not as <span class="arithmatex">\(\tilde\omega_{z,i} - \mu\)</span> from the true mean <span class="arithmatex">\(\mu\)</span>, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the <span class="arithmatex">\(N\)</span> deviations add up to 0, so only <span class="arithmatex">\(N - 1\)</span> of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings, taken under the same conditions with the same probabilities, dividing by <span class="arithmatex">\(N - 1\)</span> gives an unbiased estimate of the variance, one that is right on average (<a href="https://en.wikipedia.org/wiki/Bessel%27s_correction">Bessel's correction</a>). With <span class="arithmatex">\(N\)</span>, the example's variance would be two thirds of <span class="arithmatex">\(\Delta^2\)</span>.</li>
 <li><strong>At least two readings:</strong> one reading has no scatter, and its <span class="arithmatex">\(N - 1\)</span> is 0.</li>
 </ul>
 <div class="admonition info">
@@ -6760,7 +6774,7 @@ p(x) = \frac{1}{\sigma\sqrt{2\pi}}\,\exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\rig
 <p><strong>A limit of the normal model:</strong> the BNO055 reports whole steps <span class="arithmatex">\(\Delta\)</span> of 1/900 rad/s. In Remo's two recordings at rest, each gyroscope axis had a sample standard deviation <span class="arithmatex">\(s\)</span> smaller than one step and took 7 to 11 different values in 180 s (<a href="../../../packages/imu/driver-bno055/#results-on-remo">Results on Remo</a>). A histogram of them, a chart that counts the readings in each range, has a few bars, not a smooth bell. The figure above draws the density of the simulation's noise, not a histogram of measured readings. For the real sensor, the normal distribution is a model of the noise, not an exact description of the readings. The filter's weighting in <a href="#what-the-ekf-does-with-a-variance">What the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> does with a variance</a> computes with means and variances only, so its arithmetic works for errors that aren't exactly normal too.</p>
 <h2 id="the-covariance-of-two-values">The covariance of two values</h2>
 <p>The gyroscope measures three angular velocities at once, <span class="arithmatex">\(\omega_x\)</span>, <span class="arithmatex">\(\omega_y\)</span> and <span class="arithmatex">\(\omega_z\)</span>. The noise of each has its own variance. One question remains: do the errors of two values go up and down together? The <strong>covariance</strong> <span class="arithmatex">\(\sigma_{xy}\)</span> answers that question.</p>
-<p>Take <span class="arithmatex">\(N\)</span> pairs of readings <span class="arithmatex">\((x_i, y_i)\)</span> of two values <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span>, such as <span class="arithmatex">\(\omega_x\)</span> and <span class="arithmatex">\(\omega_y\)</span>, with the sample means <span class="arithmatex">\(\bar x\)</span> and <span class="arithmatex">\(\bar y\)</span>. The sample covariance <span class="arithmatex">\(s_{xy}\)</span> multiplies the two deviations <span class="arithmatex">\(x_i - \bar x\)</span> and <span class="arithmatex">\(y_i - \bar y\)</span> in each pair, adds the products and divides the sum by <span class="arithmatex">\(N - 1\)</span>:</p>
+<p>Take <span class="arithmatex">\(N\)</span> pairs of readings <span class="arithmatex">\((x_i, y_i)\)</span> of two values <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span>, such as <span class="arithmatex">\(\tilde\omega_x\)</span> and <span class="arithmatex">\(\tilde\omega_y\)</span>, with the sample means <span class="arithmatex">\(\bar x\)</span> and <span class="arithmatex">\(\bar y\)</span>. The sample covariance <span class="arithmatex">\(s_{xy}\)</span> multiplies the two deviations <span class="arithmatex">\(x_i - \bar x\)</span> and <span class="arithmatex">\(y_i - \bar y\)</span> in each pair, adds the products and divides the sum by <span class="arithmatex">\(N - 1\)</span>:</p>
 <div class="arithmatex">\[
 s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N} (x_i - \bar x)(y_i - \bar y)
 \]</div>
@@ -7863,13 +7877,13 @@ s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N} (x_i - \bar x)(y_i - \bar y)
 </div>
 
 <p>With <span class="arithmatex">\(y = x\)</span>, the formula becomes the one for <span class="arithmatex">\(s^2\)</span>, so the covariance of a value with itself is its variance.</p>
-<p><strong>An example of four readings:</strong> the table gives the deviations of four pairs of readings <span class="arithmatex">\(i\)</span> from their means, in steps <span class="arithmatex">\(\Delta\)</span> of the gyroscope. Each sign of the deviation of <span class="arithmatex">\(\omega_x\)</span> meets both signs of the deviation of <span class="arithmatex">\(\omega_y\)</span> once:</p>
+<p><strong>An example of four readings:</strong> the table gives the deviations of four pairs of readings <span class="arithmatex">\(i\)</span> from their means, in steps <span class="arithmatex">\(\Delta\)</span> of the gyroscope. Each sign of the deviation of <span class="arithmatex">\(\tilde\omega_x\)</span> meets both signs of the deviation of <span class="arithmatex">\(\tilde\omega_y\)</span> once:</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;"><span class="arithmatex">\(i\)</span></th>
-<th style="text-align: left;"><span class="arithmatex">\(\omega_{x,i} - \bar\omega_x\)</span></th>
-<th style="text-align: left;"><span class="arithmatex">\(\omega_{y,i} - \bar\omega_y\)</span></th>
+<th style="text-align: left;"><span class="arithmatex">\(\tilde\omega_{x,i} - \overline{\tilde\omega}_x\)</span></th>
+<th style="text-align: left;"><span class="arithmatex">\(\tilde\omega_{y,i} - \overline{\tilde\omega}_y\)</span></th>
 <th style="text-align: left;">Product</th>
 </tr>
 </thead>
@@ -7900,7 +7914,7 @@ s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N} (x_i - \bar x)(y_i - \bar y)
 </tr>
 </tbody>
 </table>
-<p>The products add up to 0, so <span class="arithmatex">\(s_{xy}\)</span> = 0. If the deviations of <span class="arithmatex">\(\omega_y\)</span> were <span class="arithmatex">\(-\Delta\)</span>, <span class="arithmatex">\(-\Delta\)</span>, <span class="arithmatex">\(+\Delta\)</span> and <span class="arithmatex">\(+\Delta\)</span> instead, always with the sign of the deviation of <span class="arithmatex">\(\omega_x\)</span>, all four products would be <span class="arithmatex">\(+\Delta^2\)</span>. Then <span class="arithmatex">\(s_{xy} = 4\Delta^2/3\)</span>, as large as each of the two variances: the two errors go up and down fully together.</p>
+<p>The products add up to 0, so <span class="arithmatex">\(s_{xy}\)</span> = 0. If the deviations of <span class="arithmatex">\(\tilde\omega_y\)</span> were <span class="arithmatex">\(-\Delta\)</span>, <span class="arithmatex">\(-\Delta\)</span>, <span class="arithmatex">\(+\Delta\)</span> and <span class="arithmatex">\(+\Delta\)</span> instead, always with the sign of the deviation of <span class="arithmatex">\(\tilde\omega_x\)</span>, all four products would be <span class="arithmatex">\(+\Delta^2\)</span>. Then <span class="arithmatex">\(s_{xy} = 4\Delta^2/3\)</span>, as large as each of the two variances: the two errors go up and down fully together.</p>
 <p><strong>The correlation:</strong> the covariance has the unit of <span class="arithmatex">\(x\)</span> times the unit of <span class="arithmatex">\(y\)</span>, so its size is hard to judge. Divided by both sample standard deviations <span class="arithmatex">\(s_x\)</span> and <span class="arithmatex">\(s_y\)</span>, the sample covariance becomes the sample correlation <span class="arithmatex">\(r_{xy} = s_{xy} / (s_x\,s_y)\)</span>, a number between −1 and +1 without a unit. The division needs both sample standard deviations to be positive. In the second example, <span class="arithmatex">\(r_{xy}\)</span> = 1.</p>
 <h3 id="why-independent-errors-have-the-covariance-0">Why independent errors have the covariance 0</h3>
 <p>Two errors are <strong>independent</strong> when one of them says nothing about the other. For independent variables, knowing <span class="arithmatex">\(x\)</span> leaves the average of <span class="arithmatex">\(y - \mu_y\)</span> at zero. So the product <span class="arithmatex">\((x - \mu_x)(y - \mu_y)\)</span> averages to the error of <span class="arithmatex">\(x\)</span> times 0, which is 0. Written with the expected value <span class="arithmatex">\(\mathrm E[\,\cdot\,]\)</span>, the mean over all the values that the errors could take:</p>
@@ -7941,7 +7955,7 @@ s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N} (x_i - \bar x)(y_i - \bar y)
 <li><strong>Off the diagonal:</strong> the covariances, such as <span class="arithmatex">\(\sigma_{\omega_x \omega_y}\)</span>, each one twice. The matrix is symmetric, <span class="arithmatex">\(\sigma_{\omega_x \omega_y} = \sigma_{\omega_y \omega_x}\)</span>, because the product of two deviations is the same in either order.</li>
 <li><strong>The units:</strong> each element has the unit of its row's value times the unit of its column's value. All nine elements of <span class="arithmatex">\(\boldsymbol\Sigma_{\boldsymbol\omega}\)</span> are in (rad/s)². In the covariance matrix of the wheel odometry's velocities, which mixes m/s and rad/s, the element of the forward speed <span class="arithmatex">\(v_x\)</span> and the yaw rate <span class="arithmatex">\(\omega_z\)</span> is in m·rad/s².</li>
 </ul>
-<p>In one formula, the matrix is the expected value of the deviation vector times its own transpose, <span class="arithmatex">\(\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\boldsymbol\omega - \boldsymbol\mu)(\boldsymbol\omega - \boldsymbol\mu)^\mathsf T\big]\)</span>, with the mean <span class="arithmatex">\(\boldsymbol\mu\)</span>. The superscript <span class="arithmatex">\(\mathsf T\)</span> means transpose: it turns the column of deviations into a row. A column of three deviations times a row of the same three deviations gives all nine products at once.</p>
+<p>In one formula, the matrix is the expected value of the deviation vector times its own transpose, <span class="arithmatex">\(\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\tilde{\boldsymbol\omega} - \boldsymbol\mu)(\tilde{\boldsymbol\omega} - \boldsymbol\mu)^\mathsf T\big]\)</span>, with the mean <span class="arithmatex">\(\boldsymbol\mu\)</span>. The superscript <span class="arithmatex">\(\mathsf T\)</span> means transpose: it turns the column of deviations into a row. A column of three deviations times a row of the same three deviations gives all nine products at once.</p>
 <p>For the angular velocity and the acceleration, the robots' <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> messages carry diagonal matrices, with the same variance on every axis and zeros everywhere else. For the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s angular velocity, with <span class="arithmatex">\(\sigma^2 = 2.5 \cdot 10^{-5}\)</span> (rad/s)², the matrix is:</p>
 <div class="arithmatex">\[
 \boldsymbol\Sigma_{\boldsymbol\omega} = \begin{pmatrix} \sigma^2 &amp; 0 &amp; 0 \\ 0 &amp; \sigma^2 &amp; 0 \\ 0 &amp; 0 &amp; \sigma^2 \end{pmatrix} = \sigma^2 I_3

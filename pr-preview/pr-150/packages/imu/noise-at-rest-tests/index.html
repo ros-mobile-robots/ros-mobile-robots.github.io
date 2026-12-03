@@ -5697,7 +5697,7 @@
 <p>The tool works in three steps, and <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/scripts/imu_noise_at_rest.py#L775-L782"><code>main()</code></a> calls one function for each:</p>
 <ol>
 <li><strong>Read and check:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/scripts/imu_noise_at_rest.py#L562-L574"><code>read_samples()</code></a> opens the bag and checks that the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s topic holds <a href="../robot_localization/#the-messages-and-their-fields"><code>sensor_msgs/Imu</code></a> messages as ROS defines them. From each message, the function keeps the header stamp, the frame, the angular velocity and the acceleration, and leaves out a reading that the message marks as not measured. Then the function checks the number of messages, their frame and their readings. When a check fails, the tool prints one line with the reason and ends with status 1.</li>
-<li><strong>Calculate:</strong> <a href="#the-statistics-of-a-recording"><code>imu_statistics()</code></a> calculates the mean and the variance of the readings for each axis of the angular velocity and of the acceleration, and counts their distinct values. The standard deviation is the root of the variance. The function also calculates the length of the mean acceleration, which is gravity as the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> measures it, and the duration, the rate and the intervals of the header stamps.</li>
+<li><strong>Calculate:</strong> <a href="#the-statistics-of-a-recording"><code>imu_statistics()</code></a> calculates the mean and the variance of the readings for each axis of the angular velocity and of the acceleration, and counts their distinct values. The standard deviation is the root of the variance. The function also calculates the length of the mean specific force, which is gravity as the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> measures it, and the duration, the rate and the intervals of the header stamps.</li>
 <li><strong>Print:</strong> <a href="#the-reports-text"><code>format_report()</code></a> writes these numbers into the report's lines, with a table for the angular velocity and a table for the acceleration, and <code>main()</code> prints them.</li>
 </ol>
 <h2 id="the-test-classes">The test classes</h2>
@@ -5797,7 +5797,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6065,7 +6065,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6336,7 +6336,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6581,7 +6581,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6778,7 +6778,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -6886,7 +6886,7 @@
 <li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L524-L529"><code>test_imu_statistics_gives_gravity_as_the_length_of_the_mean_acceleration</code></a>:</strong> the accelerations (1, 3, 5) and (3, 3, 7) m/s² give a gravity of 7 m/s².</li>
 <li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L545-L549"><code>test_imu_statistics_gives_no_gravity_without_the_acceleration</code></a>:</strong> two samples without the acceleration give <code>None</code> for gravity, not 0.</li>
 </ul>
-<p>The test of gravity uses a tilted <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. The mean of its two accelerations is (2, 3, 6) m/s², and the length of that vector is a whole number:</p>
+<p>The test of gravity uses a tilted <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. The mean of its two reported specific forces is (2, 3, 6) m/s², and the length of that vector is a whole number:</p>
 <!-- Written by scripts/figures/imu_noise_figures.py -->
 <style>
 .md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
@@ -6982,7 +6982,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -7007,7 +7007,7 @@
 .lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
 </style>
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise">
-<svg class="lv-fig" viewBox="0 0 300 206" role="img" aria-labelledby="imu-noise-test-gravity-title"><title id="imu-noise-test-gravity-title">The mean acceleration of a tilted IMU as an arrow from the origin to the point x = 2, y = 3, z = 6 m/s². The arrow is 7 m/s² long</title>
+<svg class="lv-fig" viewBox="0 0 300 206" role="img" aria-labelledby="imu-noise-test-gravity-title"><title id="imu-noise-test-gravity-title">The mean specific force of a tilted IMU as an arrow from the origin to the point x = 2, y = 3, z = 6 m/s². The arrow is 7 m/s² long</title>
 <path class="box-edge" d="M53.1,169.0 L102.5,197.5 L135.4,178.5 M102.5,197.5 L102.5,83.5 M86.0,36.0 L53.1,55.0 L102.5,83.5 L135.4,64.5 z M53.1,169.0 L53.1,55.0 M135.4,178.5 L135.4,64.5"></path>
 <path class="axis" d="M86.0,150.0 L30.1,182.3"></path>
 <text class="variable" x="20.1" y="188.3" text-anchor="middle">x</text>
@@ -7017,12 +7017,12 @@
 <text class="variable" x="82.0" y="11.0" text-anchor="middle">z</text>
 <path class="gravity-line" d="M86.0,150.0 L101.3,88.4"></path>
 <path class="gravity-head" d="M102.5,83.5 L104.9,91.3 L96.7,89.3 z"></path>
-<text class="strong" x="149.4" y="85.5" text-anchor="start">mean acceleration</text>
+<text class="strong" x="149.4" y="85.5" text-anchor="start">mean specific force</text>
 <text x="149.4" y="101.5" text-anchor="start">(2, 3, 6) m/s²</text>
 <text class="strong" x="149.4" y="123.5" text-anchor="start">length 7 m/s²</text>
 <text x="149.4" y="139.5" text-anchor="start">√(2² + 3² + 6²)</text>
 </svg>
-<figcaption>A tilted IMU measures gravity on all three axes. The length of the mean acceleration doesn't depend on the tilt.</figcaption>
+<figcaption>In this example at rest, the tilt changes how the ideal specific force is shared among the three axes. Turning the axes keeps the vector's length.</figcaption>
 </figure>
 
 <p>The excerpt shows the test, <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L524-L529">lines 524–529 of <code>test_imu_noise_at_rest.py</code></a>. <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L118-L122"><code>sample()</code></a> is the test file's helper for a sample of a level robot at rest, and <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L128-L132"><code>known()</code></a> fails the test if gravity is <code>None</code>:</p>
@@ -7261,7 +7261,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -7286,29 +7286,30 @@
 .lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
 </style>
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise">
-<svg class="lv-fig" viewBox="0 0 300 126" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings on an axis: zero, one output step and two output steps. Their mean is one step. The outer readings deviate from the mean by one step each</title>
-<path class="axis" d="M22,78 H278"></path>
-<path class="mean-line" d="M150.0,34 V86"></path>
-<text class="strong" x="142.5" y="28.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M144.5,18.5 H152.3"></path>
-<path class="deviation-line" d="M150.0,54 H68.0"></path>
-<path class="deviation-head" d="M63.0,54.0 L70.0,49.8 L70.0,58.2 z"></path>
-<text class="strong" x="106.0" y="48.0" text-anchor="middle">−Δ</text>
-<path class="deviation-line" d="M150.0,54 H232.0"></path>
-<path class="deviation-head" d="M237.0,54.0 L230.0,58.2 L230.0,49.8 z"></path>
-<text class="strong" x="194.0" y="48.0" text-anchor="middle">+Δ</text>
-<circle class="imu-dot" cx="62.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="62.0" y="100.0" text-anchor="middle">0</text>
-<text class="note" x="62.0" y="116.0" text-anchor="middle">0.00000</text>
-<circle class="imu-dot" cx="150.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="150.0" y="100.0" text-anchor="middle">Δ</text>
-<text class="note" x="150.0" y="116.0" text-anchor="middle">0.00111</text>
-<circle class="imu-dot" cx="238.0" cy="78.0" r="5.5"></circle>
-<text class="strong" x="238.0" y="100.0" text-anchor="middle">2Δ</text>
-<text class="note" x="238.0" y="116.0" text-anchor="middle">0.00222</text>
+<svg class="lv-fig" viewBox="0 0 300 136" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings on an axis: zero, one output step and two output steps. Their mean is one step. The outer readings deviate from the mean by one step each</title>
+<path class="axis" d="M22,88 H278"></path>
+<path class="mean-line" d="M150.0,44 V96"></path>
+<text class="strong" x="142.5" y="38.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<path class="accent" d="M145.1,29.4 q1.55,-1.9 3.10,0 t3.10,0"></path>
+<path class="mean-bar" d="M143.9,25.8 H152.7"></path>
+<path class="deviation-line" d="M150.0,64 H68.0"></path>
+<path class="deviation-head" d="M63.0,64.0 L70.0,59.8 L70.0,68.2 z"></path>
+<text class="strong" x="106.0" y="58.0" text-anchor="middle">−Δ</text>
+<path class="deviation-line" d="M150.0,64 H232.0"></path>
+<path class="deviation-head" d="M237.0,64.0 L230.0,68.2 L230.0,59.8 z"></path>
+<text class="strong" x="194.0" y="58.0" text-anchor="middle">+Δ</text>
+<circle class="imu-dot" cx="62.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="62.0" y="110.0" text-anchor="middle">0</text>
+<text class="note" x="62.0" y="126.0" text-anchor="middle">0.00000</text>
+<circle class="imu-dot" cx="150.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="150.0" y="110.0" text-anchor="middle">Δ</text>
+<text class="note" x="150.0" y="126.0" text-anchor="middle">0.00111</text>
+<circle class="imu-dot" cx="238.0" cy="88.0" r="5.5"></circle>
+<text class="strong" x="238.0" y="110.0" text-anchor="middle">2Δ</text>
+<text class="note" x="238.0" y="126.0" text-anchor="middle">0.00222</text>
 <text class="mono" x="4.0" y="13.0" text-anchor="start">angular_velocity.z in rad/s</text>
 </svg>
-<figcaption>Three readings one output step Δ = 1/900 rad/s apart. Their mean <span class="arithmatex">\(\bar\omega_z\)</span> is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.</figcaption>
+<figcaption>Three readings one output step Δ = 1/900 rad/s apart. Their mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.</figcaption>
 </figure>
 
 <p>The mean is one step, 0.00111 rad/s, and the sample variance one step squared, 1.235 · 10⁻⁶ (rad/s)². The test compares all 18 lines of the report, as the excerpt shows, <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/test/test_imu_noise_at_rest.py#L809-L837">lines 809–837 of <code>test_imu_noise_at_rest.py</code></a>:</p>
