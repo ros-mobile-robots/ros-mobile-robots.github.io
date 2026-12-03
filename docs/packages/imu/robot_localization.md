@@ -18,12 +18,12 @@ The position $x$, $y$ says where `base_footprint` lies along the two axes of `od
 
 [REP 105's `odom` frame](https://www.ros.org/reps/rep-0105.html#odom) is ROS's convention for such a frame: the robot's pose in the `odom` frame changes smoothly, without jumps, but drifts over time. The `odom` frame itself is fixed in the world. What drifts is the estimate: the odometry's small errors add up, so the estimated pose moves away from the robot's true pose. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, adjusts the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) to make up for this error. [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18) is the frame of that map. The EKF alone doesn't publish `map → odom`. REP 105's section on the [relationship between the frames](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) has a diagram of how the frames `map` and `odom` and the robot's base frame are attached to each other.
 
-The IMU's gyroscope measures the turn directly. The gyroscope's yaw rate $\omega_z$ doesn't depend on the wheels.
+The IMU's gyroscope measures the turn directly. The yaw rate $\tilde\omega_z$ that the gyroscope reports doesn't depend on the wheels.
 
 With [`ekf:=true`](#what-the-launch-files-do-with-ekf), an **extended Kalman filter (EKF)** from the [`robot_localization`](http://docs.ros.org/en/noetic/api/robot_localization/html/index.html) package combines both sensors:
 
 - **The forward speed $v_x$:** the filter takes the forward speed from the wheels.
-- **The yaw rate $\omega_z$:** the filter takes the yaw rate mostly from the gyroscope, because the gyroscope's variance $\sigma^2$ is far smaller than the wheels'. A variance says how far a value's errors spread. The smaller the variance, the more the filter trusts the value.
+- **The yaw rate $\omega_z$:** the filter takes the yaw rate mostly from the gyroscope. A [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) $\sigma^2$ measures how far the readings spread around their mean. The filter gives the gyroscope more weight because its yaw-rate variance is smaller than the wheels'.
 
 The filter publishes its estimate in two forms, which navigation and RViz use:
 
@@ -64,7 +64,7 @@ Read the figure from the robot at the top down to the filter and to RViz, and th
 
 [How it fits together](#how-it-fits-together) goes through the nodes and the topics of the figure one by one.
 
-The formulas below write the two measurements and the published estimate as vectors, with the symbols of the figure and of [the filter's state](#the-filters-state). The position $x$, $y$ is in m, the heading $\theta$ in rad, the speeds $v_x$, $v_y$ in m/s and the yaw rate $\omega_z$ in rad/s.
+The formulas below write the two measurements and the published estimate as vectors, with the symbols of the figure and of [the filter's state](#the-filters-state). The position $x$, $y$ is in m, the heading $\theta$ in rad, the speeds $v_x$, $v_y$ in m/s and the yaw rate $\omega_z$ in rad/s. The entries name the quantities in order. Each $\mathbf z$ contains values from its named input, and $\hat{\mathbf x}$ contains the filter's estimates.
 
 The wheel odometry's measurement is the three velocities that the filter fuses from one odometry message:
 
@@ -78,7 +78,7 @@ $$
 \mathbf{z}_\text{IMU} = (\,\omega_z\,)
 $$
 
-The topic carries the estimated pose in the `odom` frame and the estimated velocities in the frame `base_footprint`. With [`two_d_mode`](#what-two_d_mode-does), the height, roll, pitch and their velocities stay at 0. The message stores the orientation as a quaternion, which here holds the heading $\theta$. The six values that can differ from 0 form this vector:
+The topic carries the estimated pose in the `odom` frame and the estimated velocities in the frame `base_footprint`. With [`two_d_mode`](#what-two_d_mode-does), the height, roll, pitch and their velocities stay at 0. The message stores the heading $\theta$ as a [yaw-only quaternion](../../theory/preliminaries/quaternions.md#roll-pitch-and-yaw). The six values that can differ from 0 form this vector:
 
 $$
 \hat{\mathbf{x}}_\text{published} = (\,x,\ y,\ \theta,\ v_x,\ v_y,\ \omega_z\,)
@@ -86,14 +86,14 @@ $$
 
 The list says more about each part:
 
-- **In, on DiffBot and Remo:** two measurements. The wheel odometry gives the forward speed $v_x$ and the yaw rate $\omega_z$ that the drive controller computes from the wheel encoders, and the sideways speed $v_y$, which the controller sets to 0 for a differential drive. The IMU gives the yaw rate $\omega_z$ that its gyroscope measures. [What the filter fuses](#what-the-filter-fuses) says why the filter takes these values and no others.
+- **In, on DiffBot and Remo:** two measurements. The wheel odometry gives the forward speed $v_x$ and the yaw rate $\omega_z$ that the drive controller computes from the wheel encoders, and the sideways speed $v_y$, which the controller sets to 0 for a differential drive. The IMU gives the yaw rate $\tilde\omega_z$ that its gyroscope reports. [What the filter fuses](#what-the-filter-fuses) says why the filter takes these values and no others.
 - **In, possible but not fed here:** robot_localization can fuse any number of inputs of four kinds, which are odometry, poses, velocities and IMUs. robot_localization's page on [preparing the sensor data](http://docs.ros.org/en/noetic/api/robot_localization/html/preparing_sensor_data.html) says what each kind of message has to contain. Examples of such inputs are a GPS position $x$, $y$, a pose $x$, $y$, $\theta$ from a camera, a second IMU, and more odometry, for example visual odometry. A GPS position needs a conversion first, which robot_localization's page on [integrating GPS data](http://docs.ros.org/en/noetic/api/robot_localization/html/integrating_gps.html) describes with the node `navsat_transform_node`. On DiffBot and Remo, the filter gets none of these.
 - **The estimate:** robot_localization's state has 15 values. They are the position $x$, $y$, $z$, the orientation as roll, pitch and the heading $\theta$, the linear velocity $v_x$, $v_y$, $v_z$, the angular velocity $\omega_x$, $\omega_y$, $\omega_z$ and the linear acceleration $a_x$, $a_y$, $a_z$. [`two_d_mode`](#what-two_d_mode-does) keeps the height $z$, roll, pitch, their velocities $v_z$, $\omega_x$, $\omega_y$ and the vertical acceleration $a_z$ at 0, for a robot on a flat floor. Of what remains, the topic's message carries $x$, $y$, $\theta$, $v_x$, $v_y$ and $\omega_z$. The accelerations $a_x$ and $a_y$ stay inside the filter.
 - **Out:** the filter publishes its estimate in two forms, because ROS nodes get a robot's motion in two ways. [The two outputs](#the-two-outputs) explains both forms and names the nodes that read each.
 
 ### The two outputs
 
-- **The topic `/diffbot/odometry/filtered`:** carries the pose and the velocities of the filter's estimate, with their covariances, as a [`nav_msgs/Odometry`](http://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html) message. The message has the pose $x$, $y$, $\theta$ in the `odom` frame and the velocities $v_x$, $v_y$, $\omega_z$ in the robot's frame `base_footprint`. The message has no field for the accelerations of the filter's state. A node that needs the velocities or the uncertainty subscribes to this topic.
+- **The topic `/diffbot/odometry/filtered`:** carries the pose and the velocities of the filter's estimate, with their [covariances](../../theory/preliminaries/noise-and-covariance.md#the-covariance-matrix-and-its-ellipsoid), as a [`nav_msgs/Odometry`](http://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html) message. The message has the pose $x$, $y$, $\theta$ in the `odom` frame and the velocities $v_x$, $v_y$, $\omega_z$ in the robot's frame `base_footprint`. The message has no field for the accelerations of the filter's state. A node that needs the velocities or the uncertainty subscribes to this topic.
 - **The transform `odom → base_footprint` on the topic `/tf`:** carries only the pose, as a translation and a rotation. A transform has no velocity and no covariance. TF, ROS's transform library, joins this transform with the robot's other transforms. So a node can ask TF where any frame of the robot is in the `odom` frame, without knowing which node estimated the pose.
 
 The two forms hold the same pose. Each time the filter publishes, the filter builds the odometry message `filteredPosition` from its state and copies the message's pose into the transform `worldBaseLinkTransMsg_`, as [lines 1955–1965 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L1955-L1965) in robot_localization 2.7.7 show:
@@ -310,7 +310,7 @@ Line 45 writes the parameter in both cases, also the `true`, for this reason: a 
 
 Because line 45 writes `true` without the EKF, every start sets the value that fits.
 
-`robot_state_publisher`, the node with the thick orange border in the figures, publishes the transforms of the joints in the robot's URDF model. From these transforms, TF gets the transform between the IMU's frame `imu_link` and `base_footprint`. The EKF needs this transform to turn the IMU's yaw rate $\omega_z$ into the robot's frame.
+`robot_state_publisher`, the node with the thick orange border in the figures, publishes the transforms of the joints in the robot's URDF model. From these transforms, TF gets the transform between the IMU's frame `imu_link` and `base_footprint`. The EKF needs this transform to turn the IMU's yaw rate $\tilde\omega_z$ into the robot's frame.
 
 #### The planners' odometry topic
 
@@ -458,7 +458,7 @@ The filter fuses these four values:
     - Message field: `twist.twist.angular.z`
     - Variance: `twist.covariance[35]`, 0.03 (rad/s)²
     - Frame: `base_footprint`
-4. **Yaw rate $\omega_z$, from the IMU:**
+4. **Yaw rate $\tilde\omega_z$, from the IMU:**
     - Message field: `angular_velocity.z`
     - Variance: `angular_velocity_covariance[8]`, 4 · 10⁻⁴ (rad/s)² on the robot and 2.5 · 10⁻⁵ (rad/s)² in the simulation
     - Frame: `imu_link`, rotated into `base_footprint`
@@ -500,30 +500,21 @@ Of an IMU sample, the filter uses these fields:
 
 - **`header.stamp`:** the time of the measurement.
 - **`header.frame_id`:** the frame of the values, here `imu_link`.
-- **`angular_velocity`:** the angular velocity about the three axes of `imu_link`. After the rotation into `base_footprint`, its z component is the yaw rate $\omega_z$.
+- **`angular_velocity`:** the angular velocity about the three axes of `imu_link`. After the rotation into `base_footprint`, its z component is the reported yaw rate $\tilde\omega_z$.
 - **[`angular_velocity_covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L21):** the covariance of the angular velocity, 9 numbers.
 
 The filter doesn't read the sample's `orientation` and `linear_acceleration`, because [`imu0_config`](#the-two-lists) fuses no orientation and no acceleration.
 
 #### The variances
 
-A covariance matrix $\boldsymbol\Sigma$ holds the uncertainties of several values at once. Its element in row $i$ and column $j$ is the covariance of the $i$-th and the $j$-th value. On the diagonal, where $i = j$, the element is the variance $\sigma^2$ of one value. Off the diagonal, the element says how the errors of two different values go together. For the IMU's angular velocity $\boldsymbol\omega$, the matrix is:
+Each input's message carries the uncertainties of its values as a covariance matrix. The variance $\sigma^2$ of each value lies on the matrix's diagonal, and an element off the diagonal says how the errors of two different values go together. The message stores the matrix as an array, row by row, as the comments in its definition say ([The messages and their fields](#the-messages-and-their-fields)). With $n$ rows and $n$ columns, counted from 0, the element in row $i$ and column $j$ has the index $k = n\,i + j$ in the array. [The covariance matrix and its ellipsoid](../../theory/preliminaries/noise-and-covariance.md#the-covariance-matrix-and-its-ellipsoid) on the Noise and Covariance page explains the matrix, and [How ROS messages store a covariance](../../theory/preliminaries/noise-and-covariance.md#how-ros-messages-store-a-covariance) explains the order of its elements in the array.
 
-$$
-\boldsymbol\Sigma_{\boldsymbol\omega} = \begin{pmatrix}
-\sigma^2_{\omega_x} & \sigma_{\omega_x \omega_y} & \sigma_{\omega_x \omega_z} \\
-\sigma_{\omega_y \omega_x} & \sigma^2_{\omega_y} & \sigma_{\omega_y \omega_z} \\
-\sigma_{\omega_z \omega_x} & \sigma_{\omega_z \omega_y} & \sigma^2_{\omega_z}
-\end{pmatrix}
-$$
+The two inputs carry these matrices:
 
-A message has no type for a matrix, so it stores the matrix as an array, row by row, as the comments in [`TwistWithCovariance.msg`](#the-messages-and-their-fields) and [`Imu.msg`](#the-messages-and-their-fields) say: first the elements of row 0, then those of row 1, and so on. With $n$ rows and $n$ columns, counted from 0, the element in row $i$ and column $j$ has the index $k$ in the array:
+- **The wheel odometry:** `twist.covariance` of a `nav_msgs/Odometry` message holds the 6 × 6 matrix of the velocities $v_x$, $v_y$, $v_z$, $\omega_x$, $\omega_y$ and $\omega_z$, with $n$ = 6. Its variances lie at the indices 0, 7, 14, 21, 28 and 35.
+- **The IMU:** `angular_velocity_covariance` of a `sensor_msgs/Imu` message holds the 3 × 3 matrix of the angular velocity $\boldsymbol\omega = (\omega_x, \omega_y, \omega_z)$, with $n$ = 3. Its variances lie at the indices 0, 4 and 8.
 
-$$
-k = n\,i + j
-$$
-
-[`twist.covariance`](#the-messages-and-their-fields), the field of a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message, holds the 6 × 6 matrix of the velocities $v_x$, $v_y$, $v_z$, $\omega_x$, $\omega_y$ and $\omega_z$, with $n = 6$. Its variances lie at the indices 0, 7, 14, 21, 28 and 35. [`angular_velocity_covariance`](#the-messages-and-their-fields) of a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message holds the 3 × 3 matrix above, with $n = 3$ and the variances at 0, 4 and 8. The figure shows both matrices with the index of each element:
+The figure shows both matrices with the index of each element:
 
 --8<-- "includes/localization-covariances.html"
 
@@ -532,7 +523,7 @@ What fills the elements, and what the filter does with them:
 - **Only the diagonals are filled:** the drive controller and the firmware write a variance onto each element of the diagonal and leave every other element at 0. So both messages say that the errors of two different values don't go together.
 - **The filter copies all elements:** [robot_localization](https://docs.ros.org/en/noetic/api/robot_localization/html/index.html) copies each array into a matrix, element by element, and rotates the matrix into [`base_footprint`](#the-frames). The wheel odometry's velocities are in `base_footprint` already. The z axis of `imu_link` points up like the robot's, so the rotation leaves the yaw rate's variance at index 8 as it is.
 - **The filter fuses four variances:** the three of the wheel odometry's fused velocities, at 0, 7 and 35, and the IMU's yaw rate's, at 8. These are the cells with a check mark.
-- **[`two_d_mode`](#what-two_d_mode-does) replaces the hatched variances:** the variance of $v_z$ becomes 10⁻⁶ (m/s)², and those of $\omega_x$ and $\omega_y$ become 10⁻⁶ (rad/s)², as [What `two_d_mode` does](#what-two_d_mode-does) explains.
+- **[`two_d_mode`](#what-two_d_mode-does) replaces the hatched variances:** the variance of $v_z$ becomes 10⁻⁶ (m/s)², and those of $\omega_x$ and $\omega_y$ become 10⁻⁶ (rad/s)².
 
 ??? quote "The code that fills the arrays and copies them into matrices"
     The drive controller writes the six values of its parameter [`twist_covariance_diagonal`]({{ ekf_src_url }}/diffbot_control/config/diffbot_control.yaml#L37) onto the diagonal of `twist.covariance` and 0 everywhere else, in its function [`setOdomPubFields()`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L689), as [lines 722–728 of `diff_drive_controller.cpp`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L722-L728) in [ros_controllers](https://github.com/ros-controls/ros_controllers/tree/0.22.0) 0.22.0 show:
@@ -564,7 +555,7 @@ These settings supply the numbers on the diagonals:
 The filter turns every velocity into its [`base_link_frame`](#the-other-settings), here `base_footprint`, before the filter fuses the value:
 
 - **The wheel odometry's velocities $v_x$, $v_y$ and $\omega_z$:** a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message names the frame of its velocities in [`child_frame_id`](#the-messages-and-their-fields), which is `base_footprint` already. So the filter takes the three velocities as they are.
-- **The IMU's angular velocity $\boldsymbol\omega = (\omega_x, \omega_y, \omega_z)$:** a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message names its frame in `header.frame_id`, here `imu_link`. The filter rotates the angular velocity into `base_footprint` with the transform from TF. In the URDF models of both robots, the z axis of `imu_link` points up like the robot's z axis. So the rotation leaves the yaw rate $\omega_z$, the field `angular_velocity.z`, as it is.
+- **The IMU's angular velocity $\tilde{\boldsymbol\omega} = (\tilde\omega_x, \tilde\omega_y, \tilde\omega_z)$:** a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message names its frame in `header.frame_id`, here `imu_link`. The filter rotates the angular velocity into `base_footprint` with the transform from TF. In the URDF models of both robots, the z axis of `imu_link` points up like the robot's z axis. So the rotation leaves the yaw rate $\tilde\omega_z$, the field `angular_velocity.z`, as it is.
 
 The collapsed box shows where robot_localization 2.7.7 reads these fields and frames.
 
@@ -756,7 +747,7 @@ The first three checks look at the sample's frame, values and variances, fields 
 
 --8<-- "includes/localization-validator-frame.html"
 
-**2. The values:** [`check_finite_values()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L309) checks that the three components of the angular velocity $\boldsymbol\omega$ and of the accelerometer's reading $\mathbf f$, the field `linear_acceleration`, are finite numbers, so that none is NaN or infinite.
+**2. The values:** [`check_finite_values()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L309) checks that the three components of the angular velocity $\tilde{\boldsymbol\omega}$ and of the accelerometer's reading $\tilde{\mathbf f}$, the field `linear_acceleration`, are finite numbers, so that none is NaN or infinite.
 
 --8<-- "includes/localization-validator-values.html"
 
@@ -792,7 +783,7 @@ When the ROS time goes back, for example after a call of the service `/gazebo/re
 ### What the validator doesn't check
 
 - **Other fields of the message:** the orientation, the acceleration's covariance, or whether a covariance matrix is positive definite. So the validator doesn't validate every field of a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message.
-- **Whether a value is plausible:** the validator looks at a sample's form and its time only. A yaw rate $\omega_z$ of 100 rad/s with a fresh stamp is valid.
+- **Whether a value is plausible:** the validator looks at a sample's form and its time only. A yaw rate $\tilde\omega_z$ of 100 rad/s with a fresh stamp is valid.
 
 The validator also never gives an old sample a new stamp.
 

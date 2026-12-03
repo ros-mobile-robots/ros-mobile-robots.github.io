@@ -5,10 +5,10 @@ In the Gazebo simulation, DiffBot and Remo have a simulated IMU. The simulated I
 Two Python files check the simulated IMU in Gazebo, [`test_imu.py`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py) and [`test_imu_reset.py`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu_reset.py), with three tests. Each test reads the topic [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes):
 
 1. **[The test at rest](#the-test-at-rest)**, in `test_imu.py`: the robot stands still.
-    - **A pass shows:** the message has the form that its readers need. More than 90 messages arrive in 2 s of simulation time, each stamp is later than the one before, the frame is [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint), the orientation $\mathbf q$ is marked unavailable, the yaw rate $\omega_z$ and the upward reading $f_z$ are finite, the yaw rate's variance is positive, the mean of $f_z$ lies within 0.5 m/s² of 9.81 m/s², which is gravity, and the mean of $\omega_z$ lies within 0.05 rad/s of 0 rad/s.
+    - **A pass shows:** the message has the form that its readers need. More than 90 messages arrive in 2 s of simulation time, each stamp is later than the one before, the frame is [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint), `orientation` is marked unavailable, the yaw rate $\tilde\omega_z$ and the upward reading $\tilde f_z$ are finite, the yaw rate's variance is positive, the mean of $\tilde f_z$ lies within 0.5 m/s² of 9.81 m/s², which is gravity, and the mean of $\tilde\omega_z$ lies within 0.05 rad/s of 0 rad/s.
     - **Why:** the IMU sample validator and the EKF need the message this way, and the firmware publishes it this way.
 2. **[The left turn](#the-left-turn)**, in `test_imu.py`: the robot turns left on the spot at 0.5 rad/s.
-    - **A pass shows:** more than 90 messages arrive in 2 s of the turn, and the mean of their yaw rate $\omega_z$ lies within 0.15 rad/s of the commanded 0.5 rad/s, nominally between 0.35 and 0.65 rad/s.
+    - **A pass shows:** more than 90 messages arrive in 2 s of the turn, and the mean of their yaw rate $\tilde\omega_z$ lies within 0.15 rad/s of the commanded 0.5 rad/s, nominally between 0.35 and 0.65 rad/s.
     - **Why:** the yaw rate is the one value that the EKF fuses, and its sign has to be that of the turn.
 3. **[The reset test](#the-reset-test)**, in `test_imu_reset.py`: the test resets the simulation after about 3 s.
     - **A pass shows:** after the test saved its count of samples, just before it calls the reset, at least ten samples arrive whose stamps advance: each later than 0 s, later than the one that counted before it, and below 1 s.
@@ -76,7 +76,7 @@ Before each of the two test methods, [`setUp()`](#waiting-until-the-robot-can-dr
 
 ## The test at rest
 
-[`test_imu_publishes_the_firmware_message_at_rest`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L100-L127) checks that the message on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes) is what its readers need. The EKF runs at 50 Hz, the firmware's rate. The IMU sample validator forwards only samples with the frame [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint), rising stamps, finite values and a positive variance. And the firmware's message has no orientation. The robot stands still during this test, because then the reading on the upward axis, $f_z$, is known: gravity alone.
+[`test_imu_publishes_the_firmware_message_at_rest`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L100-L127) checks that the message on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes) is what its readers need. The EKF runs at 50 Hz, the firmware's rate. The IMU sample validator forwards only samples with the frame [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint), rising stamps, finite values and a positive variance. And the firmware's message has no orientation. The robot stands still during this test, because then the ideal specific force is known: it is opposite to gravity, and on a vertical z axis it is +9.8 m/s². The reported readings $\tilde f_z$ scatter around the ideal value, and the test checks their mean.
 
 The figure shows what happens during the test, from left to right over simulation time: the command that the test sends, the robot, the reading that the test checks, and the IMU's messages that the test keeps.
 
@@ -124,7 +124,7 @@ Each stamp must be later than the one before. The IMU sample validator drops a s
 ```
 
 - The frame must be `imu_link`. The EKF looks up this frame to convert the yaw rate into the robot's axes.
-- [`orientation_covariance[0]`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L110) must be −1: the orientation $\mathbf q$, a quaternion with four numbers, is marked unavailable, as in the firmware's message. [The adapter](measurement-to-message.md#part-3-the-adapter) sets it.
+- [`orientation_covariance[0]`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L110) must be −1: the field `orientation`, a quaternion with four numbers, is marked unavailable, as in the firmware's message. [The adapter](measurement-to-message.md#part-3-the-adapter) sets it.
 
 **The values and the yaw rate's variance:** the excerpt shows the other checks in the same loop, from [`test_imu.py`, lines 112–117]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L112-L117):
 
@@ -132,7 +132,7 @@ Each stamp must be later than the one before. The IMU sample validator drops a s
 --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo/test/test_imu.py:112:117"
 ```
 
-- [`angular_velocity.z`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L112-L113), the yaw rate $\omega_z$, and `linear_acceleration.z`, the upward reading $f_z$, must be finite: not NaN, not infinite. The IMU sample validator drops samples with values that aren't finite. Whether the yaw rate is near 0 rad/s is the test's last check, after gravity.
+- [`angular_velocity.z`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L112-L113), the yaw rate $\tilde\omega_z$, and `linear_acceleration.z`, the upward reading $\tilde f_z$, must be finite: not NaN, not infinite. The IMU sample validator drops samples with values that aren't finite. Whether the yaw rate is near 0 rad/s is the test's last check, after gravity.
 - [`variance`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L115-L117), the message's `angular_velocity_covariance[8]`, must be positive and finite. Element 8 is the yaw rate's variance, $\sigma^2 = 2.5 \cdot 10^{-5}$ (rad/s)² in the simulation, as [how the message stores a covariance](index.md#how-the-message-stores-a-covariance) and [filling the covariances](measurement-to-message.md#filling-the-covariances) show. The EKF weighs the yaw rate with it, and the validator drops samples without a positive, finite variance.
 
 **Gravity:** the excerpt shows the check of the upward reading, from [`test_imu.py`, lines 118–122]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L118-L122):
@@ -141,13 +141,13 @@ Each stamp must be later than the one before. The IMU sample validator drops a s
 --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo/test/test_imu.py:118:122"
 ```
 
-[`mean_upward_reading`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L119) is the average of the upward axis's $N$ readings, $\bar f_z = \frac{1}{N} \sum_{i=1}^{N} f_{z,i}$. The check needs
+[`mean_upward_reading`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L119) is the average of the upward axis's $N$ readings, $\overline{\tilde f}_z = \frac{1}{N} \sum_{i=1}^{N} \tilde f_{z,i}$. The check needs
 
 $$
-|\bar f_z - 9.81 \text{ m/s}^2| \le 0.5 \text{ m/s}^2
+|\overline{\tilde f}_z - 9.81 \text{ m/s}^2| \le 0.5 \text{ m/s}^2
 $$
 
-At rest, the upward axis reads gravity, $f_z = +9.8$ m/s² in Gazebo, as [the linear acceleration](index.md#the-linear-acceleration) explains. An IMU frame that is upside down reads about −9.8 m/s², and a plugin that leaves gravity out reads about 0 m/s².
+For a level IMU at rest in Gazebo, the upward specific force is $f_z = +9.8$ m/s², as [the linear acceleration](index.md#the-linear-acceleration) explains. An IMU frame that is upside down reads about −9.8 m/s², and a plugin that leaves gravity out reads about 0 m/s².
 
 **The yaw rate at rest:** the excerpt shows the last check, from [`test_imu.py`, lines 123–127]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L123-L127):
 
@@ -155,19 +155,19 @@ At rest, the upward axis reads gravity, $f_z = +9.8$ m/s² in Gazebo, as [the li
 --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo/test/test_imu.py:123:127"
 ```
 
-[`mean_yaw_rate`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L124) is the average of the $N$ yaw rates, $\bar\omega_z$. The check needs
+[`mean_yaw_rate`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L124) is the average of the $N$ yaw rates, $\overline{\tilde\omega}_z$. The check needs
 
 $$
-|\bar\omega_z| \le 0.05 \text{ rad/s}
+|\overline{\tilde\omega}_z| \le 0.05 \text{ rad/s}
 $$
 
 The tolerance is [`YAW_RATE_AT_REST_TOLERANCE`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L53), a tenth of the turn rate of [the left turn](#the-left-turn). It is far more than the mean of the simulated noise and far less than a yaw rate that stays at the turn rate. So an IMU whose yaw rate stays at 0.5 rad/s fails here, although it passes the left turn.
 
 ## The left turn
 
-[`test_imu_measures_a_positive_yaw_rate_in_a_left_turn`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L129-L140) checks the yaw rate $\omega_z$, the one value that the EKF fuses, while the robot turns. At rest, the yaw rate is 0 rad/s however the IMU is mounted. Only a turn shows the sign of the yaw rate.
+[`test_imu_measures_a_positive_yaw_rate_in_a_left_turn`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L129-L140) checks the yaw rate $\tilde\omega_z$, the one value that the EKF fuses, while the robot turns. At rest, the yaw rate is 0 rad/s however the IMU is mounted. Only a turn shows the sign of the yaw rate.
 
-The figure shows what happens during the test: the turn command, the robot's headings that follow from the command at the start, after [`SPEED_UP`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L38) and after [`MEASURE`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L39), the yaw rate $\omega_z$ that the test checks, and the IMU's messages that the test keeps.
+The figure shows what happens during the test: the turn command, the robot's headings that follow from the command at the start, after [`SPEED_UP`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L38) and after [`MEASURE`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L39), the yaw rate $\tilde\omega_z$ that the test checks, and the IMU's messages that the test keeps.
 
 --8<-- "includes/imu-sim-test-left-turn.html"
 
@@ -178,7 +178,7 @@ The excerpt shows the whole test method, from [`test_imu.py`, lines 129–140]({
 ```
 
 - **What the robot does:** [`turn_left`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L130) is the command, a turn on the spot at [`TURN_RATE`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L48), 0.5 rad/s, in the command's [`angular.z`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). [`send_command()`](#the-test-at-rest) sends `turn_left` for `SPEED_UP`, 1 s, so that the robot reaches the turn rate. Then `collect_messages()` keeps the robot turning for `MEASURE`, 2 s, and returns the IMU's messages of that time, which the test keeps in [`messages`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L133). Then the test stops the robot with `Twist()`.
-- **What the test checks:** first the rate, with `assert_message_rate()`: more than 90 messages in the 2 s of `MEASURE`. Then [`mean_yaw_rate`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L137) is the average of the yaw rates of `messages`, $\bar\omega_z$. The check is [`assertAlmostEqual(mean_yaw_rate, TURN_RATE, delta=TURN_RATE_TOLERANCE)`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L138-L139), which needs $|\bar\omega_z - 0.5 \text{ rad/s}| \le 0.15 \text{ rad/s}$. So the nominal range of the mean is 0.35 to 0.65 rad/s. The comparison runs with floating-point numbers: a mean of exactly 0.35 or 0.65 rad/s fails, because the computed difference is 0.15000000000000002. A left turn, counterclockwise seen from above, is positive about the upward z axis, as [the angular velocity](index.md#the-angular-velocity) shows.
+- **What the test checks:** first the rate, with `assert_message_rate()`: more than 90 messages in the 2 s of `MEASURE`. Then [`mean_yaw_rate`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L137) is the average of the yaw rates of `messages`, $\overline{\tilde\omega}_z$. The check is [`assertAlmostEqual(mean_yaw_rate, TURN_RATE, delta=TURN_RATE_TOLERANCE)`]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L138-L139), which needs $|\overline{\tilde\omega}_z - 0.5 \text{ rad/s}| \le 0.15 \text{ rad/s}$. So the nominal range of the mean is 0.35 to 0.65 rad/s. The comparison runs with floating-point numbers: a mean of exactly 0.35 or 0.65 rad/s fails, because the computed difference is 0.15000000000000002. A left turn, counterclockwise seen from above, is positive about the upward z axis, as [the angular velocity](index.md#the-angular-velocity) shows.
 
 ### What a pass of the left turn shows
 
@@ -255,13 +255,13 @@ Each item says what isn't tested, why not, and what a pass therefore doesn't pro
 - **That a repeated stamp after a reset is rare:** [`test_imu_reset.py`](#which-samples-count-as-fresh) doesn't count a repeated stamp and needs ten advancing ones. A stream with a few repeats among them still passes.
 - **That the simulation can't stall while the controllers start:** the stall of [gazebo_plugins](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_plugins)' original plugin depends on timing: it needs a request of the controller spawner in the global callback queue at the moment that the plugin spins, as [one request, with each plugin](plugin.md#one-request-with-each-plugin) explains. Most starts pass, with the original too, and each test node starts the simulation once. So a pass of `test_imu.py` doesn't show that the deadlock is gone. The counts of many starts, with the original and with the copy, are in [diffbot#185](https://github.com/ros-mobile-robots/diffbot/issues/185). If a start did stall, [`setUp()`](#waiting-until-the-robot-can-drive) would end with an error, because no odometry comes. A longer [`STARTUP_TIMEOUT`](#reference-how-the-tests-wait) wouldn't help, because a stopped clock doesn't start again.
 - **Which way the IMU's x and y axes point:** `test_imu.py` checks only the upward axis: the yaw rate and the reading of gravity. A rotation of the IMU about that axis changes neither. So a pass doesn't show that the [`imu_rpy`](position-and-axes.md#the-mounting-on-each-robot) of the robot's URDF model is right. Without the −90° of Remo's mounting, the test would still pass.
-- **The size and the direction of the horizontal acceleration:** no test drives the robot forward and compares the reading with the robot's acceleration. A pass says nothing about the size and the sign of $f_x$ and $f_y$, the message's [`linear_acceleration.x`](index.md#the-linear-acceleration) and `linear_acceleration.y`. The EKF doesn't fuse the acceleration, but the IMU sample validator still reads it: the validator drops a sample when one of its six values isn't finite, with the sample's yaw rate. The excerpt shows this check, from [`imu_validator.py`, lines 268–273]({{ ekf_src_url }}/diffbot_control/scripts/imu_validator.py#L268-L273):
+- **The size and the direction of the horizontal acceleration:** no test drives the robot forward and compares the reading with the robot's acceleration. A pass says nothing about the size and the sign of $\tilde f_x$ and $\tilde f_y$, the message's [`linear_acceleration.x`](index.md#the-linear-acceleration) and `linear_acceleration.y`. The EKF doesn't fuse the acceleration, but the IMU sample validator still reads it: the validator drops a sample when one of its six values isn't finite, with the sample's yaw rate. The excerpt shows this check, from [`imu_validator.py`, lines 268–273]({{ ekf_src_url }}/diffbot_control/scripts/imu_validator.py#L268-L273):
 
     ```python title="imu_validator.py: check_finite_values()" linenums="268"
     --8<-- "{{ ekf_src_raw }}/diffbot_control/scripts/imu_validator.py:268:273"
     ```
 
-    The test at rest checks that $\omega_z$ and $f_z$ are finite. It doesn't look at the other four values, $\omega_x$, $\omega_y$, $f_x$ and $f_y$.
+    The test at rest checks that $\tilde\omega_z$ and $\tilde f_z$ are finite. It doesn't look at the other four values, $\tilde\omega_x$, $\tilde\omega_y$, $\tilde f_x$ and $\tilde f_y$.
 
 - **The real BNO055:** the simulated noise is a setting, $\sigma$ = 0.005 rad/s and 0.005 m/s², and the simulation adds no bias and no sensor delay to the values. So a pass says nothing about the real sensor's noise, bias, delay and mounting. The [bench checks](../driver-bno055.md#bench-checks) measure the real sensor's rate, noise, bias and axes on the robot. They don't measure a delay of the sensor. Without an added delay, a subscriber of the simulation still gets each sample a little after its stamp. In one run of Remo's simulation, a subscriber's callback for the messages on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes) ran 1 to 2 ms of simulation time after the messages' stamps.
 - **The rest of the simulation after a reset:** `test_imu_reset.py` checks the IMU's topic after one reset, about 3 s after the start. A pass doesn't show that the other publishers come back at once. Two of them don't:

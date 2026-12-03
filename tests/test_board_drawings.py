@@ -3,8 +3,10 @@
 Run from the repository root: python -m unittest discover -s tests
 """
 
+import math
 from pathlib import Path
 import re
+import statistics
 import sys
 from typing import Callable
 from typing import Set
@@ -29,6 +31,17 @@ DRAWINGS = (
     lambda drawing: board_drawings.draw_camera(drawing, 0, 0),
     lambda drawing: board_drawings.draw_grove_motor_driver(drawing, 0, 0),
 )
+
+
+# The first two values between 0 and 1 that Python's generator gives for the seed 1, from which
+# normal_values() makes its first value
+SEED = 1
+FIRST_UNIFORM_VALUE = 0.13436424411240122
+SECOND_UNIFORM_VALUE = 0.8474337369372327
+# The mean and the variance of MANY_VALUES standard normal values lie this close to 0 and to 1:
+# three and a half times the standard error of the variance, about 0.01
+MANY_VALUES = 20000
+MOMENT_TOLERANCE = 0.035
 
 
 def classes_drawn(draw: Callable[[board_drawings.Drawing], None]) -> Set[str]:
@@ -223,6 +236,72 @@ class TestNumberDisc(unittest.TestCase):
         self.assertEqual(drawing.elements,
                          ['<circle class="disc" cx="16" cy="20" r="8"/>',
                           '<text class="number" x="16" y="23.8" text-anchor="middle">3</text>'])
+
+
+class TestDirectionAcross(unittest.TestCase):
+    """The unit vectors at a right angle to an axis, also for an axis along or near z."""
+
+    AXES = (board_drawings.Vector3(0.0, 0.0, 1.0), board_drawings.Vector3(0.0, 0.0, -1.0),
+            board_drawings.Vector3(1.0, 0.0, 0.0), board_drawings.Vector3(0.0, 0.6, 0.8),
+            board_drawings.Vector3(0.28, 0.0, 0.96))
+    ANGLES = (0, 75, 200)  # degrees
+
+    def test_direction_across_is_a_unit_vector_at_a_right_angle_to_its_axis(self) -> None:
+        for axis in self.AXES:
+            for degrees in self.ANGLES:
+                with self.subTest(axis=axis, degrees=degrees):
+                    direction = board_drawings.direction_across(axis, degrees)
+                    self.assertAlmostEqual(board_drawings.dot(direction, direction), 1)
+                    self.assertAlmostEqual(board_drawings.dot(direction, axis), 0)
+
+    def test_direction_across_turns_by_its_angle_about_the_axis_by_the_right_hand_rule(
+            self) -> None:
+        start, turn = 20, 75  # degrees
+        for axis in self.AXES:
+            with self.subTest(axis=axis):
+                first = board_drawings.direction_across(axis, start)
+                second = board_drawings.direction_across(axis, start + turn)
+                sine = board_drawings.dot(board_drawings.cross(first, second), axis)
+                cosine = board_drawings.dot(first, second)
+                self.assertAlmostEqual(math.degrees(math.atan2(sine, cosine)), turn)
+
+
+class TestPointBeyond(unittest.TestCase):
+    """The point beyond an arrow's end, where its name stands."""
+
+    def test_point_beyond_lies_on_the_line_at_its_distance_from_the_end(self) -> None:
+        # The line from start to end has the direction (3, 4) / 5
+        start, end = board_drawings.Point(10, 20), board_drawings.Point(40, 60)
+        distance = 10
+        expected = board_drawings.Point(46, 68)
+        beyond = board_drawings.point_beyond(start, end, distance)
+        self.assertAlmostEqual(beyond.x, expected.x)
+        self.assertAlmostEqual(beyond.y, expected.y)
+
+
+class TestNormalValues(unittest.TestCase):
+    """normal_values() gives the same standard normal values for the same seed."""
+
+    def test_normal_values_gives_as_many_values_as_asked_for(self) -> None:
+        self.assertEqual(len(board_drawings.normal_values(SEED, 5)), 5)
+
+    def test_normal_values_are_the_same_for_the_same_seed(self) -> None:
+        self.assertEqual(board_drawings.normal_values(SEED, 50),
+                         board_drawings.normal_values(SEED, 50))
+
+    def test_normal_values_differ_for_another_seed(self) -> None:
+        self.assertNotEqual(board_drawings.normal_values(SEED, 50),
+                            board_drawings.normal_values(SEED + 1, 50))
+
+    def test_normal_values_start_with_box_and_mullers_value_of_the_seeds_first_two(self) -> None:
+        radius = math.sqrt(-2 * math.log(1 - FIRST_UNIFORM_VALUE))
+        expected = radius * math.cos(2 * math.pi * SECOND_UNIFORM_VALUE)
+        self.assertAlmostEqual(board_drawings.normal_values(SEED, 1)[0], expected, places=12)
+
+    def test_normal_values_have_the_mean_0_and_the_variance_1(self) -> None:
+        values = board_drawings.normal_values(SEED, MANY_VALUES)
+        self.assertAlmostEqual(statistics.fmean(values), 0, delta=MOMENT_TOLERANCE)
+        self.assertAlmostEqual(statistics.variance(values), 1, delta=MOMENT_TOLERANCE)
 
 
 if __name__ == '__main__':

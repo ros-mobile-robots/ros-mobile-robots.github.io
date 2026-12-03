@@ -1,15 +1,21 @@
 """Generate the figures about the IMU's bias and noise at rest as inline SVG.
 
-The pages are docs/packages/imu/driver-bno055.md, section "Bias and noise at rest", and
-docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tests of
-diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository. The script writes these
-includes, which follow the site's light and dark colors:
+The pages are docs/theory/preliminaries/noise-and-covariance.md, section "The noise of one
+value", which explains the bias and the noise, and docs/packages/imu/noise-at-rest-tests.md, the
+walkthrough of the tests of diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot
+repository. The theory page shows the first two includes, and the tests page the second one and
+the others. The script writes these includes, which follow the site's light and dark colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
-  the mean plus and minus one standard deviation, and a legend of the marks. The readings are a
-  synthetic example, made here from a seed: a gyroscope with a bias large enough to see, on the
-  BNO055's output steps. The dots are the first second, the lines come from all 180 s. The
-  figure has a narrow layout and a wide one for a text column with room for it.
+  the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
+  mean by its symbol, an ω with a tilde, a bar and the index z, as the page's formulas do. The
+  readings are
+  a synthetic example, made here from a seed: a gyroscope with a bias large enough to see, on the
+  BNO055's output steps. The dots are the first second, the lines come from all 180 s. The figure
+  has a narrow layout and a wide one for a text column with room for it.
+- includes/imu-noise-turn.html: the model of a reading during a turn, an idealized synthetic
+  example: the true yaw rate over time, the same curve shifted by the bias, the readings around
+  it, and at one reading the bias and the noise as arrows. It has a narrow and a wide layout.
 - includes/imu-noise-three-readings.html: three readings one output step apart, their mean and
   their deviations from it. The worked example of the sample variance.
 - includes/imu-noise-test-variance.html: the four values 1, 2, 3 and 4 of the test of the sample
@@ -20,7 +26,7 @@ includes, which follow the site's light and dark colors:
   The two stamp figures' wide layouts are their narrow ones with a longer time axis.
 - includes/imu-noise-test-measured.html: three messages of which the middle one marks its
   angular velocity as not measured.
-- includes/imu-noise-test-gravity.html: the mean acceleration (2, 3, 6) m/s² of a tilted IMU and
+- includes/imu-noise-test-gravity.html: the mean specific force (2, 3, 6) m/s² of a tilted IMU and
   its length 7 m/s².
 - includes/imu-noise-test-flow.html: the tool's three steps from a bag file to the report, the
   test classes that call each step's functions, the exit with one line and status 1, and the
@@ -31,7 +37,9 @@ Every drawing is 300 units wide and carries short labels only, so that its text 
 phone. The trace figure, the flow figure and the two stamp figures also have a wide layout
 of 540 units, which the CSS of LAYOUT_RULES in
 localization_figures.py shows where the text column has room for it. Explanations are HTML text
-below a drawing. Figure, the CSS rules and the helpers come from localization_figures.py.
+below a drawing. Figure, the CSS rules and the functions that write an include come from
+localization_figures.py, and normal_values(), the random values of the synthetic recording, from
+board_drawings.py.
 
 The tests' values are copied here, each with the name of its constant in
 diffbot_bringup/test/test_imu_noise_at_rest.py, because this repository can't import the tests.
@@ -44,28 +52,28 @@ Run from the repository root after changing a figure:
 
 from enum import Enum
 import math
-import random
 import statistics
 from typing import Callable
 from typing import List
 from typing import NamedTuple
+from typing import Optional
 from typing import Sequence
+from typing import Tuple
 
 from board_drawings import Drawing
-from board_drawings import style_element
+from board_drawings import normal_values
 from localization_figures import arrow_head
 from localization_figures import DRAWING_RULES
 from localization_figures import Figure
-from localization_figures import figure_element
 from localization_figures import LARGE_RULES
-from localization_figures import LAYOUT_RULES
-from localization_figures import LAYOUT_SPACE
 from localization_figures import NARROW_LAYOUT
 from localization_figures import RULES
 from localization_figures import Span
 from localization_figures import SYMBOL_RULES
 from localization_figures import WIDE_LAYOUT
 from localization_figures import WIDE_WIDTH
+from localization_figures import write_layout_parts
+from localization_figures import write_parts
 
 FG = 'var(--md-default-fg-color)'
 FG_LIGHT = 'var(--md-default-fg-color--light)'
@@ -82,6 +90,19 @@ NOISE_RULES = (
     ('.lv-noise .lv-fig .spread-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6;'
                                        'stroke-dasharray:5 3'),
     ('.lv-noise .lv-fig .reading', f'fill:{FG};fill-opacity:.85;stroke:none'),
+    ('.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent',
+     f'fill:none;stroke:{FG};stroke-width:1.1'),
+    ('.lv-noise .lv-fig .true-line', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.lv-noise .lv-fig .shifted-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6;'
+                                        'stroke-dasharray:5 3'),
+    ('.lv-noise .lv-fig .marked-reading', 'fill:var(--lv-imu);stroke:none'),
+    ('.lv-noise .lv-fig .bias-line', f'fill:none;stroke:{FG};stroke-width:1.6'),
+    ('.lv-noise .lv-fig .bias-head', f'fill:{FG};stroke:none'),
+    ('.lv-noise .lv-fig .noise-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6'),
+    ('.lv-noise .lv-fig .noise-head', 'fill:var(--lv-imu);stroke:none'),
+    # A label among the readings keeps a margin of the page's background around its glyphs
+    ('.lv-noise .lv-fig .halo', f'paint-order:stroke;stroke:{BG};stroke-width:3px;'
+                                'stroke-linejoin:round'),
     ('.lv-noise .lv-fig .deviation-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6'),
     ('.lv-noise .lv-fig .deviation-head', 'fill:var(--lv-imu);stroke:none'),
     ('.lv-noise .lv-fig .step-line', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.5'),
@@ -124,6 +145,39 @@ TRACE_PLOT_TOP = 24
 TRACE_PIXELS_PER_STEP = 26
 TRACE_LEGEND_ROW_HEIGHT = 18
 TRACE_LEGEND_SWATCH_WIDTH = 24
+# The tilde over the ω of a reading, from the start of the symbol's text, and the bar over the
+# tilde in the mean's symbol. KaTeX_Math's italic ω at 14 px is about 9 px wide, and its slant
+# moves the glyph's top to the right
+TILDE_START = 2.6
+TILDE_WAVE = 3.1  # the width of each of the tilde's two half waves
+TILDE_AMPLITUDE = 1.9
+TILDE_HEIGHT = 8.6  # above the baseline
+MEAN_BAR_START = 1.4
+MEAN_BAR_END = 10.2
+MEAN_BAR_HEIGHT = 12.2  # above the baseline
+MEAN_SYMBOL_WIDTH = 15  # the ω and its index z, for a symbol centered on a point
+# The symbols in the captions, in the page's math, which the site's KaTeX script renders
+MEAN_SYMBOL_HTML = '<span class="arithmatex">\\(\\overline{\\tilde\\omega}_z\\)</span>'
+BIAS_SYMBOL_HTML = '<span class="arithmatex">\\(b\\)</span>'
+SPREAD_SYMBOL_HTML = '<span class="arithmatex">\\(s\\)</span>'
+NOISE_SYMBOL_HTML = '<span class="arithmatex">\\(n_i\\)</span>'
+NOISE_SIGMA_HTML = '<span class="arithmatex">\\(\\sigma\\)</span>'
+TIME_SYMBOL_HTML = '<span class="arithmatex">\\(t_i\\)</span>'
+
+# The turn figure: an idealized synthetic example of the model during a turn, without output
+# steps. Its bias and noise are enlarged, so that both show
+TURN_SEED = 11
+TURN_PEAK = 0.5  # rad/s, the true yaw rate while the robot turns
+TURN_BIAS = 0.1  # rad/s
+TURN_NOISE = 0.03  # rad/s, the noise's standard deviation
+TURN_MARKED_INDEX = 45  # the reading at 0.9 s, whose bias and noise the figure marks
+TURN_MARKED_NOISE = -0.06  # rad/s, below the shifted line, so that the arrows point apart
+TURN_RATE_RANGE = (-0.1, 0.7)  # rad/s, the plot's y axis
+TURN_RATE_TICKS = (0.0, 0.25, 0.5)  # rad/s
+TURN_PLOT_LEFT = 44
+TURN_PLOT_TOP = 30
+TURN_PLOT_HEIGHT = 220
+TURN_ARROW_OFFSET = 7  # the bias's arrow left of the reading, the noise's right of it
 
 # test_imu_noise_at_rest.py's values
 YAW_RATES_ONE_STEP_APART = (0, 1, 2)  # in output steps
@@ -164,7 +218,7 @@ class TraceReferenceLine(NamedTuple):
 
     yaw_rate: float
     kind: TraceLineKind
-    label: str
+    after_mean: Sequence[Span]  # the label's text after the mean's symbol
 
 
 class AxisLabel(NamedTuple):
@@ -192,6 +246,14 @@ class PlotLayout(NamedTuple):
     name_end: str  # added to the drawing's name, which is unique on the page
     css_class: str  # NARROW_LAYOUT or WIDE_LAYOUT, by which the CSS shows one layout
     stretch: float  # of the x positions: a longer time axis, with marks and text as they are
+
+
+TURN_LAYOUTS = (
+    TraceLayout(name='imu-noise-turn', css_class=NARROW_LAYOUT, width=DRAWING_WIDTH,
+                plot_right=290, tick_tenths=5, legend_columns=1),
+    TraceLayout(name='imu-noise-turn-wide', css_class=WIDE_LAYOUT, width=WIDE_WIDTH,
+                plot_right=530, tick_tenths=2, legend_columns=2),
+)
 
 
 PLOT_LAYOUTS = (
@@ -275,22 +337,17 @@ def write_figure(path: str, figure: Figure, caption: str) -> None:
 
     The include starts with a comment that names this script.
     """
-    with open(path, 'w', encoding='utf-8') as include:
-        include.write(f'{INCLUDE_COMMENT}\n{style_element(FIGURE_RULES)}\n'
-                      f'{figure_element([figure.svg()], caption, FIGURE_CLASSES)}\n')
+    write_parts(path, [figure.svg()], caption, FIGURE_RULES, FIGURE_CLASSES, INCLUDE_COMMENT)
 
 
 def write_layout_figure(path: str, layouts: Sequence[Figure], caption: str) -> None:
     """Write an include with a drawing's narrow and wide layout and its caption.
 
-    The include starts with a comment that names this script. The figure stands in a block of
-    the class LAYOUT_SPACE, whose width decides which layout shows.
+    The include starts with a comment that names this script. write_layout_parts() puts the
+    figure into the block whose width decides which layout shows.
     """
-    figure = figure_element([layout.svg() for layout in layouts], caption,
-                            f'{FIGURE_CLASSES} lv-layouts')
-    with open(path, 'w', encoding='utf-8') as include:
-        include.write(f'{INCLUDE_COMMENT}\n{style_element(FIGURE_RULES + LAYOUT_RULES)}\n'
-                      f'<div class="{LAYOUT_SPACE}">\n{figure}\n</div>\n')
+    write_layout_parts(path, [layout.svg() for layout in layouts], caption, FIGURE_RULES,
+                       FIGURE_CLASSES, INCLUDE_COMMENT)
 
 
 class Trace(NamedTuple):
@@ -300,20 +357,6 @@ class Trace(NamedTuple):
     mean: float  # rad/s
     standard_deviation: float  # rad/s, the root of the sample variance
     distinct_value_count: int
-
-
-def normal_values(seed: int, count: int) -> List[float]:
-    """Return count values of a standard normal distribution, the same for the same seed.
-
-    Box and Muller's transform of the uniform values of Python's generator, whose sequence for
-    a seed doesn't change between Python versions.
-    """
-    generator = random.Random(seed)
-    values = []
-    for _ in range(count):
-        radius = math.sqrt(-2.0 * math.log(1.0 - generator.random()))
-        values.append(radius * math.cos(2.0 * math.pi * generator.random()))
-    return values
 
 
 def synthetic_trace() -> Trace:
@@ -347,11 +390,39 @@ def trace_x(seconds: float, layout: TraceLayout) -> float:
 
 
 class LegendEntry(NamedTuple):
-    """An entry of the trace figure's legend: the function that draws its mark, and its text."""
+    """An entry of a legend: the function that draws its mark, and its text."""
 
     # Gets the figure, the mark's left edge and the baseline of the entry's text
     draw_mark: Callable[[Figure, float, float], None]
-    label: str
+    label: Sequence[Span]
+    # Draws a symbol and the label after it: the figure, the text's left edge, its baseline and
+    # the label. Without it, the label stands alone
+    draw_symbol: Optional[Callable[[Figure, float, float, Sequence[Span]], None]] = None
+
+
+def add_tilde(figure: Figure, x: float, y: float) -> None:
+    """Add the tilde over an ω whose text starts at x, y."""
+    half = figure.fixed(TILDE_WAVE)
+    figure.path(f'M{x + figure.fixed(TILDE_START):.1f},{y - TILDE_HEIGHT:.1f} '
+                f'q{half / 2:.2f},{-TILDE_AMPLITUDE} {half:.2f},0 '
+                f't{half:.2f},0', 'accent')
+
+
+def reading_symbol(figure: Figure, x: float, y: float, after: Sequence[Span] = ()) -> None:
+    """Add a reading's symbol at x, y, an ω with a tilde and the indices z and i, then after."""
+    figure.rich_text(x, y, (Span('ω', 'variable'), Span('z', 'subscript index'),
+                            Span(',', 'subscript'), Span('i', 'subscript index')) + tuple(after))
+    add_tilde(figure, x, y)
+
+
+def mean_symbol(figure: Figure, x: float, y: float, after: Sequence[Span] = (),
+                css_class: str = '') -> None:
+    """Add the mean's symbol at x, y, an ω with a tilde, a bar and the index z, then after."""
+    figure.rich_text(x, y, (Span('ω', 'variable'), Span('z', 'subscript index')) + tuple(after),
+                     css_class=css_class)
+    add_tilde(figure, x, y)
+    figure.path(f'M{x + figure.fixed(MEAN_BAR_START):.1f},{y - MEAN_BAR_HEIGHT:.1f} '
+                f'H{x + figure.fixed(MEAN_BAR_END):.1f}', 'mean-bar')
 
 
 def reading_mark(figure: Figure, x: float, y: float) -> None:
@@ -377,25 +448,31 @@ def level_mark(figure: Figure, x: float, y: float) -> None:
 
 
 TRACE_LEGEND = (
-    LegendEntry(reading_mark, f'reading, one every {1000 // SAMPLE_RATE} ms'),
-    LegendEntry(mean_mark, 'mean: its offset from zero is the bias'),
-    LegendEntry(spread_mark, 'mean ± s: the noise'),
-    LegendEntry(level_mark, f'output steps, {GYROSCOPE_STEP_TEXT} apart'),
+    LegendEntry(reading_mark, (Span(f'reading, one every {1000 // SAMPLE_RATE} ms'),)),
+    LegendEntry(mean_mark, (Span(' estimates the bias '), Span('b', 'variable')), mean_symbol),
+    LegendEntry(spread_mark, (Span(' ± '), Span('s', 'variable'),
+                              Span(': one sample standard deviation')), mean_symbol),
+    LegendEntry(level_mark, (Span(f'output steps, {GYROSCOPE_STEP_TEXT} apart'),)),
 )
 
 
-def trace_legend(figure: Figure, top: float, layout: TraceLayout) -> float:
-    """Add the legend of the trace figure's marks, in the layout's columns, from top.
+def draw_legend(figure: Figure, entries: Sequence[LegendEntry], top: float,
+                layout: TraceLayout) -> float:
+    """Add a legend of a figure's marks, in the layout's columns, from top.
 
     Return the y below the legend's last row.
     """
     column_width = (layout.width - 8) / layout.legend_columns
-    for index, entry in enumerate(TRACE_LEGEND):
+    for index, entry in enumerate(entries):
         x = 4 + index % layout.legend_columns * column_width
         y = top + index // layout.legend_columns * TRACE_LEGEND_ROW_HEIGHT
         entry.draw_mark(figure, x, y)
-        figure.text(x + TRACE_LEGEND_SWATCH_WIDTH + 6, y, entry.label)
-    rows = math.ceil(len(TRACE_LEGEND) / layout.legend_columns)
+        text_x = x + TRACE_LEGEND_SWATCH_WIDTH + 6
+        if entry.draw_symbol is None:
+            figure.rich_text(text_x, y, entry.label)
+        else:
+            entry.draw_symbol(figure, text_x, y, entry.label)
+    rows = math.ceil(len(entries) / layout.legend_columns)
     return top + (rows - 1) * TRACE_LEGEND_ROW_HEIGHT + 6
 
 
@@ -403,8 +480,9 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
     """Return a layout of the drawing of the first second's readings and their statistics."""
     bottom = trace_y((TRACE_LEVELS[0] - 0.5) * GYROSCOPE_STEP)
     figure = Figure(layout.name, 'Yaw-rate readings of a gyroscope at rest against time. '
-                    'The readings lie on output steps. Their mean lies above zero: the bias. '
-                    'A band of one standard deviation around the mean shows their spread',
+                    'The readings lie on output steps. Their mean lies above zero and estimates '
+                    'the bias. A band of one sample standard deviation around the mean shows '
+                    'their spread',
                     0, layout.width, layout.css_class)
     plot_right = layout.plot_right
     figure.text(4, 13, 'angular_velocity.z in rad/s', 'mono')
@@ -419,16 +497,16 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
     figure.path(f'M{TRACE_PLOT_LEFT},{trace_y(0):.1f} H{plot_right}', 'zero-line')
     lines = (
         TraceReferenceLine(trace.mean + trace.standard_deviation, TraceLineKind.SPREAD,
-                           'mean + s'),
-        TraceReferenceLine(trace.mean, TraceLineKind.MEAN, 'mean'),
+                           (Span(' + '), Span('s', 'variable'))),
+        TraceReferenceLine(trace.mean, TraceLineKind.MEAN, ()),
         TraceReferenceLine(trace.mean - trace.standard_deviation, TraceLineKind.SPREAD,
-                           'mean − s'),
+                           (Span(' − '), Span('s', 'variable'))),
     )
     for line in lines:
         y = trace_y(line.yaw_rate)
         figure.path(f'M{TRACE_PLOT_LEFT},{y:.1f} H{plot_right}', line.kind.value)
         text_class = 'strong' if line.kind is TraceLineKind.MEAN else ''
-        figure.text(plot_right + 5, y + 4, line.label, text_class)
+        mean_symbol(figure, plot_right + 5, y + 4, line.after_mean, text_class)
         figure.text(layout.width - 2, y + 4, signed_value_with_decimals(line.yaw_rate, 4),
                     text_class, 'end')
     figure.text(plot_right + 5, trace_y(0) + 4, 'zero')
@@ -442,7 +520,7 @@ def trace_figure(trace: Trace, layout: TraceLayout) -> Figure:
         figure.text(x, bottom + 17, f'{tenths / 10:g}', 'note', 'middle')
     figure.text((TRACE_PLOT_LEFT + plot_right) / 2, bottom + 36,
                 'seconds after the first header stamp', 'note', 'middle')
-    legend_bottom = trace_legend(figure, bottom + 62, layout)
+    legend_bottom = draw_legend(figure, TRACE_LEGEND, bottom + 62, layout)
     figure.height = int(legend_bottom) + 4
     return figure
 
@@ -458,11 +536,186 @@ def write_trace() -> None:
         f'The dots are the {shown_count} readings of the first {shown_time}. '
         'The lines come from all '
         f'{len(trace.readings):,} readings of {TRACE_DURATION} s: '
-        f'the mean {signed_yaw_rate(trace.mean)} rad/s is the bias, '
-        f'and the standard deviation <em>s</em> = {trace.standard_deviation:.5f} rad/s is the '
-        f'noise. The readings take {trace.distinct_value_count} distinct values.')
+        f'the mean {MEAN_SYMBOL_HTML} = {signed_yaw_rate(trace.mean)} rad/s estimates the bias '
+        f'{BIAS_SYMBOL_HTML}, and the sample standard deviation {SPREAD_SYMBOL_HTML} = '
+        f'{trace.standard_deviation:.5f} rad/s describes the spread of the noise. The readings '
+        f'take {trace.distinct_value_count} distinct values.')
     write_layout_figure('includes/imu-noise-trace.html',
                         [trace_figure(trace, layout) for layout in TRACE_LAYOUTS], caption)
+
+
+class TurnPhases(NamedTuple):
+    """The durations of the turn's five phases, in s."""
+
+    rest_before: float
+    speeding_up: float
+    turning: float
+    slowing_down: float
+    rest_after: float
+
+
+TURN_PHASES = TurnPhases(rest_before=0.3, speeding_up=0.3, turning=0.6, slowing_down=0.3,
+                         rest_after=0.3)
+
+
+class TurnArrowKind(Enum):
+    """The two arrows at the marked reading, by their CSS classes' start."""
+
+    BIAS = 'bias'
+    NOISE = 'noise'
+
+
+class TurnSample(NamedTuple):
+    """One reading of the turn figure and the parts that the model adds up."""
+
+    seconds: float  # the sample time t_i
+    true_rate: float  # rad/s, the true yaw rate at that time
+    noise: float  # rad/s
+    reading: float  # rad/s, the true yaw rate plus the bias plus the noise
+
+
+def turn_true_rate(seconds: float) -> float:
+    """Return the true yaw rate of the turn: rest, a smooth start, a steady turn, a smooth end."""
+    phases = TURN_PHASES
+    turning_from = phases.rest_before + phases.speeding_up
+    slowing_from = turning_from + phases.turning
+    if seconds < phases.rest_before:
+        return 0.0
+    if seconds < turning_from:
+        share = (seconds - phases.rest_before) / phases.speeding_up
+        return TURN_PEAK * (1 - math.cos(math.pi * share)) / 2
+    if seconds < slowing_from:
+        return TURN_PEAK
+    if seconds < slowing_from + phases.slowing_down:
+        share = (seconds - slowing_from) / phases.slowing_down
+        return TURN_PEAK * (1 + math.cos(math.pi * share)) / 2
+    return 0.0
+
+
+def turn_samples() -> List[TurnSample]:
+    """Return the turn's readings, one every 1 / SAMPLE_RATE seconds, with the marked noise."""
+    count = round(sum(TURN_PHASES) * SAMPLE_RATE) + 1
+    samples = []
+    for index, value in enumerate(normal_values(TURN_SEED, count)):
+        seconds = index / SAMPLE_RATE
+        noise = TURN_MARKED_NOISE if index == TURN_MARKED_INDEX else TURN_NOISE * value
+        true_rate = turn_true_rate(seconds)
+        samples.append(TurnSample(seconds, true_rate, noise, true_rate + TURN_BIAS + noise))
+    return samples
+
+
+def turn_y(yaw_rate: float) -> float:
+    """Return the y position of a yaw rate in the turn figure."""
+    low, high = TURN_RATE_RANGE
+    return TURN_PLOT_TOP + (high - yaw_rate) / (high - low) * TURN_PLOT_HEIGHT
+
+
+def turn_x(seconds: float, layout: TraceLayout) -> float:
+    """Return the x position of a time in one of the turn figure's layouts."""
+    return TURN_PLOT_LEFT + seconds / sum(TURN_PHASES) * (layout.plot_right - TURN_PLOT_LEFT)
+
+
+def true_rate_spans(after: Sequence[Span] = ()) -> Tuple[Span, ...]:
+    """Return the spans of the true yaw rate's symbol, followed by after."""
+    return (Span('ω', 'variable'), Span('z', 'subscript index'), Span('('), Span('t', 'variable'),
+            Span(')')) + tuple(after)
+
+
+def true_line_mark(figure: Figure, x: float, y: float) -> None:
+    """Add the legend's mark of the true yaw rate: its solid line."""
+    figure.path(f'M{x:.1f},{y - 4} H{x + TRACE_LEGEND_SWATCH_WIDTH:.1f}', 'true-line')
+
+
+def shifted_line_mark(figure: Figure, x: float, y: float) -> None:
+    """Add the legend's mark of the true yaw rate plus the bias: its dashed line."""
+    figure.path(f'M{x:.1f},{y - 4} H{x + TRACE_LEGEND_SWATCH_WIDTH:.1f}', 'shifted-line')
+
+
+TURN_LEGEND = (
+    LegendEntry(true_line_mark, true_rate_spans((Span(': the true yaw rate'),))),
+    LegendEntry(shifted_line_mark, true_rate_spans((Span(' + '), Span('b', 'variable'),
+                                                    Span(': shifted by the bias')))),
+    LegendEntry(reading_mark, (Span(f': a reading, one every {1000 // SAMPLE_RATE} ms'),),
+                reading_symbol),
+)
+
+
+def turn_curve(layout: TraceLayout, offset: float) -> str:
+    """Return the path commands of the true yaw rate plus offset, drawn every 10 ms."""
+    steps = round(sum(TURN_PHASES) * 100)
+    points = [(turn_x(step / 100, layout), turn_y(turn_true_rate(step / 100) + offset))
+              for step in range(steps + 1)]
+    return 'M' + ' L'.join(f'{x:.1f},{y:.1f}' for x, y in points)
+
+
+def turn_arrow(figure: Figure, x: float, start_rate: float, end_rate: float,
+               kind: TurnArrowKind) -> None:
+    """Add a vertical arrow at x from one yaw rate to another, of the kind bias or noise."""
+    start_y, end_y = turn_y(start_rate), turn_y(end_rate)
+    direction = 1 if end_y > start_y else -1
+    figure.path(f'M{x:.1f},{start_y:.1f} V{end_y - direction * 5:.1f}', f'{kind.value}-line')
+    figure.path(arrow_head(x, end_y, 0, direction), f'{kind.value}-head')
+
+
+def turn_figure(layout: TraceLayout) -> Figure:
+    """Return a layout of the drawing of the model's three parts during a turn."""
+    figure = Figure(layout.name, 'A turn of a robot against time: the true yaw rate, the same '
+                    'curve shifted up by the bias, and the readings scattered around the '
+                    'shifted curve. At one reading, an arrow up marks the bias and an arrow '
+                    'down the noise',
+                    0, layout.width, layout.css_class)
+    plot_right = layout.plot_right
+    bottom = turn_y(TURN_RATE_RANGE[0])
+    figure.text(4, 13, 'yaw rate in rad/s', 'note')
+    for rate in TURN_RATE_TICKS:
+        y = turn_y(rate)
+        figure.path(f'M{TURN_PLOT_LEFT},{y:.1f} H{plot_right}', 'level')
+        figure.text(TURN_PLOT_LEFT - 5, y + 4, f'{rate:g}', 'note', 'end')
+    figure.path(turn_curve(layout, 0), 'true-line')
+    figure.path(turn_curve(layout, TURN_BIAS), 'shifted-line')
+    samples = turn_samples()
+    for sample in samples:
+        figure.circle(turn_x(sample.seconds, layout), turn_y(sample.reading), 1.3, 'reading')
+    marked = samples[TURN_MARKED_INDEX]
+    x = turn_x(marked.seconds, layout)
+    shifted = marked.true_rate + TURN_BIAS
+    figure.circle(x, turn_y(marked.reading), 3, 'marked-reading')
+    turn_arrow(figure, x - TURN_ARROW_OFFSET, marked.true_rate, shifted, TurnArrowKind.BIAS)
+    turn_arrow(figure, x + TURN_ARROW_OFFSET, shifted, marked.reading, TurnArrowKind.NOISE)
+    bias_label_y = (turn_y(marked.true_rate) + turn_y(shifted)) / 2 + 4
+    noise_label_y = (turn_y(shifted) + turn_y(marked.reading)) / 2 + 4
+    figure.rich_text(x - TURN_ARROW_OFFSET - 5, bias_label_y, (Span('b', 'variable'),),
+                     'end', 'halo')
+    figure.rich_text(x + TURN_ARROW_OFFSET + 5, noise_label_y,
+                     (Span('n', 'variable'), Span('i', 'subscript index')), css_class='halo')
+    figure.path(f'M{TURN_PLOT_LEFT},{TURN_PLOT_TOP} V{bottom:.1f} H{plot_right}', 'axis')
+    for tenths in range(0, round(sum(TURN_PHASES) * 10) + 1, layout.tick_tenths):
+        tick_x = turn_x(tenths / 10, layout)
+        figure.path(f'M{tick_x:.1f},{bottom:.1f} v4', 'tick')
+        figure.text(tick_x, bottom + 17, f'{tenths / 10:g}', 'note', 'middle')
+    figure.rich_text((TURN_PLOT_LEFT + plot_right) / 2, bottom + 36,
+                     (Span('time '), Span('t', 'variable'), Span(' in s')), 'middle', 'note')
+    legend_bottom = draw_legend(figure, TURN_LEGEND, bottom + 62, layout)
+    figure.height = int(legend_bottom) + 4
+    return figure
+
+
+def write_turn() -> None:
+    """Write the turn figure in both layouts, with the example's values in its caption."""
+    marked = turn_samples()[TURN_MARKED_INDEX]
+    shifted = marked.true_rate + TURN_BIAS
+    caption = (
+        '<strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at '
+        f'{TURN_PEAK:g} rad/s that starts and ends at rest. The bias {BIAS_SYMBOL_HTML} = '
+        f"{TURN_BIAS:g} rad/s and the noise model's standard deviation {NOISE_SIGMA_HTML} = "
+        f'{TURN_NOISE:g} rad/s are enlarged so that both show, and the synthetic readings have no '
+        'output steps. At the time '
+        f'{TIME_SYMBOL_HTML} = {marked.seconds:.2f} s, the bias raises the true yaw rate from '
+        f'{marked.true_rate:.2f} to {shifted:.2f} rad/s, and the chosen noise '
+        f'{NOISE_SYMBOL_HTML} = {signed_value_with_decimals(marked.noise, 2)} rad/s puts the '
+        f'marked reading at {marked.reading:.2f} rad/s.')
+    write_layout_figure('includes/imu-noise-turn.html',
+                        [turn_figure(layout) for layout in TURN_LAYOUTS], caption)
 
 
 def deviation_arrow(figure: Figure, mean_x: float, x: float, y: float, label: str) -> None:
@@ -479,13 +732,13 @@ def three_readings_figure() -> Figure:
     mean_steps = round(statistics.fmean(YAW_RATES_ONE_STEP_APART))
     figure = Figure('imu-noise-three-readings', f'Three yaw-rate readings on an axis: {readings}. '
                     f'Their mean is {NUMBER_WORDS[mean_steps]} step. The outer readings deviate '
-                    'from the mean by one step each', 126, DRAWING_WIDTH)
-    axis_y, first_x, pixels_per_step = 78, 62, 88
+                    'from the mean by one step each', 136, DRAWING_WIDTH)
+    axis_y, first_x, pixels_per_step = 88, 62, 88
     positions = [first_x + steps * pixels_per_step for steps in YAW_RATES_ONE_STEP_APART]
     mean_x = sum(positions) / len(positions)
     figure.path(f'M{first_x - 40},{axis_y} H{positions[-1] + 40}', 'axis')
     figure.path(f'M{mean_x:.1f},{axis_y - 44} V{axis_y + 8}', 'mean-line')
-    figure.text(mean_x, axis_y - 50, 'mean', 'strong', 'middle')
+    mean_symbol(figure, mean_x - MEAN_SYMBOL_WIDTH / 2, axis_y - 50, css_class='strong')
     for x, deviation in ((positions[0], '−Δ'), (positions[-1], '+Δ')):
         deviation_arrow(figure, mean_x, x, axis_y - 24, deviation)
     for x, steps in zip(positions, YAW_RATES_ONE_STEP_APART):
@@ -501,8 +754,8 @@ def write_three_readings() -> None:
     """Write the figure of the worked example."""
     write_figure(
         'includes/imu-noise-three-readings.html', three_readings_figure(),
-        f'Three readings one output step Δ = {GYROSCOPE_STEP_TEXT} apart. Their mean is Δ. The '
-        'arrows are the deviations from the mean: −Δ, 0 and +Δ.')
+        f'Three readings one output step Δ = {GYROSCOPE_STEP_TEXT} apart. Their mean '
+        f'{MEAN_SYMBOL_HTML} is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.')
 
 
 def variance_test_figure() -> Figure:
@@ -728,11 +981,11 @@ def isometric(point: Point, origin: DrawingPoint, pixels_per_unit: float) -> Dra
 
 
 def gravity_figure() -> Figure:
-    """Return the drawing of the mean acceleration of a tilted IMU as a vector in a box."""
+    """Return the drawing of the mean specific force of a tilted IMU as a vector in a box."""
     mean_x, mean_y, mean_z = TILTED_MEAN_ACCELERATION
     length = math.hypot(mean_x, mean_y, mean_z)
     origin, pixels_per_unit = DrawingPoint(86.0, 150.0), 19.0
-    figure = Figure('imu-noise-test-gravity', 'The mean acceleration of a tilted IMU as an '
+    figure = Figure('imu-noise-test-gravity', 'The mean specific force of a tilted IMU as an '
                     f'arrow from the origin to the point x = {mean_x:g}, y = {mean_y:g}, '
                     f'z = {mean_z:g} m/s². The arrow is {length:g} m/s² long', 206,
                     DRAWING_WIDTH)
@@ -761,7 +1014,7 @@ def gravity_figure() -> Figure:
     figure.arrow(origin.x, origin.y, tip_x, tip_y, 'gravity')
     # To the right of the box, whose right edge is at y = mean_y
     label_x = isometric(Point(0, mean_y, 0), origin, pixels_per_unit).x + 14
-    figure.text(label_x, tip_y + 2, 'mean acceleration', 'strong')
+    figure.text(label_x, tip_y + 2, 'mean specific force', 'strong')
     figure.text(label_x, tip_y + 18, f'({mean_x:g}, {mean_y:g}, {mean_z:g}) m/s²')
     figure.text(label_x, tip_y + 40, f'length {length:g} m/s²', 'strong')
     figure.text(label_x, tip_y + 56, f'√({mean_x:g}² + {mean_y:g}² + {mean_z:g}²)')
@@ -769,11 +1022,11 @@ def gravity_figure() -> Figure:
 
 
 def write_gravity() -> None:
-    """Write the figure of gravity as the length of the mean acceleration."""
+    """Write the figure of gravity as the length of the mean specific force."""
     write_figure(
         'includes/imu-noise-test-gravity.html', gravity_figure(),
-        'A tilted IMU measures gravity on all three axes. The length of the mean acceleration '
-        "doesn't depend on the tilt.")
+        'In this example at rest, the tilt changes how the ideal specific force is shared among '
+        "the three axes. Turning the axes keeps the vector's length.")
 
 
 # The flow figure: the cards of the steps right of the command tests' bracket, and the two
@@ -1012,6 +1265,7 @@ def write_flow() -> None:
 
 
 if __name__ == '__main__':
+    write_turn()
     write_trace()
     write_three_readings()
     write_variance_test()

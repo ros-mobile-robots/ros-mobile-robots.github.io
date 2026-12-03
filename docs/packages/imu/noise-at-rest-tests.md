@@ -37,7 +37,7 @@ catkin finds the tests through the package's [`CMakeLists.txt`]({{ imu_noise_src
 The tool works in three steps, and [`main()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L775-L782) calls one function for each:
 
 1. **Read and check:** [`read_samples()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L562-L574) opens the bag and checks that the IMU's topic holds [`sensor_msgs/Imu`](robot_localization.md#the-messages-and-their-fields) messages as ROS defines them. From each message, the function keeps the header stamp, the frame, the angular velocity and the acceleration, and leaves out a reading that the message marks as not measured. Then the function checks the number of messages, their frame and their readings. When a check fails, the tool prints one line with the reason and ends with status 1.
-2. **Calculate:** [`imu_statistics()`](#the-statistics-of-a-recording) calculates the mean and the variance of the readings for each axis of the angular velocity and of the acceleration, and counts their distinct values. The standard deviation is the root of the variance. The function also calculates the length of the mean acceleration, which is gravity as the IMU measures it, and the duration, the rate and the intervals of the header stamps.
+2. **Calculate:** [`imu_statistics()`](#the-statistics-of-a-recording) calculates the mean and the variance of the readings for each axis of the angular velocity and of the acceleration, and counts their distinct values. The standard deviation is the root of the variance. The function also calculates the length of the mean specific force, which is gravity as the IMU measures it, and the duration, the rate and the intervals of the header stamps.
 3. **Print:** [`format_report()`](#the-reports-text) writes these numbers into the report's lines, with a table for the angular velocity and a table for the acceleration, and `main()` prints them.
 
 ## The test classes
@@ -128,7 +128,7 @@ The frame matters because it says which way the axes x, y and z point. Readings 
 
 ## The statistics of one axis
 
-[`axis_statistics()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L592-L596) gets the readings of one axis and returns their mean, their sample variance and the number of distinct values. It takes the variance from [`sample_variance()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L577-L589), which calculates with fractions instead of floating-point numbers. [The mean and the variance of three readings](driver-bno055.md#the-mean-and-the-variance-of-three-readings) on the BNO055 page explains the formulas. The test of the sample variance uses the four values 1, 2, 3 and 4:
+[`axis_statistics()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L592-L596) gets the readings of one axis and returns their mean, their sample variance and the number of distinct values. It takes the variance from [`sample_variance()`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py#L577-L589), which calculates with fractions instead of floating-point numbers. [The variance and the standard deviation](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) on the Noise and Covariance page explains the formulas. The test of the sample variance uses the four values 1, 2, 3 and 4:
 
 --8<-- "includes/imu-noise-test-variance.html"
 
@@ -197,7 +197,7 @@ A clock that is set back during a recording gives stamps that go back. The fixtu
 - **[`test_imu_statistics_gives_gravity_as_the_length_of_the_mean_acceleration`]({{ imu_noise_src_url }}/diffbot_bringup/test/test_imu_noise_at_rest.py#L524-L529):** the accelerations (1, 3, 5) and (3, 3, 7) m/s² give a gravity of 7 m/s².
 - **[`test_imu_statistics_gives_no_gravity_without_the_acceleration`]({{ imu_noise_src_url }}/diffbot_bringup/test/test_imu_noise_at_rest.py#L545-L549):** two samples without the acceleration give `None` for gravity, not 0.
 
-The test of gravity uses a tilted IMU. The mean of its two accelerations is (2, 3, 6) m/s², and the length of that vector is a whole number:
+The test of gravity uses a tilted IMU. The mean of its two reported specific forces is (2, 3, 6) m/s², and the length of that vector is a whole number:
 
 --8<-- "includes/imu-noise-test-gravity.html"
 
