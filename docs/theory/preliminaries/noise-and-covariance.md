@@ -26,7 +26,7 @@ $$
 \omega_{z,i} = \omega_{z,\text{true}}(t_i) + b(t_i) + n_i
 $$
 
-Kalibr writes the same model in continuous time, with a tilde for the reported value: $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. The [IMU simulation pages](../../packages/imu/simulation/measurement-to-message.md) use the tilde too, $\tilde{\boldsymbol\omega} = \boldsymbol\omega + \mathbf n_\omega$, without a bias. On this page, $\omega_{z,i}$ is the reported value of sample $i$.
+The simulated IMU has the same model without a bias, as [From Measurement to Message](../../packages/imu/simulation/measurement-to-message.md#reading-the-sensor-and-adding-noise) shows. Kalibr writes the model in continuous time, with a tilde for the reported value: $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. Where the IMU pages compare a reported value with its value without errors, the reported value has the plain symbol, and the other one has the subscript "true".
 
 The figure's caption gives the noise's standard deviation $\sigma$, the typical spread of the readings around their true mean, in the readings' own unit. The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias $b$, then from that line to the reading, its noise $n_i$:
 

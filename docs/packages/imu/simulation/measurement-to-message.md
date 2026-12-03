@@ -6,8 +6,8 @@ This page follows one sample of the simulated IMU from Gazebo's IMU sensor to th
 
 Three parts make the sample, one after the other. The numbers are from a run of Remo's simulation, taken while Remo turned left on the spot at 0.5 rad/s. The run recorded Gazebo's own IMU messages and the two ROS topics side by side. The sample pairs one ROS message with Gazebo's newest IMU message whose stamp isn't later than the ROS message's stamp:
 
-1. **Gazebo's IMU sensor measures:** the IMU sensor measures the angular velocity $\boldsymbol\omega$ and the specific force $\mathbf f$ of [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint). In Gazebo's message of this pair, the yaw rate $\omega_z$, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. [Part 1](#part-1-gazebos-imu-sensor-measures) shows Gazebo's code.
-2. **The robots' IMU plugin makes the message:** when the plugin publishes, it reads the IMU sensor's latest values and adds noise to each of them. The message's yaw rate $\tilde\omega_z$ is 0.49882 rad/s, which is 0.00118 rad/s less than the yaw rate of Gazebo's paired message. The plugin fills the covariances and stamps the message with 9.593 s, the IMU sensor's update time, which is 1 ms later than the paired measurement's time. The plugin publishes the message on [`/diffbot/imu/gazebo`](#the-header-and-publishing). This message also has an orientation $\mathbf q$, a [quaternion](../../../theory/preliminaries/quaternions.md#a-rotation-as-four-numbers) with four numbers. [Part 2](#part-2-the-plugin-makes-the-message) shows the plugin's code.
+1. **Gazebo's IMU sensor measures:** the IMU sensor measures the angular velocity $\boldsymbol\omega_\text{true}$ and the specific force $\mathbf f_\text{true}$ of [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint). The subscript "true" marks the simulated robot's values without noise. In Gazebo's message of this pair, the true yaw rate $\omega_{z,\text{true}}$, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. [Part 1](#part-1-gazebos-imu-sensor-measures) shows Gazebo's code.
+2. **The robots' IMU plugin makes the message:** when the plugin publishes, it reads the IMU sensor's latest values and adds noise to each of them. The message's yaw rate $\omega_z$ is 0.49882 rad/s, which is 0.00118 rad/s less than the yaw rate of Gazebo's paired message. The plugin fills the covariances and stamps the message with 9.593 s, the IMU sensor's update time, which is 1 ms later than the paired measurement's time. The plugin publishes the message on [`/diffbot/imu/gazebo`](#the-header-and-publishing). This message also has an orientation $\mathbf q$, a [quaternion](../../../theory/preliminaries/quaternions.md#a-rotation-as-four-numbers) with four numbers. [Part 2](#part-2-the-plugin-makes-the-message) shows the plugin's code.
 3. **The adapter gives the message the firmware's form:** the firmware's message on the real robot has no orientation. So the adapter marks the orientation unavailable, with four zeros and −1 in [`orientation_covariance[0]`](index.md#how-the-message-stores-a-covariance), and publishes the message on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes). The yaw rate, 0.49882 rad/s, and the stamp, 9.593 s, stay as the plugin set them. [Part 3](#part-3-the-adapter) shows the adapter's code.
 
 The pairing is by time alone. The recording can't tell which of Gazebo's measurements the plugin read for a message, so the 0.00118 rad/s is the difference between the two paired readings, not a measured noise value.
@@ -115,7 +115,7 @@ Where the IMU sensor sits and how it's turned comes from the joint's origin in t
 
 ## Part 1: Gazebo's IMU sensor measures
 
-The IMU sensor derives its measurements from motion that Gazebo has already computed. Gazebo's physics engine computes the motion of every link in every simulation step, and the IMU sensor reads the motion of the link that carries it. From that motion, the IMU sensor computes two vectors along [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint)'s axes: the angular velocity $\boldsymbol\omega$ and the specific force $\mathbf f$.
+The IMU sensor derives its measurements from motion that Gazebo has already computed. Gazebo's physics engine computes the motion of every link in every simulation step, and the IMU sensor reads the motion of the link that carries it. From that motion, the IMU sensor computes two vectors along [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint)'s axes: the angular velocity $\boldsymbol\omega_\text{true}$ and the specific force $\mathbf f_\text{true}$.
 
 **Who runs this code, and when:** Gazebo's sensor manager runs the sensors in a loop of its own, apart from the physics engine. For each sensor, the loop calls [`Sensor::Update()`]({{ gazebo_src_url }}/gazebo/sensors/Sensor.cc#L235). This function reads the world's simulation time into [`simTime`]({{ gazebo_src_url }}/gazebo/sensors/Sensor.cc#L260). It adds two times: the time since the sensor's last update, and [`updateDelay`]({{ gazebo_src_url }}/gazebo/sensors/Sensor.cc#L278), the lateness that an earlier update left over. Once this sum reaches the update period, `Sensor::Update()` calls the IMU sensor's [`ImuSensor::UpdateImpl()`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L302), which measures. Then `Sensor::Update()` stores `simTime` as the sensor's [`lastUpdateTime`]({{ gazebo_src_url }}/gazebo/sensors/Sensor.cc#L292). With the [`update_rate`]({{ imu_sim_src_url }}/diffbot_description/urdf/include/common_sensors.xacro#L245) of 50 in the robot's URDF model, the period is 20 ms of simulation time. Because of the carried lateness, two updates can be less than 20 ms apart: with 1 ms carried, the next update can run as early as 19 ms later. In the recorded run, the stamps of Gazebo's consecutive IMU messages, which are the measurements' times, were 19, 20 or 21 ms apart. The robots' IMU plugin takes no part in the measurement. The plugin only reads the results afterwards.
 
@@ -140,19 +140,19 @@ The variables, in the order in which the code computes them:
 3. **[`dt`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L326):** in line 326, the time between this motion data and the motion data of the IMU sensor's last measurement.
 4. **[`imuWorldPose`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L342):** in line 342, where the IMU sensor is in the simulated world, and how the IMU sensor is turned. `imuWorldPose` combines the link's pose with the sensor's pose in the link.
 5. **[`linkWorldAngularVel`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L345-L346):** in line 345, the link's angular velocity from `msg`, along the world's axes.
-6. **[`angularVel`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L351-L352):** in line 351, the same angular velocity along the IMU sensor's axes, which are `imu_link`'s. `imuWorldPose.Rot().Inverse().RotateVector()` converts a vector from the world's axes to the sensor's. This is the angular velocity $\boldsymbol\omega$:
+6. **[`angularVel`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L351-L352):** in line 351, the same angular velocity along the IMU sensor's axes, which are `imu_link`'s. `imuWorldPose.Rot().Inverse().RotateVector()` converts a vector from the world's axes to the sensor's. This is the angular velocity $\boldsymbol\omega_\text{true}$:
 
     $$
-    \boldsymbol\omega = \begin{pmatrix} \omega_x \\ \omega_y \\ \omega_z \end{pmatrix}
+    \boldsymbol\omega_\text{true} = \begin{pmatrix} \omega_{x,\text{true}} \\ \omega_{y,\text{true}} \\ \omega_{z,\text{true}} \end{pmatrix}
     $$
 
 7. **[`linkWorldLinearVel`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L360-L361):** in line 360, the link's linear velocity from `msg`, along the world's axes.
 8. **[`imuWorldLinearVel`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L365-L366):** in line 365, the velocity of the point where the IMU sensor sits. That point isn't the link's origin, so a turning link moves that point too. The cross product adds this share.
 9. **[`linearAcc`]({{ gazebo_src_url }}/gazebo/sensors/ImuSensor.cc#L369-L370):** in line 369, how much `imuWorldLinearVel` changed since the last measurement, `lastImuWorldLinearVel`, divided by `dt`, and converted to the sensor's axes. This is the acceleration $\mathbf a$ of the point where the IMU sensor sits.
-10. **`linearAcc` again:** in line 375, the code subtracts gravity $\mathbf g$, converted to the sensor's axes too. `linearAcc` is now the **specific force** $\mathbf f$, in m/s²:
+10. **`linearAcc` again:** in line 375, the code subtracts gravity $\mathbf g$, converted to the sensor's axes too. `linearAcc` is now the **specific force** $\mathbf f_\text{true}$, in m/s²:
 
     $$
-    \mathbf f = \mathbf a - \mathbf g =
+    \mathbf f_\text{true} = \mathbf a - \mathbf g =
     \begin{pmatrix} a_x - g_x \\ a_y - g_y \\ a_z - g_z \end{pmatrix}
     $$
 
@@ -165,7 +165,7 @@ The IMU sensor keeps both results. The plugin fetches them later with [`sensor->
 
 The sensor loop runs apart from the physics engine, so the world's clock has usually moved on since the link published its motion data. The run of [the sample above](#one-sample-through-the-three-parts) paired each of 524 ROS messages with Gazebo's newest IMU message whose stamp wasn't later. For 523 of them, the ROS message's stamp was 1 ms later than the stamp of Gazebo's message, one simulation step. For one, the two stamps were equal. These numbers are from one run and from a pairing by time. They aren't a rule of Gazebo.
 
-At rest, $\mathbf a$ is zero. With `imu_link`'s z axis up, gravity is $\mathbf g = (0, 0, -9.8)$ m/s², so the IMU sensor reads $\mathbf f = (0, 0, +9.8)$ m/s². The overview shows [the angular velocity](index.md#the-angular-velocity) and [the linear acceleration](index.md#the-linear-acceleration) each in a figure, and explains why an accelerometer reads the acceleration minus gravity.
+At rest, $\mathbf a$ is zero. With `imu_link`'s z axis up, gravity is $\mathbf g = (0, 0, -9.8)$ m/s², so the IMU sensor measures $\mathbf f_\text{true} = (0, 0, +9.8)$ m/s². The overview shows [the angular velocity](index.md#the-angular-velocity) and [the linear acceleration](index.md#the-linear-acceleration) each in a figure, and explains why an accelerometer reads the acceleration minus gravity.
 
 Gazebo's gravity is 9.8 m/s² in the robots' worlds. That is the default of SDF, Gazebo's format for worlds and models, as the [SDF specification of `<gravity>`](http://sdformat.org/spec?ver=1.6&elem=world#world_gravity) says.
 
@@ -218,8 +218,8 @@ A call that passed the checks reads the IMU sensor's latest values and writes th
 --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp:149:166"
 ```
 
-- **[`accelerometer_data`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L151) and [`gyroscope_data`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L152):** the highlighted lines fetch the two results of [Part 1](#part-1-gazebos-imu-sensor-measures) from Gazebo's IMU sensor. `accelerometer_data` is the specific force $\mathbf f$, and `gyroscope_data` is the angular velocity $\boldsymbol\omega$.
-- **[`orientation`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L150):** line 150 fetches the IMU sensor's orientation $\mathbf q$ in the simulated world, a quaternion of length 1.
+- **[`accelerometer_data`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L151) and [`gyroscope_data`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L152):** the highlighted lines fetch the two results of [Part 1](#part-1-gazebos-imu-sensor-measures) from Gazebo's IMU sensor. `accelerometer_data` is the specific force $\mathbf f_\text{true}$, and `gyroscope_data` is the angular velocity $\boldsymbol\omega_\text{true}$.
+- **[`orientation`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L150):** line 150 fetches the IMU sensor's orientation $\mathbf q_\text{true}$ in the simulated world, a quaternion of length 1 without noise.
 - **[`imu_msg`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L155-L166):** the lines from 155 on write each number into the message and add one random number to each.
 
 !!! warning "The orientation on `/diffbot/imu/gazebo` isn't ready to use"
@@ -229,10 +229,10 @@ A call that passed the checks reads the IMU sensor's latest values and writes th
 The message's values are the IMU sensor's values plus noise:
 
 $$
-\tilde{\boldsymbol\omega} = \boldsymbol\omega + \mathbf n_\omega, \qquad \tilde{\mathbf f} = \mathbf f + \mathbf n_f
+\boldsymbol\omega = \boldsymbol\omega_\text{true} + \mathbf n_\omega, \qquad \mathbf f = \mathbf f_\text{true} + \mathbf n_f
 $$
 
-$\tilde{\boldsymbol\omega}$ and $\tilde{\mathbf f}$ are what the message carries. Each component $n$ of $\mathbf n_\omega$ and $\mathbf n_f$ is a new random number in every message, from a normal distribution with mean 0 and standard deviation $\sigma$:
+$\boldsymbol\omega$ and $\mathbf f$ are what the message carries. This is the model of [the noise of one value](../../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) without a bias, for all three axes. Each component $n$ of $\mathbf n_\omega$ and $\mathbf n_f$ is a new random number in every message, from a normal distribution with mean 0 and standard deviation $\sigma$:
 
 $$
 n \sim \mathcal N(0, \sigma^2), \qquad
@@ -320,7 +320,7 @@ The next excerpt shows the adapter's code, from [`imu_raw_adapter.py`, lines 16�
 - **How a field is marked unavailable:** a `sensor_msgs/Imu` message always has an orientation field. To say that a field holds no data, a publisher sets the first element of the field's covariance to −1. The [message definition's comments]({{ common_msgs_src_url }}/sensor_msgs/msg/Imu.msg#L10-L13) ask for that, and so does [REP 145](https://www.ros.org/reps/rep-0145.html#topics), the ROS convention for IMU drivers. A node that reads the message should check that element and ignore the field. [`ORIENTATION_UNAVAILABLE`]({{ imu_sim_src_url }}/diffbot_gazebo/scripts/imu_raw_adapter.py#L20) is such a covariance: −1, then eight zeros. [How the message stores a covariance](index.md#how-the-message-stores-a-covariance) shows the array next to the other cases.
 - **A convention, not a rule to drop the orientation:** REP 145 doesn't ask an IMU driver to leave out the orientation. A driver whose sensor estimates an orientation can publish the orientation on [`imu/data`](https://www.ros.org/reps/rep-0145.html). The firmware's topic, `imu/data_raw`, is REP 145's name for the accelerometer's and the gyroscope's data alone.
 - **[`callback()`]({{ imu_sim_src_url }}/diffbot_gazebo/scripts/imu_raw_adapter.py#L29-L36):** the callback sets the four numbers of the quaternion $\mathbf q$ to 0 and the orientation covariance to a copy of the constant. [`list()`](https://docs.python.org/3.8/library/stdtypes.html#list) makes the copy, so that the messages don't share the constant's list. Then the callback publishes the same message object.
-- **What stays:** the header's stamp and frame, the angular velocity $\tilde{\boldsymbol\omega}$, the specific force $\tilde{\mathbf f}$ and their covariances $\Sigma_\omega$ and $\Sigma_f$. The adapter doesn't stamp the message again. The [IMU sample validator](../robot_localization.md#the-imu-sample-validator) checks how old each sample is, and a new stamp would hide a delay.
+- **What stays:** the header's stamp and frame, the angular velocity $\boldsymbol\omega$, the specific force $\mathbf f$ and their covariances $\Sigma_\omega$ and $\Sigma_f$. The adapter doesn't stamp the message again. The [IMU sample validator](../robot_localization.md#the-imu-sample-validator) checks how old each sample is, and a new stamp would hide a delay.
 - **What doesn't stay, besides the orientation:** the header's sequence number, [`header.seq`]({{ ros_comm_src_url }}/clients/rospy/src/rospy/msg.py#L142-L145). ROS numbers the messages of each publisher when it sends them. So the adapter's messages count on their own. In [the sample above](#one-sample-through-the-three-parts), the plugin's message had the `seq` 460 and the adapter's message the `seq` 447.
 
 ??? example "Where rospy sets `header.seq`"

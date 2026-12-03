@@ -121,13 +121,13 @@ With a wheel separation $b_c$ 1.25 times the robot's $b$, the drive controller t
     v_r - v_l = \omega_\text{cmd}\, b_c
     $$
 
-    The wheels of the simulated robot are $b$ apart, so the robot turns with the yaw rate
+    The wheels of the simulated robot are $b$ apart, so the robot turns with the true yaw rate
 
     $$
-    \omega_z = \frac{v_r - v_l}{b} = \frac{b_c}{b}\,\omega_\text{cmd} = 1.25\,\omega_\text{cmd}
+    \omega_{z,\text{true}} = \frac{v_r - v_l}{b} = \frac{b_c}{b}\,\omega_\text{cmd} = 1.25\,\omega_\text{cmd}
     $$
 
-    The wheel odometry divides the same speed difference by $b_c$ and reports $\omega_\text{cmd}$. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated IMU measures the robot's true yaw rate $\omega_z$. A filter that follows the IMU ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.
+    The wheel odometry divides the same speed difference by $b_c$ and reports $\omega_\text{cmd}$. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated IMU measures the robot's true yaw rate $\omega_{z,\text{true}}$ and reports it with noise, as $\omega_z$. A filter that follows the IMU ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.
 
     The test commands $\omega_\text{cmd}$ = 0.5 rad/s ([`TURN_VELOCITY`](#the-constants)) for 3 s ([`DURATION`](#the-constants)). For these round numbers, the wheel odometry reports 1.5 rad and the robot turns 1.875 rad.
 

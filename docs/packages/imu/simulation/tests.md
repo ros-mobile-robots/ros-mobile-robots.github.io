@@ -147,7 +147,7 @@ $$
 |\bar f_z - 9.81 \text{ m/s}^2| \le 0.5 \text{ m/s}^2
 $$
 
-At rest, the upward axis reads gravity, $f_z = +9.8$ m/s² in Gazebo, as [the linear acceleration](index.md#the-linear-acceleration) explains. An IMU frame that is upside down reads about −9.8 m/s², and a plugin that leaves gravity out reads about 0 m/s².
+For a level IMU at rest in Gazebo, the upward reading without noise is $f_{z,\text{true}} = +9.8$ m/s², as [the linear acceleration](index.md#the-linear-acceleration) explains. An IMU frame that is upside down reads about −9.8 m/s², and a plugin that leaves gravity out reads about 0 m/s².
 
 **The yaw rate at rest:** the excerpt shows the last check, from [`test_imu.py`, lines 123–127]({{ imu_sim_src_url }}/diffbot_gazebo/test/test_imu.py#L123-L127):
 
