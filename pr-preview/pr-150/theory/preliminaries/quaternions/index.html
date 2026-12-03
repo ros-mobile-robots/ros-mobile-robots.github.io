@@ -5383,14 +5383,158 @@
 
 
 <h1 id="quaternions">Quaternions</h1>
-<p>A unit quaternion <span class="arithmatex">\(\mathbf q\)</span> uses four numbers, whose squares add up to 1, to represent a rotation by an angle <span class="arithmatex">\(\alpha\)</span> about an axis <span class="arithmatex">\(\mathbf n\)</span>. It can describe how a sensor's axes are oriented relative to the robot's axes. ROS uses quaternions for the orientation in a pose and for the rotation in a transform. A pose is a position with an orientation. A coordinate frame has an origin and three axes, x, y and z. A transform gives the position of one frame's origin and the orientation of its axes relative to another frame.</p>
-<p>Seen from above, the x axis of Remo's inertial measurement unit (<abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>) points to the robot's right, a clockwise quarter turn from the chassis's forward x axis. <a href="#remos-imu-turned-by-90">Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turned by −90°</a> shows the mounting from above and works out its quaternion.</p>
+<p>A unit quaternion <span class="arithmatex">\(\mathbf q\)</span> uses four numbers, <span class="arithmatex">\(q_x\)</span>, <span class="arithmatex">\(q_y\)</span>, <span class="arithmatex">\(q_z\)</span> and <span class="arithmatex">\(q_w\)</span>, to represent a rotation by an angle <span class="arithmatex">\(\alpha\)</span> about an axis <span class="arithmatex">\(\mathbf n\)</span>. The squares of the four numbers add up to 1. The figure shows an example of such a rotation. Trace the arrow <span class="arithmatex">\(\mathbf v\)</span> along the curved arrow to <span class="arithmatex">\(\mathbf v'\)</span>.</p>
+<p><a id="rotation-axis-angle"></a></p>
+<!-- Written by scripts/figures/math_basics_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-math .lv-fig .noise-band{fill:var(--lv-imu);fill-opacity:.17;stroke:none}
+.lv-math .lv-fig .noise-curve{fill:none;stroke:var(--lv-imu);stroke-width:2}
+.lv-math .lv-fig .band-edge{fill:none;stroke:var(--lv-imu);stroke-width:1}
+.lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
+.lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .no-covariance{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3;stroke-dasharray:5 3}
+.lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
+.lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .sign{font-size:17px;font-weight:700}
+.lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-math .lv-fig .axis-head{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-math .lv-fig .unit-circle{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-math .lv-fig .quaternion-radius{fill:none;stroke:var(--lv-estimate);stroke-width:2.2}
+.lv-math .lv-fig .opposite-radius{fill:none;stroke:var(--lv-estimate);stroke-width:1.5;stroke-dasharray:5 3}
+.lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+.lv-math .lv-fig .rotation-plane{fill:var(--lv-estimate);fill-opacity:.11;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-math .lv-fig .axis-arrow{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.4}
+.lv-math .lv-fig .arrow-before{fill:none;stroke:var(--lv-estimate);stroke-width:2;stroke-dasharray:5 3}
+.lv-math .lv-fig .arrow-after{fill:none;stroke:var(--lv-estimate);stroke-width:2.4}
+</style>
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-math">
+<svg class="lv-fig" viewBox="0 0 300 244" role="img" aria-labelledby="math-rotation-axis-angle-title"><title id="math-rotation-axis-angle-title">A rotation by an angle α about an axis n: the arrow v turns to v′</title>
+<path class="rotation-plane" d="M155.7,95.3 L148.2,99.1 L140.8,103.2 L133.5,107.7 L126.4,112.5 L119.5,117.7 L112.9,123.1 L106.6,128.7 L100.6,134.5 L95.1,140.4 L90.1,146.5 L85.6,152.5 L81.6,158.6 L78.1,164.6 L75.3,170.5 L73.1,176.3 L71.5,181.9 L70.5,187.2 L70.2,192.3 L70.6,197.1 L71.6,201.5 L73.2,205.6 L75.5,209.3 L78.4,212.5 L81.9,215.3 L85.9,217.5 L90.5,219.3 L95.6,220.6 L101.1,221.3 L107.0,221.5 L113.4,221.2 L120.0,220.4 L126.9,219.0 L134.1,217.2 L141.4,214.8 L148.8,212.0 L156.3,208.7 L163.8,204.9 L171.2,200.8 L178.5,196.3 L185.6,191.5 L192.5,186.3 L199.1,180.9 L205.4,175.3 L211.4,169.5 L216.9,163.6 L221.9,157.5 L226.4,151.5 L230.4,145.4 L233.9,139.4 L236.7,133.5 L238.9,127.7 L240.5,122.1 L241.5,116.8 L241.8,111.7 L241.4,106.9 L240.4,102.5 L238.8,98.4 L236.5,94.7 L233.6,91.5 L230.1,88.7 L226.1,86.5 L221.5,84.7 L216.4,83.4 L210.9,82.7 L205.0,82.5 L198.6,82.8 L192.0,83.6 L185.1,85.0 L177.9,86.8 L170.6,89.2 L163.2,92.0 L155.7,95.3 z"></path>
+<path class="axis" d="M156.0,152.0 L231.4,77.1"></path>
+<path class="axis-head" d="M231.4,77.1 L228.8,87.3 L221.2,79.6 z"></path>
+<text class="halo" x="238.5" y="75.4" text-anchor="middle"><tspan class="variable">x</tspan></text>
+<path class="axis" d="M156.0,152.0 L25.4,108.8"></path>
+<path class="axis-head" d="M25.4,108.8 L35.6,106.5 L32.2,116.7 z"></path>
+<text class="halo" x="15.9" y="110.9" text-anchor="middle"><tspan class="variable">y</tspan></text>
+<path class="axis" d="M156.0,152.0 L156.0,28.5"></path>
+<path class="axis-head" d="M156.0,28.5 L161.4,37.5 L150.6,37.5 z"></path>
+<text class="halo" x="156.0" y="23.8" text-anchor="middle"><tspan class="variable">z</tspan></text>
+<path class="reference" d="M156.0,152.0 L82.7,47.1"></path>
+<path class="angle-arc" d="M140.1,182.2 L143.2,181.6 L146.3,180.8 L149.5,179.8 L152.8,178.5 L156.1,177.1 L159.4,175.4 L162.7,173.6 L165.9,171.6 L169.1,169.4 L172.1,167.2 L175.1,164.8 L177.9,162.3 L180.5,159.7 L182.9,157.1 L185.1,154.4"></path>
+<path class="angle-head" d="M185.1,154.4 L183.7,163.7 L176.3,157.5 z"></path>
+<text x="167.9" y="186.8" text-anchor="middle"><tspan class="variable">α</tspan></text>
+<path class="arrow-before" d="M156.0,152.0 L120.0,220.4"></path>
+<path class="estimate-head" d="M120.0,220.4 L119.4,209.9 L129.0,214.9 z"></path>
+<path class="arrow-after" d="M156.0,152.0 L221.9,157.5"></path>
+<path class="estimate-head" d="M221.9,157.5 L212.5,162.2 L213.4,151.4 z"></path>
+<text class="halo" x="114.9" y="235.5" text-anchor="middle"><tspan class="vector">v</tspan></text>
+<text class="halo" x="234.9" y="164.0" text-anchor="middle"><tspan class="vector">v′</tspan></text>
+<path class="axis-arrow" d="M156.0,152.0 L104.4,78.1"></path>
+<path class="angle-head" d="M104.4,78.1 L114.0,82.4 L105.1,88.6 z"></path>
+<text class="halo" x="92.4" y="80.1" text-anchor="end"><tspan class="vector">n</tspan></text>
+</svg>
+<figcaption>The thin arrows <em>x</em>, <em>y</em> and <em>z</em> are the coordinate axes. The arrow <strong>n</strong> is the axis of the rotation and lies along none of them. The rotation by the angle <em>α</em> turns the arrow <strong>v</strong> (dashed) to <strong>v′</strong> (solid). In this example, both lie in the shaded plane, which is perpendicular to <strong>n</strong>.</figcaption>
+</figure>
+
+<p>ROS describes a rotation in the same way. Its messages store the four numbers in the order <span class="arithmatex">\(q_x\)</span>, <span class="arithmatex">\(q_y\)</span>, <span class="arithmatex">\(q_z\)</span>, <span class="arithmatex">\(q_w\)</span>: as the orientation in a pose and as the rotation in a transform. A pose is a position with an orientation. A coordinate frame has an origin and three axes, x, y and z. An orientation is a rotation too: the one that turns the axes of one frame onto the axes of another, such as the robot's axes onto a sensor's. A transform gives the position of one frame's origin and the orientation of its axes relative to another frame.</p>
 <p>The sections go from the four numbers to the robots' messages:</p>
 <ol>
 <li><a href="#a-rotation-as-four-numbers">A rotation as four numbers</a>: an axis <span class="arithmatex">\(\mathbf n\)</span> and an angle <span class="arithmatex">\(\alpha\)</span>, stored together.</li>
 <li><a href="#the-length-1-and-the-rotation-that-does-nothing">The length 1 and the rotation that does nothing</a>: what a unit quaternion is, with the length <span class="arithmatex">\(\lVert\mathbf q\rVert\)</span> = 1, and why four zeros can't represent a rotation.</li>
 <li><a href="#roll-pitch-and-yaw">Roll, pitch and yaw</a>: the roll <span class="arithmatex">\(\phi\)</span>, the pitch <span class="arithmatex">\(\theta\)</span> and the yaw <span class="arithmatex">\(\psi\)</span> as three angles for the same rotation. The yaw <span class="arithmatex">\(\psi\)</span> gives the heading on a level floor.</li>
-<li><a href="#remos-imu-turned-by-90">Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turned by −90°</a>: the worked example, from the robot's description of its sensor mounting to the transform that ROS publishes.</li>
+<li><a href="#remos-imu-turned-by-90">Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turned by −90°</a>: the worked example. The inertial measurement unit (<abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>) of the robot Remo is mounted turned on the chassis. The section shows the mounting from above and works out its quaternion, from the robot's description of its sensor mounting to the transform that ROS publishes.</li>
 <li><a href="#how-ros-stores-a-quaternion">How ROS stores a quaternion</a>: the message's four fields, and which of the robots' messages hold an orientation.</li>
 </ol>
 <h2 id="a-rotation-as-four-numbers">A rotation as four numbers</h2>
@@ -5402,10 +5546,10 @@
 <ul>
 <li><strong><span class="arithmatex">\(q_x\)</span>, <span class="arithmatex">\(q_y\)</span> and <span class="arithmatex">\(q_z\)</span>:</strong> the axis, scaled with the sine of half the angle.</li>
 <li><strong><span class="arithmatex">\(q_w\)</span>:</strong> the cosine of half the angle.</li>
-<li><strong>The direction of a positive angle:</strong> by the right-hand rule, as ROS's convention <a href="https://www.ros.org/reps/rep-0103.html#chirality"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103</a> asks. Point your right thumb along the axis. Your fingers then curl in the direction of a positive angle.</li>
+<li><strong>The direction of a positive angle:</strong> by the right-hand rule, the rule that ROS's convention <a href="https://www.ros.org/reps/rep-0103.html#rotation-representation"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103</a> gives for the yaw. Point your right thumb along the axis. Your fingers then curl in the direction of a positive angle. In the <a href="#rotation-axis-angle">figure of the rotation</a>, they curl from <span class="arithmatex">\(\mathbf v\)</span> to <span class="arithmatex">\(\mathbf v'\)</span>.</li>
 </ul>
 <p>The first three numbers form the quaternion's vector part, and the fourth, <span class="arithmatex">\(q_w\)</span>, its scalar part. Wikipedia's <a href="https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation">Quaternions and spatial rotation</a> shows how the products of quaternions rotate vectors. This page uses a quaternion only as the four numbers of a rotation.</p>
-<p>Three angles, the roll <span class="arithmatex">\(\phi\)</span>, the pitch <span class="arithmatex">\(\theta\)</span> and the yaw <span class="arithmatex">\(\psi\)</span>, can describe a rotation too, and <a href="#roll-pitch-and-yaw">Roll, pitch and yaw</a> converts between the two forms. Three angles have special cases. At a pitch <span class="arithmatex">\(\theta\)</span> = ±90°, different combinations of a roll <span class="arithmatex">\(\phi\)</span> and a yaw <span class="arithmatex">\(\psi\)</span> give the same orientation (<a href="https://en.wikipedia.org/wiki/Gimbal_lock">gimbal lock</a>). A quaternion has no such special case. ROS's convention <abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103 prefers quaternions to the other forms of a rotation, for their compact form and because they have no such special cases (<a href="https://www.ros.org/reps/rep-0103.html#rotation-representation"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103: rotation representation</a>). ROS's pose and transform messages carry their orientation or rotation as a quaternion.</p>
+<p>Three angles, the roll <span class="arithmatex">\(\phi\)</span>, the pitch <span class="arithmatex">\(\theta\)</span> and the yaw <span class="arithmatex">\(\psi\)</span>, can describe a rotation too, and <a href="#roll-pitch-and-yaw">Roll, pitch and yaw</a> converts between the two forms. Three angles have a special case at a pitch <span class="arithmatex">\(\theta\)</span> = ±90° (<a href="https://en.wikipedia.org/wiki/Gimbal_lock">gimbal lock</a>). ROS's convention <abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103 prefers quaternions to the other forms of a rotation, for their compact form and because they have no such special case (<a href="https://www.ros.org/reps/rep-0103.html#rotation-representation"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103: rotation representation</a>).</p>
 <h2 id="the-length-1-and-the-rotation-that-does-nothing">The length 1 and the rotation that does nothing</h2>
 <p>The length <span class="arithmatex">\(\lVert\mathbf q\rVert\)</span> of a rotation's quaternion is always 1. The axis <span class="arithmatex">\(\mathbf n\)</span> is a unit vector, so <span class="arithmatex">\(n_x^2 + n_y^2 + n_z^2 = 1\)</span>, and <span class="arithmatex">\(\sin^2 + \cos^2 = 1\)</span> for every angle:</p>
 <div class="arithmatex">\[
@@ -5415,16 +5559,16 @@
 &amp;= 1
 \end{aligned}
 \]</div>
-<p>Four properties follow:</p>
+<p>A rotation's quaternion has four properties:</p>
 <ul>
 <li><strong>A unit quaternion:</strong> a quaternion of the length 1 is called a unit quaternion, and ROS expects one for a rotation. A nonzero quaternion can be normalized by dividing its four numbers by its length. Four zeros can't be normalized.</li>
 <li><strong>Three degrees of freedom:</strong> four numbers with one condition leave three free numbers. So a rotation has three degrees of freedom. Small orientation errors can be described as rotations about three axes, so the covariance of an orientation is a 3 × 3 matrix, as in <a href="../noise-and-covariance/#the-imus-message">the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s message</a>. It records the spread about each axis and how the errors vary together.</li>
-<li><strong>The identity:</strong> the angle <span class="arithmatex">\(\alpha\)</span> = 0 gives <span class="arithmatex">\(\mathbf q = (0, 0, 0, 1)\)</span>, the rotation that does nothing. DiffBot's robot model, written in the Unified Robot Description Format (<abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>), mounts its <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame <code>imu_link</code> without a rotation, with <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10"><code>imu_rpy</code></a> = <code>0 0 0</code>, so that frame's quaternion is the identity. The mounting on DiffBot itself still needs to be measured, as the comment above the setting says.</li>
+<li><strong>The identity:</strong> the angle <span class="arithmatex">\(\alpha\)</span> = 0 gives <span class="arithmatex">\(\mathbf q = (0, 0, 0, 1)\)</span>, the rotation that does nothing. DiffBot's robot model, written in the Unified Robot Description Format (<abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>), mounts its <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame <code>imu_link</code> without a rotation, with <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10"><code>imu_rpy</code></a> = <code>0 0 0</code>, its <a href="#roll-pitch-and-yaw">roll, pitch and yaw</a>, so that frame's quaternion is the identity. The mounting on DiffBot itself still needs to be measured, as the comment above the setting says.</li>
 <li><strong>Two quaternions for each rotation:</strong> <span class="arithmatex">\(\mathbf q\)</span> and <span class="arithmatex">\(-\mathbf q\)</span> describe the same rotation. <span class="arithmatex">\(-\mathbf q\)</span> belongs to the angle <span class="arithmatex">\(\alpha\)</span> + 360° about the same axis.</li>
 </ul>
-<p><strong>Four zeros:</strong> <span class="arithmatex">\((0, 0, 0, 0)\)</span> has the length 0, so four zeros can't encode an orientation. The identity rotation is <span class="arithmatex">\((0, 0, 0, 1)\)</span>. A topic is a named channel for ROS messages. Yet on the topic <code>/diffbot/imu/data_raw</code>, the firmware and the simulation's adapter, which converts the simulated sensor's message to the robot's form, both publish four zeros in <code>orientation</code> and mark the field unavailable. The firmware never sets the orientation, so its message keeps the four zeros that a new message starts with: the constructor of rosserial's <a href="https://github.com/frankjoshua/rosserial_arduino_lib/blob/0.9.1/src/geometry_msgs/Quaternion.h#L24-L30"><code>geometry_msgs::Quaternion</code></a> sets all four numbers to 0. In the simulation, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin's message on <code>/diffbot/imu/gazebo</code> does carry an orientation. The adapter sets the four numbers to 0 in its function <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/scripts/imu_raw_adapter.py#L29-L36"><code>callback()</code></a> before it publishes the message on <code>/diffbot/imu/data_raw</code>. A new <code>geometry_msgs/Quaternion</code> of ROS Noetic on the robot's computer starts as four zeros too. The −1 in <code>orientation_covariance[0]</code> says that the field holds no data, so a node that reads an orientation checks the −1 before it uses the four numbers. In ROS 2, the <a href="https://github.com/ros2/common_interfaces/blob/4.9.2/geometry_msgs/msg/Quaternion.msg">definition of <code>geometry_msgs/Quaternion</code></a> gives <span class="arithmatex">\(q_w\)</span> the default 1, so a new quaternion is the identity there.</p>
+<p><strong>Four zeros:</strong> <span class="arithmatex">\((0, 0, 0, 0)\)</span> has the length 0, so it can't represent any rotation. A ROS message can still hold it: the orientation in the robots' <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> message is four zeros, marked as holding no data, as <a href="#how-ros-stores-a-quaternion">How ROS stores a quaternion</a> explains.</p>
 <h2 id="roll-pitch-and-yaw">Roll, pitch and yaw</h2>
-<p>The roll <span class="arithmatex">\(\phi\)</span>, the pitch <span class="arithmatex">\(\theta\)</span> and the yaw <span class="arithmatex">\(\psi\)</span> are the angles of three rotations, about the x, the y and the z axis. The robots' <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> models and tf2, ROS's library for frames and transforms, use the same order: first the roll <span class="arithmatex">\(\phi\)</span> about the x axis, then the pitch <span class="arithmatex">\(\theta\)</span> about the fixed y axis, then the yaw <span class="arithmatex">\(\psi\)</span> about the fixed z axis. The fixed axes are those of the frame that the rotation starts from, the parent frame. A joint of a <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model places a child part relative to its parent. ROS's <a href="http://wiki.ros.org/urdf/XML/joint"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> specification of a joint</a> defines the <code>rpy</code> of a joint's origin in this way, and tf2's <a href="https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Quaternion.h#L91-L110"><code>setRPY()</code></a> computes the quaternion for this order.</p>
+<p>The roll <span class="arithmatex">\(\phi\)</span>, the pitch <span class="arithmatex">\(\theta\)</span> and the yaw <span class="arithmatex">\(\psi\)</span> are the angles of three rotations, about the x, the y and the z axis. The robots' <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> models and tf2, ROS's library for frames and transforms, apply the three rotations in this order: first the roll <span class="arithmatex">\(\phi\)</span> about the x axis, then the pitch <span class="arithmatex">\(\theta\)</span> about the fixed y axis, then the yaw <span class="arithmatex">\(\psi\)</span> about the fixed z axis. The fixed axes are those of the frame that the rotation starts from, the parent frame. A joint of a <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model places a child part relative to its parent. ROS's <a href="https://wiki.ros.org/urdf/XML/joint"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> specification of a joint</a> defines the <code>rpy</code> of a joint's origin in this way, and tf2's <a href="https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Quaternion.h#L91-L110"><code>setRPY()</code></a> computes the quaternion for this order.</p>
 <p>The figure shows one positive angle at a time on Remo, about the fixed axes of <code>chassis_link</code>, Remo's frame at the center of its base plate. Trace each curved arrow: the roll <span class="arithmatex">\(\phi\)</span> turns +y toward +z and lifts the left side, the pitch <span class="arithmatex">\(\theta\)</span> turns +x toward −z and lowers the front, and the yaw <span class="arithmatex">\(\psi\)</span> turns +x toward +y, a turn to the left:</p>
 <!-- Written by scripts/figures/imu_sim_robot_figures.py -->
 <style>
@@ -5605,7 +5749,7 @@
 \psi = \operatorname{atan2}\big(2\,(q_w q_z + q_x q_y),\ 1 - 2\,(q_y^2 + q_z^2)\big)
 \]</div>
 <p>The result lies between −180° and +180°. At either pitch limit, <span class="arithmatex">\(\theta\)</span> = ±90°, the orientation is still defined, but the roll <span class="arithmatex">\(\phi\)</span> and the yaw <span class="arithmatex">\(\psi\)</span> aren't individually unique. For a pitch <span class="arithmatex">\(\theta\)</span> = +90° alone, <span class="arithmatex">\(\mathbf q = (0, \sqrt{1/2}, 0, \sqrt{1/2})\)</span>, both arguments of <span class="arithmatex">\(\operatorname{atan2}\)</span> are 0.</p>
-<p><strong>The heading on the floor:</strong> as the level robot turns about the vertical z axis, its yaw <span class="arithmatex">\(\psi(t)\)</span> gives its heading at the time <span class="arithmatex">\(t\)</span>. The wheel odometry estimates the robot's motion from the rotation of its wheels. On a level floor, it describes the robot's pose by two position coordinates and one heading, and <a href="../../modeling-control/odometry/">Odometry</a> uses <span class="arithmatex">\(\theta\)</span> for that heading. In the formulas on this page, the pitch <span class="arithmatex">\(\theta\)</span> about the y axis stays at zero throughout that turn. So the orientation in the robots' odometry messages is a yaw-only quaternion. The drive controller turns its heading into a quaternion with <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L434-L435"><code>tf::createQuaternionMsgFromYaw()</code></a> in ros_controllers 0.22.0. The simulation test turns the quaternion back into the heading with <code>euler_from_quaternion()</code>, as <a href="../../../development/simulation-test/#3-connecting-to-the-robot">Connecting to the robot</a> on the Simulation Test page shows.</p>
+<p><strong>The heading on the floor:</strong> as the level robot turns about the vertical z axis, its yaw <span class="arithmatex">\(\psi(t)\)</span> gives its heading at the time <span class="arithmatex">\(t\)</span>. The wheel odometry estimates the robot's motion from the rotation of its wheels. On a level floor, it describes the robot's pose by two position coordinates and one heading, and <a href="../../modeling-control/odometry/">Odometry</a> uses <span class="arithmatex">\(\theta\)</span> for that heading. On this page, <span class="arithmatex">\(\theta\)</span> is the pitch, and the heading is the yaw <span class="arithmatex">\(\psi\)</span>. On a level floor, the roll <span class="arithmatex">\(\phi\)</span> and the pitch <span class="arithmatex">\(\theta\)</span> stay at zero, so the orientation in the robots' odometry messages is a yaw-only quaternion. The drive controller turns its heading into a quaternion with <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L434-L435"><code>tf::createQuaternionMsgFromYaw()</code></a> in ros_controllers 0.22.0. The simulation test turns the quaternion back into the heading with <code>euler_from_quaternion()</code>, as <a href="../../../development/simulation-test/#3-connecting-to-the-robot">Connecting to the robot</a> on the Simulation Test page shows.</p>
 <details class="info">
 <summary>All three angles at once</summary>
 <p>With the abbreviations <span class="arithmatex">\(c_\text{r} = \cos(\phi/2)\)</span> and <span class="arithmatex">\(s_\text{r} = \sin(\phi/2)\)</span> for the roll, <span class="arithmatex">\(c_\text{p} = \cos(\theta/2)\)</span> and <span class="arithmatex">\(s_\text{p} = \sin(\theta/2)\)</span> for the pitch, and <span class="arithmatex">\(c_\text{y} = \cos(\psi/2)\)</span> and <span class="arithmatex">\(s_\text{y} = \sin(\psi/2)\)</span> for the yaw, tf2's <code>setRPY()</code> computes the quaternion as:</p>
@@ -5620,7 +5764,96 @@ q_w &amp;= c_\text{r}\,c_\text{p}\,c_\text{y} + s_\text{r}\,s_\text{p}\,s_\text{
 <p>The result is the product of the three quaternions of the single angles, the yaw's times the pitch's times the roll's. With the roll <span class="arithmatex">\(\phi\)</span> and the pitch <span class="arithmatex">\(\theta\)</span> at 0, <span class="arithmatex">\(c_\text{r} = c_\text{p} = 1\)</span> and <span class="arithmatex">\(s_\text{r} = s_\text{p} = 0\)</span>, and the formulas give the yaw-only quaternion above. In Python, the module <code>tf.transformations</code> of ROS Noetic converts in both directions with <code>quaternion_from_euler()</code> and <code>euler_from_quaternion()</code>, with the same order of the angles and the four numbers in the order <span class="arithmatex">\(q_x\)</span>, <span class="arithmatex">\(q_y\)</span>, <span class="arithmatex">\(q_z\)</span>, <span class="arithmatex">\(q_w\)</span>.</p>
 </details>
 <h2 id="remos-imu-turned-by-90">Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turned by −90°</h2>
-<p>Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> board lies flat on the breadboard, turned so that the board's y axis points forward, its x axis to the right and its z axis up. A tilt test on Remo showed these axes, as <a href="../../../packages/imu/driver-bno055/#bench-checks">Bench checks</a> on the BNO055 page describes. Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model in remo_description 2.5.0 turns the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame <code>imu_link</code> by the yaw <span class="arithmatex">\(\psi\)</span> = −90° about the z axis of <code>chassis_link</code>, the frame at the center of Remo's base plate. The excerpt shows the comment and the two arguments, <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L26"><code>imu_xyz</code></a> for the position and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L27"><code>imu_rpy</code></a> for the orientation, from <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L12-L27"><code>remo.urdf.xacro</code>, lines 12–27</a>:</p>
+<p>Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> board lies flat on the breadboard, turned so that the board's y axis points forward, its x axis to the right and its z axis up. A tilt test on Remo showed these axes, as <a href="../../../packages/imu/driver-bno055/#bench-checks">Bench checks</a> on the BNO055 page describes.</p>
+<p>The figure shows two frames on Remo from above: the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame <code>imu_link</code>, and <code>chassis_link</code> at the center of Remo's base plate. Trace the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s x axis: it points to the robot's right, a quarter turn clockwise from the chassis's forward x axis. Seen from above, clockwise is the negative direction about the upward z axis, so the yaw <span class="arithmatex">\(\psi\)</span> is −90°.</p>
+<p><a id="remos-imu-mounting"></a></p>
+<!-- Written by scripts/figures/imu_sim_robot_figures.py -->
+<style>
+.md-typeset figure.imu-figure{margin:1em auto;width:100%;max-width:none}
+.md-typeset .imu-tabs figure.imu-figure{margin:.6em auto 0}
+.imu-figure .imu-panels{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.8rem 1.6rem}
+.imu-figure .imu-panel{flex:1 1 var(--imu-basis,300px);max-width:var(--imu-max,400px)}
+.md-typeset .imu-figure .imu-panel p{margin:.3em 0 0;font-size:.7rem;text-align:left}
+.md-typeset .imu-figure figcaption{max-width:36rem}
+.imu-fig{display:block;width:100%;height:auto;--imu-x:#d32f2f;--imu-y:#2e7d32;--imu-z:#1565c0;--imu-board:#9db9e6;--imu-gravity:#546e7a;--imu-acceleration:#e65100;--imu-reading:#7b1fa2;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .imu-fig{--imu-x:#ff7b72;--imu-y:#6fcf73;--imu-z:#6cb2ff;--imu-board:#3d5a8c;--imu-gravity:#a7b6be;--imu-acceleration:#ffa94d;--imu-reading:#d79bea}
+.imu-fig text{fill:var(--md-default-fg-color);font-size:12px}
+.imu-fig .title{font-size:13px;font-weight:700}
+.imu-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:11.5px}
+.imu-fig .note{font-size:11.5px;fill:var(--md-default-fg-color--light)}
+.imu-fig .strong{font-weight:700}
+.imu-fig .sub{font-size:10px}
+.imu-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3.5px;stroke-linejoin:round}
+.imu-fig .body{fill:var(--md-default-fg-color--lightest);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .wheel{fill:var(--md-default-fg-color--lighter);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .part{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .board{fill:var(--imu-board);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .floor{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.imu-fig .joint{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6;stroke-dasharray:5 3}
+.imu-fig .guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:2 3}
+.imu-fig .lens{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .inset{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .dot{fill:var(--md-default-fg-color)}
+.imu-fig .x{stroke:var(--imu-x);fill:var(--imu-x)}
+.imu-fig .y{stroke:var(--imu-y);fill:var(--imu-y)}
+.imu-fig .z{stroke:var(--imu-z);fill:var(--imu-z)}
+.imu-fig .gravity{stroke:var(--imu-gravity);fill:var(--imu-gravity)}
+.imu-fig .acceleration{stroke:var(--imu-acceleration);fill:var(--imu-acceleration)}
+.imu-fig .reading{stroke:var(--imu-reading);fill:var(--imu-reading)}
+.imu-fig .motion{stroke:var(--md-default-fg-color--light);fill:var(--md-default-fg-color--light)}
+.imu-fig .context{opacity:.62}
+.imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
+.imu-fig .turn{stroke-width:2}
+.imu-fig .thin{stroke-width:1.5}
+.imu-fig .dashed{stroke-dasharray:4 3}
+.imu-fig .head{stroke:none}
+.imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
+.imu-fig text.x,.imu-fig text.y,.imu-fig text.z,.imu-fig text.gravity,.imu-fig text.acceleration,.imu-fig text.reading{stroke:none;font-weight:700}
+.imu-fig text.halo{stroke:var(--md-default-bg-color)}
+</style>
+<figure class="imu-figure" style="--imu-basis:300px;--imu-max:400px">
+<div class="imu-panels">
+<div class="imu-panel">
+<svg class="imu-fig" viewBox="0 0 340 306" role="img" aria-labelledby="imu-frames-above-title" aria-describedby="imu-frames-above-description"><title id="imu-frames-above-title">chassis_link, imu_joint and imu_link on Remo, from above</title><desc id="imu-frames-above-description">Remo with the Raspberry Pi deck, from above, with its front at the top. chassis_link is at the center of the base plate, with its x axis forward and its y axis to the left. imu_link is at the IMU board on the breadboard, 4.01 cm behind and 2.34 cm left of chassis_link. Its x axis points to the right and its y axis forward. The z axes of both point up, out of the drawing. A dashed line, the fixed joint imu_joint, connects the two origins.</desc>
+<text class="title" x="10" y="18" text-anchor="start">Remo with the Raspberry Pi deck, from above</text>
+<text class="note" x="170" y="38" text-anchor="middle">front</text>
+<rect class="wheel" x="43.3" y="48.5" width="37.5" height="99" rx="4"></rect>
+<rect class="wheel" x="259.2" y="48.5" width="37.5" height="99" rx="4"></rect>
+<rect class="body" x="102.5" y="47" width="135" height="210" rx="5"></rect>
+<rect class="part" x="110" y="170.8" width="120" height="82.5" rx="2"></rect>
+<rect class="board" x="114.7" y="197.1" width="40.5" height="30" rx="1.5"></rect>
+<polyline class="joint" points="170.00,152.00 134.90,212.15"></polyline>
+<polyline class="shaft x" points="170.00,152.00 170.00,116.40"></polyline>
+<polygon class="head x" points="170.00,110.00 173.36,118.00 166.64,118.00"></polygon>
+<text class="x halo" x="170" y="105" text-anchor="middle">x</text>
+<polyline class="shaft y" points="170.00,152.00 134.40,152.00"></polyline>
+<polygon class="head y" points="128.00,152.00 136.00,148.64 136.00,155.36"></polygon>
+<text class="y halo" x="128" y="144" text-anchor="middle">y</text>
+<circle class="ring z" cx="170" cy="152" r="5.5"></circle>
+<circle class="head z" cx="170" cy="152" r="2"></circle>
+<text class="z halo" x="181" y="145" text-anchor="middle">z</text>
+<polyline class="shaft x" points="134.90,212.15 170.50,212.15"></polyline>
+<polygon class="head x" points="176.90,212.15 168.90,215.51 168.90,208.79"></polygon>
+<text class="x halo" x="185.9" y="216.2" text-anchor="middle">x</text>
+<polyline class="shaft y" points="134.90,212.15 134.90,176.55"></polyline>
+<polygon class="head y" points="134.90,170.15 138.26,178.15 131.54,178.15"></polygon>
+<text class="y halo" x="123.9" y="182.2" text-anchor="middle">y</text>
+<circle class="ring z" cx="134.9" cy="212.2" r="5.5"></circle>
+<circle class="head z" cx="134.9" cy="212.2" r="2"></circle>
+<text class="z halo" x="134.9" y="240.2" text-anchor="middle">z</text>
+<text class="mono halo" x="184" y="164" text-anchor="start">chassis_link</text>
+<text class="mono halo" x="98" y="216" text-anchor="end">imu_link</text>
+<text class="mono halo" x="162" y="191" text-anchor="start">imu_joint</text>
+<text class="note halo" x="162" y="204" text-anchor="start">a fixed joint</text>
+<text class="note" x="226" y="248" text-anchor="end">breadboard</text>
+<text class="note" x="170" y="279" text-anchor="middle">imu_joint puts imu_link 4.01 cm back, 2.34 cm left</text>
+<text class="note" x="170" y="295" text-anchor="middle">and 1.3 cm up, and turns it by −90° about z</text>
+</svg>
+</div>
+</div>
+<figcaption>Remo’s frames from above, to scale, the drawing of <a href="../../../packages/imu/simulation/position-and-axes/#the-mounting-on-each-robot">Position and Axes</a>. Trace <code>imu_link</code>’s axes onto <code>chassis_link</code>’s: its y axis (green) points along <code>chassis_link</code>’s +x, forward, and its x axis (red) along <code>chassis_link</code>’s −y, to the robot’s right. Both z axes point up, out of the drawing. This is the yaw <span class="arithmatex">\(\psi\)</span> = −90° of <code>imu_joint</code>.</figcaption>
+</figure>
+<p>Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model in remo_description 2.5.0 turns <code>imu_link</code> by this yaw <span class="arithmatex">\(\psi\)</span> about the z axis of <code>chassis_link</code>. The excerpt shows the comment and the two arguments, <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L26"><code>imu_xyz</code></a> for the position and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L27"><code>imu_rpy</code></a> for the orientation, from <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L12-L27"><code>remo.urdf.xacro</code>, lines 12–27</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">remo.urdf.xacro: the IMU's position and orientation</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">12</span>
 <span class="normal">13</span>
 <span class="normal">14</span>
@@ -5818,93 +6051,7 @@ R &amp;= \begin{pmatrix} \cos\psi &amp; -\sin\psi &amp; 0 \\ \sin\psi &amp; \cos
 <li><strong>Second column, the y axis of <code>imu_link</code>:</strong> <span class="arithmatex">\((1, 0, 0)\)</span>, forward.</li>
 <li><strong>Third column, the z axis of <code>imu_link</code>:</strong> <span class="arithmatex">\((0, 0, 1)\)</span>, up, as the z axis of <code>chassis_link</code>.</li>
 </ul>
-<p>The figure shows both frames on Remo from above. Match the three columns of <span class="arithmatex">\(R\)</span> to the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s labeled x, y and z axes:</p>
-<!-- Written by scripts/figures/imu_sim_robot_figures.py -->
-<style>
-.md-typeset figure.imu-figure{margin:1em auto;width:100%;max-width:none}
-.md-typeset .imu-tabs figure.imu-figure{margin:.6em auto 0}
-.imu-figure .imu-panels{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.8rem 1.6rem}
-.imu-figure .imu-panel{flex:1 1 var(--imu-basis,300px);max-width:var(--imu-max,400px)}
-.md-typeset .imu-figure .imu-panel p{margin:.3em 0 0;font-size:.7rem;text-align:left}
-.md-typeset .imu-figure figcaption{max-width:36rem}
-.imu-fig{display:block;width:100%;height:auto;--imu-x:#d32f2f;--imu-y:#2e7d32;--imu-z:#1565c0;--imu-board:#9db9e6;--imu-gravity:#546e7a;--imu-acceleration:#e65100;--imu-reading:#7b1fa2;font-family:var(--md-text-font-family,Roboto),sans-serif}
-[data-md-color-scheme=slate] .imu-fig{--imu-x:#ff7b72;--imu-y:#6fcf73;--imu-z:#6cb2ff;--imu-board:#3d5a8c;--imu-gravity:#a7b6be;--imu-acceleration:#ffa94d;--imu-reading:#d79bea}
-.imu-fig text{fill:var(--md-default-fg-color);font-size:12px}
-.imu-fig .title{font-size:13px;font-weight:700}
-.imu-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:11.5px}
-.imu-fig .note{font-size:11.5px;fill:var(--md-default-fg-color--light)}
-.imu-fig .strong{font-weight:700}
-.imu-fig .sub{font-size:10px}
-.imu-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3.5px;stroke-linejoin:round}
-.imu-fig .body{fill:var(--md-default-fg-color--lightest);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
-.imu-fig .wheel{fill:var(--md-default-fg-color--lighter);stroke:var(--md-default-fg-color--light);stroke-width:1}
-.imu-fig .part{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
-.imu-fig .board{fill:var(--imu-board);stroke:var(--md-default-fg-color--light);stroke-width:1}
-.imu-fig .floor{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
-.imu-fig .joint{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6;stroke-dasharray:5 3}
-.imu-fig .guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:2 3}
-.imu-fig .lens{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
-.imu-fig .inset{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
-.imu-fig .dot{fill:var(--md-default-fg-color)}
-.imu-fig .x{stroke:var(--imu-x);fill:var(--imu-x)}
-.imu-fig .y{stroke:var(--imu-y);fill:var(--imu-y)}
-.imu-fig .z{stroke:var(--imu-z);fill:var(--imu-z)}
-.imu-fig .gravity{stroke:var(--imu-gravity);fill:var(--imu-gravity)}
-.imu-fig .acceleration{stroke:var(--imu-acceleration);fill:var(--imu-acceleration)}
-.imu-fig .reading{stroke:var(--imu-reading);fill:var(--imu-reading)}
-.imu-fig .motion{stroke:var(--md-default-fg-color--light);fill:var(--md-default-fg-color--light)}
-.imu-fig .context{opacity:.62}
-.imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
-.imu-fig .turn{stroke-width:2}
-.imu-fig .thin{stroke-width:1.5}
-.imu-fig .dashed{stroke-dasharray:4 3}
-.imu-fig .head{stroke:none}
-.imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
-.imu-fig text.x,.imu-fig text.y,.imu-fig text.z,.imu-fig text.gravity,.imu-fig text.acceleration,.imu-fig text.reading{stroke:none;font-weight:700}
-.imu-fig text.halo{stroke:var(--md-default-bg-color)}
-</style>
-<figure class="imu-figure" style="--imu-basis:300px;--imu-max:400px">
-<div class="imu-panels">
-<div class="imu-panel">
-<svg class="imu-fig" viewBox="0 0 340 306" role="img" aria-labelledby="imu-frames-above-title" aria-describedby="imu-frames-above-description"><title id="imu-frames-above-title">chassis_link, imu_joint and imu_link on Remo, from above</title><desc id="imu-frames-above-description">Remo with the Raspberry Pi deck, from above, with its front at the top. chassis_link is at the center of the base plate, with its x axis forward and its y axis to the left. imu_link is at the IMU board on the breadboard, 4.01 cm behind and 2.34 cm left of chassis_link. Its x axis points to the right and its y axis forward. The z axes of both point up, out of the drawing. A dashed line, the fixed joint imu_joint, connects the two origins.</desc>
-<text class="title" x="10" y="18" text-anchor="start">Remo with the Raspberry Pi deck, from above</text>
-<text class="note" x="170" y="38" text-anchor="middle">front</text>
-<rect class="wheel" x="43.3" y="48.5" width="37.5" height="99" rx="4"></rect>
-<rect class="wheel" x="259.2" y="48.5" width="37.5" height="99" rx="4"></rect>
-<rect class="body" x="102.5" y="47" width="135" height="210" rx="5"></rect>
-<rect class="part" x="110" y="170.8" width="120" height="82.5" rx="2"></rect>
-<rect class="board" x="114.7" y="197.1" width="40.5" height="30" rx="1.5"></rect>
-<polyline class="joint" points="170.00,152.00 134.90,212.15"></polyline>
-<polyline class="shaft x" points="170.00,152.00 170.00,116.40"></polyline>
-<polygon class="head x" points="170.00,110.00 173.36,118.00 166.64,118.00"></polygon>
-<text class="x halo" x="170" y="105" text-anchor="middle">x</text>
-<polyline class="shaft y" points="170.00,152.00 134.40,152.00"></polyline>
-<polygon class="head y" points="128.00,152.00 136.00,148.64 136.00,155.36"></polygon>
-<text class="y halo" x="128" y="144" text-anchor="middle">y</text>
-<circle class="ring z" cx="170" cy="152" r="5.5"></circle>
-<circle class="head z" cx="170" cy="152" r="2"></circle>
-<text class="z halo" x="181" y="145" text-anchor="middle">z</text>
-<polyline class="shaft x" points="134.90,212.15 170.50,212.15"></polyline>
-<polygon class="head x" points="176.90,212.15 168.90,215.51 168.90,208.79"></polygon>
-<text class="x halo" x="185.9" y="216.2" text-anchor="middle">x</text>
-<polyline class="shaft y" points="134.90,212.15 134.90,176.55"></polyline>
-<polygon class="head y" points="134.90,170.15 138.26,178.15 131.54,178.15"></polygon>
-<text class="y halo" x="123.9" y="182.2" text-anchor="middle">y</text>
-<circle class="ring z" cx="134.9" cy="212.2" r="5.5"></circle>
-<circle class="head z" cx="134.9" cy="212.2" r="2"></circle>
-<text class="z halo" x="134.9" y="240.2" text-anchor="middle">z</text>
-<text class="mono halo" x="184" y="164" text-anchor="start">chassis_link</text>
-<text class="mono halo" x="98" y="216" text-anchor="end">imu_link</text>
-<text class="mono halo" x="162" y="191" text-anchor="start">imu_joint</text>
-<text class="note halo" x="162" y="204" text-anchor="start">a fixed joint</text>
-<text class="note" x="226" y="248" text-anchor="end">breadboard</text>
-<text class="note" x="170" y="279" text-anchor="middle">imu_joint puts imu_link 4.01 cm back, 2.34 cm left</text>
-<text class="note" x="170" y="295" text-anchor="middle">and 1.3 cm up, and turns it by −90° about z</text>
-</svg>
-</div>
-</div>
-<figcaption>Remo’s frames from above, to scale, the drawing of <a href="../../../packages/imu/simulation/position-and-axes/#the-mounting-on-each-robot">Position and Axes</a>. Trace <code>imu_link</code>’s axes onto <code>chassis_link</code>’s: its y axis (green) points along <code>chassis_link</code>’s +x, forward, and its x axis (red) along <code>chassis_link</code>’s −y, to the robot’s right. Both z axes point up, out of the drawing. This is the yaw <span class="arithmatex">\(\psi\)</span> = −90° of <code>imu_joint</code>.</figcaption>
-</figure>
+<p>Match the three columns of <span class="arithmatex">\(R\)</span> to the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s labeled x, y and z axes in the <a href="#remos-imu-mounting">figure of the mounting</a>.</p>
 <p>These are the axes that the tilt test found. The accelerometer's reading is the specific force <span class="arithmatex">\(\mathbf f\)</span> (m/s²), the acceleration minus gravity, which reads about +9.8 m/s² upward at rest, as the box at the top of <a href="../../../packages/imu/driver-bno055/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Bosch BNO055</a> explains. When Remo speeds up forward by 0.5 m/s², in example values:</p>
 <div class="arithmatex">\[
 \begin{aligned}
@@ -5914,8 +6061,9 @@ R &amp;= \begin{pmatrix} \cos\psi &amp; -\sin\psi &amp; 0 \\ \sin\psi &amp; \cos
 &amp;= \begin{pmatrix} +0.5 \\ 0 \\ +9.8 \end{pmatrix}\ \text{m/s}^2
 \end{aligned}
 \]</div>
-<p>The forward acceleration appears in the board's <span class="arithmatex">\(f_y\)</span> and in the robot's <span class="arithmatex">\(f_x\)</span>. The angular velocity turns the same way: <span class="arithmatex">\((\omega_x, \omega_y, \omega_z)\)</span> of <code>imu_link</code> becomes <span class="arithmatex">\((\omega_y, -\omega_x, \omega_z)\)</span> of <code>chassis_link</code>. The yaw rate <span class="arithmatex">\(\omega_z\)</span>, the turn rate about the upward axis, stays the same, because both z axes point up. The extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>), which estimates the robot's motion from the wheels and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turns the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s measurement into the robot's frame in this way, as <a href="../../../packages/imu/robot_localization/#the-frames">The frames</a> on the Localization page explains. The same rotation takes the angular velocity's covariance matrix <span class="arithmatex">\(\boldsymbol\Sigma\)</span> into chassis coordinates as <span class="arithmatex">\(R\,\boldsymbol\Sigma\,R^\mathsf T\)</span>, where <span class="arithmatex">\(R^\mathsf T\)</span> is the transpose of <span class="arithmatex">\(R\)</span>. Here <span class="arithmatex">\(\boldsymbol\Sigma = \sigma^2 I_3\)</span>, with the 3 × 3 identity matrix <span class="arithmatex">\(I_3\)</span>, with the same variance <span class="arithmatex">\(\sigma^2\)</span> on every axis, so the <a href="../noise-and-covariance/#the-covariance-ellipsoid">covariance sphere</a> has the same radius in both frames.</p>
-<p><strong>In tf:</strong> the ROS program robot_state_publisher reads the robot model. With the default of its setting <code>use_tf_static</code>, it publishes the transform of each fixed joint on the topic <code>/tf_static</code>, in its function <a href="https://github.com/ros/robot_state_publisher/blob/1.15.3/src/robot_state_publisher.cpp#L145-L168"><code>publishFixedTransforms()</code></a>. The transform from <code>chassis_link</code> to <code>imu_link</code> carries the quaternion above as its rotation. The command <code>rosrun tf tf_echo chassis_link imu_link</code> asks ROS for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> frame's position and orientation in the chassis frame. It prints the transform wherever robot_state_publisher runs with Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. For remo_description 2.5.0, in a ROS Noetic container on the PC, the output starts with these lines:</p>
+<p>The forward acceleration appears in the board's <span class="arithmatex">\(f_y\)</span> and in the robot's <span class="arithmatex">\(f_x\)</span>. The angular velocity turns the same way: <span class="arithmatex">\((\omega_x, \omega_y, \omega_z)\)</span> of <code>imu_link</code> becomes <span class="arithmatex">\((\omega_y, -\omega_x, \omega_z)\)</span> of <code>chassis_link</code>. The yaw rate <span class="arithmatex">\(\omega_z\)</span>, the turn rate about the upward axis, stays the same, because both z axes point up. The extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>), which estimates the robot's motion from the wheels and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, turns the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s measurement into the robot's frame in this way, as <a href="../../../packages/imu/robot_localization/#the-frames">The frames</a> on the Localization page explains.</p>
+<p>The same rotation takes the angular velocity's covariance matrix <span class="arithmatex">\(\boldsymbol\Sigma\)</span> into chassis coordinates as <span class="arithmatex">\(R\,\boldsymbol\Sigma\,R^\mathsf T\)</span>, where <span class="arithmatex">\(R^\mathsf T\)</span> is the transpose of <span class="arithmatex">\(R\)</span>. Here <span class="arithmatex">\(\boldsymbol\Sigma = \sigma^2 I_3\)</span>: the same variance <span class="arithmatex">\(\sigma^2\)</span> on every axis, with the 3 × 3 identity matrix <span class="arithmatex">\(I_3\)</span>. So the <a href="../noise-and-covariance/#the-covariance-ellipsoid">covariance sphere</a> has the same radius in both frames.</p>
+<p><strong>In tf:</strong> the ROS program robot_state_publisher reads the robot model. With the default of its setting <code>use_tf_static</code>, it publishes the transform of each fixed joint on the topic <code>/tf_static</code>, in its function <a href="https://github.com/ros/robot_state_publisher/blob/1.15.3/src/robot_state_publisher.cpp#L145-L168"><code>publishFixedTransforms()</code></a>. A topic is a named channel for ROS messages. The transform from <code>chassis_link</code> to <code>imu_link</code> carries the quaternion above as its rotation. The command <code>rosrun tf tf_echo chassis_link imu_link</code> asks ROS for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> frame's position and orientation in the chassis frame. It prints the transform wherever robot_state_publisher runs with Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. For remo_description 2.5.0, in a ROS Noetic container on the PC, the output starts with these lines:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
@@ -5944,14 +6092,17 @@ float64 w
 <p>The fields <code>x</code>, <code>y</code>, <code>z</code> and <code>w</code> are <span class="arithmatex">\(q_x\)</span>, <span class="arithmatex">\(q_y\)</span>, <span class="arithmatex">\(q_z\)</span> and <span class="arithmatex">\(q_w\)</span>. Some libraries take <span class="arithmatex">\(q_w\)</span> first: the constructor <code>Quaternion(w, x, y, z)</code> of the C++ library Eigen, for example (<a href="https://libeigen.gitlab.io/eigen/docs-nightly/classEigen_1_1Quaternion.html">Eigen's <code>Quaternion</code> class</a>). Before you copy four numbers from one library to another, check the order that each one uses.</p>
 <p>In the robots' messages, check where the four numbers come from and whether the orientation is available:</p>
 <ul>
-<li><strong>The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation:</strong> on <code>/diffbot/imu/data_raw</code>, <code>orientation</code> of <a href="../noise-and-covariance/#the-imus-message"><code>sensor_msgs/Imu</code></a> is four zeros with −1 in <code>orientation_covariance[0]</code>, so the field holds no data. The BNO055 can compute its own orientation as a quaternion (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=37">BNO055 datasheet, section 3.6.5.5 on page 37</a>). The chip's registers hold that quaternion with <span class="arithmatex">\(q_w\)</span> first. The firmware doesn't read that quaternion, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses only the yaw rate <span class="arithmatex">\(\omega_z\)</span>.</li>
+<li><strong>The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation:</strong> on the topic <code>/diffbot/imu/data_raw</code>, <code>orientation</code> of <a href="../noise-and-covariance/#the-imus-message"><code>sensor_msgs/Imu</code></a> is four zeros with −1 in <code>orientation_covariance[0]</code>. The −1 says that the field holds no data, so a program that reads an orientation checks the −1 before it uses the four numbers. The zeros come from two places:<ul>
+<li><strong>On the robot:</strong> the firmware never sets the orientation, so its message keeps the four zeros that a new message starts with. The constructor of rosserial's <a href="https://github.com/frankjoshua/rosserial_arduino_lib/blob/0.9.1/src/geometry_msgs/Quaternion.h#L24-L30"><code>geometry_msgs::Quaternion</code></a> sets all four numbers to 0. A new <code>geometry_msgs/Quaternion</code> of ROS Noetic on the robot's computer starts as four zeros too. In ROS 2, the <a href="https://github.com/ros2/common_interfaces/blob/4.9.2/geometry_msgs/msg/Quaternion.msg">definition of <code>geometry_msgs/Quaternion</code></a> gives <span class="arithmatex">\(q_w\)</span> the default 1, so a new quaternion is the identity there. The BNO055 can compute its own orientation as a quaternion (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=37">BNO055 datasheet, section 3.6.5.5 on page 37</a>), which the chip's registers hold with <span class="arithmatex">\(q_w\)</span> first. The firmware doesn't read that quaternion, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses only the yaw rate <span class="arithmatex">\(\omega_z\)</span>.</li>
+<li><strong>In the simulation:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin's message on <code>/diffbot/imu/gazebo</code> does carry an orientation. The adapter, which converts the simulated sensor's message to the robot's form, sets the four numbers to 0 in its function <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/scripts/imu_raw_adapter.py#L29-L36"><code>callback()</code></a> before it publishes the message on <code>/diffbot/imu/data_raw</code>.</li>
+</ul>
+</li>
 <li><strong>The odometry's orientation:</strong> <code>pose.pose.orientation</code> of <code>nav_msgs/Odometry</code> holds the robot's heading as the quaternion of the yaw <span class="arithmatex">\(\psi\)</span> alone. The drive controller publishes this message on <code>/diffbot/mobile_base_controller/odom</code>, and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> on <code>/diffbot/odometry/filtered</code>, as <a href="../../../packages/imu/robot_localization/#the-two-outputs">The two outputs</a> on the Localization page describes.</li>
 <li><strong>The transforms:</strong> each transform on <code>/tf</code> and <code>/tf_static</code> has a rotation. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s changing transform on <code>/tf</code> places the robot's ground frame, <code>base_footprint</code>, in the odometry's reference frame, <code>odom</code>. Its rotation is the heading, the yaw <span class="arithmatex">\(\psi\)</span>. The transform from <code>chassis_link</code> to <code>imu_link</code> on <code>/tf_static</code> holds Remo's −90°.</li>
 </ul>
 <h2 id="further-reading">Further reading</h2>
 <ul>
-<li><strong>Quaternions in ROS:</strong> the ROS wiki's tutorial <a href="http://wiki.ros.org/tf2/Tutorials/Quaternions">quaternion basics</a> shows how to create, invert and multiply quaternions with tf2.</li>
-<li><strong>Rotating a vector:</strong> Wikipedia's <a href="https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation">Quaternions and spatial rotation</a> shows how a product of quaternions rotates a vector, which this page leaves out.</li>
+<li><strong>Quaternions in ROS:</strong> the ROS wiki's tutorial <a href="https://wiki.ros.org/tf2/Tutorials/Quaternions">quaternion basics</a> shows how to create, invert and multiply quaternions with tf2.</li>
 <li><strong>The covariance of an orientation:</strong> <a href="../noise-and-covariance/">Noise and Covariance</a> explains the matrix that says how uncertain a measurement is.</li>
 </ul>
 <!-- Mechanical parts and tools -->
