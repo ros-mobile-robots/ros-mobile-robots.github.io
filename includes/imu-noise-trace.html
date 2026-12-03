@@ -93,7 +93,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -141,15 +141,18 @@
 <path class="zero-line" d="M52,141.0 H182"/>
 <path class="spread-line" d="M52,88.3 H182"/>
 <text x="187.0" y="92.3" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> + </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M189.0,82.8 H196.8"/>
+<path class="accent" d="M189.6,83.7 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M188.4,80.1 H197.2"/>
 <text x="298.0" y="92.3" text-anchor="end">+0.0023</text>
 <path class="mean-line" d="M52,106.5 H182"/>
 <text class="strong" x="187.0" y="110.5" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M189.0,101.0 H196.8"/>
+<path class="accent" d="M189.6,101.9 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M188.4,98.3 H197.2"/>
 <text class="strong" x="298.0" y="110.5" text-anchor="end">+0.0015</text>
 <path class="spread-line" d="M52,124.6 H182"/>
 <text x="187.0" y="128.6" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> − </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M189.0,119.1 H196.8"/>
+<path class="accent" d="M189.6,120.0 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M188.4,116.4 H197.2"/>
 <text x="298.0" y="128.6" text-anchor="end">+0.0007</text>
 <text x="187.0" y="145.0" text-anchor="start">zero</text>
 <text x="298.0" y="145.0" text-anchor="end">0</text>
@@ -215,11 +218,13 @@
 <text x="34.0" y="242.0" text-anchor="start"><tspan>reading, one every 20 ms</tspan></text>
 <path class="mean-line" d="M4.0,256.0 H28.0"/>
 <text x="34.0" y="260.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> estimates the bias </tspan><tspan class="variable">b</tspan></text>
-<path class="mean-bar" d="M36.0,250.5 H43.8"/>
+<path class="accent" d="M36.6,251.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M35.4,247.8 H44.2"/>
 <rect class="spread-band" x="4.0" y="269.0" width="24.0" height="10.0" rx="0"/>
 <path class="spread-line" d="M4.0,269.0 H28.0 M4.0,279.0 H28.0"/>
 <text x="34.0" y="278.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> ± </tspan><tspan class="variable">s</tspan><tspan>: one sample standard deviation</tspan></text>
-<path class="mean-bar" d="M36.0,268.5 H43.8"/>
+<path class="accent" d="M36.6,269.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M35.4,265.8 H44.2"/>
 <path class="level" d="M4.0,292.0 H28.0"/>
 <text x="34.0" y="296.0" text-anchor="start"><tspan>output steps, 1/900 rad/s apart</tspan></text>
 </svg>
@@ -241,15 +246,18 @@
 <path class="zero-line" d="M52,141.0 H412"/>
 <path class="spread-line" d="M52,88.3 H412"/>
 <text x="417.0" y="92.3" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> + </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M419.0,82.8 H426.8"/>
+<path class="accent" d="M419.6,83.7 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M418.4,80.1 H427.2"/>
 <text x="538.0" y="92.3" text-anchor="end">+0.0023</text>
 <path class="mean-line" d="M52,106.5 H412"/>
 <text class="strong" x="417.0" y="110.5" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="mean-bar" d="M419.0,101.0 H426.8"/>
+<path class="accent" d="M419.6,101.9 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M418.4,98.3 H427.2"/>
 <text class="strong" x="538.0" y="110.5" text-anchor="end">+0.0015</text>
 <path class="spread-line" d="M52,124.6 H412"/>
 <text x="417.0" y="128.6" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> − </tspan><tspan class="variable">s</tspan></text>
-<path class="mean-bar" d="M419.0,119.1 H426.8"/>
+<path class="accent" d="M419.6,120.0 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M418.4,116.4 H427.2"/>
 <text x="538.0" y="128.6" text-anchor="end">+0.0007</text>
 <text x="417.0" y="145.0" text-anchor="start">zero</text>
 <text x="538.0" y="145.0" text-anchor="end">0</text>
@@ -321,14 +329,16 @@
 <text x="34.0" y="242.0" text-anchor="start"><tspan>reading, one every 20 ms</tspan></text>
 <path class="mean-line" d="M270.0,238.0 H294.0"/>
 <text x="300.0" y="242.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> estimates the bias </tspan><tspan class="variable">b</tspan></text>
-<path class="mean-bar" d="M302.0,232.5 H309.8"/>
+<path class="accent" d="M302.6,233.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M301.4,229.8 H310.2"/>
 <rect class="spread-band" x="4.0" y="251.0" width="24.0" height="10.0" rx="0"/>
 <path class="spread-line" d="M4.0,251.0 H28.0 M4.0,261.0 H28.0"/>
 <text x="34.0" y="260.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> ± </tspan><tspan class="variable">s</tspan><tspan>: one sample standard deviation</tspan></text>
-<path class="mean-bar" d="M36.0,250.5 H43.8"/>
+<path class="accent" d="M36.6,251.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M35.4,247.8 H44.2"/>
 <path class="level" d="M270.0,256.0 H294.0"/>
 <text x="300.0" y="260.0" text-anchor="start"><tspan>output steps, 1/900 rad/s apart</tspan></text>
 </svg>
-<figcaption><strong>A synthetic example, not a recording of a robot.</strong> A gyroscope at rest that reads in steps of 1/900 rad/s, like the BNO055. The dots are the 50 readings of the first second. The lines come from all 9,000 readings of 180 s: the mean <span class="arithmatex">\(\bar\omega_z\)</span> = +0.00148 rad/s estimates the bias <span class="arithmatex">\(b\)</span>, and the sample standard deviation <span class="arithmatex">\(s\)</span> = 0.00078 rad/s describes the spread of the noise. The readings take 6 distinct values.</figcaption>
+<figcaption><strong>A synthetic example, not a recording of a robot.</strong> A gyroscope at rest that reads in steps of 1/900 rad/s, like the BNO055. The dots are the 50 readings of the first second. The lines come from all 9,000 readings of 180 s: the mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> = +0.00148 rad/s estimates the bias <span class="arithmatex">\(b\)</span>, and the sample standard deviation <span class="arithmatex">\(s\)</span> = 0.00078 rad/s describes the spread of the noise. The readings take 6 distinct values.</figcaption>
 </figure>
 </div>

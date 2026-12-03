@@ -36,6 +36,7 @@
 .imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
 .imu-fig .turn{stroke-width:2}
 .imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
 .imu-fig .dashed{stroke-dasharray:4 3}
 .imu-fig .head{stroke:none}
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
@@ -150,5 +151,5 @@
 <p>The dotted circle is the sensor’s path. <strong>f</strong> points up, at you, and leans toward the center by 0.1°. The arrow of <strong>a</strong> shows only its direction: at the scale of <strong>g</strong>, its 0.02 m/s² would be too short to see.</p>
 </div>
 </div>
-<figcaption markdown="span">`linear_acceleration` is the specific force **f** = **a** − **g**: the acceleration **a** of the sensor minus gravity **g**, in m/s². The three drawings are a level, noise-free example: the floor is level, the robot moves exactly as named, and the readings have no noise. The last line of each drawing gives the reading along `imu_link`’s x, y and z axes on Remo, where the y axis points forward. A message of the simulation differs a little, as the text below the figure explains.</figcaption>
+<figcaption markdown="span">Without errors, `linear_acceleration` is the specific force **f** = **a** − **g**: the acceleration **a** of the sensor minus gravity **g**, in m/s². The three drawings are a level, noise-free example: the floor is level, the robot moves exactly as named, and the readings have no noise. The last line of each drawing gives the reading along `imu_link`’s x, y and z axes on Remo, where the y axis points forward. A message of the simulation differs a little, as the text below the figure explains.</figcaption>
 </figure>

@@ -8,7 +8,8 @@ the others. The script writes these includes, which follow the site's light and 
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
   the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
-  mean by its symbol, an ω with a bar and the index z, as the page's formulas do. The readings are
+  mean by its symbol, an ω with a tilde, a bar and the index z, as the page's formulas do. The
+  readings are
   a synthetic example, made here from a seed: a gyroscope with a bias large enough to see, on the
   BNO055's output steps. The dots are the first second, the lines come from all 180 s. The figure
   has a narrow layout and a wide one for a text column with room for it.
@@ -25,7 +26,7 @@ the others. The script writes these includes, which follow the site's light and 
   The two stamp figures' wide layouts are their narrow ones with a longer time axis.
 - includes/imu-noise-test-measured.html: three messages of which the middle one marks its
   angular velocity as not measured.
-- includes/imu-noise-test-gravity.html: the mean acceleration (2, 3, 6) m/s² of a tilted IMU and
+- includes/imu-noise-test-gravity.html: the mean specific force (2, 3, 6) m/s² of a tilted IMU and
   its length 7 m/s².
 - includes/imu-noise-test-flow.html: the tool's three steps from a bag file to the report, the
   test classes that call each step's functions, the exit with one line and status 1, and the
@@ -55,6 +56,7 @@ import statistics
 from typing import Callable
 from typing import List
 from typing import NamedTuple
+from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
@@ -88,7 +90,8 @@ NOISE_RULES = (
     ('.lv-noise .lv-fig .spread-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6;'
                                        'stroke-dasharray:5 3'),
     ('.lv-noise .lv-fig .reading', f'fill:{FG};fill-opacity:.85;stroke:none'),
-    ('.lv-noise .lv-fig .mean-bar', f'fill:none;stroke:{FG};stroke-width:1.1'),
+    ('.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent',
+     f'fill:none;stroke:{FG};stroke-width:1.1'),
     ('.lv-noise .lv-fig .true-line', f'fill:none;stroke:{FG};stroke-width:1.8'),
     ('.lv-noise .lv-fig .shifted-line', 'fill:none;stroke:var(--lv-imu);stroke-width:1.6;'
                                         'stroke-dasharray:5 3'),
@@ -142,14 +145,19 @@ TRACE_PLOT_TOP = 24
 TRACE_PIXELS_PER_STEP = 26
 TRACE_LEGEND_ROW_HEIGHT = 18
 TRACE_LEGEND_SWATCH_WIDTH = 24
-# The bar over the ω of the mean's symbol, from the start of the symbol's text. KaTeX_Math's
-# italic ω at 14 px is about 9 px wide, and its slant moves the glyph's top to the right
-MEAN_BAR_START = 2.0
-MEAN_BAR_END = 9.8
-MEAN_BAR_HEIGHT = 9.5  # above the baseline
+# The tilde over the ω of a reading, from the start of the symbol's text, and the bar over the
+# tilde in the mean's symbol. KaTeX_Math's italic ω at 14 px is about 9 px wide, and its slant
+# moves the glyph's top to the right
+TILDE_START = 2.6
+TILDE_WAVE = 3.1  # the width of each of the tilde's two half waves
+TILDE_AMPLITUDE = 1.9
+TILDE_HEIGHT = 8.6  # above the baseline
+MEAN_BAR_START = 1.4
+MEAN_BAR_END = 10.2
+MEAN_BAR_HEIGHT = 12.2  # above the baseline
 MEAN_SYMBOL_WIDTH = 15  # the ω and its index z, for a symbol centered on a point
 # The symbols in the captions, in the page's math, which the site's KaTeX script renders
-MEAN_SYMBOL_HTML = '<span class="arithmatex">\\(\\bar\\omega_z\\)</span>'
+MEAN_SYMBOL_HTML = '<span class="arithmatex">\\(\\overline{\\tilde\\omega}_z\\)</span>'
 BIAS_SYMBOL_HTML = '<span class="arithmatex">\\(b\\)</span>'
 SPREAD_SYMBOL_HTML = '<span class="arithmatex">\\(s\\)</span>'
 NOISE_SYMBOL_HTML = '<span class="arithmatex">\\(n_i\\)</span>'
@@ -382,19 +390,37 @@ def trace_x(seconds: float, layout: TraceLayout) -> float:
 
 
 class LegendEntry(NamedTuple):
-    """An entry of the trace figure's legend: the function that draws its mark, and its text."""
+    """An entry of a legend: the function that draws its mark, and its text."""
 
     # Gets the figure, the mark's left edge and the baseline of the entry's text
     draw_mark: Callable[[Figure, float, float], None]
-    label: Sequence[Span]  # the text, after the mean's symbol if starts_with_mean
-    starts_with_mean: bool = False
+    label: Sequence[Span]
+    # Draws a symbol and the label after it: the figure, the text's left edge, its baseline and
+    # the label. Without it, the label stands alone
+    draw_symbol: Optional[Callable[[Figure, float, float, Sequence[Span]], None]] = None
+
+
+def add_tilde(figure: Figure, x: float, y: float) -> None:
+    """Add the tilde over an ω whose text starts at x, y."""
+    half = figure.fixed(TILDE_WAVE)
+    figure.path(f'M{x + figure.fixed(TILDE_START):.1f},{y - TILDE_HEIGHT:.1f} '
+                f'q{half / 2:.2f},{-TILDE_AMPLITUDE} {half:.2f},0 '
+                f't{half:.2f},0', 'accent')
+
+
+def reading_symbol(figure: Figure, x: float, y: float, after: Sequence[Span] = ()) -> None:
+    """Add a reading's symbol at x, y, an ω with a tilde and the indices z and i, then after."""
+    figure.rich_text(x, y, (Span('ω', 'variable'), Span('z', 'subscript index'),
+                            Span(',', 'subscript'), Span('i', 'subscript index')) + tuple(after))
+    add_tilde(figure, x, y)
 
 
 def mean_symbol(figure: Figure, x: float, y: float, after: Sequence[Span] = (),
                 css_class: str = '') -> None:
-    """Add the mean's symbol at x, y, an italic ω with a bar and the index z, then after."""
+    """Add the mean's symbol at x, y, an ω with a tilde, a bar and the index z, then after."""
     figure.rich_text(x, y, (Span('ω', 'variable'), Span('z', 'subscript index')) + tuple(after),
                      css_class=css_class)
+    add_tilde(figure, x, y)
     figure.path(f'M{x + figure.fixed(MEAN_BAR_START):.1f},{y - MEAN_BAR_HEIGHT:.1f} '
                 f'H{x + figure.fixed(MEAN_BAR_END):.1f}', 'mean-bar')
 
@@ -423,10 +449,9 @@ def level_mark(figure: Figure, x: float, y: float) -> None:
 
 TRACE_LEGEND = (
     LegendEntry(reading_mark, (Span(f'reading, one every {1000 // SAMPLE_RATE} ms'),)),
-    LegendEntry(mean_mark, (Span(' estimates the bias '), Span('b', 'variable')),
-                starts_with_mean=True),
+    LegendEntry(mean_mark, (Span(' estimates the bias '), Span('b', 'variable')), mean_symbol),
     LegendEntry(spread_mark, (Span(' ± '), Span('s', 'variable'),
-                              Span(': one sample standard deviation')), starts_with_mean=True),
+                              Span(': one sample standard deviation')), mean_symbol),
     LegendEntry(level_mark, (Span(f'output steps, {GYROSCOPE_STEP_TEXT} apart'),)),
 )
 
@@ -443,10 +468,10 @@ def draw_legend(figure: Figure, entries: Sequence[LegendEntry], top: float,
         y = top + index // layout.legend_columns * TRACE_LEGEND_ROW_HEIGHT
         entry.draw_mark(figure, x, y)
         text_x = x + TRACE_LEGEND_SWATCH_WIDTH + 6
-        if entry.starts_with_mean:
-            mean_symbol(figure, text_x, y, entry.label)
-        else:
+        if entry.draw_symbol is None:
             figure.rich_text(text_x, y, entry.label)
+        else:
+            entry.draw_symbol(figure, text_x, y, entry.label)
     rows = math.ceil(len(entries) / layout.legend_columns)
     return top + (rows - 1) * TRACE_LEGEND_ROW_HEIGHT + 6
 
@@ -592,8 +617,8 @@ def turn_x(seconds: float, layout: TraceLayout) -> float:
 
 def true_rate_spans(after: Sequence[Span] = ()) -> Tuple[Span, ...]:
     """Return the spans of the true yaw rate's symbol, followed by after."""
-    return (Span('ω', 'variable'), Span('z', 'subscript index'), Span(',true', 'subscript'),
-            Span('('), Span('t', 'variable'), Span(')')) + tuple(after)
+    return (Span('ω', 'variable'), Span('z', 'subscript index'), Span('('), Span('t', 'variable'),
+            Span(')')) + tuple(after)
 
 
 def true_line_mark(figure: Figure, x: float, y: float) -> None:
@@ -610,9 +635,8 @@ TURN_LEGEND = (
     LegendEntry(true_line_mark, true_rate_spans((Span(': the true yaw rate'),))),
     LegendEntry(shifted_line_mark, true_rate_spans((Span(' + '), Span('b', 'variable'),
                                                     Span(': shifted by the bias')))),
-    LegendEntry(reading_mark, (Span('ω', 'variable'), Span('z', 'subscript index'),
-                               Span(',', 'subscript'), Span('i', 'subscript index'),
-                               Span(f': a reading, one every {1000 // SAMPLE_RATE} ms'))),
+    LegendEntry(reading_mark, (Span(f': a reading, one every {1000 // SAMPLE_RATE} ms'),),
+                reading_symbol),
 )
 
 
@@ -708,8 +732,8 @@ def three_readings_figure() -> Figure:
     mean_steps = round(statistics.fmean(YAW_RATES_ONE_STEP_APART))
     figure = Figure('imu-noise-three-readings', f'Three yaw-rate readings on an axis: {readings}. '
                     f'Their mean is {NUMBER_WORDS[mean_steps]} step. The outer readings deviate '
-                    'from the mean by one step each', 126, DRAWING_WIDTH)
-    axis_y, first_x, pixels_per_step = 78, 62, 88
+                    'from the mean by one step each', 136, DRAWING_WIDTH)
+    axis_y, first_x, pixels_per_step = 88, 62, 88
     positions = [first_x + steps * pixels_per_step for steps in YAW_RATES_ONE_STEP_APART]
     mean_x = sum(positions) / len(positions)
     figure.path(f'M{first_x - 40},{axis_y} H{positions[-1] + 40}', 'axis')
@@ -957,11 +981,11 @@ def isometric(point: Point, origin: DrawingPoint, pixels_per_unit: float) -> Dra
 
 
 def gravity_figure() -> Figure:
-    """Return the drawing of the mean acceleration of a tilted IMU as a vector in a box."""
+    """Return the drawing of the mean specific force of a tilted IMU as a vector in a box."""
     mean_x, mean_y, mean_z = TILTED_MEAN_ACCELERATION
     length = math.hypot(mean_x, mean_y, mean_z)
     origin, pixels_per_unit = DrawingPoint(86.0, 150.0), 19.0
-    figure = Figure('imu-noise-test-gravity', 'The mean acceleration of a tilted IMU as an '
+    figure = Figure('imu-noise-test-gravity', 'The mean specific force of a tilted IMU as an '
                     f'arrow from the origin to the point x = {mean_x:g}, y = {mean_y:g}, '
                     f'z = {mean_z:g} m/s². The arrow is {length:g} m/s² long', 206,
                     DRAWING_WIDTH)
@@ -990,7 +1014,7 @@ def gravity_figure() -> Figure:
     figure.arrow(origin.x, origin.y, tip_x, tip_y, 'gravity')
     # To the right of the box, whose right edge is at y = mean_y
     label_x = isometric(Point(0, mean_y, 0), origin, pixels_per_unit).x + 14
-    figure.text(label_x, tip_y + 2, 'mean acceleration', 'strong')
+    figure.text(label_x, tip_y + 2, 'mean specific force', 'strong')
     figure.text(label_x, tip_y + 18, f'({mean_x:g}, {mean_y:g}, {mean_z:g}) m/s²')
     figure.text(label_x, tip_y + 40, f'length {length:g} m/s²', 'strong')
     figure.text(label_x, tip_y + 56, f'√({mean_x:g}² + {mean_y:g}² + {mean_z:g}²)')
@@ -998,11 +1022,11 @@ def gravity_figure() -> Figure:
 
 
 def write_gravity() -> None:
-    """Write the figure of gravity as the length of the mean acceleration."""
+    """Write the figure of gravity as the length of the mean specific force."""
     write_figure(
         'includes/imu-noise-test-gravity.html', gravity_figure(),
-        'A tilted IMU measures gravity on all three axes. The length of the mean acceleration '
-        "doesn't depend on the tilt.")
+        'In this example at rest, the tilt changes how the ideal specific force is shared among '
+        "the three axes. Turning the axes keeps the vector's length.")
 
 
 # The flow figure: the cards of the steps right of the command tests' bracket, and the two

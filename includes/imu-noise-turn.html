@@ -93,7 +93,7 @@
 .lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
 .lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
-.lv-noise .lv-fig .mean-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
 .lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
@@ -242,11 +242,12 @@
 <text class="note" x="249.0" y="267.0" text-anchor="middle">1.5</text>
 <text class="note" x="167.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
 <path class="true-line" d="M4.0,308.0 H28.0"/>
-<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
 <path class="shifted-line" d="M4.0,326.0 H28.0"/>
-<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
 <circle class="reading" cx="16.0" cy="344.0" r="2"/>
 <text x="34.0" y="348.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<path class="accent" d="M36.6,339.4 q1.55,-1.9 3.10,0 t3.10,0"/>
 </svg>
 <svg class="lv-fig lv-layout-wide" viewBox="0 0 540 340" role="img" aria-labelledby="imu-noise-turn-wide-title"><title id="imu-noise-turn-wide-title">A turn of a robot against time: the true yaw rate, the same curve shifted up by the bias, and the readings scattered around the shifted curve. At one reading, an arrow up marks the bias and an arrow down the noise</title>
 <text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
@@ -379,11 +380,12 @@
 <text class="note" x="530.0" y="267.0" text-anchor="middle">1.8</text>
 <text class="note" x="287.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
 <path class="true-line" d="M4.0,308.0 H28.0"/>
-<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
 <path class="shifted-line" d="M270.0,308.0 H294.0"/>
-<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,true</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
 <circle class="reading" cx="16.0" cy="326.0" r="2"/>
 <text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<path class="accent" d="M36.6,321.4 q1.55,-1.9 3.10,0 t3.10,0"/>
 </svg>
 <figcaption><strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at 0.5 rad/s that starts and ends at rest. The bias <span class="arithmatex">\(b\)</span> = 0.1 rad/s and the noise model's standard deviation <span class="arithmatex">\(\sigma\)</span> = 0.03 rad/s are enlarged so that both show, and the synthetic readings have no output steps. At the time <span class="arithmatex">\(t_i\)</span> = 0.90 s, the bias raises the true yaw rate from 0.50 to 0.60 rad/s, and the chosen noise <span class="arithmatex">\(n_i\)</span> = −0.06 rad/s puts the marked reading at 0.54 rad/s.</figcaption>
 </figure>

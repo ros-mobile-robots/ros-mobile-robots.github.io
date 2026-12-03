@@ -17,6 +17,7 @@ from types import ModuleType
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import NamedTuple
 from typing import Sequence
 from typing import Tuple
 import unittest
@@ -50,17 +51,25 @@ MEAN_SYMBOL_TEXT = 'ωz'
 # The bar must lie over the ω: within this distance right of the text's start and this height
 # range above its baseline
 MEAN_BAR_REACH = 12
-MEAN_BAR_HEIGHTS = (6, 12)
+MEAN_BAR_HEIGHTS = (10, 14)
 MEAN_BAR_SHORTEST = 5  # a bar shorter than this doesn't span the ω visibly
+ROOM_UNDER_A_LINE = 5  # px, below a line's baseline, for its descenders and some air
 # The bar's path: a move and a horizontal line, nothing else
 MEAN_BAR_PATH = re.compile(r'M(-?[\d.]+),(-?[\d.]+) H(-?[\d.]+)')
+# A tilde's path: its start, the first half wave's control point and end, and the second half
+# wave's end. SVG mirrors the control point for the second one
+TILDE_PATH = re.compile(r'M(-?[\d.]+),(-?[\d.]+) q(-?[\d.]+),(-?[\d.]+) (-?[\d.]+),0 '
+                        r't(-?[\d.]+),0')
+TILDE_HEIGHTS = (6, 10)  # px, how far above its symbol's baseline a tilde starts
+VISIBLE_WAVE = 0.7  # px, how far a tilde rises and falls at least
+VISIBLE_TILDE_WIDTH = 4  # px
 # The three-readings label stands over the mean's line: the line runs through the symbol
 MEAN_SYMBOL_REACH = 16
 # The trace's legend as a reader sees it, one entry for each kind of mark
 EXPECTED_LEGEND = ['reading, one every 20 ms', 'ωz estimates the bias b',
                    'ωz ± s: one sample standard deviation', 'output steps, 1/900 rad/s apart']
 # The turn figure's legend as a reader sees it, and the labels of its two arrows
-EXPECTED_TURN_LEGEND = ['ωz,true(t): the true yaw rate', 'ωz,true(t) + b: shifted by the bias',
+EXPECTED_TURN_LEGEND = ['ωz(t): the true yaw rate', 'ωz(t) + b: shifted by the bias',
                         'ωz,i: a reading, one every 20 ms']
 TURN_ARROW_LABELS = ['b', 'ni']
 # The turn's true yaw rate may change by at most this much between two points 10 ms apart: a
@@ -324,6 +333,39 @@ class TestTraceLayouts(unittest.TestCase):
                              ['lv-fig lv-layout-narrow', 'lv-fig lv-layout-wide'], include_name)
 
 
+class Tilde(NamedTuple):
+    """A drawn tilde: where it starts, how wide it is, and how far it rises and falls, in px."""
+
+    x: float
+    y: float
+    width: float
+    rise: float
+    fall: float
+
+
+def drawn_tildes(svg: ElementTree.Element) -> List[Tilde]:
+    """Return the drawn tildes, and fail when an accent isn't one."""
+    tildes = []
+    for element in svg.iter('path'):
+        if element.get('class') != 'accent':
+            continue
+        path = TILDE_PATH.fullmatch(element.attrib['d'])
+        if path is None:
+            raise AssertionError(f'{element.attrib["d"]} is no tilde')
+        # A quadratic curve reaches half of its control point's height
+        x, y, _, control_height, first_width, second_width = (float(value)
+                                                              for value in path.groups())
+        tildes.append(Tilde(x, y, first_width + second_width, -control_height / 2,
+                            -control_height / 2))
+    return tildes
+
+
+def is_over(tilde: Tilde, x: float, y: float) -> bool:
+    """Return whether a tilde lies over the ω whose text starts at x, y."""
+    return (x < tilde.x < x + MEAN_BAR_SHORTEST
+            and TILDE_HEIGHTS[0] < y - tilde.y < TILDE_HEIGHTS[1])
+
+
 class TestMeanSymbol(unittest.TestCase):
     """Each label with the mean's symbol has the bar over its ω, in the trace and the readings."""
 
@@ -349,6 +391,52 @@ class TestMeanSymbol(unittest.TestCase):
                         if x < start and start + MEAN_BAR_SHORTEST <= end < x + MEAN_BAR_REACH
                         and MEAN_BAR_HEIGHTS[0] < y - bar_y < MEAN_BAR_HEIGHTS[1]]
                 self.assertEqual(len(over), 1, f'{drawing.name} at {x}, {y}')
+
+    def test_every_mean_symbol_has_one_tilde_between_its_omega_and_its_bar(self) -> None:
+        """Check the tildes' number and places in the trace's layouts and the three readings."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        drawings = [figures.trace_figure(trace, layout) for layout in figures.TRACE_LAYOUTS]
+        drawings.append(figures.three_readings_figure())
+        for drawing in drawings:
+            svg = ElementTree.fromstring(drawing.svg())
+            starts = [(float(element.attrib['x']), float(element.attrib['y']))
+                      for element in svg.iter('text')
+                      if ''.join(element.itertext()).startswith(MEAN_SYMBOL_TEXT)]
+            self.assertTrue(starts, drawing.name)
+            tildes = drawn_tildes(svg)
+            self.assertEqual(len(tildes), len(starts), drawing.name)
+            for x, y in starts:
+                over = [tilde for tilde in tildes if is_over(tilde, x, y)]
+                self.assertEqual(len(over), 1, f'{drawing.name} at {x}, {y}')
+
+    def test_every_drawn_tilde_visibly_rises_and_falls_across_its_width(self) -> None:
+        """Check each tilde's wave, which tells it from a bar or a stroke, in every layout."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        drawings = [figures.trace_figure(trace, layout) for layout in figures.TRACE_LAYOUTS]
+        drawings += [figures.turn_figure(layout) for layout in figures.TURN_LAYOUTS]
+        drawings.append(figures.three_readings_figure())
+        for drawing in drawings:
+            tildes = drawn_tildes(ElementTree.fromstring(drawing.svg()))
+            self.assertTrue(tildes, drawing.name)
+            for tilde in tildes:
+                self.assertGreater(tilde.width, VISIBLE_TILDE_WIDTH, drawing.name)
+                self.assertGreater(tilde.rise, VISIBLE_WAVE, drawing.name)
+                self.assertGreater(tilde.fall, VISIBLE_WAVE, drawing.name)
+
+    def test_three_readings_figure_leaves_room_between_its_unit_and_the_means_bar(self) -> None:
+        """Check the distance from the unit's baseline to the bar below it."""
+        figures = load_script()
+        svg = ElementTree.fromstring(figures.three_readings_figure().svg())
+        units = [element for element in svg.iter('text')
+                 if ''.join(element.itertext()) == 'angular_velocity.z in rad/s']
+        bars = [MEAN_BAR_PATH.fullmatch(element.attrib['d'])
+                for element in svg.iter('path') if element.get('class') == 'mean-bar']
+        self.assertEqual((len(units), len(bars)), (1, 1))
+        bar = bars[0]
+        assert bar is not None
+        self.assertGreater(float(bar.group(2)) - float(units[0].attrib['y']), ROOM_UNDER_A_LINE)
 
     def test_three_readings_figure_labels_the_mean_line_with_the_symbol_above_it(self) -> None:
         """Check that the symbol stands above the mean's line, with the line through it."""
@@ -499,6 +587,20 @@ class TestTurnFigure(unittest.TestCase):
             texts = [''.join(element.itertext()) for element in svg.iter('text')]
             for label in EXPECTED_TURN_LEGEND + TURN_ARROW_LABELS:
                 self.assertEqual(texts.count(label), 1, f'{label} in {layout.name}')
+
+    def test_turn_legend_marks_only_the_reading_with_a_tilde(self) -> None:
+        """Check that each layout has one tilde, over the reading's ω in the legend."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            readings = [(float(element.attrib['x']), float(element.attrib['y']))
+                        for element in svg.iter('text')
+                        if ''.join(element.itertext()) == EXPECTED_TURN_LEGEND[-1]]
+            self.assertEqual(len(readings), 1, layout.name)
+            x, y = readings[0]
+            tildes = drawn_tildes(svg)
+            self.assertEqual(len(tildes), 1, layout.name)
+            self.assertTrue(is_over(tildes[0], x, y), layout.name)
 
 
 class TestPlotLayouts(unittest.TestCase):

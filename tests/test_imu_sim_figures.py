@@ -42,6 +42,13 @@ INCLUDE_NAMES = {
     'imu_sim_test_figures.py': ['imu-sim-test-at-rest.html', 'imu-sim-test-left-turn.html',
                                 'imu-sim-test-reset.html'],
 }
+# A 12 px line of text: the width and the height of its ω and its full height, in SVG units
+OMEGA_WIDTH = 10
+OMEGA_HEIGHT = 6
+LINE_HEIGHT = 12
+# How far a tilde rises and falls at least, and how wide it is at least, in SVG units
+VISIBLE_WAVE = 0.7
+VISIBLE_TILDE_WIDTH = 4
 
 
 class RadioInput(NamedTuple):
@@ -281,6 +288,42 @@ class TestDirections(unittest.TestCase):
         self.assertIsNotNone(rotation)
         assert rotation is not None
         self.assertEqual(float(rotation.group(1)), -90.0)
+
+
+class TestReportedAngularVelocity(unittest.TestCase):
+    """The angular velocity figure marks each axis' symbol as a reported value."""
+
+    def test_each_reported_angular_velocity_has_one_tilde_over_its_omega(self) -> None:
+        """Check the symbol and the tilde of each axis, and that the tilde lies over the ω."""
+        root = svg_root(imu_sim_robot_figures.angular_velocity_figure())
+        for axis_name in imu_sim_robot_figures.AXIS_NAMES:
+            with self.subTest(axis=axis_name):
+                symbols = [element for element in root.iter('text')
+                           if ''.join(element.itertext()) == f'ω{axis_name}']
+                self.assertEqual(len(symbols), 1)
+                x, y = float(symbols[0].get('x', '')), float(symbols[0].get('y', ''))
+                tildes = [polyline_points(line)
+                          for line in elements_with_class(root, 'polyline', 'accent')
+                          if axis_name in line.get('class', '').split()]
+                self.assertEqual(len(tildes), 1)
+                for point in tildes[0]:
+                    self.assertTrue(x <= point.x <= x + OMEGA_WIDTH, point)
+                    self.assertTrue(y - LINE_HEIGHT < point.y < y - OMEGA_HEIGHT, point)
+
+    def test_each_reported_angular_velocitys_tilde_rises_and_falls_across_its_width(self) -> None:
+        """Check each tilde's wave, which tells it from a bar or a stroke."""
+        root = svg_root(imu_sim_robot_figures.angular_velocity_figure())
+        tildes = elements_with_class(root, 'polyline', 'accent')
+        self.assertEqual(len(tildes), len(imu_sim_robot_figures.AXIS_NAMES))
+        for tilde in tildes:
+            points = polyline_points(tilde)
+            half = len(points) // 2
+            # SVG's y axis points down, so the rise is toward a smaller y
+            rise = points[0].y - min(point.y for point in points[:half])
+            fall = max(point.y for point in points[half:]) - points[0].y
+            self.assertGreater(points[-1].x - points[0].x, VISIBLE_TILDE_WIDTH)
+            self.assertGreater(rise, VISIBLE_WAVE)
+            self.assertGreater(fall, VISIBLE_WAVE)
 
 
 class TestRotationAngles(unittest.TestCase):

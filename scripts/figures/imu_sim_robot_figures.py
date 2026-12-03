@@ -246,6 +246,7 @@ RULES = (
     ('.imu-fig .shaft', 'fill:none;stroke-width:2.4;stroke-linecap:round'),
     ('.imu-fig .turn', 'stroke-width:2'),
     ('.imu-fig .thin', 'stroke-width:1.5'),
+    ('.imu-fig .accent', 'stroke-width:1.3'),
     ('.imu-fig .dashed', 'stroke-dasharray:4 3'),
     ('.imu-fig .head', 'stroke:none'),
     ('.imu-fig .ring', f'fill:{BG};stroke-width:1.8'),
@@ -780,6 +781,17 @@ def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: 
             rotation_arrow_positions(origin, axis, distance, radius, first_angle)]
 
 
+def draw_reported_angular_velocity(figure: Figure, position: Point, axis_name: str) -> None:
+    """Add the symbol of the reported angular velocity about an axis: an ω with a tilde."""
+    figure.text_markup(position, svg_subscript('ω', axis_name), f'{axis_name} halo')
+    left, top = position.x + REPORTED_TILDE.x, position.y + REPORTED_TILDE.y
+    wave = REPORTED_TILDE_WAVE
+    half_waves = [step / REPORTED_TILDE_STEPS for step in range(2 * REPORTED_TILDE_STEPS + 1)]
+    figure.polyline([Point(left + wave * half_wave,
+                           top - REPORTED_TILDE_AMPLITUDE * math.sin(math.pi * half_wave))
+                     for half_wave in half_waves], f'shaft accent {axis_name}')
+
+
 def angular_velocity_figure() -> Figure:
     """Return the drawing of the angular velocity about each of imu_link's axes."""
     figure = Figure('imu-angular-velocity', 360, 330, 'The angular velocity about imu_link’s '
@@ -789,8 +801,8 @@ def angular_velocity_figure() -> Figure:
                     'curved arrow turns about each axis in the direction that counts as '
                     'positive: counterclockwise when the axis points at the viewer. The arrow '
                     'about z is the yaw rate, which is positive in a left turn: a left turn at '
-                    f'{TURN_RATE} rad/s reads {format_signed_number(TURN_RATE)} rad/s. The EKF '
-                    'fuses this value.')
+                    f'{TURN_RATE} rad/s reads about {format_signed_number(TURN_RATE)} rad/s. The '
+                    'EKF fuses this value.')
     view = view_from_behind(1300, Point(166, 168), 30, 35)
     figure.elements.append('<g class="context">')
     draw_remo_from_behind(figure, view)
@@ -811,17 +823,25 @@ def angular_velocity_figure() -> Figure:
                                                   0.2 * length, first_angles[name]),
                             f'turn {name}', 8)
     figure.circle(start, 3, 'dot')
-    figure.text_markup(Point(70, 28), svg_subscript('ω', 'z'), 'z', 'end')
-    figure.text(Point(78, 28), f'yaw rate. Left turn at {TURN_RATE} rad/s: '
+    draw_reported_angular_velocity(figure, Point(54, 28), 'z')
+    figure.text(Point(78, 28), f'yaw rate. Left turn at {TURN_RATE} rad/s: near '
                                f'{format_signed_number(TURN_RATE)} rad/s.')
     figure.text(Point(78, 44), 'The EKF fuses this value.')
-    figure.text_markup(Point(186, 150), svg_subscript('ω', 'y'), 'y halo')
-    figure.text_markup(Point(199, 246), svg_subscript('ω', 'x'), 'x halo')
+    draw_reported_angular_velocity(figure, Point(186, 150), 'y')
+    draw_reported_angular_velocity(figure, Point(199, 246), 'x')
     figure.text(Point(180, 306), 'Each curved arrow shows the direction that counts', 'note',
                 'middle')
     figure.text(Point(180, 321), 'as positive for the angular velocity about its axis', 'note',
                 'middle')
     return figure
+
+
+# The tilde over the ω of a reported angular velocity: its start from the symbol's start, the width
+# of each of its two half waves and their height, in SVG units
+REPORTED_TILDE = Point(1.4, -9.2)
+REPORTED_TILDE_WAVE = 3.4
+REPORTED_TILDE_AMPLITUDE = 1.3
+REPORTED_TILDE_STEPS = 8  # straight pieces in each half wave
 
 
 # The roll, pitch and yaw drawings: their size in SVG units, the scale of Remo in SVG units per m,
@@ -1184,7 +1204,8 @@ def write_angular_velocity() -> None:
                'curl in the positive direction. On Remo, `imu_link`’s y axis points forward and '
                'its x axis to the robot’s right, because the board is mounted turned by '
                f'{format_degrees(IMU_YAW)} about z, as the [figure of Remo’s frames]'
-               '(position-and-axes.md) shows.')
+               '(position-and-axes.md) shows. The tilde over an ω marks the value that the '
+               'sensor reports.')
     write_include('includes/imu-sim-angular-velocity.html', figure_element(
         'imu', panels_html([Panel(angular_velocity_figure())]), caption,
         PanelWidths(basis=300, widest=480)))
@@ -1214,12 +1235,12 @@ def specific_force_panels() -> List[Panel]:
 
 def write_specific_force() -> None:
     """Write the include with the specific force in three situations."""
-    caption = ('`linear_acceleration` is the specific force **f** = **a** − **g**: the '
-               'acceleration **a** of the sensor minus gravity **g**, in m/s². The three '
-               'drawings are a level, noise-free example: the floor is level, the robot moves '
-               'exactly as named, and the readings have no noise. The last line of each drawing '
-               'gives the reading along `imu_link`’s x, y and z axes on Remo, where the y axis '
-               'points forward. A message of the simulation differs a little, as the text '
+    caption = ('Without errors, `linear_acceleration` is the specific force **f** = **a** − '
+               '**g**: the acceleration **a** of the sensor minus gravity **g**, in m/s². The '
+               'three drawings are a level, noise-free example: the floor is level, the robot '
+               'moves exactly as named, and the readings have no noise. The last line of each '
+               'drawing gives the reading along `imu_link`’s x, y and z axes on Remo, where the '
+               'y axis points forward. A message of the simulation differs a little, as the text '
                'below the figure explains.')
     write_include('includes/imu-sim-specific-force.html', figure_element(
         'imu', panels_html(specific_force_panels()), caption,

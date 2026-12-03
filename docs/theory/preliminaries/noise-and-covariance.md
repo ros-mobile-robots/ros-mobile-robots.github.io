@@ -4,7 +4,7 @@ A stationary gyroscope gives slightly different readings from one sample to the 
 
 The sections build on each other, from one measured value to a vector, an ordered list of values, and then to the filter. A covariance matrix arranges the variances and covariances of a vector's values in rows and columns:
 
-1. [The noise of one value](#the-noise-of-one-value): the bias $b$ and the noise $n_i$ in a figure, then the sample mean $\bar\omega_z$, the sample variance $s^2$ and the sample standard deviation $s$, worked by hand for three readings of a gyroscope.
+1. [The noise of one value](#the-noise-of-one-value): the bias $b$ and the noise $n_i$ in a figure, then the sample mean $\overline{\tilde\omega}_z$, the sample variance $s^2$ and the sample standard deviation $s$, worked by hand for three readings of a gyroscope.
 2. [The normal distribution](#the-normal-distribution): the shape of the noise $n$ that the simulated IMU adds, and why the EKF describes an error by a mean $\boldsymbol\mu$ and a covariance matrix $\boldsymbol\Sigma$.
 3. [The covariance of two values](#the-covariance-of-two-values): whether the errors of two values go up and down together, measured by their covariance $\sigma_{xy}$, and why independent errors have the covariance 0.
 4. [The covariance matrix and its ellipsoid](#the-covariance-matrix-and-its-ellipsoid): all variances and covariances of a vector in one matrix $\boldsymbol\Sigma$, and the shape that the matrix describes.
@@ -15,18 +15,18 @@ Each example says where its numbers come from: a setting in the robots' code, a 
 
 ## The noise of one value
 
-A gyroscope measures how fast the sensor turns, as an angular velocity $\boldsymbol\omega$ in rad/s. The robots' EKF uses one of its three values, the yaw rate $\omega_z$, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time $t_i$, nominally every 20 ms on the robots. The index $i$ numbers the readings, and $t_i$ is the time of reading $i$. The true yaw rate changes over time, $\omega_{z,\text{true}}(t)$. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:
+A gyroscope measures how fast the sensor turns, as an angular velocity $\boldsymbol\omega$ in rad/s. The robots' EKF uses one of its three values, the yaw rate $\omega_z$, the angular velocity about the upward axis. The gyroscope reports one reading at each sample time $t_i$, nominally every 20 ms on the robots. The index $i$ numbers the readings, and $t_i$ is the time of reading $i$. The true yaw rate changes over time, $\omega_z(t)$. On a level floor, it is 0 rad/s whenever the robot's heading stays the same, at rest and while the robot drives straight. A perfect gyroscope would report the true yaw rate every time. A real gyroscope doesn't. Two things move its readings away from the true value:
 
 - **The bias $b(t)$:** the offset of the true mean $\mu(t)$ from the true value. The true mean is the average reading that we would expect at the time $t$, for the robot's motion and the current bias. More likely readings count more toward that average, which is called the expected value. The bias changes only slowly. A single reading can still lie on the other side of the true value.
 - **The noise $n_i$:** the difference between the reading at the time $t_i$ and the true mean $\mu(t_i)$. It differs from one reading to the next. Measured from the true mean, the noise has the expected value $\mathrm E[n_i]$ = 0.
 
-So the true mean is the true yaw rate plus the bias, $\mu(t_i) = \omega_{z,\text{true}}(t_i) + b(t_i)$. A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). At the time $t_i$, the gyroscope reports the reading $\omega_{z,i}$:
+So the true mean is the true yaw rate plus the bias, $\mu(t_i) = \omega_z(t_i) + b(t_i)$. A common model of a gyroscope adds both errors to the true value. Kalibr, a tool for calibrating cameras and IMUs, documents it ([Kalibr: IMU noise model](https://github.com/ethz-asl/kalibr/wiki/IMU-Noise-Model/5554bbd9471958eba5d88d86c701aa9941323d28)). At the time $t_i$, the gyroscope reports the reading $\tilde\omega_{z,i}$:
 
 $$
-\omega_{z,i} = \omega_{z,\text{true}}(t_i) + b(t_i) + n_i
+\tilde\omega_{z,i} = \omega_z(t_i) + b(t_i) + n_i
 $$
 
-The simulated IMU has the same model without a bias, as [From Measurement to Message](../../packages/imu/simulation/measurement-to-message.md#reading-the-sensor-and-adding-noise) shows. Kalibr writes the model in continuous time, with a tilde for the reported value: $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. Where the IMU pages compare a reported value with its value without errors, the reported value has the plain symbol, and the other one has the subscript "true".
+The tilde marks a value that the sensor reports, and the plain symbol is the true value. This is Kalibr's notation. Kalibr writes the model in continuous time, as $\tilde\omega(t) = \omega(t) + b(t) + n(t)$. All IMU pages write a reported value with the tilde. The simulated IMU has the same model without a bias, as [From Measurement to Message](../../packages/imu/simulation/measurement-to-message.md#reading-the-sensor-and-adding-noise) shows.
 
 The figure's caption gives the noise's standard deviation $\sigma$, the typical spread of the readings around their true mean, in the readings' own unit. The figure follows the model through one turn of a robot. At the marked reading, trace the two arrows: from the true yaw rate to the shifted line, the bias $b$, then from that line to the reading, its noise $n_i$:
 
@@ -34,42 +34,42 @@ The figure's caption gives the noise's standard deviation $\sigma$, the typical 
 
 In both 180 s recordings of Remo at rest, the estimated bias on each gyroscope axis was below 0.0001 rad/s in magnitude. Each axis had a sample standard deviation $s$, the readings' measured spread, below 0.001 rad/s ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
 
-In Kalibr's model, the bias starts at an offset, and small random changes add up from one sample to the next. The bias drifts slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, $b(t) = b$. Every reading then has the same true mean $\mu = b$, and the model becomes $\omega_{z,i} = b + n_i$.
+In Kalibr's model, the bias starts at an offset, and small random changes add up from one sample to the next. The bias drifts slowly, as a random walk. At rest and within one short recording, this page takes the bias as constant, $b(t) = b$. Every reading then has the same true mean $\mu = b$, and the model becomes $\tilde\omega_{z,i} = b + n_i$.
 
-The next figure plots the readings $\omega_{z,i}$ of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate $\omega_{z,\text{true}}$ = 0 rad/s. The bar in $\bar\omega_z$ marks the mean of this recording, and the hat in $\hat b$ marks a value estimated from it. Compare the line of the mean $\bar\omega_z$ with the zero line to see the estimated bias $\hat b = \bar\omega_z$, and compare the dots with the band to see their scatter around the sample mean:
+The next figure plots the readings $\tilde\omega_{z,i}$ of a gyroscope at rest against time, one every 20 ms. The zero line is the true yaw rate $\omega_z$ = 0 rad/s. The bar in $\overline{\tilde\omega}_z$ marks the mean of this recording, and the hat in $\hat b$ marks a value estimated from it. Compare the line of the mean $\overline{\tilde\omega}_z$ with the zero line to see the estimated bias $\hat b = \overline{\tilde\omega}_z$, and compare the dots with the band to see their scatter around the sample mean:
 
 --8<-- "includes/imu-noise-trace.html"
 
-- **The line of the mean:** here $\bar\omega_z$ lies above zero, so the estimated bias $\hat b$ is positive.
+- **The line of the mean:** here $\overline{\tilde\omega}_z$ lies above zero, so the estimated bias $\hat b$ is positive.
 - **The band:** the band spans one sample standard deviation $s$ on each side of the mean.
 - **The steps:** the readings lie on the dotted lines only, because the sensor reports whole steps. The BNO055 reports the angular velocity in steps of $\Delta$ = 1/900 rad/s, about 0.00111 rad/s ([BNO055 datasheet, table 3-22 on page 35](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35)).
 
 !!! note "The example's values"
-    The figure's bias $b$ = 0.0015 rad/s is a setting of its script, [`TRACE_BIAS` in `imu_noise_figures.py`]({{ docs_repo_url }}/scripts/figures/imu_noise_figures.py). It is about 30 times the bias $\hat b$ estimated on Remo, so that the figure can show the bias. At this scale, Remo's estimate $\hat b = \bar\omega_z$ = +0.00005 rad/s would appear just above the zero line ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
+    The figure's bias $b$ = 0.0015 rad/s is a setting of its script, [`TRACE_BIAS` in `imu_noise_figures.py`]({{ docs_repo_url }}/scripts/figures/imu_noise_figures.py). It is about 30 times the bias $\hat b$ estimated on Remo, so that the figure can show the bias. At this scale, Remo's estimate $\hat b = \overline{\tilde\omega}_z$ = +0.00005 rad/s would appear just above the zero line ([Results on Remo](../../packages/imu/driver-bno055.md#results-on-remo) on the BNO055 page).
 
 [Bias and noise at rest](../../packages/imu/driver-bno055.md#bias-and-noise-at-rest) on the same page shows how to record a robot's IMU and measure both.
 
-A recording of $N$ readings $\omega_{z,1}, \omega_{z,2}, \dots, \omega_{z,N}$ at rest describes both with three numbers. The sample mean $\bar\omega_z$ says where the readings lie. The sample variance $s^2$ and the sample standard deviation $s$ say how far they scatter. The example below uses three readings, so that every step can be followed by hand. Remo's recording of 180 s contains thousands.
+A recording of $N$ readings $\tilde\omega_{z,1}, \tilde\omega_{z,2}, \dots, \tilde\omega_{z,N}$ at rest describes both with three numbers. The sample mean $\overline{\tilde\omega}_z$ says where the readings lie. The sample variance $s^2$ and the sample standard deviation $s$ say how far they scatter. The example below uses three readings, so that every step can be followed by hand. Remo's recording of 180 s contains thousands.
 
 ### The mean
 
-The mean $\bar\omega_z$ is the sum of the readings, divided by their number $N$:
+The mean $\overline{\tilde\omega}_z$ is the sum of the readings, divided by their number $N$:
 
 $$
-\bar\omega_z = \frac{1}{N}\sum_{i=1}^{N} \omega_{z,i}
+\overline{\tilde\omega}_z = \frac{1}{N}\sum_{i=1}^{N} \tilde\omega_{z,i}
 $$
 
-Take three readings of a gyroscope at rest, one step $\Delta$ = 1/900 rad/s of the BNO055 apart: $\omega_{z,1}$ = 0 rad/s, $\omega_{z,2} = \Delta$ and $\omega_{z,3} = 2\Delta$. The figure shows the three readings on an axis, with their mean and with an arrow for each reading's deviation from the mean:
+Take three readings of a gyroscope at rest, one step $\Delta$ = 1/900 rad/s of the BNO055 apart: $\tilde\omega_{z,1}$ = 0 rad/s, $\tilde\omega_{z,2} = \Delta$ and $\tilde\omega_{z,3} = 2\Delta$. The figure shows the three readings on an axis, with their mean and with an arrow for each reading's deviation from the mean:
 
 --8<-- "includes/imu-noise-three-readings.html"
 
 Their mean is:
 
 $$
-\bar\omega_z = \frac{0 + \Delta + 2\Delta}{3} = \Delta = 0.00111\ \text{rad/s}
+\overline{\tilde\omega}_z = \frac{0 + \Delta + 2\Delta}{3} = \Delta = 0.00111\ \text{rad/s}
 $$
 
-At rest, $\omega_{z,\text{true}}(t)$ = 0 rad/s, and every reading has the true mean $\mu = b$. The noise has the expected value $\mathrm E[n_i]$ = 0, so the sample mean estimates the bias, $\hat b = \bar\omega_z$, here one step $\Delta$. More independent readings reduce the uncertainty of that estimate while the bias stays steady. Readings are independent when knowing the noise in one tells nothing about the noise in another. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.
+At rest, $\omega_z(t)$ = 0 rad/s, and every reading has the true mean $\mu = b$. The noise has the expected value $\mathrm E[n_i]$ = 0, so the sample mean estimates the bias, $\hat b = \overline{\tilde\omega}_z$, here one step $\Delta$. More independent readings reduce the uncertainty of that estimate while the bias stays steady. Readings are independent when knowing the noise in one tells nothing about the noise in another. A bias that drifts during the recording, or readings that depend on each other, make a long recording say less than its number of readings suggests.
 
 ### The variance and the standard deviation
 
@@ -78,13 +78,13 @@ The noise $n_i$ has two numbers of its own. They describe all the readings that 
 - **The variance $\sigma^2$:** the expected squared distance of a reading from its true mean, $\sigma^2 = \mathrm E[n_i^2]$. At rest, that true mean is $\mu = b$ for every reading. The variance is in the square of the readings' unit, here (rad/s)².
 - **The standard deviation $\sigma$:** the square root of the variance. Its unit is the readings' own, here rad/s, so the standard deviation says directly how far a reading typically lies from its true mean.
 
-Nobody knows these two numbers exactly for a real sensor. A recording at rest estimates them, as the sample variance $s^2$ and the sample standard deviation $s$. To calculate the sample variance $s^2$, add the squared deviations $(\omega_{z,i} - \bar\omega_z)^2$ of all $N$ readings from their sample mean $\bar\omega_z$, then divide the sum by $N - 1$:
+Nobody knows these two numbers exactly for a real sensor. A recording at rest estimates them, as the sample variance $s^2$ and the sample standard deviation $s$. To calculate the sample variance $s^2$, add the squared deviations $(\tilde\omega_{z,i} - \overline{\tilde\omega}_z)^2$ of all $N$ readings from their sample mean $\overline{\tilde\omega}_z$, then divide the sum by $N - 1$:
 
 $$
-s^2 = \frac{1}{N-1}\sum_{i=1}^{N} \left(\omega_{z,i} - \bar\omega_z\right)^2
+s^2 = \frac{1}{N-1}\sum_{i=1}^{N} \left(\tilde\omega_{z,i} - \overline{\tilde\omega}_z\right)^2
 $$
 
-The three readings deviate from their sample mean $\bar\omega_z = \Delta$ by $\omega_{z,i} - \bar\omega_z$ = $-\Delta$, 0 and $+\Delta$. Their sample variance $s^2$ and sample standard deviation $s$ are:
+The three readings deviate from their sample mean $\overline{\tilde\omega}_z = \Delta$ by $\tilde\omega_{z,i} - \overline{\tilde\omega}_z$ = $-\Delta$, 0 and $+\Delta$. Their sample variance $s^2$ and sample standard deviation $s$ are:
 
 $$
 \begin{aligned}
@@ -97,7 +97,7 @@ $$
 The formula has three parts that need a reason:
 
 - **The squares:** a deviation above the mean and one below would cancel in a plain sum. Their squares are never negative, so every deviation adds to the scatter, and a deviation of 0, like the middle reading's, adds nothing. A large deviation adds much more than a small one.
-- **$N - 1$ instead of $N$:** the deviations $\omega_{z,i} - \bar\omega_z$ are measured from the readings' own mean $\bar\omega_z$, not as $\omega_{z,i} - \mu$ from the true mean $\mu$, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the $N$ deviations add up to 0, so only $N - 1$ of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings, taken under the same conditions with the same probabilities, dividing by $N - 1$ gives an unbiased estimate of the variance, one that is right on average ([Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction)). With $N$, the example's variance would be two thirds of $\Delta^2$.
+- **$N - 1$ instead of $N$:** the deviations $\tilde\omega_{z,i} - \overline{\tilde\omega}_z$ are measured from the readings' own mean $\overline{\tilde\omega}_z$, not as $\tilde\omega_{z,i} - \mu$ from the true mean $\mu$, which nobody knows. Estimating the mean from the same readings uses one degree of freedom: the $N$ deviations add up to 0, so only $N - 1$ of them are free. The readings' own mean also lies closer to the readings than the true mean does, so the squared deviations come out a little too small. For independent readings, taken under the same conditions with the same probabilities, dividing by $N - 1$ gives an unbiased estimate of the variance, one that is right on average ([Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction)). With $N$, the example's variance would be two thirds of $\Delta^2$.
 - **At least two readings:** one reading has no scatter, and its $N - 1$ is 0.
 
 !!! info "Why filters compute with variances"
@@ -142,7 +142,7 @@ The figure draws the density $p(n)$ of the simulated IMU's noise $n$. Each brack
 
 The gyroscope measures three angular velocities at once, $\omega_x$, $\omega_y$ and $\omega_z$. The noise of each has its own variance. One question remains: do the errors of two values go up and down together? The **covariance** $\sigma_{xy}$ answers that question.
 
-Take $N$ pairs of readings $(x_i, y_i)$ of two values $x$ and $y$, such as $\omega_x$ and $\omega_y$, with the sample means $\bar x$ and $\bar y$. The sample covariance $s_{xy}$ multiplies the two deviations $x_i - \bar x$ and $y_i - \bar y$ in each pair, adds the products and divides the sum by $N - 1$:
+Take $N$ pairs of readings $(x_i, y_i)$ of two values $x$ and $y$, such as $\tilde\omega_x$ and $\tilde\omega_y$, with the sample means $\bar x$ and $\bar y$. The sample covariance $s_{xy}$ multiplies the two deviations $x_i - \bar x$ and $y_i - \bar y$ in each pair, adds the products and divides the sum by $N - 1$:
 
 $$
 s_{xy} = \frac{1}{N-1}\sum_{i=1}^{N} (x_i - \bar x)(y_i - \bar y)
@@ -162,16 +162,16 @@ The figure shows example pairs from a distribution with a positive covariance an
 
 With $y = x$, the formula becomes the one for $s^2$, so the covariance of a value with itself is its variance.
 
-**An example of four readings:** the table gives the deviations of four pairs of readings $i$ from their means, in steps $\Delta$ of the gyroscope. Each sign of the deviation of $\omega_x$ meets both signs of the deviation of $\omega_y$ once:
+**An example of four readings:** the table gives the deviations of four pairs of readings $i$ from their means, in steps $\Delta$ of the gyroscope. Each sign of the deviation of $\tilde\omega_x$ meets both signs of the deviation of $\tilde\omega_y$ once:
 
-| $i$ | $\omega_{x,i} - \bar\omega_x$ | $\omega_{y,i} - \bar\omega_y$ | Product |
+| $i$ | $\tilde\omega_{x,i} - \overline{\tilde\omega}_x$ | $\tilde\omega_{y,i} - \overline{\tilde\omega}_y$ | Product |
 |:--|:--|:--|:--|
 | 1 | $-\Delta$ | $-\Delta$ | $+\Delta^2$ |
 | 2 | $-\Delta$ | $+\Delta$ | $-\Delta^2$ |
 | 3 | $+\Delta$ | $-\Delta$ | $-\Delta^2$ |
 | 4 | $+\Delta$ | $+\Delta$ | $+\Delta^2$ |
 
-The products add up to 0, so $s_{xy}$ = 0. If the deviations of $\omega_y$ were $-\Delta$, $-\Delta$, $+\Delta$ and $+\Delta$ instead, always with the sign of the deviation of $\omega_x$, all four products would be $+\Delta^2$. Then $s_{xy} = 4\Delta^2/3$, as large as each of the two variances: the two errors go up and down fully together.
+The products add up to 0, so $s_{xy}$ = 0. If the deviations of $\tilde\omega_y$ were $-\Delta$, $-\Delta$, $+\Delta$ and $+\Delta$ instead, always with the sign of the deviation of $\tilde\omega_x$, all four products would be $+\Delta^2$. Then $s_{xy} = 4\Delta^2/3$, as large as each of the two variances: the two errors go up and down fully together.
 
 **The correlation:** the covariance has the unit of $x$ times the unit of $y$, so its size is hard to judge. Divided by both sample standard deviations $s_x$ and $s_y$, the sample covariance becomes the sample correlation $r_{xy} = s_{xy} / (s_x\,s_y)$, a number between −1 and +1 without a unit. The division needs both sample standard deviations to be positive. In the second example, $r_{xy}$ = 1.
 
@@ -222,7 +222,7 @@ $$
 - **Off the diagonal:** the covariances, such as $\sigma_{\omega_x \omega_y}$, each one twice. The matrix is symmetric, $\sigma_{\omega_x \omega_y} = \sigma_{\omega_y \omega_x}$, because the product of two deviations is the same in either order.
 - **The units:** each element has the unit of its row's value times the unit of its column's value. All nine elements of $\boldsymbol\Sigma_{\boldsymbol\omega}$ are in (rad/s)². In the covariance matrix of the wheel odometry's velocities, which mixes m/s and rad/s, the element of the forward speed $v_x$ and the yaw rate $\omega_z$ is in m·rad/s².
 
-In one formula, the matrix is the expected value of the deviation vector times its own transpose, $\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\boldsymbol\omega - \boldsymbol\mu)(\boldsymbol\omega - \boldsymbol\mu)^\mathsf T\big]$, with the mean $\boldsymbol\mu$. The superscript $\mathsf T$ means transpose: it turns the column of deviations into a row. A column of three deviations times a row of the same three deviations gives all nine products at once.
+In one formula, the matrix is the expected value of the deviation vector times its own transpose, $\boldsymbol\Sigma_{\boldsymbol\omega} = \mathrm E\big[(\tilde{\boldsymbol\omega} - \boldsymbol\mu)(\tilde{\boldsymbol\omega} - \boldsymbol\mu)^\mathsf T\big]$, with the mean $\boldsymbol\mu$. The superscript $\mathsf T$ means transpose: it turns the column of deviations into a row. A column of three deviations times a row of the same three deviations gives all nine products at once.
 
 For the angular velocity and the acceleration, the robots' IMU messages carry diagonal matrices, with the same variance on every axis and zeros everywhere else. For the simulated IMU's angular velocity, with $\sigma^2 = 2.5 \cdot 10^{-5}$ (rad/s)², the matrix is:
 

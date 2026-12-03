@@ -141,7 +141,7 @@ $$
 
 Match the three columns of $R$ to the IMU's labeled x, y and z axes in the [figure of the mounting](#remos-imu-mounting).
 
-These are the axes that the tilt test found. The accelerometer's reading is the specific force $\mathbf f$ (m/s²), the acceleration minus gravity, which reads about +9.8 m/s² upward at rest, as the box at the top of [IMU: Bosch BNO055](../../packages/imu/driver-bno055.md) explains. When Remo speeds up forward by 0.5 m/s², in example values:
+These are the axes that the tilt test found. Without errors, the accelerometer reads the specific force $\mathbf f$ (m/s²), the acceleration minus gravity, which is about +9.8 m/s² upward at rest, as the box at the top of [IMU: Bosch BNO055](../../packages/imu/driver-bno055.md) explains. When Remo speeds up forward by 0.5 m/s², in example values:
 
 $$
 \begin{aligned}

@@ -1,6 +1,6 @@
 # Test: The EKF in Gazebo
 
-The test proves one thing in the simulation: when the wheel odometry reports a wrong turn, the EKF's heading $\theta$ still follows the robot's true turn, because the filter takes the yaw rate $\omega_z$ from the IMU. The test makes the wheel odometry wrong on purpose. It gives the drive controller a wheel separation $b_c$ that is 25 % larger than the simulated robot's wheel separation $b$. The same simulation also checks that only the EKF publishes the transform `odom → base_footprint`. Both simulated robots run the test, DiffBot and Remo. The test doesn't show how the filter behaves on the real robot. [What the test doesn't show](#what-the-test-doesnt-show) lists the differences.
+The test proves one thing in the simulation: when the wheel odometry reports a wrong turn, the EKF's heading $\theta$ still follows the robot's true turn, because the filter takes the yaw rate $\tilde\omega_z$ from the IMU. The test makes the wheel odometry wrong on purpose. It gives the drive controller a wheel separation $b_c$ that is 25 % larger than the simulated robot's wheel separation $b$. The same simulation also checks that only the EKF publishes the transform `odom → base_footprint`. Both simulated robots run the test, DiffBot and Remo. The test doesn't show how the filter behaves on the real robot. [What the test doesn't show](#what-the-test-doesnt-show) lists the differences.
 
 [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) has two tests:
 
@@ -121,13 +121,13 @@ With a wheel separation $b_c$ 1.25 times the robot's $b$, the drive controller t
     v_r - v_l = \omega_\text{cmd}\, b_c
     $$
 
-    The wheels of the simulated robot are $b$ apart, so the robot turns with the true yaw rate
+    The wheels of the simulated robot are $b$ apart, so the robot turns with the yaw rate
 
     $$
-    \omega_{z,\text{true}} = \frac{v_r - v_l}{b} = \frac{b_c}{b}\,\omega_\text{cmd} = 1.25\,\omega_\text{cmd}
+    \omega_z = \frac{v_r - v_l}{b} = \frac{b_c}{b}\,\omega_\text{cmd} = 1.25\,\omega_\text{cmd}
     $$
 
-    The wheel odometry divides the same speed difference by $b_c$ and reports $\omega_\text{cmd}$. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated IMU measures the robot's true yaw rate $\omega_{z,\text{true}}$ and reports it with noise, as $\omega_z$. A filter that follows the IMU ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.
+    The wheel odometry divides the same speed difference by $b_c$ and reports $\omega_\text{cmd}$. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated IMU measures the robot's true yaw rate $\omega_z$ and reports it with noise, as $\tilde\omega_z$. A filter that follows the IMU ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.
 
     The test commands $\omega_\text{cmd}$ = 0.5 rad/s ([`TURN_VELOCITY`](#the-constants)) for 3 s ([`DURATION`](#the-constants)). For these round numbers, the wheel odometry reports 1.5 rad and the robot turns 1.875 rad.
 
