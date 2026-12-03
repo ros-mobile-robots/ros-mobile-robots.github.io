@@ -43,29 +43,29 @@ from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import direction_across
+from board_drawings import dot
 from board_drawings import Drawing
 from board_drawings import figure_element
+from board_drawings import offset_point
 from board_drawings import PanelWidths
 from board_drawings import Point
+from board_drawings import ROTATION_VIEW_AZIMUTH
+from board_drawings import ROTATION_VIEW_ELEVATION
 from board_drawings import style_element
 from board_drawings import svg_element
 from board_drawings import svg_subscript
 from board_drawings import Tab
 from board_drawings import tab_set
+from board_drawings import Vector3
+from board_drawings import View
+from board_drawings import view_from_behind
 # The simulation's gravity and the left turn of test_imu.py have one source, the timelines' script
 from imu_sim_test_figures import GAZEBO_GRAVITY
 from imu_sim_test_figures import TURN_RATE
 
 # The first line of each include: the script that writes it
 INCLUDE_COMMENT = '<!-- Written by scripts/figures/imu_sim_robot_figures.py -->'
-
-
-class Vector3(NamedTuple):
-    """A position in m or a direction without a unit, in chassis_link's axes."""
-
-    x: float  # forward
-    y: float  # to the left
-    z: float  # up
 
 
 class Box(NamedTuple):
@@ -254,57 +254,6 @@ RULES = (
 )
 
 
-def dot(first: Vector3, second: Vector3) -> float:
-    """Return the dot product of two vectors."""
-    return sum(first_component * second_component
-               for first_component, second_component in zip(first, second))
-
-
-def cross(first: Vector3, second: Vector3) -> Vector3:
-    """Return the cross product of two vectors."""
-    return Vector3(first.y * second.z - first.z * second.y,
-                   first.z * second.x - first.x * second.z,
-                   first.x * second.y - first.y * second.x)
-
-
-def offset_point(start: Vector3, direction: Vector3, length: float = 1.0) -> Vector3:
-    """Return the position that lies length times direction away from start."""
-    return Vector3(start.x + length * direction.x, start.y + length * direction.y,
-                   start.z + length * direction.z)
-
-
-def normalized(vector: Vector3) -> Vector3:
-    """Return the vector with length 1."""
-    length = math.sqrt(dot(vector, vector))
-    return Vector3(vector.x / length, vector.y / length, vector.z / length)
-
-
-class View(NamedTuple):
-    """A parallel projection of chassis_link's axes onto the drawing.
-
-    right and up are the directions that point to the right and upward on the drawing. scale is
-    in SVG units per m, and origin is where chassis_link's origin lies on the drawing.
-    """
-
-    right: Vector3
-    up: Vector3
-    scale: float
-    origin: Point
-
-    def project(self, position: Vector3) -> Point:
-        """Return where a position in m lies on the drawing."""
-        return Point(self.origin.x + self.scale * dot(position, self.right),
-                     self.origin.y - self.scale * dot(position, self.up))
-
-    def on_drawing(self, direction: Vector3, length: float) -> Point:
-        """Return a direction as an offset on the drawing, for an arrow of length SVG units."""
-        return Point(length * dot(direction, self.right), -length * dot(direction, self.up))
-
-    def toward_viewer(self, direction: Vector3) -> float:
-        """Return how much of a direction points out of the drawing, toward the viewer."""
-        return dot(direction, cross(self.right, self.up))
-
-
 def view_from_above(scale: float, origin: Point) -> View:
     """Return the view from above, with the robot's front at the top of the drawing."""
     return View(right=Vector3(0.0, -1.0, 0.0), up=FORWARD, scale=scale, origin=origin)
@@ -313,19 +262,6 @@ def view_from_above(scale: float, origin: Point) -> View:
 def view_from_the_side(scale: float, origin: Point) -> View:
     """Return the view from the robot's right side, with the robot's front on the right."""
     return View(right=FORWARD, up=UP, scale=scale, origin=origin)
-
-
-def view_from_behind(scale: float, origin: Point, azimuth: float, elevation: float) -> View:
-    """Return a view from behind and above the robot.
-
-    azimuth turns the viewer to the robot's right, and elevation lifts the viewer, both in
-    degrees.
-    """
-    turn, lift = math.radians(azimuth), math.radians(elevation)
-    right = Vector3(math.sin(turn), -math.cos(turn), 0.0)
-    up = Vector3(math.sin(lift) * math.cos(turn), math.sin(lift) * math.sin(turn),
-                 math.cos(lift))
-    return View(right, up, scale, origin)
 
 
 class Figure:
@@ -831,16 +767,9 @@ def rotation_arrow_positions(origin: Vector3, axis: Vector3, distance: float, ra
     radius is the circle's radius, both in m. The arrow starts at first_angle, in degrees, and
     covers 290 degrees of the circle.
     """
-    helper = UP if abs(axis.z) < 0.9 else FORWARD
-    first = normalized(cross(axis, helper))
-    second = cross(axis, first)
     center = offset_point(origin, axis, distance)
-    positions = []
-    for step in range(0, 291, 10):
-        angle = math.radians(first_angle + step)
-        positions.append(offset_point(offset_point(center, first, radius * math.cos(angle)),
-                                      second, radius * math.sin(angle)))
-    return positions
+    return [offset_point(center, direction_across(axis, first_angle + step), radius)
+            for step in range(0, 291, 10)]
 
 
 def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: float,
@@ -925,7 +854,8 @@ def rotation_angle_figure(angle: RotationAngle) -> Figure:
                     f'of the {angle.name}. It turns {turning} toward {toward}. A positive '
                     f'{angle.name} {angle.effect}.')
     middle = ROTATION_WIDTH / 2
-    view = view_from_behind(ROTATION_SCALE, Point(middle - 4, 128), 30, 35)
+    view = view_from_behind(ROTATION_SCALE, Point(middle - 4, 128), ROTATION_VIEW_AZIMUTH,
+                            ROTATION_VIEW_ELEVATION)
     figure.text(Point(middle, 18), f'{angle.name} {angle.symbol} about {axis_name}', 'title',
                 'middle')
     figure.elements.append('<g class="context">')

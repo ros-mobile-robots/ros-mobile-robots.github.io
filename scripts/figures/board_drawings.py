@@ -12,7 +12,8 @@ rectangle in a drawing, and Drawing, which collects the elements of one layout a
 rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML around a
 drawing it has figure_element(), the figure with its panels and its caption, and tab_set(), a set
 of content tabs. normal_values() makes the random values of a figure's example, the same in every
-run.
+run. Figures of something in space share Vector3, its functions dot(), cross(), normalized(),
+offset_point() and direction_across(), and View, which projects a position onto the drawing.
 """
 
 import math
@@ -28,6 +29,10 @@ from typing import Tuple
 ENCODER_BOARD_OFFSET = 76
 # The radius of the disc around a step's or a check's number, in px
 NUMBER_DISC_RADIUS = 8
+# The viewer's azimuth and elevation in the drawings of rotations, for view_from_behind(), in
+# degrees. The Quaternions page shows these drawings one after the other
+ROTATION_VIEW_AZIMUTH = 30
+ROTATION_VIEW_ELEVATION = 35
 
 
 def escape(text: str) -> str:
@@ -55,6 +60,96 @@ class Box(NamedTuple):
     y: float
     width: float
     height: float
+
+
+class Vector3(NamedTuple):
+    """A position or a direction in space, in a frame's axes: ROS's x forward, y left and z up.
+
+    A position has the unit of the figure that uses it, and a direction has none.
+    """
+
+    x: float  # forward
+    y: float  # to the left
+    z: float  # up
+
+
+def dot(first: Vector3, second: Vector3) -> float:
+    """Return the dot product of two vectors."""
+    return sum(first_component * second_component
+               for first_component, second_component in zip(first, second))
+
+
+def cross(first: Vector3, second: Vector3) -> Vector3:
+    """Return the cross product of two vectors."""
+    return Vector3(first.y * second.z - first.z * second.y,
+                   first.z * second.x - first.x * second.z,
+                   first.x * second.y - first.y * second.x)
+
+
+def offset_point(start: Vector3, direction: Vector3, length: float = 1.0) -> Vector3:
+    """Return the position that lies length times direction away from start."""
+    return Vector3(start.x + length * direction.x, start.y + length * direction.y,
+                   start.z + length * direction.z)
+
+
+def normalized(vector: Vector3) -> Vector3:
+    """Return the vector with length 1."""
+    length = math.sqrt(dot(vector, vector))
+    return Vector3(vector.x / length, vector.y / length, vector.z / length)
+
+
+def direction_across(axis: Vector3, degrees: float) -> Vector3:
+    """Return the unit vector at a right angle to a unit axis, at an angle about the axis.
+
+    A growing angle turns the direction by the right-hand rule: with the right thumb along the
+    axis, the fingers curl in its direction.
+    """
+    helper = Vector3(0.0, 0.0, 1.0) if abs(axis.z) < 0.9 else Vector3(1.0, 0.0, 0.0)
+    first = normalized(cross(axis, helper))
+    second = cross(axis, first)
+    angle = math.radians(degrees)
+    along_first = offset_point(Vector3(0.0, 0.0, 0.0), first, math.cos(angle))
+    return offset_point(along_first, second, math.sin(angle))
+
+
+class View(NamedTuple):
+    """A parallel projection of a frame's axes onto the drawing.
+
+    right and up are the directions that point to the right and upward on the drawing. scale is
+    in SVG units per unit of a position, and origin is where the frame's origin lies on the
+    drawing.
+    """
+
+    right: Vector3
+    up: Vector3
+    scale: float
+    origin: Point
+
+    def project(self, position: Vector3) -> Point:
+        """Return where a position lies on the drawing."""
+        return Point(self.origin.x + self.scale * dot(position, self.right),
+                     self.origin.y - self.scale * dot(position, self.up))
+
+    def on_drawing(self, direction: Vector3, length: float) -> Point:
+        """Return a direction as an offset on the drawing, for an arrow of length SVG units."""
+        return Point(length * dot(direction, self.right), -length * dot(direction, self.up))
+
+    def toward_viewer(self, direction: Vector3) -> float:
+        """Return how much of a direction points out of the drawing, toward the viewer."""
+        return dot(direction, cross(self.right, self.up))
+
+
+def view_from_behind(scale: float, origin: Point, azimuth: float, elevation: float) -> View:
+    """Return a view from behind and above, along a frame's x axis.
+
+    azimuth turns the viewer to the frame's right, and elevation lifts the viewer, both in
+    degrees.
+    """
+    turn, lift = math.radians(azimuth), math.radians(elevation)
+    right = Vector3(math.sin(turn), -math.cos(turn), 0.0)
+    up = Vector3(math.sin(lift) * math.cos(turn), math.sin(lift) * math.sin(turn),
+                 math.cos(lift))
+    return View(right, up, scale, origin)
 
 
 def svg_subscript(symbol: str, index: str, *, restore_baseline: bool = False) -> str:

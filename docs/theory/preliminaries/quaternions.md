@@ -1,6 +1,12 @@
 # Quaternions
 
-A unit quaternion $\mathbf q$ uses four numbers, whose squares add up to 1, to represent a rotation by an angle $\alpha$ about an axis $\mathbf n$. It can describe how a sensor's axes are oriented relative to the robot's axes. ROS uses quaternions for the orientation in a pose and for the rotation in a transform. A pose is a position with an orientation. A coordinate frame has an origin and three axes, x, y and z. A transform gives the position of one frame's origin and the orientation of its axes relative to another frame.
+A unit quaternion $\mathbf q$ uses four numbers, $q_x$, $q_y$, $q_z$ and $q_w$, to represent a rotation by an angle $\alpha$ about an axis $\mathbf n$. The squares of the four numbers add up to 1. The figure shows an example of such a rotation. Trace the arrow $\mathbf v$ along the curved arrow to $\mathbf v'$: the rotation turns $\mathbf v$ by the angle $\alpha$ about the axis $\mathbf n$.
+
+<a id="rotation-axis-angle"></a>
+
+--8<-- "includes/math-rotation-axis-angle.html"
+
+A quaternion can describe how a sensor's axes are oriented relative to the robot's axes. ROS stores the four numbers in that order, for the orientation in a pose and for the rotation in a transform. A pose is a position with an orientation. A coordinate frame has an origin and three axes, x, y and z. A transform gives the position of one frame's origin and the orientation of its axes relative to another frame.
 
 Seen from above, the x axis of Remo's inertial measurement unit (IMU) points to the robot's right, a clockwise quarter turn from the chassis's forward x axis. [Remo's IMU, turned by −90°](#remos-imu-turned-by-90) shows the mounting from above and works out its quaternion.
 
@@ -23,7 +29,7 @@ $$
 
 - **$q_x$, $q_y$ and $q_z$:** the axis, scaled with the sine of half the angle.
 - **$q_w$:** the cosine of half the angle.
-- **The direction of a positive angle:** by the right-hand rule, as ROS's convention [REP 103](https://www.ros.org/reps/rep-0103.html#chirality) asks. Point your right thumb along the axis. Your fingers then curl in the direction of a positive angle.
+- **The direction of a positive angle:** by the right-hand rule, as ROS's convention [REP 103](https://www.ros.org/reps/rep-0103.html#chirality) asks. Point your right thumb along the axis. Your fingers then curl in the direction of a positive angle. In the [figure of the rotation](#rotation-axis-angle), they curl from $\mathbf v$ to $\mathbf v'$.
 
 The first three numbers form the quaternion's vector part, and the fourth, $q_w$, its scalar part. Wikipedia's [Quaternions and spatial rotation](https://en.wikipedia.org/wiki/Quaternions_and_spatial_rotation) shows how the products of quaternions rotate vectors. This page uses a quaternion only as the four numbers of a rotation.
 

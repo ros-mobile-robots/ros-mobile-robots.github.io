@@ -1,7 +1,7 @@
 """Generate the figures of the two pages with the math basics of the IMU pages as inline SVG.
 
 The pages are docs/theory/preliminaries/noise-and-covariance.md, which shows the first four
-includes, and docs/theory/preliminaries/quaternions.md, which shows the last one. The script
+includes, and docs/theory/preliminaries/quaternions.md, which shows the last two. The script
 writes these includes, which follow the site's light and dark colors:
 
 - includes/math-normal-distribution.html, in "The normal distribution": the density of the
@@ -19,6 +19,9 @@ writes these includes, which follow the site's light and dark colors:
 - includes/math-covariance-shares.html, in "The covariance ellipsoid": the ellipses of one, two
   and three standard deviations of the same matrix, each labeled with the share of the values
   inside it.
+- includes/math-rotation-axis-angle.html, in the opening of the Quaternions page: an arrow, the
+  arrow after the rotation by an example angle α about an example axis n, and the curved arrow
+  of α. The axis is tilted, so that it is none of the coordinate axes.
 - includes/math-quaternion-circle.html, in "Remo's IMU, turned by −90°" on the Quaternions page:
   the numbers w and z of the quaternion of a rotation about the z axis alone, as a point on the
   unit circle at half the yaw, for the yaw of Remo's IMU, with the opposite point, which is the
@@ -30,8 +33,9 @@ Every drawing is 300 units wide, so that its text is readable on a phone. The wi
 scatter figure is two such drawings wide, and the CSS of LAYOUT_RULES in localization_figures.py
 shows it where the text column has room for it. Explanations are HTML text in the caption.
 Figure, the CSS rules, the colors BG, FG and FG_LIGHT, bell() and the functions that write an
-include come from localization_figures.py. escape(), Point, Box and normal_values(), the random
-values of the example pairs, come from board_drawings.py.
+include come from localization_figures.py. escape(), Point, Box, normal_values(), the random
+values of the example pairs, and the vectors and the view of the figure of the axis and the angle
+come from board_drawings.py.
 
 Run from the repository root after changing a figure:
 
@@ -45,9 +49,16 @@ from typing import NamedTuple
 from typing import Sequence
 
 from board_drawings import Box
+from board_drawings import direction_across
 from board_drawings import escape
 from board_drawings import normal_values
+from board_drawings import normalized
+from board_drawings import offset_point
 from board_drawings import Point
+from board_drawings import ROTATION_VIEW_AZIMUTH
+from board_drawings import ROTATION_VIEW_ELEVATION
+from board_drawings import Vector3
+from board_drawings import view_from_behind
 from localization_figures import arrow_head
 from localization_figures import bell
 from localization_figures import BG
@@ -803,6 +814,131 @@ def write_covariance_scatter() -> None:
                         scatter_caption())
 
 
+# The rules of the figure of the axis and the angle, which the other includes don't need. The
+# arrow before the rotation is dashed and the arrow after it solid, and each has its name
+ROTATION_RULES = (
+    ('.lv-math .lv-fig .rotation-plane', 'fill:var(--lv-estimate);fill-opacity:.11;'
+                                         f'stroke:{FG_LIGHT};stroke-width:.9'),
+    ('.lv-math .lv-fig .axis-arrow', f'fill:none;stroke:{FG};stroke-width:2.4'),
+    ('.lv-math .lv-fig .arrow-before', 'fill:none;stroke:var(--lv-estimate);stroke-width:2;'
+                                       'stroke-dasharray:5 3'),
+    ('.lv-math .lv-fig .arrow-after', 'fill:none;stroke:var(--lv-estimate);stroke-width:2.4'),
+)
+# The example rotation: an axis between z and the robot's left, and an angle in degrees
+EXAMPLE_AXIS = normalized(Vector3(-0.25, 0.43, 0.87))
+EXAMPLE_ANGLE = 75
+# The direction that the arrow before the rotation has, seen about the axis, in degrees
+EXAMPLE_START = -205
+# The viewpoint is that of the roll, pitch and yaw drawings. The lengths are in the length of n
+ROTATION_VIEW = view_from_behind(104, Point(156, 152), ROTATION_VIEW_AZIMUTH,
+                                 ROTATION_VIEW_ELEVATION)
+COORDINATE_AXIS_REACH = 1.22
+EXAMPLE_AXIS_REACH = 1.42  # the end of the dashed line along n
+EXAMPLE_ARROW_LENGTH = 0.95
+ANGLE_ARROW_RADIUS = 0.42
+ANGLE_NAME_RADIUS = 0.6
+PLANE_STEP = 5  # degrees
+ORIGIN = Vector3(0.0, 0.0, 0.0)
+COORDINATE_AXES = {'x': Vector3(1.0, 0.0, 0.0), 'y': Vector3(0.0, 1.0, 0.0),
+                   'z': Vector3(0.0, 0.0, 1.0)}
+ROTATION_DRAWING_HEIGHT = 244
+
+
+def projected_rotation_point(degrees: float, length: float) -> Point:
+    """Return the drawn point at a right angle to the example axis, at an angle about it.
+
+    The angle is in degrees, and length is the distance from the axis.
+    """
+    direction = direction_across(EXAMPLE_AXIS, degrees)
+    return ROTATION_VIEW.project(offset_point(ORIGIN, direction, length))
+
+
+def path_through(points: Sequence[Point]) -> str:
+    """Return the path commands of straight lines through the points."""
+    return 'M' + ' L'.join(f'{point.x:.1f},{point.y:.1f}' for point in points)
+
+
+def arc_points(radius: float, first: float, last: float) -> List[Point]:
+    """Return the drawn points of an arc about the example axis between two angles in degrees."""
+    steps = max(1, round(abs(last - first) / PLANE_STEP))
+    return [projected_rotation_point(first + (last - first) * step / steps, radius)
+            for step in range(steps + 1)]
+
+
+def add_arrow(figure: Figure, end: Point, css_class: str, head_class: str) -> None:
+    """Add an arrow from the drawing's origin to end, with its head."""
+    start = ROTATION_VIEW.origin
+    figure.path(f'M{start.x:.1f},{start.y:.1f} L{end.x:.1f},{end.y:.1f}', css_class)
+    figure.path(arrow_head(end.x, end.y, end.x - start.x, end.y - start.y, 9), head_class)
+
+
+def add_name_beyond(figure: Figure, end: Point, spans: Sequence[Span], distance: float) -> None:
+    """Add a name at a distance in px beyond an arrow's end, away from the drawing's origin."""
+    offset = Point(end.x - ROTATION_VIEW.origin.x, end.y - ROTATION_VIEW.origin.y)
+    reach = math.hypot(*offset)
+    figure.rich_text(end.x + distance * offset.x / reach,
+                     end.y + distance * offset.y / reach + BASELINE_SHIFT * VARIABLE_SIZE,
+                     spans, 'middle', 'halo')
+
+
+def add_coordinate_axes(figure: Figure) -> None:
+    """Add the x, y and z axes as thin arrows with their names."""
+    for name, direction in COORDINATE_AXES.items():
+        end = ROTATION_VIEW.project(offset_point(ORIGIN, direction, COORDINATE_AXIS_REACH))
+        add_arrow(figure, end, 'axis', 'axis-head')
+        add_name_beyond(figure, end, (Span(name, 'variable'),), 10)
+
+
+def add_angle_arrow(figure: Figure) -> None:
+    """Add the curved arrow of the example angle, with its head and the name α."""
+    last = EXAMPLE_START + EXAMPLE_ANGLE
+    points = arc_points(ANGLE_ARROW_RADIUS, EXAMPLE_START, last)
+    figure.path(path_through(points), 'angle-arc')
+    tip, before = points[-1], points[-2]
+    figure.path(arrow_head(tip.x, tip.y, tip.x - before.x, tip.y - before.y, 8), 'angle-head')
+    middle = projected_rotation_point(EXAMPLE_START + EXAMPLE_ANGLE / 2, ANGLE_NAME_RADIUS)
+    figure.rich_text(middle.x, middle.y + BASELINE_SHIFT * VARIABLE_SIZE,
+                     (Span('α', 'variable'),), 'middle')
+
+
+def rotation_axis_angle_figure() -> Figure:
+    """Return the drawing of an arrow before and after a rotation by α about the axis n."""
+    figure = Figure('math-rotation-axis-angle',
+                    'A rotation by an angle α about an axis n: the arrow v turns to v′',
+                    ROTATION_DRAWING_HEIGHT, DRAWING_WIDTH)
+    plane = path_through(arc_points(EXAMPLE_ARROW_LENGTH, 0, 360))
+    figure.path(f'{plane} z', 'rotation-plane')
+    add_coordinate_axes(figure)
+    axis_end = ROTATION_VIEW.project(offset_point(ORIGIN, EXAMPLE_AXIS, EXAMPLE_AXIS_REACH))
+    figure.path(path_through([ROTATION_VIEW.origin, axis_end]), 'reference')
+    add_angle_arrow(figure)
+    before = projected_rotation_point(EXAMPLE_START, EXAMPLE_ARROW_LENGTH)
+    after = projected_rotation_point(EXAMPLE_START + EXAMPLE_ANGLE, EXAMPLE_ARROW_LENGTH)
+    add_arrow(figure, before, 'arrow-before', 'estimate-head')
+    add_arrow(figure, after, 'arrow-after', 'estimate-head')
+    add_name_beyond(figure, before, (Span('v', 'vector'),), 11)
+    add_name_beyond(figure, after, (Span('v′', 'vector'),), 13)
+    tip = ROTATION_VIEW.project(EXAMPLE_AXIS)
+    add_arrow(figure, tip, 'axis-arrow', 'angle-head')
+    figure.rich_text(tip.x - 12, tip.y + 2, (Span('n', 'vector'),), 'end', 'halo')
+    return figure
+
+
+def rotation_axis_angle_caption() -> str:
+    """Return the caption of the figure of the axis and the angle."""
+    return ('The axis runs along the arrow <strong>n</strong>. The rotation by the angle '
+            '<em>α</em> turns the arrow <strong>v</strong> (dashed) to <strong>v′</strong> '
+            '(solid). In this example, both lie in the shaded plane, which is perpendicular to '
+            '<strong>n</strong>.')
+
+
+def write_rotation_axis_angle() -> None:
+    """Write the figure of the axis and the angle, in the opening of the Quaternions page."""
+    write_parts('includes/math-rotation-axis-angle.html', [rotation_axis_angle_figure().svg()],
+                rotation_axis_angle_caption(), FIGURE_RULES + ROTATION_RULES, FIGURE_CLASSES,
+                INCLUDE_COMMENT)
+
+
 class Quaternion(NamedTuple):
     """The four numbers of a rotation, in the order of ROS's geometry_msgs/Quaternion."""
 
@@ -968,6 +1104,7 @@ def main() -> None:
     write_covariance_scatter()
     write_covariance_axes()
     write_covariance_shares()
+    write_rotation_axis_angle()
     write_quaternion_circle()
 
 

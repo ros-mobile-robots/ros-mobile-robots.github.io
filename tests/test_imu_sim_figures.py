@@ -178,7 +178,7 @@ class TestFrameAxes(unittest.TestCase):
     SCALE = 1500
     ORIGIN = board_drawings.Point(170, 152)
     DRAWING_WIDTH, DRAWING_HEIGHT = 340, 306
-    FRAME_ORIGIN = imu_sim_robot_figures.Vector3(0.0, 0.0, 0.0)  # m
+    FRAME_ORIGIN = board_drawings.Vector3(0.0, 0.0, 0.0)  # m
     AXIS_LENGTH = 42  # SVG units
     # How far each stroke of a ring's cross reaches from the ring's center, along x and along y
     CROSS_REACH = 3.2
@@ -190,7 +190,7 @@ class TestFrameAxes(unittest.TestCase):
             for direction in imu_sim_robot_figures.IMU_AXES]
         self.assertEqual(along_the_line_of_sight, [False, False, True])
 
-    def frame_drawn(self, view: imu_sim_robot_figures.View) -> ElementTree.Element:
+    def frame_drawn(self, view: board_drawings.View) -> ElementTree.Element:
         """Return the SVG of chassis_link's three axes at the frame's origin, seen in a view."""
         drawing = imu_sim_robot_figures.Figure('frame', self.DRAWING_WIDTH, self.DRAWING_HEIGHT,
                                                'title', 'description')
@@ -302,7 +302,7 @@ class TestRotationAngles(unittest.TestCase):
         """Check that the axis times the turning axis gives the direction it turns toward."""
         for angle in imu_sim_robot_figures.ROTATION_ANGLES:
             with self.subTest(angle=angle.name):
-                turned = imu_sim_robot_figures.cross(angle.axis, angle.turning)
+                turned = board_drawings.cross(angle.axis, angle.turning)
                 self.assertEqual(tuple(turned), tuple(angle.toward))
 
     def test_each_curved_arrow_turns_positively_about_its_axis(self) -> None:
@@ -312,13 +312,13 @@ class TestRotationAngles(unittest.TestCase):
                 positions = imu_sim_robot_figures.rotation_arrow_positions(
                     imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03, 0.01,
                     angle.first_angle)
-                center = imu_sim_robot_figures.offset_point(
+                center = board_drawings.offset_point(
                     imu_sim_robot_figures.CHASSIS_ORIGIN, angle.axis, 0.03)
                 for first, second in zip(positions, positions[1:]):
-                    step = imu_sim_robot_figures.cross(
-                        imu_sim_robot_figures.Vector3(*(a - c for a, c in zip(first, center))),
-                        imu_sim_robot_figures.Vector3(*(b - c for b, c in zip(second, center))))
-                    self.assertGreater(imu_sim_robot_figures.dot(step, angle.axis), 0)
+                    step = board_drawings.cross(
+                        board_drawings.Vector3(*(a - c for a, c in zip(first, center))),
+                        board_drawings.Vector3(*(b - c for b, c in zip(second, center))))
+                    self.assertGreater(board_drawings.dot(step, angle.axis), 0)
 
     def test_each_drawing_has_its_title_turn_and_curved_arrow_about_its_axis(self) -> None:
         """Check each drawing's title and note by their text, and its curved arrow's class."""
@@ -415,14 +415,14 @@ class TestTextsFromValues(unittest.TestCase):
     def test_message_values_in_a_sentence_are_along_imu_links_axes(self) -> None:
         # On Remo, imu_link's y axis points forward and its x axis to the right. So a reading
         # forward is the message's y, and a reading to the left is a negative x
-        forward_left_and_up = imu_sim_robot_figures.Vector3(0.5, 0.2, 9.8)
+        forward_left_and_up = board_drawings.Vector3(0.5, 0.2, 9.8)
         self.assertEqual(
             imu_sim_robot_figures.message_values_in_a_sentence(forward_left_and_up),
             '-0.2, +0.5 and +9.8')
 
     def test_frames_from_above_figure_names_the_distances_of_another_imu_position(self) -> None:
         # In m, in chassis_link's axes
-        behind_left_and_above = imu_sim_robot_figures.Vector3(-0.05, 0.03, 0.02)
+        behind_left_and_above = board_drawings.Vector3(-0.05, 0.03, 0.02)
         with mock.patch.object(imu_sim_robot_figures, 'IMU_POSITION', behind_left_and_above):
             drawing = imu_sim_robot_figures.frames_from_above_figure()
         self.assertIn('5 cm behind and 3 cm left of chassis_link', drawing.description)
@@ -853,7 +853,7 @@ class TestDiffbotMounting(unittest.TestCase):
                                     self.CHASSIS_ORIGIN, self.IMU_ORIGIN)
 
     def test_diffbot_drawing_draws_imu_joint_as_long_as_another_height(self) -> None:
-        other_position = imu_sim_robot_figures.Vector3(0.0, 0.0, self.OTHER_HEIGHT_M)
+        other_position = board_drawings.Vector3(0.0, 0.0, self.OTHER_HEIGHT_M)
         with mock.patch.object(imu_sim_robot_figures, 'DIFFBOT_IMU_POSITION', other_position):
             drawing = imu_sim_robot_figures.frames_on_diffbot_figure()
         self.assert_joint_endpoints(drawing, self.CHASSIS_ORIGIN,
@@ -873,7 +873,7 @@ class TestTurnReading(unittest.TestCase):
 
     # Remo's IMU lies 0.0761 m behind the axle and 0.0234 m to its left. At 0.5 rad/s, the
     # acceleration is 0.25 1/s² times that offset, toward the axle: forward and to the right
-    EXPECTED_ACCELERATION = imu_sim_robot_figures.Vector3(0.019025, -0.00585, 0.0)  # m/s²
+    EXPECTED_ACCELERATION = board_drawings.Vector3(0.019025, -0.00585, 0.0)  # m/s²
     # imu_link's x axis points to the robot's right and its y axis forward
     EXPECTED_MESSAGE = '(+0.01, +0.02, +9.8)'
     # On the drawing, 900 units per m around (108, 142), front at the top: the IMU and the

@@ -238,6 +238,32 @@ class TestNumberDisc(unittest.TestCase):
                           '<text class="number" x="16" y="23.8" text-anchor="middle">3</text>'])
 
 
+class TestDirectionAcross(unittest.TestCase):
+    """The unit vectors at a right angle to an axis, also for an axis along or near z."""
+
+    AXES = (board_drawings.Vector3(0.0, 0.0, 1.0), board_drawings.Vector3(0.0, 0.0, -1.0),
+            board_drawings.Vector3(1.0, 0.0, 0.0), board_drawings.Vector3(0.0, 0.6, 0.8),
+            board_drawings.Vector3(0.28, 0.0, 0.96))
+
+    def test_direction_across_is_a_unit_vector_at_a_right_angle_to_its_axis(self) -> None:
+        for axis in self.AXES:
+            for degrees in (0, 75, 200):
+                with self.subTest(axis=axis, degrees=degrees):
+                    direction = board_drawings.direction_across(axis, degrees)
+                    self.assertAlmostEqual(board_drawings.dot(direction, direction), 1)
+                    self.assertAlmostEqual(board_drawings.dot(direction, axis), 0)
+
+    def test_direction_across_turns_by_its_angle_about_the_axis_by_the_right_hand_rule(
+            self) -> None:
+        for axis in self.AXES:
+            with self.subTest(axis=axis):
+                first = board_drawings.direction_across(axis, 20)
+                second = board_drawings.direction_across(axis, 95)
+                turn = board_drawings.dot(board_drawings.cross(first, second), axis)
+                self.assertAlmostEqual(math.degrees(math.atan2(
+                    turn, board_drawings.dot(first, second))), 75)
+
+
 class TestNormalValues(unittest.TestCase):
     """normal_values() gives the same standard normal values for the same seed."""
 

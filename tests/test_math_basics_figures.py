@@ -1,7 +1,7 @@
 """Tests for scripts/figures/math_basics_figures.py.
 
-The script writes the figures of the Noise and Covariance page as four includes and the figure of
-the Quaternions page as one.
+The script writes the figures of the Noise and Covariance page as four includes and two figures
+of the Quaternions page as one include each.
 
 Run from the repository root: python -m unittest discover -s tests
 """
@@ -23,19 +23,26 @@ import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'tests'))
+sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
 
+from board_drawings import cross  # noqa: E402
+from board_drawings import dot  # noqa: E402
+from board_drawings import Point  # noqa: E402
+from board_drawings import Vector3  # noqa: E402
 from figure_script_runs import run_with_an_ascii_locale  # noqa: E402
+from math_basics_figures import Quaternion  # noqa: E402
 
 FIGURES = ROOT / 'scripts' / 'figures'
 SCRIPT = FIGURES / 'math_basics_figures.py'
 PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'noise-and-covariance.md'
 QUATERNIONS_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'quaternions.md'
-# The script's includes on the Noise and Covariance page, its include on the Quaternions page,
-# and all of them in the order of their names
+# The script's includes on the Noise and Covariance page, its two includes on the Quaternions
+# page, and all of them in the order of their names
 NOISE_INCLUDE_NAMES = ['math-covariance-axes.html', 'math-covariance-scatter.html',
                        'math-covariance-shares.html', 'math-normal-distribution.html']
 QUATERNION_INCLUDE_NAME = 'math-quaternion-circle.html'
-INCLUDE_NAMES = NOISE_INCLUDE_NAMES + [QUATERNION_INCLUDE_NAME]
+ROTATION_INCLUDE_NAME = 'math-rotation-axis-angle.html'
+INCLUDE_NAMES = NOISE_INCLUDE_NAMES + [QUATERNION_INCLUDE_NAME, ROTATION_INCLUDE_NAME]
 # The includes of scripts/figures/imu_noise_figures.py that the page shows first, in "The noise
 # of one value": the readings during a turn, the readings at rest against time, and the three
 # readings of the worked example
@@ -60,6 +67,10 @@ TEXT_COLUMN_DRAWING_WIDTH = 688  # px
 ROUND_CLOUD_SENTENCE = r'its 200 pairs have a sample covariance \$s_\{xy\}\$ of about (\S+) cm²'
 # An axis of the quaternion figure has its name this close to the tip of its arrowhead
 AXIS_NAME_REACH = 20  # px
+# The example axis of the rotation figure is tilted from each coordinate axis by more than this,
+# and the angle's arc bends by more than this, so that a reader sees both
+VISIBLE_TILT = 17  # degrees
+VISIBLE_BEND = 2  # px
 # The name of an axis of the quaternion figure as the drawing writes it: its place, then q with
 # the axis's letter as its subscript
 AXIS_NAME = (r'<text x="([\d.]+)" y="([\d.]+)" text-anchor="\w+"><tspan class="variable">q</tspan>'
@@ -77,8 +88,8 @@ MANY_PAIRS_TOLERANCE = 0.1
 def load_script() -> ModuleType:
     """Return the script as a module, without running its main part.
 
-    The script imports board_drawings.py and localization_figures.py from its own folder, which
-    Python finds for a script that it runs, and which this function adds for the import.
+    The script imports other figure scripts from its own folder, which Python finds for a script
+    that it runs, and which this function adds for the import.
     """
     sys.path.insert(0, str(FIGURES))
     try:
@@ -154,6 +165,42 @@ def drawn_point(svg: str, css_class: str) -> Tuple[float, float]:
     return float(circles[0][0]), float(circles[0][1])
 
 
+def turned_by_quaternion(quaternion: Quaternion, vector: Vector3) -> Vector3:
+    """Return a vector turned by a unit quaternion, with the rows of its rotation matrix."""
+    x, y, z, w = quaternion
+    rows = (Vector3(1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)),
+            Vector3(2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)),
+            Vector3(2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)))
+    return Vector3(*(dot(row, vector) for row in rows))
+
+
+def path_points(svg: str, css_class: str) -> List[Point]:
+    """Return the points of the one path of a class that has only straight lines."""
+    paths = re.findall(rf'<path class="{css_class}" d="([^"]+)"', svg)
+    if len(paths) != 1:
+        raise AssertionError(f'{len(paths)} paths of the class {css_class}')
+    return [Point(float(x), float(y)) for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', paths[0])]
+
+
+def vector_name_position(svg: str, name: str) -> Point:
+    """Return where the name of a vector stands on a drawing."""
+    match = first_match(r'<text[^>]* x="([\d.]+)" y="([\d.]+)"[^>]*>'
+                        rf'<tspan class="vector">{name}</tspan></text>', svg)
+    return Point(float(match[1]), float(match[2]))
+
+
+def signed_distance(point: Point, start: Point, end: Point) -> float:
+    """Return a point's distance from the line from start to end, with the side as its sign."""
+    along = Point(end.x - start.x, end.y - start.y)
+    offset = Point(point.x - start.x, point.y - start.y)
+    return (along.x * offset.y - along.y * offset.x) / math.hypot(*along)
+
+
+def distance_between(first: Point, second: Point) -> float:
+    """Return the distance between two points of a drawing."""
+    return math.hypot(first.x - second.x, first.y - second.y)
+
+
 def scatter_layout(figures: ModuleType, css_class: str) -> Any:
     """Return the scatter figure's layout with this CSS class."""
     return next(layout for layout in figures.SCATTER_LAYOUTS if layout.css_class == css_class)
@@ -194,16 +241,25 @@ class TestIncludes(unittest.TestCase):
         for include_name in NOISE_INCLUDE_NAMES:
             self.assertEqual(shown.count(include_name), 1, include_name)
 
-    def test_quaternions_page_shows_its_three_figures_in_order_with_distinct_ids(self) -> None:
-        """Check the roll, pitch and yaw, the circle and Remo's mounting, in the page's order."""
-        shown = page_include_names(QUATERNIONS_PAGE)
-        self.assertEqual(shown, ['quaternions-roll-pitch-yaw.html', QUATERNION_INCLUDE_NAME,
-                                 'quaternions-remo-mounting.html'])
+    def test_quaternions_page_shows_its_four_figures_in_order(self) -> None:
+        """Check the axis and angle, the roll, pitch and yaw, the circle and Remo's mounting."""
+        self.assertEqual(page_include_names(QUATERNIONS_PAGE),
+                         [ROTATION_INCLUDE_NAME, 'quaternions-roll-pitch-yaw.html',
+                          QUATERNION_INCLUDE_NAME, 'quaternions-remo-mounting.html'])
+
+    def test_quaternions_pages_includes_have_no_id_in_common(self) -> None:
         ids: List[str] = []
-        for include_name in shown:
+        for include_name in page_include_names(QUATERNIONS_PAGE):
             ids += re.findall(r' id="([^"]+)"',
                               (ROOT / 'includes' / include_name).read_text(encoding='utf-8'))
         self.assertEqual(len(ids), len(set(ids)))
+
+    def test_quaternions_page_puts_the_rotation_figures_anchor_right_before_its_include(
+            self) -> None:
+        page = QUATERNIONS_PAGE.read_text(encoding='utf-8')
+        self.assertEqual(page.count('<a id="rotation-axis-angle"></a>\n\n'
+                                    f'--8<-- "includes/{ROTATION_INCLUDE_NAME}"\n'), 1)
+        self.assertIn('(#rotation-axis-angle)', page)
 
     def test_page_shows_the_turn_the_trace_and_the_three_readings_before_the_scripts_figures(
             self) -> None:
@@ -632,6 +688,153 @@ class TestDrawnValues(unittest.TestCase):
             for (x, y), position in zip(dots, positions):
                 self.assertAlmostEqual(float(x), position.x, delta=ROUNDING)
                 self.assertAlmostEqual(float(y), position.y, delta=ROUNDING)
+
+
+class TestRotationAxisAngle(unittest.TestCase):
+    """The example rotation of the Quaternions page's opening, and what its figure draws."""
+
+    def test_example_axis_has_the_length_1(self) -> None:
+        axis = load_script().EXAMPLE_AXIS
+        self.assertAlmostEqual(dot(axis, axis), 1)
+
+    def test_example_axis_lies_along_no_coordinate_axis(self) -> None:
+        figures = load_script()
+        for name, coordinate_axis in figures.COORDINATE_AXES.items():
+            across = cross(figures.EXAMPLE_AXIS, coordinate_axis)
+            tilt = math.degrees(math.asin(math.sqrt(dot(across, across))))
+            self.assertGreater(tilt, VISIBLE_TILT, name)
+
+    def test_page_formulas_quaternion_turns_the_first_arrow_to_the_second(self) -> None:
+        figures = load_script()
+        half_angle = math.radians(figures.EXAMPLE_ANGLE) / 2
+        axis = figures.EXAMPLE_AXIS
+        quaternion = Quaternion(axis.x * math.sin(half_angle), axis.y * math.sin(half_angle),
+                                axis.z * math.sin(half_angle), math.cos(half_angle))
+        before = figures.direction_across(axis, figures.EXAMPLE_START)
+        after = figures.direction_across(axis, figures.EXAMPLE_START + figures.EXAMPLE_ANGLE)
+        for turned, drawn in zip(turned_by_quaternion(quaternion, before), after):
+            self.assertAlmostEqual(turned, drawn)
+
+    def test_arc_points_of_a_span_below_one_step_are_its_two_ends(self) -> None:
+        figures = load_script()
+        self.assertEqual(figures.arc_points(1, 0, 1),
+                         [figures.projected_rotation_point(0, 1),
+                          figures.projected_rotation_point(1, 1)])
+
+    def test_dashed_arrow_ends_at_v_and_solid_arrow_ends_at_v_prime(self) -> None:
+        figures = load_script()
+        svg = figures.rotation_axis_angle_figure().svg()
+        for css_class, degrees in (('arrow-before', figures.EXAMPLE_START),
+                                   ('arrow-after',
+                                    figures.EXAMPLE_START + figures.EXAMPLE_ANGLE)):
+            start, end = path_points(svg, css_class)
+            self.assertEqual(start, figures.ROTATION_VIEW.origin)
+            expected = figures.projected_rotation_point(degrees, figures.EXAMPLE_ARROW_LENGTH)
+            self.assertLess(distance_between(end, expected), 2 * ROUNDING, css_class)
+        rules = dict(figures.ROTATION_RULES)
+        self.assertIn('stroke-dasharray', rules['.lv-math .lv-fig .arrow-before'])
+        self.assertNotIn('stroke-dasharray', rules['.lv-math .lv-fig .arrow-after'])
+
+    def test_axis_arrow_ends_at_the_tip_of_n(self) -> None:
+        figures = load_script()
+        start, end = path_points(figures.rotation_axis_angle_figure().svg(), 'axis-arrow')
+        self.assertEqual(start, figures.ROTATION_VIEW.origin)
+        tip = figures.ROTATION_VIEW.project(figures.EXAMPLE_AXIS)
+        self.assertLess(distance_between(end, tip), 2 * ROUNDING)
+
+    def test_shaded_plane_is_a_closed_line_through_the_tips_of_both_arrows(self) -> None:
+        svg = load_script().rotation_axis_angle_figure().svg()
+        self.assertRegex(svg, r'<path class="rotation-plane" d="[^"]+ z"/>')
+        boundary = path_points(svg, 'rotation-plane')
+        for css_class in ('arrow-before', 'arrow-after'):
+            tip = path_points(svg, css_class)[-1]
+            nearest = min(distance_between(tip, point) for point in boundary)
+            self.assertLess(nearest, 2 * ROUNDING, css_class)
+
+    def test_opposite_plane_boundary_points_have_the_origin_as_their_midpoint(self) -> None:
+        figures = load_script()
+        boundary = path_points(figures.rotation_axis_angle_figure().svg(), 'rotation-plane')[:-1]
+        center = figures.ROTATION_VIEW.origin
+        half = len(boundary) // 2
+        for point, opposite in zip(boundary[:half], boundary[half:]):
+            middle = Point((point.x + opposite.x) / 2, (point.y + opposite.y) / 2)
+            self.assertLess(distance_between(middle, center), 2 * ROUNDING)
+
+    def test_curved_arrow_starts_on_the_first_arrow_and_its_tip_lies_on_the_second(self) -> None:
+        figures = load_script()
+        svg = figures.rotation_axis_angle_figure().svg()
+        arc = path_points(svg, 'angle-arc')
+        share = figures.ANGLE_ARROW_RADIUS / figures.EXAMPLE_ARROW_LENGTH
+        for drawn, css_class in ((arc[0], 'arrow-before'), (arc[-1], 'arrow-after')):
+            start, end = path_points(svg, css_class)
+            on_shaft = Point(start.x + share * (end.x - start.x),
+                             start.y + share * (end.y - start.y))
+            self.assertLess(distance_between(drawn, on_shaft), 3 * ROUNDING, css_class)
+
+    def test_curved_arrow_bends_away_from_the_origin(self) -> None:
+        """Check that the arc's middle lies across the line between its ends from the origin."""
+        figures = load_script()
+        arc = path_points(figures.rotation_axis_angle_figure().svg(), 'angle-arc')
+        self.assertGreater(len(arc), 2)
+        origin_side = signed_distance(figures.ROTATION_VIEW.origin, arc[0], arc[-1])
+        middle_side = signed_distance(arc[len(arc) // 2], arc[0], arc[-1])
+        self.assertLess(origin_side * middle_side, 0)
+        self.assertGreater(abs(middle_side), VISIBLE_BEND)
+
+    def test_curved_arrow_runs_counterclockwise_because_n_points_at_the_viewer(self) -> None:
+        figures = load_script()
+        self.assertGreater(figures.ROTATION_VIEW.toward_viewer(figures.EXAMPLE_AXIS), 0)
+        center = figures.ROTATION_VIEW.origin
+        arc = path_points(figures.rotation_axis_angle_figure().svg(), 'angle-arc')
+        # The drawing's y points down, so a negative cross product is a counterclockwise step
+        for first, second in zip(arc, arc[1:]):
+            self.assertLess((first.x - center.x) * (second.y - center.y)
+                            - (first.y - center.y) * (second.x - center.x), 0)
+
+    def test_curved_arrows_head_has_its_tip_at_the_arcs_end_and_points_along_it(self) -> None:
+        figures = load_script()
+        svg = figures.rotation_axis_angle_figure().svg()
+        before, last = path_points(svg, 'angle-arc')[-2:]
+        heads = [[Point(float(x), float(y)) for x, y in re.findall(r'([\d.]+),([\d.]+)', path)]
+                 for path in re.findall(r'<path class="angle-head" d="([^"]+)"', svg)]
+        tips_at_the_arcs_end = [head for head in heads if head[0] == last]
+        self.assertEqual(len(tips_at_the_arcs_end), 1)
+        tip, left, right = tips_at_the_arcs_end[0]
+        base = Point((left.x + right.x) / 2, (left.y + right.y) / 2)
+        along = ((last.x - before.x) * (tip.x - base.x) + (last.y - before.y) * (tip.y - base.y))
+        self.assertGreater(along, 0.99 * distance_between(before, last)
+                           * distance_between(base, tip))
+
+    def test_each_vectors_name_stands_nearest_to_its_own_arrows_tip(self) -> None:
+        svg = load_script().rotation_axis_angle_figure().svg()
+        tips = {'v': path_points(svg, 'arrow-before')[-1],
+                'v′': path_points(svg, 'arrow-after')[-1],
+                'n': path_points(svg, 'axis-arrow')[-1]}
+        for name in tips:
+            position = vector_name_position(svg, name)
+            nearest = min(tips, key=lambda other: distance_between(position, tips[other]))
+            self.assertEqual(nearest, name)
+
+    def test_rotation_figure_names_the_angle_and_the_coordinate_axes_once(self) -> None:
+        svg = load_script().rotation_axis_angle_figure().svg()
+        for name in ('α', 'x', 'y', 'z'):
+            self.assertEqual(svg.count(f'<tspan class="variable">{name}</tspan>'), 1, name)
+
+    def test_rotation_drawing_is_an_image_that_its_title_names(self) -> None:
+        svg = load_script().rotation_axis_angle_figure().svg()
+        image = first_match(r'<svg[^>]*>', svg)[0]
+        self.assertIn('role="img"', image)
+        title_id = first_match(r'aria-labelledby="([^"]+)"', image)[1]
+        title = first_match(rf'<title id="{title_id}">([^<]+)</title>', svg)[1]
+        self.assertIn('angle α about an axis n', title)
+        self.assertIn('v turns to v′', title)
+
+    def test_rotation_caption_says_which_arrow_is_dashed_and_which_is_solid(self) -> None:
+        self.assertIn('<strong>v</strong> (dashed) to <strong>v′</strong> (solid)',
+                      load_script().rotation_axis_angle_caption())
+
+    def test_rotation_caption_says_that_the_drawing_is_an_example(self) -> None:
+        self.assertIn('example', load_script().rotation_axis_angle_caption())
 
 
 class TestQuaternionCircle(unittest.TestCase):
