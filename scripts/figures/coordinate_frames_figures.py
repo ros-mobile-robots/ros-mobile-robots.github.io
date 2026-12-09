@@ -126,6 +126,21 @@ POINT_AXIS_LENGTH = 34.0
 Rules = Tuple[Tuple[str, str], ...]
 
 
+class FloorDirection(NamedTuple):
+    """A direction along the floor in chassis_link's components, and the words that name it."""
+
+    direction: Vector3
+    of_an_axis: str  # where an axis points, as in "its y axis forward"
+    of_an_arrow: str  # where an arrow points, as in "points straight ahead"
+
+
+FLOOR_DIRECTIONS = (
+    FloorDirection(FORWARD, 'forward', 'straight ahead'),
+    FloorDirection(LEFT, 'to the left', 'to the left'),
+    FloorDirection(Vector3(-1.0, 0.0, 0.0), 'backward', 'straight back'),
+    FloorDirection(Vector3(0.0, -1.0, 0.0), 'to the right', 'to the right'))
+
+
 def arrow_rules(css_class: str, color: str) -> Rules:
     """Return the CSS rules that give an arrow of a class and its label one color.
 
@@ -216,6 +231,27 @@ def axis_along(components: Vector3) -> str:
     raise ValueError(f'{components_text(components)} points along none of the axes x, y and z')
 
 
+def floor_direction(direction: Vector3) -> FloorDirection:
+    """Return the direction along the floor in which a vector of the length 1 points.
+
+    The vector is in chassis_link's components. A ValueError says that it points neither
+    forward, to the left, backward nor to the right.
+    """
+    for known in FLOOR_DIRECTIONS:
+        if all(abs(component - expected) < SAME_NUMBER
+               for component, expected in zip(direction, known.direction)):
+            return known
+    raise ValueError(f'{components_text(direction)} points neither forward, to the left, '
+                     'backward nor to the right')
+
+
+def axes_in_words(axes: FrameAxes) -> str:
+    """Return where a frame's x and y axes point, as a drawing's description says it."""
+    x_axis, y_axis, _ = axes
+    return (f'with its x axis {floor_direction(x_axis).of_an_axis} and its y axis '
+            f'{floor_direction(y_axis).of_an_axis}')
+
+
 def point_in_chassis() -> Vector3:
     """Return the point P in chassis_link's components, in m: R times its components plus t."""
     turned = in_parent(IMU_AXES, POINT_IN_IMU)
@@ -266,10 +302,10 @@ def one_arrow_figure() -> Figure:
     figure = Figure(
         'frames-one-arrow', 340, 384, 'One arrow, measured against the axes of two frames',
         'Remo from above, with its front at the top. chassis_link is at the center of the base '
-        'plate, with its x axis forward and its y axis to the left. imu_link is at the IMU board '
-        'on the breadboard, with its x axis to the right and its y axis forward. Both z axes '
-        'point up, out of the drawing. In front of the robot, one arrow of length 1 points '
-        f'straight ahead. Its numbers are {in_imu} in imu_link and {in_chassis} in chassis_link.')
+        f'plate, {axes_in_words(CHASSIS_AXES)}. imu_link is at the IMU board on the breadboard, '
+        f'{axes_in_words(IMU_AXES)}. Both z axes point up, out of the drawing. In front of the '
+        f'robot, one arrow of length 1 points {floor_direction(arrow_in_chassis).of_an_arrow}. '
+        f'Its numbers are {in_imu} in imu_link and {in_chassis} in chassis_link.')
     view = view_from_above(1500, Point(170, 226))
     figure.text(Point(10, 18), 'One arrow, measured in two frames', 'title')
     figure.text(Point(170, 44), 'front', 'note', 'middle')
@@ -485,12 +521,19 @@ def write_include(path: str, panels: Sequence[Panel], caption: str) -> None:
         include.write(f'{INCLUDE_COMMENT}\n{style_element(FRAMES_RULES)}\n{figure}\n')
 
 
+def one_arrow_caption() -> str:
+    """Return the first figure's caption, which says where the arrow v points."""
+    arrow_in_chassis = in_parent(IMU_AXES, ARROW_IN_IMU)
+    return ('Remo from above, to scale, with the two frames of the figure of the mounting. '
+            'The orange arrow $\\mathbf v$ has the length 1 and points '
+            f'{floor_direction(arrow_in_chassis).of_an_arrow}. The drawn axes have the length 1 '
+            'too. Both z axes point up, out of the drawing.')
+
+
 def write_one_arrow() -> None:
     """Write the include with one arrow and its numbers in two frames."""
-    caption = ('Remo from above, to scale, with the two frames of the figure of the mounting. '
-               'The orange arrow $\\mathbf v$ has the length 1 and points straight ahead. The '
-               'drawn axes have the length 1 too. Both z axes point up, out of the drawing.')
-    write_include('includes/frames-one-arrow.html', [Panel(one_arrow_figure())], caption)
+    write_include('includes/frames-one-arrow.html', [Panel(one_arrow_figure())],
+                  one_arrow_caption())
 
 
 def write_yaw() -> None:

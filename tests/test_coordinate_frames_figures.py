@@ -60,6 +60,9 @@ EXPECTED_POINT_IN_CHASSIS = '(−2.01, −2.66, 1.3)'
 EXPECTED_OFFSET = '(−4.01, 2.34, 1.3)'
 # The directions on a drawing from above, in degrees counterclockwise from the robot's front
 FORWARD, LEFT, RIGHT = 0.0, 90.0, -90.0
+# The words of the first figure's description and caption for where its arrow points, by the
+# arrow's direction on the drawing
+EXPECTED_ARROW_WORDS = {FORWARD: 'straight ahead', LEFT: 'to the left'}
 
 
 class Arrow(NamedTuple):
@@ -122,6 +125,11 @@ def circle_middles(root: ElementTree.Element, *classes: str) -> List[Point]:
     """Return the middles of the circles with the classes, in drawing order."""
     return [Point(float(circle.attrib['cx']), float(circle.attrib['cy']))
             for circle in with_classes(root, 'circle', *classes)]
+
+
+def description_of(root: ElementTree.Element) -> str:
+    """Return a drawing's accessible description, the text of its desc element."""
+    return root.findtext('desc', default='')
 
 
 def texts_of(root: ElementTree.Element) -> List[str]:
@@ -250,6 +258,40 @@ class TestTextsFromValues(unittest.TestCase):
         self.assertEqual(figures.turn_note(-0.3), 'clockwise from above: a negative yaw')
 
 
+class TestFloorDirections(unittest.TestCase):
+    """floor_direction() has the words for where a vector along the floor points."""
+
+    # Forward, to the left, backward and to the right in chassis_link's components. The second
+    # one is a little off, as a rounded quarter turn leaves it
+    DIRECTIONS = (Vector3(1.0, 0.0, 0.0), Vector3(6e-17, 1.0, 0.0), Vector3(-1.0, 0.0, 0.0),
+                  Vector3(0.0, -1.0, 0.0))
+
+    def test_floor_direction_names_each_of_the_four_directions_for_an_axis(self) -> None:
+        """Read the words for an axis that points forward, left, backward and right."""
+        self.assertEqual([figures.floor_direction(direction).of_an_axis
+                          for direction in self.DIRECTIONS],
+                         ['forward', 'to the left', 'backward', 'to the right'])
+
+    def test_floor_direction_names_each_of_the_four_directions_for_an_arrow(self) -> None:
+        """Read the words for an arrow that points forward, left, backward and right."""
+        self.assertEqual([figures.floor_direction(direction).of_an_arrow
+                          for direction in self.DIRECTIONS],
+                         ['straight ahead', 'to the left', 'straight back', 'to the right'])
+
+    def test_floor_direction_rejects_a_vector_in_none_of_the_four_directions(self) -> None:
+        """Expect a ValueError for an upward vector, a slanted one and a longer one."""
+        for vector in (Vector3(0.0, 0.0, 1.0), Vector3(1.0, 1.0, 0.0), Vector3(2.0, 0.0, 0.0)):
+            with self.assertRaises(ValueError, msg=str(vector)):
+                figures.floor_direction(vector)
+
+    def test_axes_in_words_names_where_a_frames_x_and_y_axes_point(self) -> None:
+        """Read the words for the axes of Remo's imu_link and of chassis_link."""
+        self.assertEqual(figures.axes_in_words(imu_sim_robot_figures.IMU_AXES),
+                         'with its x axis to the right and its y axis forward')
+        self.assertEqual(figures.axes_in_words(imu_sim_robot_figures.CHASSIS_AXES),
+                         'with its x axis forward and its y axis to the left')
+
+
 class TestConversion(unittest.TestCase):
     """in_parent() converts components as the page's rotation matrix does, column by column."""
 
@@ -354,6 +396,44 @@ class TestOneArrowFigure(unittest.TestCase):
         texts = texts_of(root)
         self.assertIn('(0, 1, 0) in chassis_link', texts)
         self.assertIn('and along the y axis of chassis_link', texts)
+
+    def test_description_and_caption_say_where_the_drawn_arrow_points(self) -> None:
+        """Compare both texts' words with the drawn arrow's direction, for two mountings."""
+        mountings = {FORWARD: imu_sim_robot_figures.IMU_AXES,
+                     LEFT: imu_sim_robot_figures.CHASSIS_AXES}
+        for expected_heading, imu_axes in mountings.items():
+            with mock.patch.object(figures, 'IMU_AXES', imu_axes):
+                root = svg_root(figures.one_arrow_figure())
+                caption = figures.one_arrow_caption()
+            words = EXPECTED_ARROW_WORDS[expected_heading]
+            with self.subTest(words=words):
+                self.assertAlmostEqual(heading(one_arrow(root, 'vector')), expected_heading,
+                                       delta=SAME_DIRECTION)
+                self.assertIn(f'one arrow of length 1 points {words}. Its numbers are',
+                              description_of(root))
+                self.assertIn(f'has the length 1 and points {words}. The drawn axes', caption)
+
+    def test_description_gives_the_axes_and_the_numbers_of_another_mounting_yaw(self) -> None:
+        """Read the description of the drawing with imu_link's axes along chassis_link's."""
+        with mock.patch.object(figures, 'IMU_AXES', imu_sim_robot_figures.CHASSIS_AXES):
+            description = description_of(svg_root(figures.one_arrow_figure()))
+        self.assertIn('imu_link is at the IMU board on the breadboard, with its x axis forward '
+                      'and its y axis to the left.', description)
+        self.assertIn('Its numbers are (0, 1, 0) in imu_link and (0, 1, 0) in chassis_link.',
+                      description)
+        self.assertNotIn(EXPECTED_ARROW_WORDS[FORWARD], description)
+
+    def test_caption_of_another_mounting_yaw_no_longer_says_straight_ahead(self) -> None:
+        """Read the caption for imu_link's axes along chassis_link's."""
+        with mock.patch.object(figures, 'IMU_AXES', imu_sim_robot_figures.CHASSIS_AXES):
+            caption = figures.one_arrow_caption()
+        self.assertNotIn(EXPECTED_ARROW_WORDS[FORWARD], caption)
+        self.assertIn(EXPECTED_ARROW_WORDS[LEFT], caption)
+
+    def test_include_shows_the_caption_that_the_script_builds(self) -> None:
+        """Look for the built caption between the tags of the committed include's caption."""
+        self.assertIn(f'<figcaption markdown="span">{figures.one_arrow_caption()}</figcaption>',
+                      include_text('frames-one-arrow.html'))
 
     def test_arrow_has_the_same_color_in_its_shaft_its_head_and_its_name(self) -> None:
         """Read the three styles in every look: one paint, apart from the page's background."""
