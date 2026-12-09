@@ -228,6 +228,22 @@ class TestTextsFromValues(unittest.TestCase):
         self.assertEqual([figures.format_signed_degrees(angle) for angle in angles],
                          ['+30°', '−90°', '0°', '0°'])
 
+    def test_trigonometric_text_writes_a_positive_angle_after_a_space(self) -> None:
+        """Read the cosine and the sine of 30 degrees with their values."""
+        angle = math.radians(30.0)
+        self.assertEqual(figures.trigonometric_text('cos', angle, math.cos(angle)),
+                         'cos 30° ≈ 0.87')
+        self.assertEqual(figures.trigonometric_text('sin', angle, math.sin(angle)),
+                         'sin 30° = 0.5')
+
+    def test_trigonometric_text_keeps_a_negative_angles_sign_in_parentheses(self) -> None:
+        """Read the cosine and the sine of −45 degrees with their values."""
+        angle = math.radians(-45.0)
+        self.assertEqual(figures.trigonometric_text('cos', angle, math.cos(angle)),
+                         'cos(−45°) ≈ 0.71')
+        self.assertEqual(figures.trigonometric_text('sin', angle, math.sin(angle)),
+                         'sin(−45°) ≈ −0.71')
+
     def test_turn_note_names_the_direction_and_the_sign_of_a_yaw(self) -> None:
         """Read the note of a positive and of a negative yaw."""
         self.assertEqual(figures.turn_note(0.3), 'counterclockwise from above: a positive yaw')
@@ -569,8 +585,8 @@ class TestYawFigure(unittest.TestCase):
         self.assertAlmostEqual(heading(one_arrow(root, 'x', 'child')), -45.0,
                                delta=SAME_DIRECTION)
         texts = texts_of(root)
-        for text in ('An example: a yaw of −45°', '≈ (0.71, −0.71, 0)', 'cos 45° ≈ 0.71',
-                     'clockwise from above: a negative yaw'):
+        for text in ('An example: a yaw of −45°', '≈ (0.71, −0.71, 0)', 'cos(−45°) ≈ 0.71',
+                     'sin(−45°) ≈ −0.71', 'clockwise from above: a negative yaw'):
             self.assertIn(text, texts)
 
     def test_both_panels_are_as_large_as_each_other(self) -> None:

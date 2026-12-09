@@ -178,6 +178,18 @@ def format_signed_degrees(angle: float) -> str:
     return f'{sign}{abs(degrees)}°'
 
 
+def trigonometric_text(function: str, angle: float, value: float) -> str:
+    """Return a sine or a cosine of an angle in rad with its value, such as cos 30° ≈ 0.87.
+
+    function is sin or cos, and value is the function's value at the angle. The angle stands in
+    whole degrees with its sign. A negative angle stands in parentheses, as in
+    sin(−45°) ≈ −0.71, and another one after a space.
+    """
+    degrees = round(math.degrees(angle))
+    argument = f'({MINUS}{abs(degrees)}°)' if degrees < 0 else f' {degrees}°'
+    return f'{function}{argument} {relation_sign([value])} {format_component(value)}'
+
+
 def in_parent(child_axes: FrameAxes, components: Vector3) -> Vector3:
     """Return a vector's components in the parent frame, from its components in the child frame.
 
@@ -354,13 +366,11 @@ def example_yaw_figure() -> Figure:
     draw_z_ring(figure, view)
     # Between the two x axes, above the inner turn, where the gap is wide enough for it
     figure.text(Point(origin.x - 17, origin.y - 58), degrees, 'yaw halo', 'middle')
-    figure.text(Point(origin.x + 8, x_tip.y + 4),
-                f'cos {whole_degrees} {relation_sign([child_x.x])} {format_component(child_x.x)}',
+    figure.text(Point(origin.x + 8, x_tip.y + 4), trigonometric_text('cos', yaw, child_x.x),
                 'note')
     # Above the parent's y axis and its name, at the foot of the dotted line, clear of the
     # outer turn below
-    figure.text(Point(x_tip.x - 4, origin.y - 12),
-                f'sin {whole_degrees} {relation_sign([child_x.y])} {format_component(child_x.y)}',
+    figure.text(Point(x_tip.x - 4, origin.y - 12), trigonometric_text('sin', yaw, child_x.y),
                 'note halo', 'end')
     figure.text(Point(x_tip.x - 2, x_tip.y - 22), f'{labels.child} x', 'x halo', 'end')
     figure.text(Point(x_tip.x - 2, x_tip.y - 8), child_axis_text(child_x), 'note halo', 'end')
