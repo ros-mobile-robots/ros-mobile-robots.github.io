@@ -1941,6 +1941,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2003,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3964,6 +3994,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/probability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
         
   
@@ -4000,34 +4058,6 @@
     
   
     Quaternions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../../theory/preliminaries/probability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Probability
   
 
     
@@ -5958,7 +5988,7 @@ v_r - v_l = \omega_\text{cmd}\, b_c
     <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">atan2</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">),</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L86-L89"><code>yaw()</code></a>:</strong> a pose stores its orientation as a quaternion. <a href="https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089"><code>euler_from_quaternion()</code></a> returns roll, pitch and yaw, and <code>yaw()</code> returns the third, the heading <span class="arithmatex">\(\theta\)</span>.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L86-L89"><code>yaw()</code></a>:</strong> a pose stores its orientation as a quaternion. <a href="https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089"><code>euler_from_quaternion()</code></a> returns roll, pitch and yaw, and <code>yaw()</code> returns the third, the <a href="../../../../../theory/preliminaries/quaternions/#the-headings-symbol">heading <span class="arithmatex">\(\theta\)</span></a>.</li>
 <li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L92-L94"><code>turned()</code></a>:</strong> returns the change of the heading from <code>start</code> to <code>end</code>, between <span class="arithmatex">\(-\pi\)</span> and <span class="arithmatex">\(\pi\)</span>. The turn of this test is less than 2 rad, so the result is the turn itself.</li>
 </ul>
 <p>The next excerpt shows the type <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L106-L111"><code>Headings</code></a> and how a <code>HeadingObserver</code> starts, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L106-L134"><code>test_ekf.py</code>, lines 106–134</a>:</p>

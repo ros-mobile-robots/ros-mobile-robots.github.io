@@ -1961,6 +1961,8 @@
       
         
       
+        
+      
     
     
     
@@ -2021,6 +2023,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3962,6 +3992,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../theory/preliminaries/probability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
         
   
@@ -3998,34 +4056,6 @@
     
   
     Quaternions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../theory/preliminaries/probability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Probability
   
 
     
@@ -5521,11 +5551,11 @@
 <h2 id="one-sample-through-the-three-parts">One sample, through the three parts</h2>
 <p>Three parts make the sample, one after the other. The numbers are from a run of Remo's simulation, taken while Remo turned left on the spot at 0.5 rad/s. The run recorded Gazebo's own <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> messages and the two ROS topics side by side. The sample pairs one ROS message with Gazebo's newest <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> message whose stamp isn't later than the ROS message's stamp:</p>
 <ol>
-<li><strong>Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures the angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> and the specific force <span class="arithmatex">\(\mathbf f\)</span> of <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>. In Gazebo's message of this pair, the yaw rate <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. <a href="#part-1-gazebos-imu-sensor-measures">Part 1</a> shows Gazebo's code.</li>
+<li><strong>Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures:</strong> Gazebo computes the true angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> and specific force <span class="arithmatex">\(\mathbf f\)</span> of <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a> without adding sensor noise. In Gazebo's message of this pair, the yaw rate <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. <a href="#part-1-gazebos-imu-sensor-measures">Part 1</a> shows Gazebo's code.</li>
 <li><strong>The robots' <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin makes the message:</strong> when the plugin publishes, it reads the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's latest values and adds noise to each of them. The message's yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> is 0.49882 rad/s. The tilde marks a reported value, as <a href="../../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> explains. The reported value is 0.00118 rad/s less than the yaw rate of Gazebo's paired message. The plugin fills the covariances and stamps the message with 9.593 s, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's update time, which is 1 ms later than the paired measurement's time. The plugin publishes the message on <a href="#the-header-and-publishing"><code>/diffbot/imu/gazebo</code></a>. This message also has an orientation <span class="arithmatex">\(\tilde{\mathbf q}\)</span>, a <a href="../../../../theory/preliminaries/quaternions/#a-rotation-as-four-numbers">quaternion</a> with four numbers. <a href="#part-2-the-plugin-makes-the-message">Part 2</a> shows the plugin's code.</li>
 <li><strong>The adapter gives the message the firmware's form:</strong> the firmware's message on the real robot has no orientation. So the adapter marks the orientation unavailable, with four zeros and −1 in <a href="../#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a>, and publishes the message on <a href="../#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a>. The yaw rate, 0.49882 rad/s, and the stamp, 9.593 s, stay as the plugin set them. <a href="#part-3-the-adapter">Part 3</a> shows the adapter's code.</li>
 </ol>
-<p>The pairing is by time alone. The recording can't tell which of Gazebo's measurements the plugin read for a message, so the 0.00118 rad/s is the difference between the two paired readings, not a measured noise value.</p>
+<p>The pairing is by time alone. The recording can't tell which of Gazebo's measurements the plugin read for a message, so the 0.00118 rad/s is the difference between the plugin's reading and Gazebo's paired value, not a measured noise value.</p>
 <p>The robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model declares the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor and its plugin. <a href="#the-imu-sensor-in-the-robots-urdf-model">The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor in the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model</a> shows where, before anything runs.</p>
 <h2 id="the-codes-flow">The code's flow</h2>
 <p>The figure shows what each part does, in the order in which the code runs. The sections of this page follow the figure from top to bottom. The arrows show how the data reaches the message, not who calls whom. Gazebo runs the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor and the plugin in two separate loops, and the plugin reads the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's latest measurement. Most calls of the plugin's <a href="#part-2-the-plugin-makes-the-message"><code>UpdateChild()</code></a> end at its checks and publish nothing. <a href="#the-checks-before-a-call-publishes">The checks before a call publishes</a> has a figure of the checks with their exits.</p>
@@ -6152,7 +6182,7 @@ n \sim \mathcal N(0, \sigma^2), \qquad
 <p><strong>How a random number is drawn:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194-L206"><code>GuassianKernel(0, gaussian_noise)</code></a> returns one random number with mean 0 and the standard deviation <code>gaussian_noise</code>. The excerpt above calls <code>GuassianKernel()</code> once for each value.</p>
 <details class="example">
 <summary>The function <code>GuassianKernel()</code></summary>
-<p>The excerpt shows the function that draws one random number, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194-L206"><code>gazebo_ros_imu_sensor.cpp</code>, lines 194–206</a>. It turns two evenly distributed random numbers into one normally distributed number, and scales that number with <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194"><code>sigma</code></a>:</p>
+<p>The excerpt shows the function that draws one random number, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194-L206"><code>gazebo_ros_imu_sensor.cpp</code>, lines 194–206</a>. It turns two evenly distributed random numbers into one normally distributed number with the <a href="https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform">Box–Muller transform</a>, and scales that number with <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194"><code>sigma</code></a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">gazebo_ros_imu_sensor.cpp: GuassianKernel()</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">194</span>
 <span class="normal">195</span>
 <span class="normal">196</span>
@@ -6179,6 +6209,7 @@ n \sim \mathcal N(0, \sigma^2), \qquad
 <span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">Z0</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
+<p>The interactive drawing <a href="https://commons.wikimedia.org/wiki/File:Box-Muller_transform_visualisation.svg">Box–Muller transform visualisation</a> by Cmglee on Wikimedia Commons shows the transform. It reacts to the pointer, so open it on a computer.</p>
 </details>
 <p><strong>Two places where noise can be set:</strong> the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> could get noise from two parts, and the robots use one of them.</p>
 <ul>
@@ -6186,7 +6217,7 @@ n \sim \mathcal N(0, \sigma^2), \qquad
 <li><strong>The plugin</strong> adds noise when it fills the message. <code>gaussianNoise</code> is its only setting for that. All the noise that the robots' <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> models configure comes from the plugin.</li>
 </ul>
 <p><strong>One value for both quantities:</strong> <span class="arithmatex">\(\sigma\)</span> is 0.005 rad/s for the angular velocity and 0.005 m/s² for the specific force. This is a limit of the plugin, which has one parameter for all values, and not a model of a real sensor. A gyroscope's noise in rad/s and an accelerometer's noise in m/s² are different quantities with different sizes. The acceleration's noise doesn't matter to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> today, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses only the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>. The yaw rate's noise and variance do reach the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. They are simulation settings too. So the simulation doesn't show how the real sensor's noise affects the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>.</p>
-<p><strong>A simulation setting, not a measurement:</strong> 0.005 isn't the BNO055's noise. At rest on Remo, the real BNO055's gyroscope scatters with a standard deviation of 0.0005 to 0.0008 rad/s, and its accelerometer with about 0.01 to 0.04 m/s². <a href="../../driver-bno055/#bias-and-noise-at-rest">Bias and noise at rest</a> on the BNO055 page has these measurements.</p>
+<p><strong>A simulation setting, not a measurement:</strong> 0.005 isn't the BNO055's noise. At rest on Remo, the real BNO055's gyroscope scatters with a standard deviation of 0.0005 to 0.0008 rad/s, and its accelerometer with about 0.01 to 0.04 m/s². <a href="../../driver-bno055/#results-on-remo">Results on Remo</a> on the BNO055 page lists these measurements.</p>
 <h3 id="filling-the-covariances">Filling the covariances</h3>
 <p>After the values, the same call writes the covariances. The excerpt shows these lines, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L168-L178"><code>gazebo_ros_imu_sensor.cpp</code>, lines 168–178</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">gazebo_ros_imu_sensor.cpp: the covariances</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">168</span>
@@ -6211,12 +6242,12 @@ n \sim \mathcal N(0, \sigma^2), \qquad
 <span class="n">imu_msg</span><span class="p">.</span><span class="n">linear_acceleration_covariance</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gn2</span><span class="p">;</span>
 <span class="n">imu_msg</span><span class="p">.</span><span class="n">linear_acceleration_covariance</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gn2</span><span class="p">;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L169"><code>gn2</code></a> is <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L266"><code>gaussian_noise</code></a> squared, the variance <span class="arithmatex">\(\sigma^2 = 2.5 \cdot 10^{-5}\)</span>. The plugin writes this variance into the elements 0, 4 and 8 of each covariance, in (rad/s)² for the angular velocity and in (m/s²)² for the specific force. These three elements are the matrix's diagonal, as <a href="../#how-the-message-stores-a-covariance">how the message stores a covariance</a> on the overview shows. Element 8 of <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L173-L175"><code>angular_velocity_covariance</code></a> is the variance of the yaw rate <span class="arithmatex">\(\omega_z\)</span>, which the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses. The other elements stay 0. For the angular velocity:</p>
+<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L169"><code>gn2</code></a> is <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L266"><code>gaussian_noise</code></a> squared, the variance <span class="arithmatex">\(\sigma^2 = 2.5 \cdot 10^{-5}\)</span>. The plugin writes this variance into the elements 0, 4 and 8 of each covariance, in (rad/s)² for the angular velocity and in (m/s²)² for the specific force. These three elements are the matrix's diagonal, as <a href="../#how-the-message-stores-a-covariance">how the message stores a covariance</a> on the overview shows. Element 8 of <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L173-L175"><code>angular_velocity_covariance</code></a> is the noise variance of the reported yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, which the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses. The other elements stay 0. For the angular velocity:</p>
 <div class="arithmatex">\[
 \Sigma_\omega = \begin{pmatrix} \sigma^2 &amp; 0 &amp; 0 \\ 0 &amp; \sigma^2 &amp; 0 \\ 0 &amp; 0 &amp; \sigma^2 \end{pmatrix} = \sigma^2 I_3
 \]</div>
 <p><span class="arithmatex">\(I_3\)</span> is the 3 × 3 identity matrix. The specific force's covariance <span class="arithmatex">\(\Sigma_f\)</span> has the same numbers, in (m/s²)².</p>
-<p><strong>Why the other elements are 0:</strong> an element off the diagonal is the covariance of two axes' errors. The plugin draws separate noise values for the three axes. Its noise model treats the errors as <a href="../../../../theory/preliminaries/noise-and-covariance/#why-independent-errors-have-the-covariance-0">independent</a>, so their off-diagonal covariances are zero. On a real sensor, the errors of two axes can be correlated: they tend to rise and fall together. Correlated errors can give elements off the diagonal that aren't 0.</p>
+<p><strong>Why the other elements are 0:</strong> an element off the diagonal is the covariance of two axes' errors. The plugin draws separate noise values for the three axes. Its noise model treats the errors as <a href="../../../../theory/preliminaries/noise-and-covariance/#independent-errors-and-the-covariance-0">independent</a>, so their off-diagonal covariances are zero. On a real sensor, the errors of two axes can be correlated: they tend to rise and fall together. Correlated errors can give elements off the diagonal that aren't 0.</p>
 <p>Lines 170–172 of the excerpt write the orientation's covariance. The adapter replaces this covariance in <a href="#part-3-the-adapter">Part 3</a>.</p>
 <h3 id="the-header-and-publishing">The header and publishing</h3>
 <p>The last lines of <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L180-L192"><code>UpdateChild()</code></a> set the header, publish the message and store the time for the next call's rate limit. The excerpt shows them, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L180-L192"><code>gazebo_ros_imu_sensor.cpp</code>, lines 180–192</a>:</p>

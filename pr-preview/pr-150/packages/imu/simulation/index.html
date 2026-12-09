@@ -1961,6 +1961,8 @@
       
         
       
+        
+      
     
     
     
@@ -2021,6 +2023,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3799,6 +3829,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../theory/preliminaries/probability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
         
   
@@ -3835,34 +3893,6 @@
     
   
     Quaternions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../theory/preliminaries/probability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Probability
   
 
     
@@ -5336,7 +5366,7 @@
 <h2 id="one-left-turn-one-message">One left turn, one message</h2>
 <p>Remo turns left on the spot at 0.5 rad/s. Which number of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s message shows the turn? One message of the topic <a href="#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a>, from a run of Remo's simulation, has these three values among its fields:</p>
 <ul>
-<li><strong><a href="#the-angular-velocity"><code>angular_velocity.z</code></a> is 0.4988 rad/s:</strong> this number shows the turn. It is the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, how fast the sensor turns about its upward z axis. At rest, the yaw rate is about 0 rad/s. In the turn, the yaw rate is about the turn rate, 0.5 rad/s. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses.</li>
+<li><strong><a href="#the-angular-velocity"><code>angular_velocity.z</code></a> is 0.4988 rad/s:</strong> this number shows the turn. It is the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, how fast the sensor turns about its upward z axis. The tilde marks an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading, as <a href="../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> explains. At rest, the yaw rate is about 0 rad/s. In the turn, the yaw rate is about the turn rate, 0.5 rad/s. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses.</li>
 <li><strong><code>header.frame_id</code> is <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>:</strong> this value explains the sign. The frame names the axes that the message's values are along. <code>imu_link</code> is the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame on the robot, and its z axis points up on both robots. Seen from above, a left turn is counterclockwise, and counterclockwise is the positive direction about an axis that points up at you. <a href="#the-angular-velocity">The angular velocity</a> shows this rule in a figure.</li>
 <li><strong><a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1:</strong> this value explains why the message has no heading. The −1 says that the message has no orientation. A gyroscope measures how fast the sensor turns, not which way the sensor points. To know the heading, something has to add up the yaw rates over time. That is the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s job, together with the wheel odometry, as <a href="../robot_localization/">Localization: Wheel Odometry and <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a> explains.</li>
 </ul>
@@ -5476,7 +5506,7 @@
 <p>The fields in order, and what the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> puts into them:</p>
 <ul>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L15"><code>header</code></a>:</strong> <a href="https://docs.ros.org/en/noetic/api/std_msgs/html/msg/Header.html"><code>header.stamp</code></a> is the message's time. In the simulation, the stamp is the simulation time at which Gazebo ran the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's measurement, the sensor's update time. The motion data that the measurement uses has a time of its own, which can be a little earlier, as <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">two times of a measurement</a> explains. <code>header.frame_id</code> names the frame whose axes the values use, here <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame.</li>
-<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L17"><code>orientation</code></a> and <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>orientation_covariance</code></a>:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation and its covariance. The orientation is a <strong>quaternion</strong>. A <a href="../../../theory/preliminaries/quaternions/#a-rotation-as-four-numbers">unit quaternion</a> describes a rotation with four numbers, <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span>, <span class="arithmatex">\(z\)</span> and <span class="arithmatex">\(w\)</span>. Like the firmware, the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has no orientation estimate. So the field is marked unavailable: <a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1, and the quaternion's four numbers are 0. Four zeros don't describe a rotation, because a quaternion that does has the length 1. The −1 tells a node that reads the message not to use them.</li>
+<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L17"><code>orientation</code></a> and <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>orientation_covariance</code></a>:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation and its covariance. The orientation is a <strong>quaternion</strong>. A <a href="../../../theory/preliminaries/quaternions/#the-length-1-and-the-rotation-that-does-nothing">unit quaternion</a> describes a rotation with four numbers, <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span>, <span class="arithmatex">\(z\)</span> and <span class="arithmatex">\(w\)</span>. Like the firmware, the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has no orientation estimate. So the field is marked unavailable: <a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1, and the quaternion's four numbers are 0. Four zeros don't describe a rotation, because a quaternion that does has the length 1. The −1 tells a node that reads the message not to use them.</li>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L20"><code>angular_velocity</code></a>:</strong> <span class="arithmatex">\(\tilde{\boldsymbol\omega}\)</span>, how fast the sensor turns about each of <code>imu_link</code>'s three axes, in rad/s, as the sensor reports it. The tilde marks a reported value. <a href="#the-angular-velocity">The angular velocity</a> shows the three rotations. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\boldsymbol\omega} = \boldsymbol\omega + \mathbf n_\omega\)</span>, the true angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> with noise.</li>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L21"><code>angular_velocity_covariance</code></a>:</strong> <span class="arithmatex">\(\Sigma_\omega\)</span>, in (rad/s)². The noise's standard deviation is <span class="arithmatex">\(\sigma = 0.005\)</span> rad/s on each axis, so each variance is <span class="arithmatex">\(\sigma^2 = 2.5 \cdot 10^{-5}\)</span> (rad/s)².</li>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L23"><code>linear_acceleration</code></a>:</strong> despite its name, what an accelerometer measures: the specific force, the acceleration minus gravity, along the same axes, in m/s². Its reported value is <span class="arithmatex">\(\tilde{\mathbf f}\)</span>. <a href="#the-linear-acceleration">The linear acceleration</a> explains it. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\mathbf f} = \mathbf f + \mathbf n_f\)</span>, the true specific force <span class="arithmatex">\(\mathbf f\)</span> with noise.</li>
@@ -5794,7 +5824,7 @@
 \end{pmatrix}
 \]</div>
 <ul>
-<li><strong>On the diagonal</strong> are the variances. For angular velocity about x, the variance <span class="arithmatex">\(\sigma_x^2\)</span> is the square of the standard deviation <span class="arithmatex">\(\sigma_x\)</span>. The standard deviation describes how widely repeated readings scatter around their mean.</li>
+<li><strong>On the diagonal</strong> are the variances. For angular velocity about x, the variance <span class="arithmatex">\(\sigma_x^2\)</span> is the square of the standard deviation <span class="arithmatex">\(\sigma_x\)</span>. The standard deviation describes how widely repeated readings scatter around the expected reading.</li>
 <li><strong>Off the diagonal</strong> are the covariances. <span class="arithmatex">\(\sigma_{xy}\)</span> says whether the errors of the values about x and about y go up and down together. It's 0 when the two errors have nothing to do with each other. <span class="arithmatex">\(\sigma_{xy}\)</span> and <span class="arithmatex">\(\sigma_{yx}\)</span> are always equal.</li>
 </ul>
 <p>The linear acceleration's matrix is built the same way, for its three components along the x, y and z axes. The orientation's matrix has three rows and three columns too, although a quaternion has four numbers. Its rows and columns stand for the rotation's errors about the x, y and z axes, not for three of the quaternion's four numbers. <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>Imu.msg</code></a> says so in the comment of its line 18: "about x, y, z axes".</p>

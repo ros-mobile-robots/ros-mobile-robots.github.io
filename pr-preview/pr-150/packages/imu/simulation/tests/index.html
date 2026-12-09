@@ -1941,6 +1941,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2003,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3971,6 +4001,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../../../theory/preliminaries/probability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
         
   
@@ -4007,34 +4065,6 @@
     
   
     Quaternions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../theory/preliminaries/probability/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Probability
   
 
     
@@ -5559,7 +5589,7 @@
 <p>Two Python files check the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> in Gazebo, <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py"><code>test_imu.py</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu_reset.py"><code>test_imu_reset.py</code></a>, with three tests. Each test reads the topic <a href="../#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a>:</p>
 <ol>
 <li><strong><a href="#the-test-at-rest">The test at rest</a></strong>, in <code>test_imu.py</code>: the robot stands still.<ul>
-<li><strong>A pass shows:</strong> the message has the form that its readers need. More than 90 messages arrive in 2 s of simulation time, each stamp is later than the one before, the frame is <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, <code>orientation</code> is marked unavailable, the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> and the upward reading <span class="arithmatex">\(\tilde f_z\)</span> are finite, the yaw rate's variance is positive, the mean of <span class="arithmatex">\(\tilde f_z\)</span> lies within 0.5 m/s² of 9.81 m/s², which is gravity, and the mean of <span class="arithmatex">\(\tilde\omega_z\)</span> lies within 0.05 rad/s of 0 rad/s.</li>
+<li><strong>A pass shows:</strong> the message has the form that its readers need. More than 90 messages arrive in 2 s of simulation time, each stamp is later than the one before, the frame is <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, <code>orientation</code> is marked unavailable, the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> and the upward reading <span class="arithmatex">\(\tilde f_z\)</span> are finite, the yaw rate's variance is finite and positive, the mean of <span class="arithmatex">\(\tilde f_z\)</span> lies within 0.5 m/s² of 9.81 m/s², which is gravity, and the mean of <span class="arithmatex">\(\tilde\omega_z\)</span> lies within 0.05 rad/s of 0 rad/s. The tilde marks an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading, as <a href="../../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> explains.</li>
 <li><strong>Why:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> need the message this way, and the firmware publishes it this way.</li>
 </ul>
 </li>
@@ -5640,7 +5670,7 @@ SUMMARY
 <p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py"><code>test_imu.py</code></a> has two test methods. <a href="https://docs.python.org/3.8/library/unittest.html">unittest</a> runs a test class's methods in <a href="https://docs.python.org/3.8/library/unittest.html#unittest.TestLoader.sortTestMethodsUsing">alphabetical order</a>. So the left turn, <a href="#the-left-turn"><code>test_imu_measures_a_positive_yaw_rate_in_a_left_turn</code></a>, runs before the test at rest, <a href="#the-test-at-rest"><code>test_imu_publishes_the_firmware_message_at_rest</code></a>. This page explains the test at rest first, because its checks are the simpler ones.</p>
 <p>Before each of the two test methods, <a href="#waiting-until-the-robot-can-drive"><code>setUp()</code></a> waits until the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes and the drive controller listens to commands. <a href="#waiting-until-the-robot-can-drive">Waiting until the robot can drive</a> in the reference part of this page explains these waits.</p>
 <h2 id="the-test-at-rest">The test at rest</h2>
-<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L100-L127"><code>test_imu_publishes_the_firmware_message_at_rest</code></a> checks that the message on <a href="../#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a> is what its readers need. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> runs at 50 Hz, the firmware's rate. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator forwards only samples with the frame <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, rising stamps, finite values and a positive variance. And the firmware's message has no orientation. The robot stands still during this test, because then the ideal specific force is known: it is opposite to gravity, and on a vertical z axis it is +9.8 m/s². The reported readings <span class="arithmatex">\(\tilde f_z\)</span> scatter around the ideal value, and the test checks their mean.</p>
+<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L100-L127"><code>test_imu_publishes_the_firmware_message_at_rest</code></a> checks that the message on <a href="../#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a> is what its readers need. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> runs at 50 Hz, the firmware's rate. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator forwards only samples with the frame <a href="../position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, rising stamps, finite values and a positive variance. And the firmware's message has no orientation. The robot stands still during this test, because then the true specific force is known: it is opposite to gravity, and its component on an upward-pointing z axis is +9.8 m/s². The reported readings <span class="arithmatex">\(\tilde f_z\)</span> scatter around the true value, and the test checks their mean.</p>
 <p>The figure shows what happens during the test, from left to right over simulation time: the command that the test sends, the robot, the reading that the test checks, and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s messages that the test keeps.</p>
 <!-- Written by scripts/figures/imu_sim_test_figures.py -->
 <style>
@@ -5864,7 +5894,7 @@ SUMMARY
 <div class="arithmatex">\[
 |\overline{\tilde\omega}_z| \le 0.05 \text{ rad/s}
 \]</div>
-<p>The tolerance is <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L53"><code>YAW_RATE_AT_REST_TOLERANCE</code></a>, a tenth of the turn rate of <a href="#the-left-turn">the left turn</a>. It is far more than the mean of the simulated noise and far less than a yaw rate that stays at the turn rate. So an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> whose yaw rate stays at 0.5 rad/s fails here, although it passes the left turn.</p>
+<p>The tolerance is <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L53"><code>YAW_RATE_AT_REST_TOLERANCE</code></a>, a tenth of the turn rate of <a href="#the-left-turn">the left turn</a>. With independent simulated noise of standard deviation 0.005 rad/s, the mean of 100 readings has a standard deviation of <span class="arithmatex">\(0.005/\sqrt{100}=0.0005\)</span> rad/s. The test allows 0.05 rad/s. So an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> whose yaw rate stays at 0.5 rad/s fails here, although it passes the left turn.</p>
 <h2 id="the-left-turn">The left turn</h2>
 <p><a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L129-L140"><code>test_imu_measures_a_positive_yaw_rate_in_a_left_turn</code></a> checks the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, the one value that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses, while the robot turns. At rest, the yaw rate is 0 rad/s however the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> is mounted. Only a turn shows the sign of the yaw rate.</p>
 <p>The figure shows what happens during the test: the turn command, the robot's headings that follow from the command at the start, after <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L38"><code>SPEED_UP</code></a> and after <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/test/test_imu.py#L39"><code>MEASURE</code></a>, the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> that the test checks, and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s messages that the test keeps.</p>
@@ -6294,7 +6324,7 @@ SUMMARY
 <ul>
 <li><strong>The drive controller's odometry:</strong> <a href="../../robot_localization/#limits">the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s limits</a> on the Localization page explain why, with the times of a run.</li>
 <li>
-<p><strong>The joint states:</strong> <a href="../../../../development/simulation-test/#what-runs-in-the-simulation"><code>joint_state_controller</code></a> publishes only when the clock has passed <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L105"><code>last_publish_time_</code></a> by one publishing period. A reset sets the clock back to zero, and <code>last_publish_time_</code> keeps its value from before the reset. So the controller publishes the joint states again only when the clock has reached that time again. This follows from the controller's code and isn't measured in a run. The excerpt shows the condition in the controller's <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L102"><code>update()</code></a>, from <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L104-L110"><code>joint_state_controller.cpp</code> in ros_controllers 0.22.0, lines 104–110</a>:</p>
+<p><strong>The joint states:</strong> <a href="../../../../development/simulation-test/#what-runs-in-the-simulation"><code>joint_state_controller</code></a> publishes only when the clock has passed <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L105"><code>last_publish_time_</code></a> by one publishing period. A reset sets the clock back to zero, and <code>last_publish_time_</code> keeps its value from before the reset. So the controller publishes the joint states again only when the clock has reached that time again. The issue <a href="https://github.com/ros-mobile-robots/diffbot/issues/188">Simulation: odometry and joint states silent after a reset (diffbot#188)</a> measured it: after a reset at 8.66 s of simulation time, the first joint states came with the stamp 8.68 s. The excerpt shows the condition in the controller's <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L102"><code>update()</code></a>, from <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L104-L110"><code>joint_state_controller.cpp</code> in ros_controllers 0.22.0, lines 104–110</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">joint_state_controller.cpp: when update() publishes the joint states</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">104</span>
 <span class="normal">105</span>
 <span class="normal">106</span>
