@@ -1,0 +1,737 @@
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-noise .lv-fig .bell-area{fill:var(--lv-imu);fill-opacity:.13;stroke:none}
+.lv-noise .lv-fig .bell-curve{fill:none;stroke:var(--lv-imu);stroke-width:1.8}
+.lv-noise .lv-fig .bell-edge{fill:none;stroke:var(--lv-imu);stroke-width:1.1}
+.lv-noise .lv-fig .hatch-ground{fill:var(--lv-imu);fill-opacity:.2;stroke:none}
+.lv-noise .lv-fig .hatch-stroke{fill:none;stroke:var(--lv-imu);stroke-width:1.3}
+.lv-noise .lv-fig .hatch-swatch{stroke:var(--lv-imu);stroke-width:1}
+.lv-noise .lv-fig .spread-bracket{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .likely-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .likely-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .ground{fill:var(--md-default-fg-color);fill-opacity:.04;stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-noise .lv-fig .ground-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.6}
+.md-typeset .lv-bells-tabs .lv-space{margin-top:.4em}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="tabbed-set tabbed-alternate lv-bells-tabs" data-tabs="bells:2"><input checked id="__tabbed_bells_1" name="__tabbed_bells" type="radio"><input id="__tabbed_bells_2" name="__tabbed_bells" type="radio"><div class="tabbed-labels"><label for="__tabbed_bells_1">Flat drawing</label><label for="__tabbed_bells_2">Drawing in space</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 484" role="img" aria-labelledby="imu-noise-bells-flat-title"><title id="imu-noise-bells-flat-title">The readings of the turn against time, with a bell around the expected reading at three times: at rest at 0.1 s, steady turn at 0.9 s and at rest at 1.6 s. Each bell has the same width, the standard deviation 0.03 rad/s. The marked reading at 0.90 s lies 2 standard deviations from the middle of its bell</title>
+<defs><pattern id="imu-noise-bells-flat-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-ground" width="4" height="4"/><path class="hatch-stroke" d="M0,0 V4"/></pattern></defs>
+<text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
+<path class="level" d="M44,306.7 H290"/>
+<text class="note" x="39.0" y="310.7" text-anchor="end">0</text>
+<path class="level" d="M44,223.3 H290"/>
+<text class="note" x="39.0" y="227.3" text-anchor="end">0.25</text>
+<path class="level" d="M44,140.0 H290"/>
+<text class="note" x="39.0" y="144.0" text-anchor="end">0.5</text>
+<path class="true-line" d="M44.0,306.7 L45.4,306.7 L46.7,306.7 L48.1,306.7 L49.5,306.7 L50.8,306.7 L52.2,306.7 L53.6,306.7 L54.9,306.7 L56.3,306.7 L57.7,306.7 L59.0,306.7 L60.4,306.7 L61.8,306.7 L63.1,306.7 L64.5,306.7 L65.9,306.7 L67.2,306.7 L68.6,306.7 L70.0,306.7 L71.3,306.7 L72.7,306.7 L74.1,306.7 L75.4,306.7 L76.8,306.7 L78.2,306.7 L79.5,306.7 L80.9,306.7 L82.3,306.7 L83.6,306.7 L85.0,306.7 L86.4,306.2 L87.7,304.8 L89.1,302.6 L90.5,299.5 L91.8,295.5 L93.2,290.8 L94.6,285.3 L95.9,279.1 L97.3,272.3 L98.7,265.0 L100.0,257.2 L101.4,249.1 L102.8,240.7 L104.1,232.0 L105.5,223.3 L106.9,214.6 L108.2,206.0 L109.6,197.6 L111.0,189.4 L112.3,181.7 L113.7,174.4 L115.1,167.6 L116.4,161.4 L117.8,155.9 L119.2,151.2 L120.5,147.2 L121.9,144.1 L123.3,141.8 L124.6,140.5 L126.0,140.0 L127.4,140.0 L128.7,140.0 L130.1,140.0 L131.5,140.0 L132.8,140.0 L134.2,140.0 L135.6,140.0 L136.9,140.0 L138.3,140.0 L139.7,140.0 L141.0,140.0 L142.4,140.0 L143.8,140.0 L145.1,140.0 L146.5,140.0 L147.9,140.0 L149.2,140.0 L150.6,140.0 L152.0,140.0 L153.3,140.0 L154.7,140.0 L156.1,140.0 L157.4,140.0 L158.8,140.0 L160.2,140.0 L161.5,140.0 L162.9,140.0 L164.3,140.0 L165.6,140.0 L167.0,140.0 L168.4,140.0 L169.7,140.0 L171.1,140.0 L172.5,140.0 L173.8,140.0 L175.2,140.0 L176.6,140.0 L177.9,140.0 L179.3,140.0 L180.7,140.0 L182.0,140.0 L183.4,140.0 L184.8,140.0 L186.1,140.0 L187.5,140.0 L188.9,140.0 L190.2,140.0 L191.6,140.0 L193.0,140.0 L194.3,140.0 L195.7,140.0 L197.1,140.0 L198.4,140.0 L199.8,140.0 L201.2,140.0 L202.5,140.0 L203.9,140.0 L205.3,140.0 L206.6,140.0 L208.0,140.0 L209.4,140.5 L210.7,141.8 L212.1,144.1 L213.5,147.2 L214.8,151.2 L216.2,155.9 L217.6,161.4 L218.9,167.6 L220.3,174.4 L221.7,181.7 L223.0,189.4 L224.4,197.6 L225.8,206.0 L227.1,214.6 L228.5,223.3 L229.9,232.0 L231.2,240.7 L232.6,249.1 L234.0,257.2 L235.3,265.0 L236.7,272.3 L238.1,279.1 L239.4,285.3 L240.8,290.8 L242.2,295.5 L243.5,299.5 L244.9,302.6 L246.3,304.8 L247.6,306.2 L249.0,306.7 L250.4,306.7 L251.7,306.7 L253.1,306.7 L254.5,306.7 L255.8,306.7 L257.2,306.7 L258.6,306.7 L259.9,306.7 L261.3,306.7 L262.7,306.7 L264.0,306.7 L265.4,306.7 L266.8,306.7 L268.1,306.7 L269.5,306.7 L270.9,306.7 L272.2,306.7 L273.6,306.7 L275.0,306.7 L276.3,306.7 L277.7,306.7 L279.1,306.7 L280.4,306.7 L281.8,306.7 L283.2,306.7 L284.5,306.7 L285.9,306.7 L287.3,306.7 L288.6,306.7 L290.0,306.7"/>
+<path class="shifted-line" d="M44.0,273.3 L45.4,273.3 L46.7,273.3 L48.1,273.3 L49.5,273.3 L50.8,273.3 L52.2,273.3 L53.6,273.3 L54.9,273.3 L56.3,273.3 L57.7,273.3 L59.0,273.3 L60.4,273.3 L61.8,273.3 L63.1,273.3 L64.5,273.3 L65.9,273.3 L67.2,273.3 L68.6,273.3 L70.0,273.3 L71.3,273.3 L72.7,273.3 L74.1,273.3 L75.4,273.3 L76.8,273.3 L78.2,273.3 L79.5,273.3 L80.9,273.3 L82.3,273.3 L83.6,273.3 L85.0,273.3 L86.4,272.9 L87.7,271.5 L89.1,269.3 L90.5,266.1 L91.8,262.2 L93.2,257.4 L94.6,251.9 L95.9,245.8 L97.3,239.0 L98.7,231.7 L100.0,223.9 L101.4,215.8 L102.8,207.3 L104.1,198.7 L105.5,190.0 L106.9,181.3 L108.2,172.7 L109.6,164.2 L111.0,156.1 L112.3,148.3 L113.7,141.0 L115.1,134.2 L116.4,128.1 L117.8,122.6 L119.2,117.8 L120.5,113.9 L121.9,110.7 L123.3,108.5 L124.6,107.1 L126.0,106.7 L127.4,106.7 L128.7,106.7 L130.1,106.7 L131.5,106.7 L132.8,106.7 L134.2,106.7 L135.6,106.7 L136.9,106.7 L138.3,106.7 L139.7,106.7 L141.0,106.7 L142.4,106.7 L143.8,106.7 L145.1,106.7 L146.5,106.7 L147.9,106.7 L149.2,106.7 L150.6,106.7 L152.0,106.7 L153.3,106.7 L154.7,106.7 L156.1,106.7 L157.4,106.7 L158.8,106.7 L160.2,106.7 L161.5,106.7 L162.9,106.7 L164.3,106.7 L165.6,106.7 L167.0,106.7 L168.4,106.7 L169.7,106.7 L171.1,106.7 L172.5,106.7 L173.8,106.7 L175.2,106.7 L176.6,106.7 L177.9,106.7 L179.3,106.7 L180.7,106.7 L182.0,106.7 L183.4,106.7 L184.8,106.7 L186.1,106.7 L187.5,106.7 L188.9,106.7 L190.2,106.7 L191.6,106.7 L193.0,106.7 L194.3,106.7 L195.7,106.7 L197.1,106.7 L198.4,106.7 L199.8,106.7 L201.2,106.7 L202.5,106.7 L203.9,106.7 L205.3,106.7 L206.6,106.7 L208.0,106.7 L209.4,107.1 L210.7,108.5 L212.1,110.7 L213.5,113.9 L214.8,117.8 L216.2,122.6 L217.6,128.1 L218.9,134.2 L220.3,141.0 L221.7,148.3 L223.0,156.1 L224.4,164.2 L225.8,172.7 L227.1,181.3 L228.5,190.0 L229.9,198.7 L231.2,207.3 L232.6,215.8 L234.0,223.9 L235.3,231.7 L236.7,239.0 L238.1,245.8 L239.4,251.9 L240.8,257.4 L242.2,262.2 L243.5,266.1 L244.9,269.3 L246.3,271.5 L247.6,272.9 L249.0,273.3 L250.4,273.3 L251.7,273.3 L253.1,273.3 L254.5,273.3 L255.8,273.3 L257.2,273.3 L258.6,273.3 L259.9,273.3 L261.3,273.3 L262.7,273.3 L264.0,273.3 L265.4,273.3 L266.8,273.3 L268.1,273.3 L269.5,273.3 L270.9,273.3 L272.2,273.3 L273.6,273.3 L275.0,273.3 L276.3,273.3 L277.7,273.3 L279.1,273.3 L280.4,273.3 L281.8,273.3 L283.2,273.3 L284.5,273.3 L285.9,273.3 L287.3,273.3 L288.6,273.3 L290.0,273.3"/>
+<circle class="reading" cx="44.0" cy="283.5" r="1.3"/>
+<circle class="reading" cx="46.7" cy="295.5" r="1.3"/>
+<circle class="reading" cx="49.5" cy="283.5" r="1.3"/>
+<circle class="reading" cx="52.2" cy="279.7" r="1.3"/>
+<circle class="reading" cx="54.9" cy="269.6" r="1.3"/>
+<circle class="reading" cx="57.7" cy="274.8" r="1.3"/>
+<circle class="reading" cx="60.4" cy="271.7" r="1.3"/>
+<circle class="reading" cx="63.1" cy="258.5" r="1.3"/>
+<circle class="reading" cx="65.9" cy="245.6" r="1.3"/>
+<circle class="reading" cx="68.6" cy="284.2" r="1.3"/>
+<circle class="reading" cx="71.3" cy="267.5" r="1.3"/>
+<circle class="reading" cx="74.1" cy="261.9" r="1.3"/>
+<circle class="reading" cx="76.8" cy="273.0" r="1.3"/>
+<circle class="reading" cx="79.5" cy="275.7" r="1.3"/>
+<circle class="reading" cx="82.3" cy="267.4" r="1.3"/>
+<circle class="reading" cx="85.0" cy="281.0" r="1.3"/>
+<circle class="reading" cx="87.7" cy="277.7" r="1.3"/>
+<circle class="reading" cx="90.5" cy="268.1" r="1.3"/>
+<circle class="reading" cx="93.2" cy="222.6" r="1.3"/>
+<circle class="reading" cx="95.9" cy="250.8" r="1.3"/>
+<circle class="reading" cx="98.7" cy="230.6" r="1.3"/>
+<circle class="reading" cx="101.4" cy="208.3" r="1.3"/>
+<circle class="reading" cx="104.1" cy="212.5" r="1.3"/>
+<circle class="reading" cx="106.9" cy="195.9" r="1.3"/>
+<circle class="reading" cx="109.6" cy="149.8" r="1.3"/>
+<circle class="reading" cx="112.3" cy="148.3" r="1.3"/>
+<circle class="reading" cx="115.1" cy="155.8" r="1.3"/>
+<circle class="reading" cx="117.8" cy="145.0" r="1.3"/>
+<circle class="reading" cx="120.5" cy="116.5" r="1.3"/>
+<circle class="reading" cx="123.3" cy="110.6" r="1.3"/>
+<circle class="reading" cx="126.0" cy="108.8" r="1.3"/>
+<circle class="reading" cx="128.7" cy="105.4" r="1.3"/>
+<circle class="reading" cx="131.5" cy="106.6" r="1.3"/>
+<circle class="reading" cx="134.2" cy="102.4" r="1.3"/>
+<circle class="reading" cx="136.9" cy="98.8" r="1.3"/>
+<circle class="reading" cx="139.7" cy="118.8" r="1.3"/>
+<circle class="reading" cx="142.4" cy="107.4" r="1.3"/>
+<circle class="reading" cx="145.1" cy="109.9" r="1.3"/>
+<circle class="reading" cx="147.9" cy="111.0" r="1.3"/>
+<circle class="reading" cx="150.6" cy="107.5" r="1.3"/>
+<circle class="reading" cx="153.3" cy="97.9" r="1.3"/>
+<circle class="reading" cx="156.1" cy="100.3" r="1.3"/>
+<circle class="reading" cx="158.8" cy="112.1" r="1.3"/>
+<circle class="reading" cx="161.5" cy="119.0" r="1.3"/>
+<circle class="reading" cx="164.3" cy="102.1" r="1.3"/>
+<circle class="reading" cx="167.0" cy="126.7" r="1.3"/>
+<circle class="reading" cx="169.7" cy="114.9" r="1.3"/>
+<circle class="reading" cx="172.5" cy="99.2" r="1.3"/>
+<circle class="reading" cx="175.2" cy="110.4" r="1.3"/>
+<circle class="reading" cx="177.9" cy="112.7" r="1.3"/>
+<circle class="reading" cx="180.7" cy="115.9" r="1.3"/>
+<circle class="reading" cx="183.4" cy="131.8" r="1.3"/>
+<circle class="reading" cx="186.1" cy="97.9" r="1.3"/>
+<circle class="reading" cx="188.9" cy="103.1" r="1.3"/>
+<circle class="reading" cx="191.6" cy="97.6" r="1.3"/>
+<circle class="reading" cx="194.3" cy="103.9" r="1.3"/>
+<circle class="reading" cx="197.1" cy="91.4" r="1.3"/>
+<circle class="reading" cx="199.8" cy="100.4" r="1.3"/>
+<circle class="reading" cx="202.5" cy="123.1" r="1.3"/>
+<circle class="reading" cx="205.3" cy="98.4" r="1.3"/>
+<circle class="reading" cx="208.0" cy="103.9" r="1.3"/>
+<circle class="reading" cx="210.7" cy="110.6" r="1.3"/>
+<circle class="reading" cx="213.5" cy="110.4" r="1.3"/>
+<circle class="reading" cx="216.2" cy="126.2" r="1.3"/>
+<circle class="reading" cx="218.9" cy="135.4" r="1.3"/>
+<circle class="reading" cx="221.7" cy="147.8" r="1.3"/>
+<circle class="reading" cx="224.4" cy="156.6" r="1.3"/>
+<circle class="reading" cx="227.1" cy="183.9" r="1.3"/>
+<circle class="reading" cx="229.9" cy="192.3" r="1.3"/>
+<circle class="reading" cx="232.6" cy="216.0" r="1.3"/>
+<circle class="reading" cx="235.3" cy="221.6" r="1.3"/>
+<circle class="reading" cx="238.1" cy="250.0" r="1.3"/>
+<circle class="reading" cx="240.8" cy="248.6" r="1.3"/>
+<circle class="reading" cx="243.5" cy="258.8" r="1.3"/>
+<circle class="reading" cx="246.3" cy="287.0" r="1.3"/>
+<circle class="reading" cx="249.0" cy="286.6" r="1.3"/>
+<circle class="reading" cx="251.7" cy="268.0" r="1.3"/>
+<circle class="reading" cx="254.5" cy="271.7" r="1.3"/>
+<circle class="reading" cx="257.2" cy="258.2" r="1.3"/>
+<circle class="reading" cx="259.9" cy="274.7" r="1.3"/>
+<circle class="reading" cx="262.7" cy="274.7" r="1.3"/>
+<circle class="reading" cx="265.4" cy="264.6" r="1.3"/>
+<circle class="reading" cx="268.1" cy="277.1" r="1.3"/>
+<circle class="reading" cx="270.9" cy="260.1" r="1.3"/>
+<circle class="reading" cx="273.6" cy="278.0" r="1.3"/>
+<circle class="reading" cx="276.3" cy="258.1" r="1.3"/>
+<circle class="reading" cx="279.1" cy="277.0" r="1.3"/>
+<circle class="reading" cx="281.8" cy="258.5" r="1.3"/>
+<circle class="reading" cx="284.5" cy="270.7" r="1.3"/>
+<circle class="reading" cx="287.3" cy="291.2" r="1.3"/>
+<circle class="reading" cx="290.0" cy="283.7" r="1.3"/>
+<path class="axis" d="M44,40 V340.0 H290"/>
+<path class="tick" d="M44.0,340.0 v4"/>
+<text class="note" x="44.0" y="357.0" text-anchor="middle">0</text>
+<path class="tick" d="M112.3,340.0 v4"/>
+<text class="note" x="112.3" y="357.0" text-anchor="middle">0.5</text>
+<path class="tick" d="M180.7,340.0 v4"/>
+<text class="note" x="180.7" y="357.0" text-anchor="middle">1</text>
+<path class="tick" d="M249.0,340.0 v4"/>
+<text class="note" x="249.0" y="357.0" text-anchor="middle">1.5</text>
+<text class="note" x="167.0" y="376.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
+<path class="bell-area" d="M57.7,298.3 L58.9,298.3 L59.2,297.3 L59.7,296.3 L60.2,295.3 L60.8,294.3 L61.5,293.3 L62.3,292.3 L63.2,291.3 L64.3,290.3 L65.5,289.3 L66.8,288.3 L68.2,287.3 L69.7,286.3 L71.3,285.3 L73.0,284.3 L74.6,283.3 L76.3,282.3 L78.0,281.3 L79.6,280.3 L81.1,279.3 L82.4,278.3 L83.5,277.3 L84.4,276.3 L85.1,275.3 L85.5,274.3 L85.7,273.3 L85.5,272.3 L85.1,271.3 L84.4,270.3 L83.5,269.3 L82.4,268.3 L81.1,267.3 L79.6,266.3 L78.0,265.3 L76.3,264.3 L74.6,263.3 L73.0,262.3 L71.3,261.3 L69.7,260.3 L68.2,259.3 L66.8,258.3 L65.5,257.3 L64.3,256.3 L63.2,255.3 L62.3,254.3 L61.5,253.3 L60.8,252.3 L60.2,251.3 L59.7,250.3 L59.2,249.3 L58.9,248.3 L57.7,248.3 z"/>
+<path d="M57.7,283.3 L74.6,283.3 L76.3,282.3 L78.0,281.3 L79.6,280.3 L81.1,279.3 L82.4,278.3 L83.5,277.3 L84.4,276.3 L85.1,275.3 L85.5,274.3 L85.7,273.3 L85.5,272.3 L85.1,271.3 L84.4,270.3 L83.5,269.3 L82.4,268.3 L81.1,267.3 L79.6,266.3 L78.0,265.3 L76.3,264.3 L74.6,263.3 L57.7,263.3 z" fill="url(#imu-noise-bells-flat-hatch)"/>
+<path class="bell-curve" d="M58.9,298.3 L59.2,297.3 L59.7,296.3 L60.2,295.3 L60.8,294.3 L61.5,293.3 L62.3,292.3 L63.2,291.3 L64.3,290.3 L65.5,289.3 L66.8,288.3 L68.2,287.3 L69.7,286.3 L71.3,285.3 L73.0,284.3 L74.6,283.3 L76.3,282.3 L78.0,281.3 L79.6,280.3 L81.1,279.3 L82.4,278.3 L83.5,277.3 L84.4,276.3 L85.1,275.3 L85.5,274.3 L85.7,273.3 L85.5,272.3 L85.1,271.3 L84.4,270.3 L83.5,269.3 L82.4,268.3 L81.1,267.3 L79.6,266.3 L78.0,265.3 L76.3,264.3 L74.6,263.3 L73.0,262.3 L71.3,261.3 L69.7,260.3 L68.2,259.3 L66.8,258.3 L65.5,257.3 L64.3,256.3 L63.2,255.3 L62.3,254.3 L61.5,253.3 L60.8,252.3 L60.2,251.3 L59.7,250.3 L59.2,249.3 L58.9,248.3"/>
+<path class="bell-edge" d="M57.7,298.3 V248.3"/>
+<path class="bell-area" d="M167.0,131.7 L168.2,131.7 L168.6,130.7 L169.0,129.7 L169.5,128.7 L170.1,127.7 L170.8,126.7 L171.6,125.7 L172.5,124.7 L173.6,123.7 L174.8,122.7 L176.1,121.7 L177.5,120.7 L179.0,119.7 L180.6,118.7 L182.3,117.7 L184.0,116.7 L185.7,115.7 L187.3,114.7 L188.9,113.7 L190.4,112.7 L191.7,111.7 L192.8,110.7 L193.8,109.7 L194.4,108.7 L194.9,107.7 L195.0,106.7 L194.9,105.7 L194.4,104.7 L193.8,103.7 L192.8,102.7 L191.7,101.7 L190.4,100.7 L188.9,99.7 L187.3,98.7 L185.7,97.7 L184.0,96.7 L182.3,95.7 L180.6,94.7 L179.0,93.7 L177.5,92.7 L176.1,91.7 L174.8,90.7 L173.6,89.7 L172.5,88.7 L171.6,87.7 L170.8,86.7 L170.1,85.7 L169.5,84.7 L169.0,83.7 L168.6,82.7 L168.2,81.7 L167.0,81.7 z"/>
+<path d="M167.0,116.7 L184.0,116.7 L185.7,115.7 L187.3,114.7 L188.9,113.7 L190.4,112.7 L191.7,111.7 L192.8,110.7 L193.8,109.7 L194.4,108.7 L194.9,107.7 L195.0,106.7 L194.9,105.7 L194.4,104.7 L193.8,103.7 L192.8,102.7 L191.7,101.7 L190.4,100.7 L188.9,99.7 L187.3,98.7 L185.7,97.7 L184.0,96.7 L167.0,96.7 z" fill="url(#imu-noise-bells-flat-hatch)"/>
+<path class="bell-curve" d="M168.2,131.7 L168.6,130.7 L169.0,129.7 L169.5,128.7 L170.1,127.7 L170.8,126.7 L171.6,125.7 L172.5,124.7 L173.6,123.7 L174.8,122.7 L176.1,121.7 L177.5,120.7 L179.0,119.7 L180.6,118.7 L182.3,117.7 L184.0,116.7 L185.7,115.7 L187.3,114.7 L188.9,113.7 L190.4,112.7 L191.7,111.7 L192.8,110.7 L193.8,109.7 L194.4,108.7 L194.9,107.7 L195.0,106.7 L194.9,105.7 L194.4,104.7 L193.8,103.7 L192.8,102.7 L191.7,101.7 L190.4,100.7 L188.9,99.7 L187.3,98.7 L185.7,97.7 L184.0,96.7 L182.3,95.7 L180.6,94.7 L179.0,93.7 L177.5,92.7 L176.1,91.7 L174.8,90.7 L173.6,89.7 L172.5,88.7 L171.6,87.7 L170.8,86.7 L170.1,85.7 L169.5,84.7 L169.0,83.7 L168.6,82.7 L168.2,81.7"/>
+<path class="bell-edge" d="M167.0,131.7 V81.7"/>
+<path class="bell-area" d="M262.7,298.3 L263.9,298.3 L264.2,297.3 L264.7,296.3 L265.2,295.3 L265.8,294.3 L266.5,293.3 L267.3,292.3 L268.2,291.3 L269.3,290.3 L270.5,289.3 L271.8,288.3 L273.2,287.3 L274.7,286.3 L276.3,285.3 L278.0,284.3 L279.6,283.3 L281.3,282.3 L283.0,281.3 L284.6,280.3 L286.1,279.3 L287.4,278.3 L288.5,277.3 L289.4,276.3 L290.1,275.3 L290.5,274.3 L290.7,273.3 L290.5,272.3 L290.1,271.3 L289.4,270.3 L288.5,269.3 L287.4,268.3 L286.1,267.3 L284.6,266.3 L283.0,265.3 L281.3,264.3 L279.6,263.3 L278.0,262.3 L276.3,261.3 L274.7,260.3 L273.2,259.3 L271.8,258.3 L270.5,257.3 L269.3,256.3 L268.2,255.3 L267.3,254.3 L266.5,253.3 L265.8,252.3 L265.2,251.3 L264.7,250.3 L264.2,249.3 L263.9,248.3 L262.7,248.3 z"/>
+<path d="M262.7,283.3 L279.6,283.3 L281.3,282.3 L283.0,281.3 L284.6,280.3 L286.1,279.3 L287.4,278.3 L288.5,277.3 L289.4,276.3 L290.1,275.3 L290.5,274.3 L290.7,273.3 L290.5,272.3 L290.1,271.3 L289.4,270.3 L288.5,269.3 L287.4,268.3 L286.1,267.3 L284.6,266.3 L283.0,265.3 L281.3,264.3 L279.6,263.3 L262.7,263.3 z" fill="url(#imu-noise-bells-flat-hatch)"/>
+<path class="bell-curve" d="M263.9,298.3 L264.2,297.3 L264.7,296.3 L265.2,295.3 L265.8,294.3 L266.5,293.3 L267.3,292.3 L268.2,291.3 L269.3,290.3 L270.5,289.3 L271.8,288.3 L273.2,287.3 L274.7,286.3 L276.3,285.3 L278.0,284.3 L279.6,283.3 L281.3,282.3 L283.0,281.3 L284.6,280.3 L286.1,279.3 L287.4,278.3 L288.5,277.3 L289.4,276.3 L290.1,275.3 L290.5,274.3 L290.7,273.3 L290.5,272.3 L290.1,271.3 L289.4,270.3 L288.5,269.3 L287.4,268.3 L286.1,267.3 L284.6,266.3 L283.0,265.3 L281.3,264.3 L279.6,263.3 L278.0,262.3 L276.3,261.3 L274.7,260.3 L273.2,259.3 L271.8,258.3 L270.5,257.3 L269.3,256.3 L268.2,255.3 L267.3,254.3 L266.5,253.3 L265.8,252.3 L265.2,251.3 L264.7,250.3 L264.2,249.3 L263.9,248.3"/>
+<path class="bell-edge" d="M262.7,298.3 V248.3"/>
+<path class="spread-bracket" d="M198.0,96.7 H201.0 V116.7 H198.0"/>
+<text class="halo" x="205.0" y="110.7" text-anchor="start"><tspan>± </tspan><tspan class="variable">σ</tspan></text>
+<text class="halo" x="71.7" y="241.3" text-anchor="middle">at rest</text>
+<text class="halo" x="181.0" y="57.7" text-anchor="middle">steady turn</text>
+<text class="halo" x="181.0" y="74.7" text-anchor="middle"><tspan>± </tspan><tspan class="variable">σ</tspan><tspan>: 0.57–0.63 rad/s</tspan></text>
+<text class="halo" x="276.7" y="241.3" text-anchor="middle">at rest</text>
+<circle class="marked-reading" cx="167.0" cy="126.7" r="3.2"/>
+<path class="likely-line" d="M232.0,10.0 H279.0"/>
+<path class="likely-head" d="M284.0,10.0 L277.0,14.2 L277.0,5.8 z"/>
+<text x="290.0" y="25.0" text-anchor="end">more likely</text>
+<path class="true-line" d="M4.0,398 H28.0"/>
+<text x="34.0" y="402.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<path class="shifted-line" d="M4.0,416 H28.0"/>
+<text x="34.0" y="420.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
+<circle class="reading" cx="16.0" cy="434.0" r="2"/>
+<text x="34.0" y="438.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
+<path class="accent" d="M36.6,429.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="marked-reading" cx="16.0" cy="452.0" r="3.2"/>
+<text x="34.0" y="456.0" text-anchor="start"><tspan>the marked reading, 2</tspan><tspan class="variable">σ</tspan><tspan> below </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+<rect class="hatch-swatch" x="6.0" y="464.0" width="20.0" height="11.0" rx="0" fill="url(#imu-noise-bells-flat-hatch)"/>
+<text x="34.0" y="474.0" text-anchor="start"><tspan>within ± </tspan><tspan class="variable">σ</tspan><tspan> of </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 448" role="img" aria-labelledby="imu-noise-bells-flat-wide-title"><title id="imu-noise-bells-flat-wide-title">The readings of the turn against time, with a bell around the expected reading at three times: at rest at 0.1 s, steady turn at 0.9 s and at rest at 1.6 s. Each bell has the same width, the standard deviation 0.03 rad/s. The marked reading at 0.90 s lies 2 standard deviations from the middle of its bell</title>
+<defs><pattern id="imu-noise-bells-flat-wide-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-ground" width="4" height="4"/><path class="hatch-stroke" d="M0,0 V4"/></pattern></defs>
+<text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
+<path class="level" d="M44,306.7 H530"/>
+<text class="note" x="39.0" y="310.7" text-anchor="end">0</text>
+<path class="level" d="M44,223.3 H530"/>
+<text class="note" x="39.0" y="227.3" text-anchor="end">0.25</text>
+<path class="level" d="M44,140.0 H530"/>
+<text class="note" x="39.0" y="144.0" text-anchor="end">0.5</text>
+<path class="true-line" d="M44.0,306.7 L46.7,306.7 L49.4,306.7 L52.1,306.7 L54.8,306.7 L57.5,306.7 L60.2,306.7 L62.9,306.7 L65.6,306.7 L68.3,306.7 L71.0,306.7 L73.7,306.7 L76.4,306.7 L79.1,306.7 L81.8,306.7 L84.5,306.7 L87.2,306.7 L89.9,306.7 L92.6,306.7 L95.3,306.7 L98.0,306.7 L100.7,306.7 L103.4,306.7 L106.1,306.7 L108.8,306.7 L111.5,306.7 L114.2,306.7 L116.9,306.7 L119.6,306.7 L122.3,306.7 L125.0,306.7 L127.7,306.2 L130.4,304.8 L133.1,302.6 L135.8,299.5 L138.5,295.5 L141.2,290.8 L143.9,285.3 L146.6,279.1 L149.3,272.3 L152.0,265.0 L154.7,257.2 L157.4,249.1 L160.1,240.7 L162.8,232.0 L165.5,223.3 L168.2,214.6 L170.9,206.0 L173.6,197.6 L176.3,189.4 L179.0,181.7 L181.7,174.4 L184.4,167.6 L187.1,161.4 L189.8,155.9 L192.5,151.2 L195.2,147.2 L197.9,144.1 L200.6,141.8 L203.3,140.5 L206.0,140.0 L208.7,140.0 L211.4,140.0 L214.1,140.0 L216.8,140.0 L219.5,140.0 L222.2,140.0 L224.9,140.0 L227.6,140.0 L230.3,140.0 L233.0,140.0 L235.7,140.0 L238.4,140.0 L241.1,140.0 L243.8,140.0 L246.5,140.0 L249.2,140.0 L251.9,140.0 L254.6,140.0 L257.3,140.0 L260.0,140.0 L262.7,140.0 L265.4,140.0 L268.1,140.0 L270.8,140.0 L273.5,140.0 L276.2,140.0 L278.9,140.0 L281.6,140.0 L284.3,140.0 L287.0,140.0 L289.7,140.0 L292.4,140.0 L295.1,140.0 L297.8,140.0 L300.5,140.0 L303.2,140.0 L305.9,140.0 L308.6,140.0 L311.3,140.0 L314.0,140.0 L316.7,140.0 L319.4,140.0 L322.1,140.0 L324.8,140.0 L327.5,140.0 L330.2,140.0 L332.9,140.0 L335.6,140.0 L338.3,140.0 L341.0,140.0 L343.7,140.0 L346.4,140.0 L349.1,140.0 L351.8,140.0 L354.5,140.0 L357.2,140.0 L359.9,140.0 L362.6,140.0 L365.3,140.0 L368.0,140.0 L370.7,140.5 L373.4,141.8 L376.1,144.1 L378.8,147.2 L381.5,151.2 L384.2,155.9 L386.9,161.4 L389.6,167.6 L392.3,174.4 L395.0,181.7 L397.7,189.4 L400.4,197.6 L403.1,206.0 L405.8,214.6 L408.5,223.3 L411.2,232.0 L413.9,240.7 L416.6,249.1 L419.3,257.2 L422.0,265.0 L424.7,272.3 L427.4,279.1 L430.1,285.3 L432.8,290.8 L435.5,295.5 L438.2,299.5 L440.9,302.6 L443.6,304.8 L446.3,306.2 L449.0,306.7 L451.7,306.7 L454.4,306.7 L457.1,306.7 L459.8,306.7 L462.5,306.7 L465.2,306.7 L467.9,306.7 L470.6,306.7 L473.3,306.7 L476.0,306.7 L478.7,306.7 L481.4,306.7 L484.1,306.7 L486.8,306.7 L489.5,306.7 L492.2,306.7 L494.9,306.7 L497.6,306.7 L500.3,306.7 L503.0,306.7 L505.7,306.7 L508.4,306.7 L511.1,306.7 L513.8,306.7 L516.5,306.7 L519.2,306.7 L521.9,306.7 L524.6,306.7 L527.3,306.7 L530.0,306.7"/>
+<path class="shifted-line" d="M44.0,273.3 L46.7,273.3 L49.4,273.3 L52.1,273.3 L54.8,273.3 L57.5,273.3 L60.2,273.3 L62.9,273.3 L65.6,273.3 L68.3,273.3 L71.0,273.3 L73.7,273.3 L76.4,273.3 L79.1,273.3 L81.8,273.3 L84.5,273.3 L87.2,273.3 L89.9,273.3 L92.6,273.3 L95.3,273.3 L98.0,273.3 L100.7,273.3 L103.4,273.3 L106.1,273.3 L108.8,273.3 L111.5,273.3 L114.2,273.3 L116.9,273.3 L119.6,273.3 L122.3,273.3 L125.0,273.3 L127.7,272.9 L130.4,271.5 L133.1,269.3 L135.8,266.1 L138.5,262.2 L141.2,257.4 L143.9,251.9 L146.6,245.8 L149.3,239.0 L152.0,231.7 L154.7,223.9 L157.4,215.8 L160.1,207.3 L162.8,198.7 L165.5,190.0 L168.2,181.3 L170.9,172.7 L173.6,164.2 L176.3,156.1 L179.0,148.3 L181.7,141.0 L184.4,134.2 L187.1,128.1 L189.8,122.6 L192.5,117.8 L195.2,113.9 L197.9,110.7 L200.6,108.5 L203.3,107.1 L206.0,106.7 L208.7,106.7 L211.4,106.7 L214.1,106.7 L216.8,106.7 L219.5,106.7 L222.2,106.7 L224.9,106.7 L227.6,106.7 L230.3,106.7 L233.0,106.7 L235.7,106.7 L238.4,106.7 L241.1,106.7 L243.8,106.7 L246.5,106.7 L249.2,106.7 L251.9,106.7 L254.6,106.7 L257.3,106.7 L260.0,106.7 L262.7,106.7 L265.4,106.7 L268.1,106.7 L270.8,106.7 L273.5,106.7 L276.2,106.7 L278.9,106.7 L281.6,106.7 L284.3,106.7 L287.0,106.7 L289.7,106.7 L292.4,106.7 L295.1,106.7 L297.8,106.7 L300.5,106.7 L303.2,106.7 L305.9,106.7 L308.6,106.7 L311.3,106.7 L314.0,106.7 L316.7,106.7 L319.4,106.7 L322.1,106.7 L324.8,106.7 L327.5,106.7 L330.2,106.7 L332.9,106.7 L335.6,106.7 L338.3,106.7 L341.0,106.7 L343.7,106.7 L346.4,106.7 L349.1,106.7 L351.8,106.7 L354.5,106.7 L357.2,106.7 L359.9,106.7 L362.6,106.7 L365.3,106.7 L368.0,106.7 L370.7,107.1 L373.4,108.5 L376.1,110.7 L378.8,113.9 L381.5,117.8 L384.2,122.6 L386.9,128.1 L389.6,134.2 L392.3,141.0 L395.0,148.3 L397.7,156.1 L400.4,164.2 L403.1,172.7 L405.8,181.3 L408.5,190.0 L411.2,198.7 L413.9,207.3 L416.6,215.8 L419.3,223.9 L422.0,231.7 L424.7,239.0 L427.4,245.8 L430.1,251.9 L432.8,257.4 L435.5,262.2 L438.2,266.1 L440.9,269.3 L443.6,271.5 L446.3,272.9 L449.0,273.3 L451.7,273.3 L454.4,273.3 L457.1,273.3 L459.8,273.3 L462.5,273.3 L465.2,273.3 L467.9,273.3 L470.6,273.3 L473.3,273.3 L476.0,273.3 L478.7,273.3 L481.4,273.3 L484.1,273.3 L486.8,273.3 L489.5,273.3 L492.2,273.3 L494.9,273.3 L497.6,273.3 L500.3,273.3 L503.0,273.3 L505.7,273.3 L508.4,273.3 L511.1,273.3 L513.8,273.3 L516.5,273.3 L519.2,273.3 L521.9,273.3 L524.6,273.3 L527.3,273.3 L530.0,273.3"/>
+<circle class="reading" cx="44.0" cy="283.5" r="1.3"/>
+<circle class="reading" cx="49.4" cy="295.5" r="1.3"/>
+<circle class="reading" cx="54.8" cy="283.5" r="1.3"/>
+<circle class="reading" cx="60.2" cy="279.7" r="1.3"/>
+<circle class="reading" cx="65.6" cy="269.6" r="1.3"/>
+<circle class="reading" cx="71.0" cy="274.8" r="1.3"/>
+<circle class="reading" cx="76.4" cy="271.7" r="1.3"/>
+<circle class="reading" cx="81.8" cy="258.5" r="1.3"/>
+<circle class="reading" cx="87.2" cy="245.6" r="1.3"/>
+<circle class="reading" cx="92.6" cy="284.2" r="1.3"/>
+<circle class="reading" cx="98.0" cy="267.5" r="1.3"/>
+<circle class="reading" cx="103.4" cy="261.9" r="1.3"/>
+<circle class="reading" cx="108.8" cy="273.0" r="1.3"/>
+<circle class="reading" cx="114.2" cy="275.7" r="1.3"/>
+<circle class="reading" cx="119.6" cy="267.4" r="1.3"/>
+<circle class="reading" cx="125.0" cy="281.0" r="1.3"/>
+<circle class="reading" cx="130.4" cy="277.7" r="1.3"/>
+<circle class="reading" cx="135.8" cy="268.1" r="1.3"/>
+<circle class="reading" cx="141.2" cy="222.6" r="1.3"/>
+<circle class="reading" cx="146.6" cy="250.8" r="1.3"/>
+<circle class="reading" cx="152.0" cy="230.6" r="1.3"/>
+<circle class="reading" cx="157.4" cy="208.3" r="1.3"/>
+<circle class="reading" cx="162.8" cy="212.5" r="1.3"/>
+<circle class="reading" cx="168.2" cy="195.9" r="1.3"/>
+<circle class="reading" cx="173.6" cy="149.8" r="1.3"/>
+<circle class="reading" cx="179.0" cy="148.3" r="1.3"/>
+<circle class="reading" cx="184.4" cy="155.8" r="1.3"/>
+<circle class="reading" cx="189.8" cy="145.0" r="1.3"/>
+<circle class="reading" cx="195.2" cy="116.5" r="1.3"/>
+<circle class="reading" cx="200.6" cy="110.6" r="1.3"/>
+<circle class="reading" cx="206.0" cy="108.8" r="1.3"/>
+<circle class="reading" cx="211.4" cy="105.4" r="1.3"/>
+<circle class="reading" cx="216.8" cy="106.6" r="1.3"/>
+<circle class="reading" cx="222.2" cy="102.4" r="1.3"/>
+<circle class="reading" cx="227.6" cy="98.8" r="1.3"/>
+<circle class="reading" cx="233.0" cy="118.8" r="1.3"/>
+<circle class="reading" cx="238.4" cy="107.4" r="1.3"/>
+<circle class="reading" cx="243.8" cy="109.9" r="1.3"/>
+<circle class="reading" cx="249.2" cy="111.0" r="1.3"/>
+<circle class="reading" cx="254.6" cy="107.5" r="1.3"/>
+<circle class="reading" cx="260.0" cy="97.9" r="1.3"/>
+<circle class="reading" cx="265.4" cy="100.3" r="1.3"/>
+<circle class="reading" cx="270.8" cy="112.1" r="1.3"/>
+<circle class="reading" cx="276.2" cy="119.0" r="1.3"/>
+<circle class="reading" cx="281.6" cy="102.1" r="1.3"/>
+<circle class="reading" cx="287.0" cy="126.7" r="1.3"/>
+<circle class="reading" cx="292.4" cy="114.9" r="1.3"/>
+<circle class="reading" cx="297.8" cy="99.2" r="1.3"/>
+<circle class="reading" cx="303.2" cy="110.4" r="1.3"/>
+<circle class="reading" cx="308.6" cy="112.7" r="1.3"/>
+<circle class="reading" cx="314.0" cy="115.9" r="1.3"/>
+<circle class="reading" cx="319.4" cy="131.8" r="1.3"/>
+<circle class="reading" cx="324.8" cy="97.9" r="1.3"/>
+<circle class="reading" cx="330.2" cy="103.1" r="1.3"/>
+<circle class="reading" cx="335.6" cy="97.6" r="1.3"/>
+<circle class="reading" cx="341.0" cy="103.9" r="1.3"/>
+<circle class="reading" cx="346.4" cy="91.4" r="1.3"/>
+<circle class="reading" cx="351.8" cy="100.4" r="1.3"/>
+<circle class="reading" cx="357.2" cy="123.1" r="1.3"/>
+<circle class="reading" cx="362.6" cy="98.4" r="1.3"/>
+<circle class="reading" cx="368.0" cy="103.9" r="1.3"/>
+<circle class="reading" cx="373.4" cy="110.6" r="1.3"/>
+<circle class="reading" cx="378.8" cy="110.4" r="1.3"/>
+<circle class="reading" cx="384.2" cy="126.2" r="1.3"/>
+<circle class="reading" cx="389.6" cy="135.4" r="1.3"/>
+<circle class="reading" cx="395.0" cy="147.8" r="1.3"/>
+<circle class="reading" cx="400.4" cy="156.6" r="1.3"/>
+<circle class="reading" cx="405.8" cy="183.9" r="1.3"/>
+<circle class="reading" cx="411.2" cy="192.3" r="1.3"/>
+<circle class="reading" cx="416.6" cy="216.0" r="1.3"/>
+<circle class="reading" cx="422.0" cy="221.6" r="1.3"/>
+<circle class="reading" cx="427.4" cy="250.0" r="1.3"/>
+<circle class="reading" cx="432.8" cy="248.6" r="1.3"/>
+<circle class="reading" cx="438.2" cy="258.8" r="1.3"/>
+<circle class="reading" cx="443.6" cy="287.0" r="1.3"/>
+<circle class="reading" cx="449.0" cy="286.6" r="1.3"/>
+<circle class="reading" cx="454.4" cy="268.0" r="1.3"/>
+<circle class="reading" cx="459.8" cy="271.7" r="1.3"/>
+<circle class="reading" cx="465.2" cy="258.2" r="1.3"/>
+<circle class="reading" cx="470.6" cy="274.7" r="1.3"/>
+<circle class="reading" cx="476.0" cy="274.7" r="1.3"/>
+<circle class="reading" cx="481.4" cy="264.6" r="1.3"/>
+<circle class="reading" cx="486.8" cy="277.1" r="1.3"/>
+<circle class="reading" cx="492.2" cy="260.1" r="1.3"/>
+<circle class="reading" cx="497.6" cy="278.0" r="1.3"/>
+<circle class="reading" cx="503.0" cy="258.1" r="1.3"/>
+<circle class="reading" cx="508.4" cy="277.0" r="1.3"/>
+<circle class="reading" cx="513.8" cy="258.5" r="1.3"/>
+<circle class="reading" cx="519.2" cy="270.7" r="1.3"/>
+<circle class="reading" cx="524.6" cy="291.2" r="1.3"/>
+<circle class="reading" cx="530.0" cy="283.7" r="1.3"/>
+<path class="axis" d="M44,40 V340.0 H530"/>
+<path class="tick" d="M44.0,340.0 v4"/>
+<text class="note" x="44.0" y="357.0" text-anchor="middle">0</text>
+<path class="tick" d="M179.0,340.0 v4"/>
+<text class="note" x="179.0" y="357.0" text-anchor="middle">0.5</text>
+<path class="tick" d="M314.0,340.0 v4"/>
+<text class="note" x="314.0" y="357.0" text-anchor="middle">1</text>
+<path class="tick" d="M449.0,340.0 v4"/>
+<text class="note" x="449.0" y="357.0" text-anchor="middle">1.5</text>
+<text class="note" x="287.0" y="376.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
+<path class="bell-area" d="M71.0,298.3 L72.2,298.3 L72.6,297.3 L73.0,296.3 L73.5,295.3 L74.1,294.3 L74.8,293.3 L75.6,292.3 L76.5,291.3 L77.6,290.3 L78.8,289.3 L80.1,288.3 L81.5,287.3 L83.0,286.3 L84.6,285.3 L86.3,284.3 L88.0,283.3 L89.7,282.3 L91.3,281.3 L92.9,280.3 L94.4,279.3 L95.7,278.3 L96.8,277.3 L97.8,276.3 L98.4,275.3 L98.9,274.3 L99.0,273.3 L98.9,272.3 L98.4,271.3 L97.8,270.3 L96.8,269.3 L95.7,268.3 L94.4,267.3 L92.9,266.3 L91.3,265.3 L89.7,264.3 L88.0,263.3 L86.3,262.3 L84.6,261.3 L83.0,260.3 L81.5,259.3 L80.1,258.3 L78.8,257.3 L77.6,256.3 L76.5,255.3 L75.6,254.3 L74.8,253.3 L74.1,252.3 L73.5,251.3 L73.0,250.3 L72.6,249.3 L72.2,248.3 L71.0,248.3 z"/>
+<path d="M71.0,283.3 L88.0,283.3 L89.7,282.3 L91.3,281.3 L92.9,280.3 L94.4,279.3 L95.7,278.3 L96.8,277.3 L97.8,276.3 L98.4,275.3 L98.9,274.3 L99.0,273.3 L98.9,272.3 L98.4,271.3 L97.8,270.3 L96.8,269.3 L95.7,268.3 L94.4,267.3 L92.9,266.3 L91.3,265.3 L89.7,264.3 L88.0,263.3 L71.0,263.3 z" fill="url(#imu-noise-bells-flat-wide-hatch)"/>
+<path class="bell-curve" d="M72.2,298.3 L72.6,297.3 L73.0,296.3 L73.5,295.3 L74.1,294.3 L74.8,293.3 L75.6,292.3 L76.5,291.3 L77.6,290.3 L78.8,289.3 L80.1,288.3 L81.5,287.3 L83.0,286.3 L84.6,285.3 L86.3,284.3 L88.0,283.3 L89.7,282.3 L91.3,281.3 L92.9,280.3 L94.4,279.3 L95.7,278.3 L96.8,277.3 L97.8,276.3 L98.4,275.3 L98.9,274.3 L99.0,273.3 L98.9,272.3 L98.4,271.3 L97.8,270.3 L96.8,269.3 L95.7,268.3 L94.4,267.3 L92.9,266.3 L91.3,265.3 L89.7,264.3 L88.0,263.3 L86.3,262.3 L84.6,261.3 L83.0,260.3 L81.5,259.3 L80.1,258.3 L78.8,257.3 L77.6,256.3 L76.5,255.3 L75.6,254.3 L74.8,253.3 L74.1,252.3 L73.5,251.3 L73.0,250.3 L72.6,249.3 L72.2,248.3"/>
+<path class="bell-edge" d="M71.0,298.3 V248.3"/>
+<path class="bell-area" d="M287.0,131.7 L288.2,131.7 L288.6,130.7 L289.0,129.7 L289.5,128.7 L290.1,127.7 L290.8,126.7 L291.6,125.7 L292.5,124.7 L293.6,123.7 L294.8,122.7 L296.1,121.7 L297.5,120.7 L299.0,119.7 L300.6,118.7 L302.3,117.7 L304.0,116.7 L305.7,115.7 L307.3,114.7 L308.9,113.7 L310.4,112.7 L311.7,111.7 L312.8,110.7 L313.8,109.7 L314.4,108.7 L314.9,107.7 L315.0,106.7 L314.9,105.7 L314.4,104.7 L313.8,103.7 L312.8,102.7 L311.7,101.7 L310.4,100.7 L308.9,99.7 L307.3,98.7 L305.7,97.7 L304.0,96.7 L302.3,95.7 L300.6,94.7 L299.0,93.7 L297.5,92.7 L296.1,91.7 L294.8,90.7 L293.6,89.7 L292.5,88.7 L291.6,87.7 L290.8,86.7 L290.1,85.7 L289.5,84.7 L289.0,83.7 L288.6,82.7 L288.2,81.7 L287.0,81.7 z"/>
+<path d="M287.0,116.7 L304.0,116.7 L305.7,115.7 L307.3,114.7 L308.9,113.7 L310.4,112.7 L311.7,111.7 L312.8,110.7 L313.8,109.7 L314.4,108.7 L314.9,107.7 L315.0,106.7 L314.9,105.7 L314.4,104.7 L313.8,103.7 L312.8,102.7 L311.7,101.7 L310.4,100.7 L308.9,99.7 L307.3,98.7 L305.7,97.7 L304.0,96.7 L287.0,96.7 z" fill="url(#imu-noise-bells-flat-wide-hatch)"/>
+<path class="bell-curve" d="M288.2,131.7 L288.6,130.7 L289.0,129.7 L289.5,128.7 L290.1,127.7 L290.8,126.7 L291.6,125.7 L292.5,124.7 L293.6,123.7 L294.8,122.7 L296.1,121.7 L297.5,120.7 L299.0,119.7 L300.6,118.7 L302.3,117.7 L304.0,116.7 L305.7,115.7 L307.3,114.7 L308.9,113.7 L310.4,112.7 L311.7,111.7 L312.8,110.7 L313.8,109.7 L314.4,108.7 L314.9,107.7 L315.0,106.7 L314.9,105.7 L314.4,104.7 L313.8,103.7 L312.8,102.7 L311.7,101.7 L310.4,100.7 L308.9,99.7 L307.3,98.7 L305.7,97.7 L304.0,96.7 L302.3,95.7 L300.6,94.7 L299.0,93.7 L297.5,92.7 L296.1,91.7 L294.8,90.7 L293.6,89.7 L292.5,88.7 L291.6,87.7 L290.8,86.7 L290.1,85.7 L289.5,84.7 L289.0,83.7 L288.6,82.7 L288.2,81.7"/>
+<path class="bell-edge" d="M287.0,131.7 V81.7"/>
+<path class="bell-area" d="M476.0,298.3 L477.2,298.3 L477.6,297.3 L478.0,296.3 L478.5,295.3 L479.1,294.3 L479.8,293.3 L480.6,292.3 L481.5,291.3 L482.6,290.3 L483.8,289.3 L485.1,288.3 L486.5,287.3 L488.0,286.3 L489.6,285.3 L491.3,284.3 L493.0,283.3 L494.7,282.3 L496.3,281.3 L497.9,280.3 L499.4,279.3 L500.7,278.3 L501.8,277.3 L502.8,276.3 L503.4,275.3 L503.9,274.3 L504.0,273.3 L503.9,272.3 L503.4,271.3 L502.8,270.3 L501.8,269.3 L500.7,268.3 L499.4,267.3 L497.9,266.3 L496.3,265.3 L494.7,264.3 L493.0,263.3 L491.3,262.3 L489.6,261.3 L488.0,260.3 L486.5,259.3 L485.1,258.3 L483.8,257.3 L482.6,256.3 L481.5,255.3 L480.6,254.3 L479.8,253.3 L479.1,252.3 L478.5,251.3 L478.0,250.3 L477.6,249.3 L477.2,248.3 L476.0,248.3 z"/>
+<path d="M476.0,283.3 L493.0,283.3 L494.7,282.3 L496.3,281.3 L497.9,280.3 L499.4,279.3 L500.7,278.3 L501.8,277.3 L502.8,276.3 L503.4,275.3 L503.9,274.3 L504.0,273.3 L503.9,272.3 L503.4,271.3 L502.8,270.3 L501.8,269.3 L500.7,268.3 L499.4,267.3 L497.9,266.3 L496.3,265.3 L494.7,264.3 L493.0,263.3 L476.0,263.3 z" fill="url(#imu-noise-bells-flat-wide-hatch)"/>
+<path class="bell-curve" d="M477.2,298.3 L477.6,297.3 L478.0,296.3 L478.5,295.3 L479.1,294.3 L479.8,293.3 L480.6,292.3 L481.5,291.3 L482.6,290.3 L483.8,289.3 L485.1,288.3 L486.5,287.3 L488.0,286.3 L489.6,285.3 L491.3,284.3 L493.0,283.3 L494.7,282.3 L496.3,281.3 L497.9,280.3 L499.4,279.3 L500.7,278.3 L501.8,277.3 L502.8,276.3 L503.4,275.3 L503.9,274.3 L504.0,273.3 L503.9,272.3 L503.4,271.3 L502.8,270.3 L501.8,269.3 L500.7,268.3 L499.4,267.3 L497.9,266.3 L496.3,265.3 L494.7,264.3 L493.0,263.3 L491.3,262.3 L489.6,261.3 L488.0,260.3 L486.5,259.3 L485.1,258.3 L483.8,257.3 L482.6,256.3 L481.5,255.3 L480.6,254.3 L479.8,253.3 L479.1,252.3 L478.5,251.3 L478.0,250.3 L477.6,249.3 L477.2,248.3"/>
+<path class="bell-edge" d="M476.0,298.3 V248.3"/>
+<path class="spread-bracket" d="M318.0,96.7 H321.0 V116.7 H318.0"/>
+<text class="halo" x="325.0" y="110.7" text-anchor="start"><tspan>± </tspan><tspan class="variable">σ</tspan></text>
+<text class="halo" x="85.0" y="241.3" text-anchor="middle">at rest</text>
+<text class="halo" x="301.0" y="57.7" text-anchor="middle">steady turn</text>
+<text class="halo" x="301.0" y="74.7" text-anchor="middle"><tspan>± </tspan><tspan class="variable">σ</tspan><tspan>: 0.57–0.63 rad/s</tspan></text>
+<text class="halo" x="490.0" y="241.3" text-anchor="middle">at rest</text>
+<circle class="marked-reading" cx="287.0" cy="126.7" r="3.2"/>
+<path class="likely-line" d="M472.0,10.0 H519.0"/>
+<path class="likely-head" d="M524.0,10.0 L517.0,14.2 L517.0,5.8 z"/>
+<text x="530.0" y="25.0" text-anchor="end">more likely</text>
+<path class="true-line" d="M4.0,398 H28.0"/>
+<text x="34.0" y="402.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<path class="shifted-line" d="M270.0,398 H294.0"/>
+<text x="300.0" y="402.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
+<circle class="reading" cx="16.0" cy="416.0" r="2"/>
+<text x="34.0" y="420.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
+<path class="accent" d="M36.6,411.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="marked-reading" cx="282.0" cy="416.0" r="3.2"/>
+<text x="300.0" y="420.0" text-anchor="start"><tspan>the marked reading, 2</tspan><tspan class="variable">σ</tspan><tspan> below </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+<rect class="hatch-swatch" x="6.0" y="428.0" width="20.0" height="11.0" rx="0" fill="url(#imu-noise-bells-flat-wide-hatch)"/>
+<text x="34.0" y="438.0" text-anchor="start"><tspan>within ± </tspan><tspan class="variable">σ</tspan><tspan> of </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+</svg>
+<figcaption><strong>The turn figure's synthetic example, with a bell at three moments.</strong> A bell is the normal distribution that the example assumes for a reading at that moment. Its middle lies on the expected reading <span class="arithmatex">\(\mu(t)\)</span>, and its standard deviation is <span class="arithmatex">\(\sigma\)</span> = 0.03 rad/s at every moment, so all bells are equally wide. A bell's straight edge stands at its moment on the time axis. The farther the bell reaches to the right at a yaw rate, the more likely a reading near that yaw rate is. The hatched part spans one standard deviation to each side of the middle, in the steady turn from 0.57 to 0.63 rad/s. The marked reading of 0.54 rad/s lies 2 standard deviations below the middle.</figcaption>
+</figure>
+</div>
+</div>
+<div class="tabbed-block">
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 349" role="img" aria-labelledby="imu-noise-bells-solid-title"><title id="imu-noise-bells-solid-title">The readings of the turn on a ground of yaw rate and time, with a bell around the expected reading at three times: at rest at 0.15 s, speeding up at 0.4 s and steady turn at 0.9 s. Each bell has the same width, the standard deviation 0.03 rad/s. The marked reading at 0.90 s lies 2 standard deviations from the middle of its bell</title>
+<defs><pattern id="imu-noise-bells-solid-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-ground" width="4" height="4"/><path class="hatch-stroke" d="M0,0 V4"/></pattern></defs>
+<path class="ground" d="M34.0,207.0 L234.0,207.0 L290.0,30.0 L90.0,30.0 z"/>
+<path class="level" d="M45.8,207.0 L101.8,30.0"/>
+<text class="note" x="45.8" y="223.0" text-anchor="middle">0</text>
+<path class="level" d="M104.6,207.0 L160.6,30.0"/>
+<text class="note" x="104.6" y="223.0" text-anchor="middle">0.25</text>
+<path class="level" d="M163.4,207.0 L219.4,30.0"/>
+<text class="note" x="163.4" y="223.0" text-anchor="middle">0.5</text>
+<path class="ground-line" d="M34.0,207.0 L234.0,207.0"/>
+<text class="note" x="29.0" y="211.0" text-anchor="end">0</text>
+<path class="ground-line" d="M49.6,157.8 L249.6,157.8"/>
+<text class="note" x="44.6" y="161.8" text-anchor="end">0.5</text>
+<path class="ground-line" d="M65.1,108.7 L265.1,108.7"/>
+<text class="note" x="60.1" y="112.7" text-anchor="end">1</text>
+<path class="ground-line" d="M80.7,59.5 L280.7,59.5"/>
+<text class="note" x="75.7" y="63.5" text-anchor="end">1.5</text>
+<text class="note" x="134.0" y="241.0" text-anchor="middle">yaw rate in rad/s</text>
+<text class="note" x="4.0" y="40.0" text-anchor="start"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
+<path class="true-line" d="M45.8,207.0 L46.1,206.0 L46.4,205.0 L46.7,204.1 L47.0,203.1 L47.3,202.1 L47.6,201.1 L47.9,200.1 L48.3,199.1 L48.6,198.2 L48.9,197.2 L49.2,196.2 L49.5,195.2 L49.8,194.2 L50.1,193.2 L50.4,192.2 L50.7,191.3 L51.1,190.3 L51.4,189.3 L51.7,188.3 L52.0,187.3 L52.3,186.3 L52.6,185.4 L52.9,184.4 L53.2,183.4 L53.5,182.4 L53.9,181.4 L54.2,180.4 L54.5,179.5 L54.8,178.5 L55.1,177.5 L55.7,176.5 L57.0,175.5 L58.9,174.6 L61.4,173.6 L64.5,172.6 L68.2,171.6 L72.4,170.6 L77.0,169.6 L82.1,168.6 L87.6,167.7 L93.4,166.7 L99.5,165.7 L105.7,164.7 L112.1,163.7 L118.6,162.8 L125.0,161.8 L131.4,160.8 L137.7,159.8 L143.8,158.8 L149.6,157.8 L155.0,156.8 L160.1,155.9 L164.8,154.9 L169.0,153.9 L172.6,152.9 L175.7,151.9 L178.3,150.9 L180.2,150.0 L181.4,149.0 L182.1,148.0 L182.4,147.0 L182.7,146.0 L183.0,145.1 L183.3,144.1 L183.6,143.1 L183.9,142.1 L184.3,141.1 L184.6,140.1 L184.9,139.1 L185.2,138.2 L185.5,137.2 L185.8,136.2 L186.1,135.2 L186.4,134.2 L186.7,133.2 L187.1,132.3 L187.4,131.3 L187.7,130.3 L188.0,129.3 L188.3,128.3 L188.6,127.3 L188.9,126.4 L189.2,125.4 L189.5,124.4 L189.9,123.4 L190.2,122.4 L190.5,121.4 L190.8,120.5 L191.1,119.5 L191.4,118.5 L191.7,117.5 L192.0,116.5 L192.3,115.5 L192.7,114.6 L193.0,113.6 L193.3,112.6 L193.6,111.6 L193.9,110.6 L194.2,109.6 L194.5,108.7 L194.8,107.7 L195.1,106.7 L195.5,105.7 L195.8,104.7 L196.1,103.8 L196.4,102.8 L196.7,101.8 L197.0,100.8 L197.3,99.8 L197.6,98.8 L197.9,97.8 L198.3,96.9 L198.6,95.9 L198.9,94.9 L199.2,93.9 L199.5,92.9 L199.8,92.0 L200.1,91.0 L200.4,90.0 L200.7,89.0 L200.7,88.0 L200.1,87.0 L198.8,86.0 L196.9,85.1 L194.4,84.1 L191.4,83.1 L187.8,82.1 L183.8,81.1 L179.3,80.1 L174.4,79.2 L169.3,78.2 L163.8,77.2 L158.2,76.2 L152.4,75.2 L146.6,74.2 L140.8,73.3 L135.0,72.3 L129.3,71.3 L123.9,70.3 L118.7,69.3 L113.9,68.3 L109.4,67.4 L105.4,66.4 L101.8,65.4 L98.8,64.4 L96.3,63.4 L94.4,62.4 L93.1,61.5 L92.4,60.5 L92.4,59.5 L92.7,58.5 L93.1,57.5 L93.4,56.5 L93.7,55.6 L94.0,54.6 L94.3,53.6 L94.6,52.6 L94.9,51.6 L95.2,50.6 L95.5,49.7 L95.9,48.7 L96.2,47.7 L96.5,46.7 L96.8,45.7 L97.1,44.8 L97.4,43.8 L97.7,42.8 L98.0,41.8 L98.3,40.8 L98.7,39.8 L99.0,38.8 L99.3,37.9 L99.6,36.9 L99.9,35.9 L100.2,34.9 L100.5,33.9 L100.8,32.9 L101.1,32.0 L101.5,31.0 L101.8,30.0"/>
+<path class="shifted-line" d="M69.3,207.0 L69.6,206.0 L69.9,205.0 L70.2,204.1 L70.5,203.1 L70.8,202.1 L71.2,201.1 L71.5,200.1 L71.8,199.1 L72.1,198.2 L72.4,197.2 L72.7,196.2 L73.0,195.2 L73.3,194.2 L73.6,193.2 L74.0,192.2 L74.3,191.3 L74.6,190.3 L74.9,189.3 L75.2,188.3 L75.5,187.3 L75.8,186.3 L76.1,185.4 L76.4,184.4 L76.8,183.4 L77.1,182.4 L77.4,181.4 L77.7,180.4 L78.0,179.5 L78.3,178.5 L78.6,177.5 L79.3,176.5 L80.5,175.5 L82.4,174.6 L85.0,173.6 L88.1,172.6 L91.7,171.6 L95.9,170.6 L100.6,169.6 L105.7,168.6 L111.2,167.7 L116.9,166.7 L123.0,165.7 L129.3,164.7 L135.7,163.7 L142.1,162.8 L148.6,161.8 L155.0,160.8 L161.2,159.8 L167.3,158.8 L173.1,157.8 L178.6,156.8 L183.7,155.9 L188.3,154.9 L192.5,153.9 L196.2,152.9 L199.3,151.9 L201.8,150.9 L203.7,150.0 L205.0,149.0 L205.6,148.0 L205.9,147.0 L206.2,146.0 L206.5,145.1 L206.9,144.1 L207.2,143.1 L207.5,142.1 L207.8,141.1 L208.1,140.1 L208.4,139.1 L208.7,138.2 L209.0,137.2 L209.3,136.2 L209.7,135.2 L210.0,134.2 L210.3,133.2 L210.6,132.3 L210.9,131.3 L211.2,130.3 L211.5,129.3 L211.8,128.3 L212.1,127.3 L212.5,126.4 L212.8,125.4 L213.1,124.4 L213.4,123.4 L213.7,122.4 L214.0,121.4 L214.3,120.5 L214.6,119.5 L214.9,118.5 L215.3,117.5 L215.6,116.5 L215.9,115.5 L216.2,114.6 L216.5,113.6 L216.8,112.6 L217.1,111.6 L217.4,110.6 L217.7,109.6 L218.1,108.7 L218.4,107.7 L218.7,106.7 L219.0,105.7 L219.3,104.7 L219.6,103.8 L219.9,102.8 L220.2,101.8 L220.5,100.8 L220.9,99.8 L221.2,98.8 L221.5,97.8 L221.8,96.9 L222.1,95.9 L222.4,94.9 L222.7,93.9 L223.0,92.9 L223.3,92.0 L223.7,91.0 L224.0,90.0 L224.3,89.0 L224.3,88.0 L223.6,87.0 L222.3,86.0 L220.4,85.1 L217.9,84.1 L214.9,83.1 L211.3,82.1 L207.3,81.1 L202.8,80.1 L198.0,79.2 L192.8,78.2 L187.4,77.2 L181.7,76.2 L176.0,75.2 L170.1,74.2 L164.3,73.3 L158.5,72.3 L152.9,71.3 L147.4,70.3 L142.3,69.3 L137.4,68.3 L132.9,67.4 L128.9,66.4 L125.3,65.4 L122.3,64.4 L119.8,63.4 L117.9,62.4 L116.6,61.5 L116.0,60.5 L116.0,59.5 L116.3,58.5 L116.6,57.5 L116.9,56.5 L117.2,55.6 L117.5,54.6 L117.8,53.6 L118.1,52.6 L118.4,51.6 L118.8,50.6 L119.1,49.7 L119.4,48.7 L119.7,47.7 L120.0,46.7 L120.3,45.7 L120.6,44.8 L120.9,43.8 L121.2,42.8 L121.6,41.8 L121.9,40.8 L122.2,39.8 L122.5,38.8 L122.8,37.9 L123.1,36.9 L123.4,35.9 L123.7,34.9 L124.0,33.9 L124.4,32.9 L124.7,32.0 L125.0,31.0 L125.3,30.0"/>
+<circle class="reading" cx="62.1" cy="207.0" r="1.3"/>
+<circle class="reading" cx="54.3" cy="205.0" r="1.3"/>
+<circle class="reading" cx="63.4" cy="203.1" r="1.3"/>
+<circle class="reading" cx="66.7" cy="201.1" r="1.3"/>
+<circle class="reading" cx="74.4" cy="199.1" r="1.3"/>
+<circle class="reading" cx="71.4" cy="197.2" r="1.3"/>
+<circle class="reading" cx="74.2" cy="195.2" r="1.3"/>
+<circle class="reading" cx="84.1" cy="193.2" r="1.3"/>
+<circle class="reading" cx="93.8" cy="191.3" r="1.3"/>
+<circle class="reading" cx="67.2" cy="189.3" r="1.3"/>
+<circle class="reading" cx="79.6" cy="187.3" r="1.3"/>
+<circle class="reading" cx="84.2" cy="185.4" r="1.3"/>
+<circle class="reading" cx="77.0" cy="183.4" r="1.3"/>
+<circle class="reading" cx="75.7" cy="181.4" r="1.3"/>
+<circle class="reading" cx="82.2" cy="179.5" r="1.3"/>
+<circle class="reading" cx="73.2" cy="177.5" r="1.3"/>
+<circle class="reading" cx="76.2" cy="175.5" r="1.3"/>
+<circle class="reading" cx="83.6" cy="173.6" r="1.3"/>
+<circle class="reading" cx="116.3" cy="171.6" r="1.3"/>
+<circle class="reading" cx="97.0" cy="169.6" r="1.3"/>
+<circle class="reading" cx="111.9" cy="167.7" r="1.3"/>
+<circle class="reading" cx="128.3" cy="165.7" r="1.3"/>
+<circle class="reading" cx="125.9" cy="163.7" r="1.3"/>
+<circle class="reading" cx="138.2" cy="161.8" r="1.3"/>
+<circle class="reading" cx="171.4" cy="159.8" r="1.3"/>
+<circle class="reading" cx="173.1" cy="157.8" r="1.3"/>
+<circle class="reading" cx="168.4" cy="155.9" r="1.3"/>
+<circle class="reading" cx="176.7" cy="153.9" r="1.3"/>
+<circle class="reading" cx="197.4" cy="151.9" r="1.3"/>
+<circle class="reading" cx="202.2" cy="150.0" r="1.3"/>
+<circle class="reading" cx="204.1" cy="148.0" r="1.3"/>
+<circle class="reading" cx="207.1" cy="146.0" r="1.3"/>
+<circle class="reading" cx="206.9" cy="144.1" r="1.3"/>
+<circle class="reading" cx="210.5" cy="142.1" r="1.3"/>
+<circle class="reading" cx="213.6" cy="140.1" r="1.3"/>
+<circle class="reading" cx="200.2" cy="138.2" r="1.3"/>
+<circle class="reading" cx="208.8" cy="136.2" r="1.3"/>
+<circle class="reading" cx="207.6" cy="134.2" r="1.3"/>
+<circle class="reading" cx="207.5" cy="132.3" r="1.3"/>
+<circle class="reading" cx="210.6" cy="130.3" r="1.3"/>
+<circle class="reading" cx="218.0" cy="128.3" r="1.3"/>
+<circle class="reading" cx="217.0" cy="126.4" r="1.3"/>
+<circle class="reading" cx="209.3" cy="124.4" r="1.3"/>
+<circle class="reading" cx="205.0" cy="122.4" r="1.3"/>
+<circle class="reading" cx="217.6" cy="120.5" r="1.3"/>
+<circle class="reading" cx="200.8" cy="118.5" r="1.3"/>
+<circle class="reading" cx="209.8" cy="116.5" r="1.3"/>
+<circle class="reading" cx="221.5" cy="114.6" r="1.3"/>
+<circle class="reading" cx="214.1" cy="112.6" r="1.3"/>
+<circle class="reading" cx="213.2" cy="110.6" r="1.3"/>
+<circle class="reading" cx="211.5" cy="108.7" r="1.3"/>
+<circle class="reading" cx="200.9" cy="106.7" r="1.3"/>
+<circle class="reading" cx="225.5" cy="104.7" r="1.3"/>
+<circle class="reading" cx="222.5" cy="102.8" r="1.3"/>
+<circle class="reading" cx="226.9" cy="100.8" r="1.3"/>
+<circle class="reading" cx="223.1" cy="98.8" r="1.3"/>
+<circle class="reading" cx="232.6" cy="96.9" r="1.3"/>
+<circle class="reading" cx="226.9" cy="94.9" r="1.3"/>
+<circle class="reading" cx="211.4" cy="92.9" r="1.3"/>
+<circle class="reading" cx="229.5" cy="91.0" r="1.3"/>
+<circle class="reading" cx="226.2" cy="89.0" r="1.3"/>
+<circle class="reading" cx="222.1" cy="87.0" r="1.3"/>
+<circle class="reading" cx="222.9" cy="85.1" r="1.3"/>
+<circle class="reading" cx="212.3" cy="83.1" r="1.3"/>
+<circle class="reading" cx="206.5" cy="81.1" r="1.3"/>
+<circle class="reading" cx="198.3" cy="79.2" r="1.3"/>
+<circle class="reading" cx="192.8" cy="77.2" r="1.3"/>
+<circle class="reading" cx="174.1" cy="75.2" r="1.3"/>
+<circle class="reading" cx="168.8" cy="73.3" r="1.3"/>
+<circle class="reading" cx="152.7" cy="71.3" r="1.3"/>
+<circle class="reading" cx="149.4" cy="69.3" r="1.3"/>
+<circle class="reading" cx="130.0" cy="67.4" r="1.3"/>
+<circle class="reading" cx="131.6" cy="65.4" r="1.3"/>
+<circle class="reading" cx="125.0" cy="63.4" r="1.3"/>
+<circle class="reading" cx="105.7" cy="61.5" r="1.3"/>
+<circle class="reading" cx="106.6" cy="59.5" r="1.3"/>
+<circle class="reading" cx="120.4" cy="57.5" r="1.3"/>
+<circle class="reading" cx="118.3" cy="55.6" r="1.3"/>
+<circle class="reading" cx="128.5" cy="53.6" r="1.3"/>
+<circle class="reading" cx="117.5" cy="51.6" r="1.3"/>
+<circle class="reading" cx="118.1" cy="49.7" r="1.3"/>
+<circle class="reading" cx="125.9" cy="47.7" r="1.3"/>
+<circle class="reading" cx="117.6" cy="45.7" r="1.3"/>
+<circle class="reading" cx="130.3" cy="43.8" r="1.3"/>
+<circle class="reading" cx="118.3" cy="41.8" r="1.3"/>
+<circle class="reading" cx="133.0" cy="39.8" r="1.3"/>
+<circle class="reading" cx="120.2" cy="37.9" r="1.3"/>
+<circle class="reading" cx="133.9" cy="35.9" r="1.3"/>
+<circle class="reading" cx="125.9" cy="33.9" r="1.3"/>
+<circle class="reading" cx="112.0" cy="32.0" r="1.3"/>
+<circle class="reading" cx="118.0" cy="30.0" r="1.3"/>
+<path class="bell-area" d="M197.3,118.5 L197.3,116.7 L198.0,116.3 L198.7,115.7 L199.4,114.9 L200.1,114.1 L200.8,113.1 L201.5,111.9 L202.2,110.6 L202.9,109.1 L203.6,107.4 L204.4,105.5 L205.1,103.5 L205.8,101.3 L206.5,99.0 L207.2,96.7 L207.9,94.2 L208.6,91.8 L209.3,89.5 L210.0,87.2 L210.7,85.1 L211.4,83.2 L212.1,81.6 L212.8,80.3 L213.5,79.3 L214.2,78.7 L214.9,78.5 L215.6,78.7 L216.4,79.3 L217.1,80.3 L217.8,81.6 L218.5,83.2 L219.2,85.1 L219.9,87.2 L220.6,89.5 L221.3,91.8 L222.0,94.2 L222.7,96.7 L223.4,99.0 L224.1,101.3 L224.8,103.5 L225.5,105.5 L226.2,107.4 L226.9,109.1 L227.6,110.6 L228.4,111.9 L229.1,113.1 L229.8,114.1 L230.5,114.9 L231.2,115.7 L231.9,116.3 L232.6,116.7 L232.6,118.5 z"/>
+<path d="M207.9,118.5 L207.9,94.2 L208.6,91.8 L209.3,89.5 L210.0,87.2 L210.7,85.1 L211.4,83.2 L212.1,81.6 L212.8,80.3 L213.5,79.3 L214.2,78.7 L214.9,78.5 L215.6,78.7 L216.4,79.3 L217.1,80.3 L217.8,81.6 L218.5,83.2 L219.2,85.1 L219.9,87.2 L220.6,89.5 L221.3,91.8 L222.0,94.2 L222.0,118.5 z" fill="url(#imu-noise-bells-solid-hatch)"/>
+<path class="bell-curve" d="M197.3,116.7 L198.0,116.3 L198.7,115.7 L199.4,114.9 L200.1,114.1 L200.8,113.1 L201.5,111.9 L202.2,110.6 L202.9,109.1 L203.6,107.4 L204.4,105.5 L205.1,103.5 L205.8,101.3 L206.5,99.0 L207.2,96.7 L207.9,94.2 L208.6,91.8 L209.3,89.5 L210.0,87.2 L210.7,85.1 L211.4,83.2 L212.1,81.6 L212.8,80.3 L213.5,79.3 L214.2,78.7 L214.9,78.5 L215.6,78.7 L216.4,79.3 L217.1,80.3 L217.8,81.6 L218.5,83.2 L219.2,85.1 L219.9,87.2 L220.6,89.5 L221.3,91.8 L222.0,94.2 L222.7,96.7 L223.4,99.0 L224.1,101.3 L224.8,103.5 L225.5,105.5 L226.2,107.4 L226.9,109.1 L227.6,110.6 L228.4,111.9 L229.1,113.1 L229.8,114.1 L230.5,114.9 L231.2,115.7 L231.9,116.3 L232.6,116.7"/>
+<path class="bell-edge" d="M197.3,118.5 L232.6,118.5"/>
+<text class="halo" x="214.9" y="54.5" text-anchor="middle">steady turn</text>
+<text class="halo" x="214.9" y="71.5" text-anchor="middle"><tspan>± </tspan><tspan class="variable">σ</tspan><tspan>: 0.57–0.63 rad/s</tspan></text>
+<path class="bell-area" d="M93.5,167.7 L93.5,165.9 L94.2,165.4 L94.9,164.8 L95.6,164.1 L96.3,163.3 L97.0,162.3 L97.7,161.1 L98.4,159.8 L99.2,158.2 L99.9,156.5 L100.6,154.7 L101.3,152.7 L102.0,150.5 L102.7,148.2 L103.4,145.8 L104.1,143.4 L104.8,141.0 L105.5,138.6 L106.2,136.4 L106.9,134.3 L107.6,132.4 L108.3,130.7 L109.0,129.4 L109.7,128.5 L110.4,127.9 L111.2,127.7 L111.9,127.9 L112.6,128.5 L113.3,129.4 L114.0,130.7 L114.7,132.4 L115.4,134.3 L116.1,136.4 L116.8,138.6 L117.5,141.0 L118.2,143.4 L118.9,145.8 L119.6,148.2 L120.3,150.5 L121.0,152.7 L121.7,154.7 L122.4,156.5 L123.2,158.2 L123.9,159.8 L124.6,161.1 L125.3,162.3 L126.0,163.3 L126.7,164.1 L127.4,164.8 L128.1,165.4 L128.8,165.9 L128.8,167.7 z"/>
+<path d="M104.1,167.7 L104.1,143.4 L104.8,141.0 L105.5,138.6 L106.2,136.4 L106.9,134.3 L107.6,132.4 L108.3,130.7 L109.0,129.4 L109.7,128.5 L110.4,127.9 L111.2,127.7 L111.9,127.9 L112.6,128.5 L113.3,129.4 L114.0,130.7 L114.7,132.4 L115.4,134.3 L116.1,136.4 L116.8,138.6 L117.5,141.0 L118.2,143.4 L118.2,167.7 z" fill="url(#imu-noise-bells-solid-hatch)"/>
+<path class="bell-curve" d="M93.5,165.9 L94.2,165.4 L94.9,164.8 L95.6,164.1 L96.3,163.3 L97.0,162.3 L97.7,161.1 L98.4,159.8 L99.2,158.2 L99.9,156.5 L100.6,154.7 L101.3,152.7 L102.0,150.5 L102.7,148.2 L103.4,145.8 L104.1,143.4 L104.8,141.0 L105.5,138.6 L106.2,136.4 L106.9,134.3 L107.6,132.4 L108.3,130.7 L109.0,129.4 L109.7,128.5 L110.4,127.9 L111.2,127.7 L111.9,127.9 L112.6,128.5 L113.3,129.4 L114.0,130.7 L114.7,132.4 L115.4,134.3 L116.1,136.4 L116.8,138.6 L117.5,141.0 L118.2,143.4 L118.9,145.8 L119.6,148.2 L120.3,150.5 L121.0,152.7 L121.7,154.7 L122.4,156.5 L123.2,158.2 L123.9,159.8 L124.6,161.1 L125.3,162.3 L126.0,163.3 L126.7,164.1 L127.4,164.8 L128.1,165.4 L128.8,165.9"/>
+<path class="bell-edge" d="M93.5,167.7 L128.8,167.7"/>
+<text class="halo" x="111.2" y="120.7" text-anchor="middle">speeding up</text>
+<path class="bell-area" d="M56.3,192.2 L56.3,190.5 L57.0,190.0 L57.7,189.4 L58.4,188.7 L59.1,187.8 L59.8,186.8 L60.5,185.7 L61.3,184.3 L62.0,182.8 L62.7,181.1 L63.4,179.3 L64.1,177.2 L64.8,175.1 L65.5,172.8 L66.2,170.4 L66.9,168.0 L67.6,165.6 L68.3,163.2 L69.0,160.9 L69.7,158.8 L70.4,157.0 L71.1,155.3 L71.8,154.0 L72.5,153.0 L73.3,152.4 L74.0,152.2 L74.7,152.4 L75.4,153.0 L76.1,154.0 L76.8,155.3 L77.5,157.0 L78.2,158.8 L78.9,160.9 L79.6,163.2 L80.3,165.6 L81.0,168.0 L81.7,170.4 L82.4,172.8 L83.1,175.1 L83.8,177.2 L84.5,179.3 L85.3,181.1 L86.0,182.8 L86.7,184.3 L87.4,185.7 L88.1,186.8 L88.8,187.8 L89.5,188.7 L90.2,189.4 L90.9,190.0 L91.6,190.5 L91.6,192.2 z"/>
+<path d="M66.9,192.2 L66.9,168.0 L67.6,165.6 L68.3,163.2 L69.0,160.9 L69.7,158.8 L70.4,157.0 L71.1,155.3 L71.8,154.0 L72.5,153.0 L73.3,152.4 L74.0,152.2 L74.7,152.4 L75.4,153.0 L76.1,154.0 L76.8,155.3 L77.5,157.0 L78.2,158.8 L78.9,160.9 L79.6,163.2 L80.3,165.6 L81.0,168.0 L81.0,192.2 z" fill="url(#imu-noise-bells-solid-hatch)"/>
+<path class="bell-curve" d="M56.3,190.5 L57.0,190.0 L57.7,189.4 L58.4,188.7 L59.1,187.8 L59.8,186.8 L60.5,185.7 L61.3,184.3 L62.0,182.8 L62.7,181.1 L63.4,179.3 L64.1,177.2 L64.8,175.1 L65.5,172.8 L66.2,170.4 L66.9,168.0 L67.6,165.6 L68.3,163.2 L69.0,160.9 L69.7,158.8 L70.4,157.0 L71.1,155.3 L71.8,154.0 L72.5,153.0 L73.3,152.4 L74.0,152.2 L74.7,152.4 L75.4,153.0 L76.1,154.0 L76.8,155.3 L77.5,157.0 L78.2,158.8 L78.9,160.9 L79.6,163.2 L80.3,165.6 L81.0,168.0 L81.7,170.4 L82.4,172.8 L83.1,175.1 L83.8,177.2 L84.5,179.3 L85.3,181.1 L86.0,182.8 L86.7,184.3 L87.4,185.7 L88.1,186.8 L88.8,187.8 L89.5,188.7 L90.2,189.4 L90.9,190.0 L91.6,190.5"/>
+<path class="bell-edge" d="M56.3,192.2 L91.6,192.2"/>
+<text class="halo" x="74.0" y="145.2" text-anchor="middle">at rest</text>
+<circle class="marked-reading" cx="200.8" cy="118.5" r="3.2"/>
+<path class="likely-line" d="M290.0,195.0 V148.0"/>
+<path class="likely-head" d="M290.0,143.0 L294.2,150.0 L285.8,150.0 z"/>
+<text x="296.0" y="209.0" text-anchor="end">more likely</text>
+<path class="true-line" d="M4.0,263.0 H28.0"/>
+<text x="34.0" y="267.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<path class="shifted-line" d="M4.0,281.0 H28.0"/>
+<text x="34.0" y="285.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
+<circle class="reading" cx="16.0" cy="299.0" r="2"/>
+<text x="34.0" y="303.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
+<path class="accent" d="M36.6,294.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="marked-reading" cx="16.0" cy="317.0" r="3.2"/>
+<text x="34.0" y="321.0" text-anchor="start"><tspan>the marked reading, 2</tspan><tspan class="variable">σ</tspan><tspan> below </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+<rect class="hatch-swatch" x="6.0" y="329.0" width="20.0" height="11.0" rx="0" fill="url(#imu-noise-bells-solid-hatch)"/>
+<text x="34.0" y="339.0" text-anchor="start"><tspan>within ± </tspan><tspan class="variable">σ</tspan><tspan> of </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 365" role="img" aria-labelledby="imu-noise-bells-solid-wide-title"><title id="imu-noise-bells-solid-wide-title">The readings of the turn on a ground of yaw rate and time, with a bell around the expected reading at three times: at rest at 0.15 s, speeding up at 0.4 s and steady turn at 0.9 s. Each bell has the same width, the standard deviation 0.03 rad/s. The marked reading at 0.90 s lies 2 standard deviations from the middle of its bell</title>
+<defs><pattern id="imu-noise-bells-solid-wide-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-ground" width="4" height="4"/><path class="hatch-stroke" d="M0,0 V4"/></pattern></defs>
+<path class="ground" d="M70.0,259.0 L410.0,259.0 L514.0,28.0 L174.0,28.0 z"/>
+<path class="level" d="M90.0,259.0 L194.0,28.0"/>
+<text class="note" x="90.0" y="275.0" text-anchor="middle">0</text>
+<path class="level" d="M190.0,259.0 L294.0,28.0"/>
+<text class="note" x="190.0" y="275.0" text-anchor="middle">0.25</text>
+<path class="level" d="M290.0,259.0 L394.0,28.0"/>
+<text class="note" x="290.0" y="275.0" text-anchor="middle">0.5</text>
+<path class="ground-line" d="M70.0,259.0 L410.0,259.0"/>
+<text class="note" x="65.0" y="263.0" text-anchor="end">0</text>
+<path class="ground-line" d="M98.9,194.8 L438.9,194.8"/>
+<text class="note" x="93.9" y="198.8" text-anchor="end">0.5</text>
+<path class="ground-line" d="M127.8,130.7 L467.8,130.7"/>
+<text class="note" x="122.8" y="134.7" text-anchor="end">1</text>
+<path class="ground-line" d="M156.7,66.5 L496.7,66.5"/>
+<text class="note" x="151.7" y="70.5" text-anchor="end">1.5</text>
+<text class="note" x="240.0" y="293.0" text-anchor="middle">yaw rate in rad/s</text>
+<text class="note" x="4.0" y="38.0" text-anchor="start"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
+<path class="true-line" d="M90.0,259.0 L90.6,257.7 L91.2,256.4 L91.7,255.2 L92.3,253.9 L92.9,252.6 L93.5,251.3 L94.0,250.0 L94.6,248.7 L95.2,247.4 L95.8,246.2 L96.4,244.9 L96.9,243.6 L97.5,242.3 L98.1,241.0 L98.7,239.8 L99.2,238.5 L99.8,237.2 L100.4,235.9 L101.0,234.6 L101.6,233.3 L102.1,232.1 L102.7,230.8 L103.3,229.5 L103.9,228.2 L104.4,226.9 L105.0,225.6 L105.6,224.3 L106.2,223.1 L106.8,221.8 L107.3,220.5 L108.5,219.2 L110.7,217.9 L114.0,216.7 L118.3,215.4 L123.6,214.1 L129.9,212.8 L137.1,211.5 L145.0,210.2 L153.8,208.9 L163.1,207.7 L173.0,206.4 L183.4,205.1 L194.1,203.8 L205.0,202.5 L216.0,201.2 L227.0,200.0 L237.9,198.7 L248.6,197.4 L259.0,196.1 L268.9,194.8 L278.2,193.5 L287.0,192.3 L294.9,191.0 L302.1,189.7 L308.4,188.4 L313.7,187.1 L318.0,185.9 L321.3,184.6 L323.5,183.3 L324.7,182.0 L325.2,180.7 L325.8,179.4 L326.4,178.1 L327.0,176.9 L327.6,175.6 L328.1,174.3 L328.7,173.0 L329.3,171.7 L329.9,170.4 L330.4,169.2 L331.0,167.9 L331.6,166.6 L332.2,165.3 L332.8,164.0 L333.3,162.8 L333.9,161.5 L334.5,160.2 L335.1,158.9 L335.6,157.6 L336.2,156.3 L336.8,155.0 L337.4,153.8 L338.0,152.5 L338.5,151.2 L339.1,149.9 L339.7,148.6 L340.3,147.3 L340.8,146.1 L341.4,144.8 L342.0,143.5 L342.6,142.2 L343.2,140.9 L343.7,139.6 L344.3,138.4 L344.9,137.1 L345.5,135.8 L346.0,134.5 L346.6,133.2 L347.2,131.9 L347.8,130.7 L348.4,129.4 L348.9,128.1 L349.5,126.8 L350.1,125.5 L350.7,124.2 L351.2,123.0 L351.8,121.7 L352.4,120.4 L353.0,119.1 L353.6,117.8 L354.1,116.5 L354.7,115.3 L355.3,114.0 L355.9,112.7 L356.4,111.4 L357.0,110.1 L357.6,108.8 L358.2,107.6 L358.8,106.3 L359.3,105.0 L359.4,103.7 L358.3,102.4 L356.2,101.2 L353.0,99.9 L348.8,98.6 L343.7,97.3 L337.7,96.0 L330.9,94.7 L323.3,93.4 L315.1,92.2 L306.4,90.9 L297.2,89.6 L287.6,88.3 L277.9,87.0 L268.0,85.7 L258.1,84.5 L248.4,83.2 L238.8,81.9 L229.6,80.6 L220.9,79.3 L212.7,78.1 L205.1,76.8 L198.3,75.5 L192.3,74.2 L187.2,72.9 L183.0,71.6 L179.8,70.3 L177.7,69.1 L176.6,67.8 L176.7,66.5 L177.2,65.2 L177.8,63.9 L178.4,62.6 L179.0,61.4 L179.6,60.1 L180.1,58.8 L180.7,57.5 L181.3,56.2 L181.9,54.9 L182.4,53.7 L183.0,52.4 L183.6,51.1 L184.2,49.8 L184.8,48.5 L185.3,47.2 L185.9,46.0 L186.5,44.7 L187.1,43.4 L187.6,42.1 L188.2,40.8 L188.8,39.5 L189.4,38.3 L190.0,37.0 L190.5,35.7 L191.1,34.4 L191.7,33.1 L192.3,31.8 L192.8,30.6 L193.4,29.3 L194.0,28.0"/>
+<path class="shifted-line" d="M130.0,259.0 L130.6,257.7 L131.2,256.4 L131.7,255.2 L132.3,253.9 L132.9,252.6 L133.5,251.3 L134.0,250.0 L134.6,248.7 L135.2,247.4 L135.8,246.2 L136.4,244.9 L136.9,243.6 L137.5,242.3 L138.1,241.0 L138.7,239.8 L139.2,238.5 L139.8,237.2 L140.4,235.9 L141.0,234.6 L141.6,233.3 L142.1,232.1 L142.7,230.8 L143.3,229.5 L143.9,228.2 L144.4,226.9 L145.0,225.6 L145.6,224.3 L146.2,223.1 L146.8,221.8 L147.3,220.5 L148.5,219.2 L150.7,217.9 L154.0,216.7 L158.3,215.4 L163.6,214.1 L169.9,212.8 L177.1,211.5 L185.0,210.2 L193.8,208.9 L203.1,207.7 L213.0,206.4 L223.4,205.1 L234.1,203.8 L245.0,202.5 L256.0,201.2 L267.0,200.0 L277.9,198.7 L288.6,197.4 L299.0,196.1 L308.9,194.8 L318.2,193.5 L327.0,192.3 L334.9,191.0 L342.1,189.7 L348.4,188.4 L353.7,187.1 L358.0,185.9 L361.3,184.6 L363.5,183.3 L364.7,182.0 L365.2,180.7 L365.8,179.4 L366.4,178.1 L367.0,176.9 L367.6,175.6 L368.1,174.3 L368.7,173.0 L369.3,171.7 L369.9,170.4 L370.4,169.2 L371.0,167.9 L371.6,166.6 L372.2,165.3 L372.8,164.0 L373.3,162.8 L373.9,161.5 L374.5,160.2 L375.1,158.9 L375.6,157.6 L376.2,156.3 L376.8,155.0 L377.4,153.8 L378.0,152.5 L378.5,151.2 L379.1,149.9 L379.7,148.6 L380.3,147.3 L380.8,146.1 L381.4,144.8 L382.0,143.5 L382.6,142.2 L383.2,140.9 L383.7,139.6 L384.3,138.4 L384.9,137.1 L385.5,135.8 L386.0,134.5 L386.6,133.2 L387.2,131.9 L387.8,130.7 L388.4,129.4 L388.9,128.1 L389.5,126.8 L390.1,125.5 L390.7,124.2 L391.2,123.0 L391.8,121.7 L392.4,120.4 L393.0,119.1 L393.6,117.8 L394.1,116.5 L394.7,115.3 L395.3,114.0 L395.9,112.7 L396.4,111.4 L397.0,110.1 L397.6,108.8 L398.2,107.6 L398.8,106.3 L399.3,105.0 L399.4,103.7 L398.3,102.4 L396.2,101.2 L393.0,99.9 L388.8,98.6 L383.7,97.3 L377.7,96.0 L370.9,94.7 L363.3,93.4 L355.1,92.2 L346.4,90.9 L337.2,89.6 L327.6,88.3 L317.9,87.0 L308.0,85.7 L298.1,84.5 L288.4,83.2 L278.8,81.9 L269.6,80.6 L260.9,79.3 L252.7,78.1 L245.1,76.8 L238.3,75.5 L232.3,74.2 L227.2,72.9 L223.0,71.6 L219.8,70.3 L217.7,69.1 L216.6,67.8 L216.7,66.5 L217.2,65.2 L217.8,63.9 L218.4,62.6 L219.0,61.4 L219.6,60.1 L220.1,58.8 L220.7,57.5 L221.3,56.2 L221.9,54.9 L222.4,53.7 L223.0,52.4 L223.6,51.1 L224.2,49.8 L224.8,48.5 L225.3,47.2 L225.9,46.0 L226.5,44.7 L227.1,43.4 L227.6,42.1 L228.2,40.8 L228.8,39.5 L229.4,38.3 L230.0,37.0 L230.5,35.7 L231.1,34.4 L231.7,33.1 L232.3,31.8 L232.8,30.6 L233.4,29.3 L234.0,28.0"/>
+<circle class="reading" cx="117.7" cy="259.0" r="1.3"/>
+<circle class="reading" cx="104.5" cy="256.4" r="1.3"/>
+<circle class="reading" cx="120.1" cy="253.9" r="1.3"/>
+<circle class="reading" cx="125.8" cy="251.3" r="1.3"/>
+<circle class="reading" cx="139.1" cy="248.7" r="1.3"/>
+<circle class="reading" cx="134.0" cy="246.2" r="1.3"/>
+<circle class="reading" cx="138.8" cy="243.6" r="1.3"/>
+<circle class="reading" cx="155.9" cy="241.0" r="1.3"/>
+<circle class="reading" cx="172.5" cy="238.5" r="1.3"/>
+<circle class="reading" cx="127.3" cy="235.9" r="1.3"/>
+<circle class="reading" cx="148.5" cy="233.3" r="1.3"/>
+<circle class="reading" cx="156.4" cy="230.8" r="1.3"/>
+<circle class="reading" cx="144.3" cy="228.2" r="1.3"/>
+<circle class="reading" cx="142.1" cy="225.6" r="1.3"/>
+<circle class="reading" cx="153.3" cy="223.1" r="1.3"/>
+<circle class="reading" cx="138.1" cy="220.5" r="1.3"/>
+<circle class="reading" cx="143.3" cy="217.9" r="1.3"/>
+<circle class="reading" cx="156.0" cy="215.4" r="1.3"/>
+<circle class="reading" cx="211.6" cy="212.8" r="1.3"/>
+<circle class="reading" cx="179.0" cy="210.2" r="1.3"/>
+<circle class="reading" cx="204.4" cy="207.7" r="1.3"/>
+<circle class="reading" cx="232.3" cy="205.1" r="1.3"/>
+<circle class="reading" cx="228.4" cy="202.5" r="1.3"/>
+<circle class="reading" cx="249.5" cy="200.0" r="1.3"/>
+<circle class="reading" cx="306.0" cy="197.4" r="1.3"/>
+<circle class="reading" cx="309.0" cy="194.8" r="1.3"/>
+<circle class="reading" cx="301.1" cy="192.3" r="1.3"/>
+<circle class="reading" cx="315.2" cy="189.7" r="1.3"/>
+<circle class="reading" cx="350.5" cy="187.1" r="1.3"/>
+<circle class="reading" cx="358.7" cy="184.6" r="1.3"/>
+<circle class="reading" cx="362.1" cy="182.0" r="1.3"/>
+<circle class="reading" cx="367.4" cy="179.4" r="1.3"/>
+<circle class="reading" cx="367.1" cy="176.9" r="1.3"/>
+<circle class="reading" cx="373.3" cy="174.3" r="1.3"/>
+<circle class="reading" cx="378.7" cy="171.7" r="1.3"/>
+<circle class="reading" cx="355.9" cy="169.2" r="1.3"/>
+<circle class="reading" cx="370.7" cy="166.6" r="1.3"/>
+<circle class="reading" cx="368.8" cy="164.0" r="1.3"/>
+<circle class="reading" cx="368.7" cy="161.5" r="1.3"/>
+<circle class="reading" cx="374.0" cy="158.9" r="1.3"/>
+<circle class="reading" cx="386.7" cy="156.3" r="1.3"/>
+<circle class="reading" cx="385.0" cy="153.8" r="1.3"/>
+<circle class="reading" cx="372.0" cy="151.2" r="1.3"/>
+<circle class="reading" cx="364.9" cy="148.6" r="1.3"/>
+<circle class="reading" cx="386.4" cy="146.1" r="1.3"/>
+<circle class="reading" cx="358.0" cy="143.5" r="1.3"/>
+<circle class="reading" cx="373.3" cy="140.9" r="1.3"/>
+<circle class="reading" cx="393.3" cy="138.4" r="1.3"/>
+<circle class="reading" cx="380.9" cy="135.8" r="1.3"/>
+<circle class="reading" cx="379.4" cy="133.2" r="1.3"/>
+<circle class="reading" cx="376.7" cy="130.7" r="1.3"/>
+<circle class="reading" cx="358.7" cy="128.1" r="1.3"/>
+<circle class="reading" cx="400.6" cy="125.5" r="1.3"/>
+<circle class="reading" cx="395.6" cy="123.0" r="1.3"/>
+<circle class="reading" cx="403.2" cy="120.4" r="1.3"/>
+<circle class="reading" cx="396.9" cy="117.8" r="1.3"/>
+<circle class="reading" cx="413.0" cy="115.3" r="1.3"/>
+<circle class="reading" cx="403.4" cy="112.7" r="1.3"/>
+<circle class="reading" cx="377.3" cy="110.1" r="1.3"/>
+<circle class="reading" cx="408.2" cy="107.6" r="1.3"/>
+<circle class="reading" cx="402.6" cy="105.0" r="1.3"/>
+<circle class="reading" cx="395.8" cy="102.4" r="1.3"/>
+<circle class="reading" cx="397.1" cy="99.9" r="1.3"/>
+<circle class="reading" cx="379.3" cy="97.3" r="1.3"/>
+<circle class="reading" cx="369.5" cy="94.7" r="1.3"/>
+<circle class="reading" cx="355.7" cy="92.2" r="1.3"/>
+<circle class="reading" cx="346.4" cy="89.6" r="1.3"/>
+<circle class="reading" cx="314.7" cy="87.0" r="1.3"/>
+<circle class="reading" cx="305.8" cy="84.5" r="1.3"/>
+<circle class="reading" cx="278.6" cy="81.9" r="1.3"/>
+<circle class="reading" cx="273.0" cy="79.3" r="1.3"/>
+<circle class="reading" cx="240.1" cy="76.8" r="1.3"/>
+<circle class="reading" cx="242.9" cy="74.2" r="1.3"/>
+<circle class="reading" cx="231.8" cy="71.6" r="1.3"/>
+<circle class="reading" cx="199.1" cy="69.1" r="1.3"/>
+<circle class="reading" cx="200.8" cy="66.5" r="1.3"/>
+<circle class="reading" cx="224.3" cy="63.9" r="1.3"/>
+<circle class="reading" cx="220.9" cy="61.4" r="1.3"/>
+<circle class="reading" cx="238.3" cy="58.8" r="1.3"/>
+<circle class="reading" cx="219.7" cy="56.2" r="1.3"/>
+<circle class="reading" cx="220.8" cy="53.7" r="1.3"/>
+<circle class="reading" cx="234.1" cy="51.1" r="1.3"/>
+<circle class="reading" cx="220.2" cy="48.5" r="1.3"/>
+<circle class="reading" cx="241.8" cy="46.0" r="1.3"/>
+<circle class="reading" cx="221.4" cy="43.4" r="1.3"/>
+<circle class="reading" cx="246.6" cy="40.8" r="1.3"/>
+<circle class="reading" cx="224.9" cy="38.3" r="1.3"/>
+<circle class="reading" cx="248.3" cy="35.7" r="1.3"/>
+<circle class="reading" cx="234.8" cy="33.1" r="1.3"/>
+<circle class="reading" cx="211.4" cy="30.6" r="1.3"/>
+<circle class="reading" cx="221.6" cy="28.0" r="1.3"/>
+<path class="bell-area" d="M352.0,143.5 L352.0,141.0 L353.2,140.2 L354.4,139.4 L355.6,138.3 L356.8,137.1 L358.0,135.7 L359.2,134.0 L360.4,132.0 L361.6,129.8 L362.8,127.4 L364.0,124.7 L365.2,121.7 L366.4,118.6 L367.6,115.3 L368.8,111.8 L370.0,108.3 L371.2,104.8 L372.4,101.4 L373.6,98.1 L374.8,95.1 L376.0,92.3 L377.2,90.0 L378.4,88.1 L379.6,86.6 L380.8,85.8 L382.0,85.5 L383.2,85.8 L384.4,86.6 L385.6,88.1 L386.8,90.0 L388.0,92.3 L389.2,95.1 L390.4,98.1 L391.6,101.4 L392.8,104.8 L394.0,108.3 L395.2,111.8 L396.4,115.3 L397.6,118.6 L398.8,121.7 L400.0,124.7 L401.2,127.4 L402.4,129.8 L403.6,132.0 L404.8,134.0 L406.0,135.7 L407.2,137.1 L408.4,138.3 L409.6,139.4 L410.8,140.2 L412.0,141.0 L412.0,143.5 z"/>
+<path d="M370.0,143.5 L370.0,108.3 L371.2,104.8 L372.4,101.4 L373.6,98.1 L374.8,95.1 L376.0,92.3 L377.2,90.0 L378.4,88.1 L379.6,86.6 L380.8,85.8 L382.0,85.5 L383.2,85.8 L384.4,86.6 L385.6,88.1 L386.8,90.0 L388.0,92.3 L389.2,95.1 L390.4,98.1 L391.6,101.4 L392.8,104.8 L394.0,108.3 L394.0,143.5 z" fill="url(#imu-noise-bells-solid-wide-hatch)"/>
+<path class="bell-curve" d="M352.0,141.0 L353.2,140.2 L354.4,139.4 L355.6,138.3 L356.8,137.1 L358.0,135.7 L359.2,134.0 L360.4,132.0 L361.6,129.8 L362.8,127.4 L364.0,124.7 L365.2,121.7 L366.4,118.6 L367.6,115.3 L368.8,111.8 L370.0,108.3 L371.2,104.8 L372.4,101.4 L373.6,98.1 L374.8,95.1 L376.0,92.3 L377.2,90.0 L378.4,88.1 L379.6,86.6 L380.8,85.8 L382.0,85.5 L383.2,85.8 L384.4,86.6 L385.6,88.1 L386.8,90.0 L388.0,92.3 L389.2,95.1 L390.4,98.1 L391.6,101.4 L392.8,104.8 L394.0,108.3 L395.2,111.8 L396.4,115.3 L397.6,118.6 L398.8,121.7 L400.0,124.7 L401.2,127.4 L402.4,129.8 L403.6,132.0 L404.8,134.0 L406.0,135.7 L407.2,137.1 L408.4,138.3 L409.6,139.4 L410.8,140.2 L412.0,141.0"/>
+<path class="bell-edge" d="M352.0,143.5 L412.0,143.5"/>
+<text class="halo" x="382.0" y="61.5" text-anchor="middle">steady turn</text>
+<text class="halo" x="382.0" y="78.5" text-anchor="middle"><tspan>± </tspan><tspan class="variable">σ</tspan><tspan>: 0.57–0.63 rad/s</tspan></text>
+<path class="bell-area" d="M173.1,207.7 L173.1,205.1 L174.3,204.4 L175.5,203.5 L176.7,202.5 L177.9,201.3 L179.1,199.8 L180.3,198.1 L181.5,196.2 L182.7,194.0 L183.9,191.5 L185.1,188.8 L186.3,185.9 L187.5,182.8 L188.7,179.4 L189.9,176.0 L191.1,172.5 L192.3,169.0 L193.5,165.6 L194.7,162.3 L195.9,159.2 L197.1,156.5 L198.3,154.1 L199.5,152.2 L200.7,150.8 L201.9,150.0 L203.1,149.7 L204.3,150.0 L205.5,150.8 L206.7,152.2 L207.9,154.1 L209.1,156.5 L210.3,159.2 L211.5,162.3 L212.7,165.6 L213.9,169.0 L215.1,172.5 L216.3,176.0 L217.5,179.4 L218.7,182.8 L219.9,185.9 L221.1,188.8 L222.3,191.5 L223.5,194.0 L224.7,196.2 L225.9,198.1 L227.1,199.8 L228.3,201.3 L229.5,202.5 L230.7,203.5 L231.9,204.4 L233.1,205.1 L233.1,207.7 z"/>
+<path d="M191.1,207.7 L191.1,172.5 L192.3,169.0 L193.5,165.6 L194.7,162.3 L195.9,159.2 L197.1,156.5 L198.3,154.1 L199.5,152.2 L200.7,150.8 L201.9,150.0 L203.1,149.7 L204.3,150.0 L205.5,150.8 L206.7,152.2 L207.9,154.1 L209.1,156.5 L210.3,159.2 L211.5,162.3 L212.7,165.6 L213.9,169.0 L215.1,172.5 L215.1,207.7 z" fill="url(#imu-noise-bells-solid-wide-hatch)"/>
+<path class="bell-curve" d="M173.1,205.1 L174.3,204.4 L175.5,203.5 L176.7,202.5 L177.9,201.3 L179.1,199.8 L180.3,198.1 L181.5,196.2 L182.7,194.0 L183.9,191.5 L185.1,188.8 L186.3,185.9 L187.5,182.8 L188.7,179.4 L189.9,176.0 L191.1,172.5 L192.3,169.0 L193.5,165.6 L194.7,162.3 L195.9,159.2 L197.1,156.5 L198.3,154.1 L199.5,152.2 L200.7,150.8 L201.9,150.0 L203.1,149.7 L204.3,150.0 L205.5,150.8 L206.7,152.2 L207.9,154.1 L209.1,156.5 L210.3,159.2 L211.5,162.3 L212.7,165.6 L213.9,169.0 L215.1,172.5 L216.3,176.0 L217.5,179.4 L218.7,182.8 L219.9,185.9 L221.1,188.8 L222.3,191.5 L223.5,194.0 L224.7,196.2 L225.9,198.1 L227.1,199.8 L228.3,201.3 L229.5,202.5 L230.7,203.5 L231.9,204.4 L233.1,205.1"/>
+<path class="bell-edge" d="M173.1,207.7 L233.1,207.7"/>
+<text class="halo" x="203.1" y="142.7" text-anchor="middle">speeding up</text>
+<path class="bell-area" d="M108.7,239.8 L108.7,237.2 L109.9,236.5 L111.1,235.6 L112.3,234.6 L113.5,233.4 L114.7,231.9 L115.9,230.2 L117.1,228.3 L118.3,226.1 L119.5,223.6 L120.7,220.9 L121.9,218.0 L123.1,214.8 L124.3,211.5 L125.5,208.1 L126.7,204.6 L127.9,201.1 L129.1,197.6 L130.3,194.4 L131.5,191.3 L132.7,188.6 L133.9,186.2 L135.1,184.3 L136.3,182.9 L137.5,182.0 L138.7,181.8 L139.9,182.0 L141.1,182.9 L142.3,184.3 L143.5,186.2 L144.7,188.6 L145.9,191.3 L147.1,194.4 L148.3,197.6 L149.5,201.1 L150.7,204.6 L151.9,208.1 L153.1,211.5 L154.3,214.8 L155.5,218.0 L156.7,220.9 L157.9,223.6 L159.1,226.1 L160.3,228.3 L161.5,230.2 L162.7,231.9 L163.9,233.4 L165.1,234.6 L166.3,235.6 L167.5,236.5 L168.7,237.2 L168.7,239.8 z"/>
+<path d="M126.7,239.8 L126.7,204.6 L127.9,201.1 L129.1,197.6 L130.3,194.4 L131.5,191.3 L132.7,188.6 L133.9,186.2 L135.1,184.3 L136.3,182.9 L137.5,182.0 L138.7,181.8 L139.9,182.0 L141.1,182.9 L142.3,184.3 L143.5,186.2 L144.7,188.6 L145.9,191.3 L147.1,194.4 L148.3,197.6 L149.5,201.1 L150.7,204.6 L150.7,239.8 z" fill="url(#imu-noise-bells-solid-wide-hatch)"/>
+<path class="bell-curve" d="M108.7,237.2 L109.9,236.5 L111.1,235.6 L112.3,234.6 L113.5,233.4 L114.7,231.9 L115.9,230.2 L117.1,228.3 L118.3,226.1 L119.5,223.6 L120.7,220.9 L121.9,218.0 L123.1,214.8 L124.3,211.5 L125.5,208.1 L126.7,204.6 L127.9,201.1 L129.1,197.6 L130.3,194.4 L131.5,191.3 L132.7,188.6 L133.9,186.2 L135.1,184.3 L136.3,182.9 L137.5,182.0 L138.7,181.8 L139.9,182.0 L141.1,182.9 L142.3,184.3 L143.5,186.2 L144.7,188.6 L145.9,191.3 L147.1,194.4 L148.3,197.6 L149.5,201.1 L150.7,204.6 L151.9,208.1 L153.1,211.5 L154.3,214.8 L155.5,218.0 L156.7,220.9 L157.9,223.6 L159.1,226.1 L160.3,228.3 L161.5,230.2 L162.7,231.9 L163.9,233.4 L165.1,234.6 L166.3,235.6 L167.5,236.5 L168.7,237.2"/>
+<path class="bell-edge" d="M108.7,239.8 L168.7,239.8"/>
+<text class="halo" x="138.7" y="174.8" text-anchor="middle">at rest</text>
+<circle class="marked-reading" cx="358.0" cy="143.5" r="3.2"/>
+<path class="likely-line" d="M530.0,247.0 V200.0"/>
+<path class="likely-head" d="M530.0,195.0 L534.2,202.0 L525.8,202.0 z"/>
+<text x="536.0" y="261.0" text-anchor="end">more likely</text>
+<path class="true-line" d="M4.0,315.0 H28.0"/>
+<text x="34.0" y="319.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
+<path class="shifted-line" d="M270.0,315.0 H294.0"/>
+<text x="300.0" y="319.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
+<circle class="reading" cx="16.0" cy="333.0" r="2"/>
+<text x="34.0" y="337.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
+<path class="accent" d="M36.6,328.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="marked-reading" cx="282.0" cy="333.0" r="3.2"/>
+<text x="300.0" y="337.0" text-anchor="start"><tspan>the marked reading, 2</tspan><tspan class="variable">σ</tspan><tspan> below </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+<rect class="hatch-swatch" x="6.0" y="345.0" width="20.0" height="11.0" rx="0" fill="url(#imu-noise-bells-solid-wide-hatch)"/>
+<text x="34.0" y="355.0" text-anchor="start"><tspan>within ± </tspan><tspan class="variable">σ</tspan><tspan> of </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan></text>
+</svg>
+<figcaption><strong>The same synthetic example, with the time running into the drawing.</strong> The readings and the two lines lie on the ground. Each bell stands upright at its moment, like the bell of the simulated IMU above: the higher the bell over a yaw rate, the more likely a reading near that yaw rate is. The bell moves with the expected reading <span class="arithmatex">\(\mu(t)\)</span> and keeps its width, the standard deviation <span class="arithmatex">\(\sigma\)</span> = 0.03 rad/s. The hatched part spans one standard deviation to each side of the middle.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
