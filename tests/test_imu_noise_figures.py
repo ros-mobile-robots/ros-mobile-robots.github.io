@@ -1,14 +1,18 @@
 """Tests for scripts/figures/imu_noise_figures.py.
 
-The script writes the figures about the IMU's bias and noise at rest as eight includes.
+The script writes the figures about the IMU's bias and noise as includes of three pages.
 
 Run from the repository root: python -m unittest discover -s tests
 """
 
+from collections import defaultdict
+from fractions import Fraction
 import importlib.util
+import math
 import os
 from pathlib import Path
 import re
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -16,7 +20,10 @@ from types import ModuleType
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import NamedTuple
+from typing import Protocol
 from typing import Sequence
+from typing import Set
 from typing import Tuple
 import unittest
 from xml.etree import ElementTree
@@ -24,27 +31,209 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parent.parent
 FIGURES = ROOT / 'scripts' / 'figures'
 SCRIPT = FIGURES / 'imu_noise_figures.py'
+sys.path.insert(0, str(ROOT / 'tests'))
+
+from figure_styles import dash_pattern  # noqa: E402
+from figure_styles import drawn_styles  # noqa: E402
+from figure_styles import elements_with_class  # noqa: E402
+from figure_styles import Look  # noqa: E402
+from figure_styles import stroke_shows  # noqa: E402
+
 TESTS_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'noise-at-rest-tests.md'
+NOISE_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'noise-and-covariance.md'
+TOOL_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'noise-at-rest.md'
+DRIVER_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'driver-bno055.md'
 # An entry of the page's list "The test classes": the names of its classes, in a link or as
 # inline code, then their numbers of tests, such as "2 + 2 tests:"
 CLASS_LIST_ENTRY = re.compile(
     r'- \*\*(?:\[(?P<names>[^\]]+)\]\([^)]*\)|(?P<plain>`Test[^*]*?)), '
     r'(?P<counts>[\d +]+) tests:\*\*')
 # The includes whose figure has a narrow and a wide layout
-TWO_LAYOUT_INCLUDES = ['imu-noise-test-flow.html', 'imu-noise-test-intervals.html',
-                       'imu-noise-test-stamps-back.html', 'imu-noise-trace.html']
-INCLUDE_NAMES = ['imu-noise-test-flow.html', 'imu-noise-test-gravity.html',
+TWO_LAYOUT_INCLUDES = ['imu-noise-ekf-correction.html', 'imu-noise-histogram.html',
+                       'imu-noise-squares.html', 'imu-noise-stamps.html',
+                       'imu-noise-test-flow.html', 'imu-noise-test-intervals.html',
+                       'imu-noise-test-stamps-back.html', 'imu-noise-three-readings.html',
+                       'imu-noise-tilt.html', 'imu-noise-trace.html', 'imu-noise-turn.html']
+INCLUDE_NAMES = ['imu-noise-bells.html', 'imu-noise-ekf-correction.html',
+                 'imu-noise-histogram.html', 'imu-noise-squares.html', 'imu-noise-stamps.html',
+                 'imu-noise-test-flow.html', 'imu-noise-test-gravity.html',
                  'imu-noise-test-intervals.html', 'imu-noise-test-measured.html',
                  'imu-noise-test-stamps-back.html', 'imu-noise-test-variance.html',
-                 'imu-noise-three-readings.html', 'imu-noise-trace.html']
+                 'imu-noise-three-readings.html', 'imu-noise-tilt.html', 'imu-noise-trace.html',
+                 'imu-noise-turn.html']
+# The folders whose Markdown tabs and whose includes' tabs the theme links by their labels
+DOCS = ROOT / 'docs'
+INCLUDES = ROOT / 'includes'
 # With these variables, Python's default encoding for a text file is ASCII: the C locale, without
 # Python's own switch to UTF-8 for that locale
 ASCII_LOCALE = {'LC_ALL': 'C', 'LANG': 'C', 'PYTHONCOERCECLOCALE': '0', 'PYTHONUTF8': '0'}
 # The drawings write their coordinates with one decimal
 SVG_COORDINATE_TOLERANCE = 0.1
+# The text that a label with the mean's symbol starts with: the ω and its index z. The bar
+# over the ω is a path of its own
+MEAN_SYMBOL_TEXT = 'ωz'
+# The text that a label with a reading's symbol starts with: the ω and the first of its two
+# indices. The tilde over the ω is a path of its own
+READING_SYMBOL_TEXT = 'ωz,'
+# The figure of the three readings as a reader sees it: the label of the mean's line, the
+# readings' labels from the lowest one, their deviations' labels, and what only the wide layout
+# has: the readings in rad/s and the legend
+EXPECTED_MEAN_SYMBOL_LABEL = 'ωz = Δ'
+EXPECTED_READING_LABELS = ['ωz,1 = 0', 'ωz,2 = Δ', 'ωz,3 = 2Δ']
+EXPECTED_DEVIATION_LABELS = ['deviation −Δ', 'deviation 0', 'deviation +Δ']
+EXPECTED_READINGS_IN_RAD_PER_S = ['0 rad/s', '≈ 0.00111 rad/s', '≈ 0.00222 rad/s']
+EXPECTED_READINGS_LEGEND = ['reading', 'sample mean', 'deviation from the sample mean']
+# The figure of the squares as a reader sees it: the sums of the squared deviations from the
+# sample mean and from the example of an expected reading, in squared output steps, and how
+# often each layout shows each of its texts
+EXPECTED_SQUARE_SUMS = [2, 2.75]
+EXPECTED_SQUARES_TEXTS = {
+    'from the sample mean Δ': 1, 'from an expected reading of Δ/2': 1,
+    '−Δ': 1, '+Δ': 1, '−Δ/2': 1, '+Δ/2': 1, '+3Δ/2': 1,
+    'Δ²': 2, '0.25 Δ²': 2, '2.25 Δ²': 1, '+': 4,
+    'sum = 2 Δ²': 1, 'sum = 2.75 Δ²': 1,
+}
+# The bar must lie over the ω: within this distance right of the text's start and this height
+# range above its baseline
+MEAN_BAR_REACH = 12
+MEAN_BAR_HEIGHTS = (10, 14)
+MEAN_BAR_SHORTEST = 5  # a bar shorter than this doesn't span the ω visibly
+ROOM_UNDER_A_LINE = 5  # px, below a line's baseline, for its descenders and some air
+# The bar's path: a move and a horizontal line, nothing else
+MEAN_BAR_PATH = re.compile(r'M(-?[\d.]+),(-?[\d.]+) H(-?[\d.]+)')
+# A tilde's path: its start, the first half wave's control point and end, and the second half
+# wave's end. SVG mirrors the control point for the second one
+TILDE_PATH = re.compile(r'M(-?[\d.]+),(-?[\d.]+) q(-?[\d.]+),(-?[\d.]+) (-?[\d.]+),0 '
+                        r't(-?[\d.]+),0')
+TILDE_HEIGHTS = (6, 10)  # px, how far above its symbol's baseline a tilde starts
+VISIBLE_WAVE = 0.7  # px, how far a tilde rises and falls at least
+VISIBLE_TILDE_WIDTH = 4  # px
+# The three-readings label stands over the mean's line: the line runs through the symbol
+MEAN_SYMBOL_REACH = 16
+# The trace's legend as a reader sees it, one entry for each kind of mark
+EXPECTED_LEGEND = ['reading, one every 20 ms', 'ωz estimates the bias b',
+                   'ωz ± s: one sample standard deviation', 'output steps, 1/900 rad/s apart']
+# The turn figure's legend as a reader sees it, and the labels of its two arrows in the plot
+EXPECTED_TURN_LEGEND = ['ωz(t): the true yaw rate', 'μ(t): the expected reading',
+                        'ωz,i: a reading']
+TURN_ARROW_LABELS = ['b', 'ni']
+# The enlarged box of the marked reading as a reader sees it: its two heading lines, the values
+# on its scale from the top, the names of its two lines, the labels of its two arrows and the
+# relation beside its dot
+EXPECTED_BOX_HEADING = ['enlarged: the marked reading', '0.90 s, values in rad/s']
+EXPECTED_BOX_SCALE = ['0.60', '0.54', '0.50']
+EXPECTED_BOX_LINE_NAMES = ['μ(ti)', 'ωz(ti)']
+EXPECTED_BOX_ARROW_LABELS = ['b = +0.10', 'ni = −0.06']
+EXPECTED_BOX_RELATION = 'ωz,i = μ(ti) + ni'
+# The bells figure as a reader sees it: the legend of both drawings, the bells' names from the
+# earliest one, and the label of the hatched part of the steady turn's bell
+EXPECTED_BELLS_LEGEND = EXPECTED_TURN_LEGEND + ['the marked reading, 2σ below μ(t)',
+                                                'within ± σ of μ(t)']
+EXPECTED_FLAT_BELL_NAMES = ['at rest', 'steady turn', 'at rest']
+EXPECTED_SOLID_BELL_NAMES = ['at rest', 'speeding up', 'steady turn']
+EXPECTED_HATCHED_INTERVAL = '± σ: 0.57–0.63 rad/s'
+EXPECTED_BELL_REACH = 2.5  # standard deviations to each side at which a drawn bell ends
+EXPECTED_MARKED_DEVIATIONS = -2  # standard deviations from the expected reading
+LIKELY_KEY = 'more likely'
+# A line of the drawings' text: how far its letters reach above and below its baseline, in px
+TEXT_ASCENT = 10
+TEXT_DESCENT = 3
+# The figure of one correction as a reader sees it: the gain, the corrected yaw rate in rad/s
+# and its variance in (rad/s)², the lines of the legend, and the texts of the inset: the IMU's
+# value, the corrected estimate, the gap between them and its share of the way
+EXPECTED_GAIN = Fraction(75, 76)
+EXPECTED_CORRECTED_RATE = Fraction(35, 76)
+EXPECTED_CORRECTED_VARIANCE = Fraction(3, 7600)
+EXPECTED_CORRECTION_LEGEND = [
+    'prediction: 0.50 rad/s,', 'variance 0.03 (rad/s)²',
+    'IMU: 0.46 rad/s,', 'variance 4 · 10−4 (rad/s)²',
+    'corrected estimate: 0.4605 rad/s,', 'variance 3.95 · 10−4 (rad/s)²']
+EXPECTED_INSET_TEXTS = ['0.4600', '0.4605', '0.0005 rad/s', '1/76 of the way']
+SMALLEST_EXPONENT_SIZE = 9  # px in a drawing of 300 units: about 11 px on a phone
+# The label of the frame around the marked reading in the plot
+EXPECTED_SELECTION_LABEL = '0.90 s'
+# The page's sentence with the number of readings within one standard deviation of the expected
+# reading, such as "here $\sigma$ = 0.03 rad/s, and 63 of the 91 dots lie at most 0.03 rad/s
+# from the dashed line"
+READINGS_WITHIN_SENTENCE = re.compile(
+    r'here \$\\sigma\$ = ([\d.]+) rad/s, and (\d+) of the (\d+) dots lie at most ([\d.]+) rad/s '
+    r'from the dashed line')
+# The noise's arrow in the enlarged box ends this close above the middle of the reading's dot
+BOX_ARROW_REACH = 8  # px
+# The relation beside the box's dot starts this close to the right of the dot's middle
+BOX_RELATION_REACH = 14  # px
+# The turn's true yaw rate may change by at most this much between two points 10 ms apart: a
+# smooth start and end, not a jump
+TURN_LARGEST_STEP = 0.03  # rad/s
+# A horizontal line: its start and the x of its end
+LEVEL_LINE = re.compile(r'M(-?[\d.]+),(-?[\d.]+) H(-?[\d.]+)')
+# A vertical line with an arrowhead: the line's start and end, and the head's tip
+VERTICAL_LINE = re.compile(r'M(-?[\d.]+),(-?[\d.]+) V(-?[\d.]+)')
+HEAD_TIP = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L')
+# An arrowhead: its tip, then the two corners of its base
+HEAD = re.compile(r'M(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+) z')
+# The example's three yaw rates at the marked reading, in rad/s: the true yaw rate, the true yaw
+# rate plus the bias, and the reading
+EXPECTED_MARKED_RATES = (0.50, 0.60, 0.54)
+EXPECTED_MARKED_SECONDS = 0.90
+# On the ramp up at 0.40 s: the true yaw rate and the true yaw rate plus the bias, in rad/s
+EXPECTED_RAMP_SECONDS = 0.40
+EXPECTED_RAMP_RATES = (0.125, 0.225)
+# A reading on the ramp up, which lies on neither curve
+RAMP_READING_INDEX = 20
+# A point of a curve's path or a dot
+PATH_POINT = re.compile(r'(-?[\d.]+),(-?[\d.]+)')
 # The synthetic recording that the trace figure's caption describes
 EXPECTED_DURATION_SECONDS = 180
 EXPECTED_SAMPLE_RATE_HZ = 50
+# The histogram of that recording as a reader sees it: the number of readings on each output
+# step, the steps' labels, the sum of all readings in output steps, and the labels of the mean's
+# line and of the two rulers
+EXPECTED_STEP_COUNTS = {-1: 21, 0: 846, 1: 4574, 2: 3277, 3: 278, 4: 4}
+EXPECTED_STEP_LABELS = ['−Δ', '0', 'Δ', '2Δ', '3Δ', '4Δ']
+EXPECTED_TOTAL_STEPS = 11957
+EXPECTED_MEAN_LABEL = 'sample mean 1.33 Δ'
+EXPECTED_RULER_LABELS = ['s = 0.70 Δ', 'one step Δ']
+# The stamps figure of the tool's page as a reader sees it: the intervals between the stamps
+# from the first, the read that starts late (due, started) and the message that arrives late
+EXPECTED_INTERVAL_LABELS = ['20 ms', '20 ms', '35 ms', '20 ms']
+EXPECTED_LATE_READ = (60, 75)
+EXPECTED_LATE_MESSAGE_STAMP = 20
+EXPECTED_STAMPS_HEADER = 'Example times in ms relative to the first read, assuming steady ROS time'
+EXPECTED_ROW_NAMES = ['Intervals between the header stamps',
+                      'Microcontroller: reads due every 20 ms by its own clock',
+                      "Robot's computer: stores each message in the bag"]
+EXPECTED_STAMPS_NOTE = 'its stamp stays 20: the header-stamp intervals stay the same'
+EXPECTED_STAMPS_LEGEND = ['stamp: ROS time when the read starts', 'read of the sensor',
+                          'message', 'stored in the bag']
+# The tool page's row of the header intervals: the limit of a long interval and the firmware's
+# period, such as "how many are longer than 30 ms, one and a half of the firmware's 20 ms"
+# The tilt figure as a reader sees it: each view's title, its means of x, y and z, and their
+# length, and the labels of the parts of the force
+EXPECTED_TILT_TITLES = ['Level', 'Tilted by 5° about the x axis']
+EXPECTED_TILT_MEANS = ['means x, y, z: 0, 0 and 9.81 m/s²',
+                       'means x, y, z: 0, 0.855 and 9.773 m/s²']
+EXPECTED_TILT_LENGTH = 'their length: 9.810 m/s²'
+EXPECTED_LEVEL_PARTS = ['along z:', 'all of it']
+EXPECTED_TILTED_PARTS = ['along z:', '9.773 m/s²', 'then along y:', '0.855 m/s²']
+EXPECTED_TILT_HEADER = ('Example values: a sensor without bias, seen along its x axis, which '
+                        'points at the viewer')
+# The tool page's paragraph on the tilt: the sentences with its numbers
+TILT_SENTENCES = re.compile(
+    r'A level sensor without bias reads ([\d.]+) m/s² along z\. Tilt it ([\d.]+)° about x .*'
+    r'\$([\d.]+) \\cos ([\d.]+)\^\\circ\$ ≈ ([\d.]+) m/s²\. .*'
+    r'\$([\d.]+) \\sin ([\d.]+)\^\\circ\$ ≈ ([\d.]+) m/s²\. '
+    r'Together the parts still give a length of ([\d.]+) m/s²\.')
+# The tool page's sentences on the second Remo recording's mean of x: the mean, the tilt that
+# alone would explain it, and the bias that alone would
+REMO_X_SENTENCES = re.compile(
+    r'x averaged (−[\d.]+) m/s²\. Tilt alone would put positive x about ([\d.]+)° below '
+    r'horizontal\. With x level, a bias of (−[\d.]+) m/s² would give the same mean\.')
+# The BNO055 page's row of the acceleration's means: x, y and z of the first and of the second
+# recording on Remo
+MEASURED_MEANS_ROW = re.compile(r"\| Acceleration's mean [^|]*\| ([^|]+) \| ([^|]+) \|")
+LONG_INTERVAL_SENTENCE = re.compile(
+    r"how many are longer than (\d+) ms, one and a half of the firmware's (\d+) ms")
 
 
 def run_with_an_ascii_locale() -> Dict[str, bytes]:
@@ -189,7 +378,8 @@ class TestTraceLayouts(unittest.TestCase):
             elements = list(ElementTree.fromstring(figures.trace_figure(trace, layout).svg()))
             mean_label_index = next(
                 index for index, element in enumerate(elements)
-                if element.tag == 'text' and (element.text or '').startswith('mean:'))
+                if element.tag == 'text'
+                and ''.join(element.itertext()).startswith(f'{MEAN_SYMBOL_TEXT} estimates'))
             self.assertEqual(elements[mean_label_index - 1].get('class'), 'mean-line',
                              layout.name)
 
@@ -243,14 +433,28 @@ class TestTraceLayouts(unittest.TestCase):
             svg = figures.trace_figure(trace, layout).svg()
             self.assertEqual(svg.count('class="tick"'), tick_counts[layout.name], layout.name)
 
-    def test_each_trace_layout_shows_each_legend_entry_once(self) -> None:
+    def test_each_trace_layout_shows_the_four_legend_entries_once(self) -> None:
+        """Check the legend's texts: the reading, the mean, the band and the output steps."""
         figures = load_script()
         trace = figures.synthetic_trace()
         for layout in figures.TRACE_LAYOUTS:
             svg = figures.trace_figure(trace, layout).svg()
-            for entry in figures.TRACE_LEGEND:
-                self.assertEqual(svg.count(f'>{entry.label}</text>'), 1,
-                                 f'{entry.label} in {layout.name}')
+            texts = [''.join(element.itertext())
+                     for element in ElementTree.fromstring(svg).iter('text')]
+            for label in EXPECTED_LEGEND:
+                self.assertEqual(texts.count(label), 1, f'{label} in {layout.name}')
+
+    def test_trace_lines_are_labeled_with_the_mean_and_s_from_top_to_bottom(self) -> None:
+        """Check the labels beside the three lines and zero, from the top of the plot down."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        for layout in figures.TRACE_LAYOUTS:
+            svg = ElementTree.fromstring(figures.trace_figure(trace, layout).svg())
+            beside = sorted((float(element.attrib['y']), ''.join(element.itertext()))
+                            for element in svg.iter('text')
+                            if float(element.attrib['x']) == layout.plot_right + 5)
+            self.assertEqual([label for _, label in beside],
+                             ['ωz + s', 'ωz', 'ωz − s', 'zero'], layout.name)
 
     def test_trace_legend_has_two_rows_fewer_in_two_columns_than_in_one(self) -> None:
         figures = load_script()
@@ -267,6 +471,1848 @@ class TestTraceLayouts(unittest.TestCase):
             drawings = wrapped_figures[0].findall('svg')
             self.assertEqual([drawing.get('class') for drawing in drawings],
                              ['lv-fig lv-layout-narrow', 'lv-fig lv-layout-wide'], include_name)
+
+
+class Tilde(NamedTuple):
+    """A drawn tilde: where it starts, how wide it is, and how far it rises and falls, in px."""
+
+    x: float
+    y: float
+    width: float
+    rise: float
+    fall: float
+
+
+def drawn_tildes(svg: ElementTree.Element) -> List[Tilde]:
+    """Return the drawn tildes, and fail when an accent isn't one."""
+    tildes = []
+    for element in svg.iter('path'):
+        if element.get('class') != 'accent':
+            continue
+        path = TILDE_PATH.fullmatch(element.attrib['d'])
+        if path is None:
+            raise AssertionError(f'{element.attrib["d"]} is no tilde')
+        # A quadratic curve reaches half of its control point's height
+        x, y, _, control_height, first_width, second_width = (float(value)
+                                                              for value in path.groups())
+        tildes.append(Tilde(x, y, first_width + second_width, -control_height / 2,
+                            -control_height / 2))
+    return tildes
+
+
+def is_over(tilde: Tilde, x: float, y: float) -> bool:
+    """Return whether a tilde lies over the ω whose text starts at x, y."""
+    return (x < tilde.x < x + MEAN_BAR_SHORTEST
+            and TILDE_HEIGHTS[0] < y - tilde.y < TILDE_HEIGHTS[1])
+
+
+def mean_label_starts(svg: ElementTree.Element) -> List[Tuple[float, float]]:
+    """Return where each label with the mean's symbol starts: an ω with the one index z."""
+    return [(float(element.attrib['x']), float(element.attrib['y']))
+            for element in svg.iter('text')
+            if ''.join(element.itertext()).startswith(MEAN_SYMBOL_TEXT)
+            and not ''.join(element.itertext()).startswith(READING_SYMBOL_TEXT)]
+
+
+def reading_label_starts(svg: ElementTree.Element) -> List[Tuple[float, float]]:
+    """Return where each label with a reading's symbol starts: an ω with two indices."""
+    return [(float(element.attrib['x']), float(element.attrib['y']))
+            for element in svg.iter('text')
+            if ''.join(element.itertext()).startswith(READING_SYMBOL_TEXT)]
+
+
+def drawings_with_the_mean_symbol(figures: ModuleType) -> List[Any]:
+    """Return the drawings that label the mean with its symbol, in all their layouts."""
+    trace = figures.synthetic_trace()
+    drawings = [figures.trace_figure(trace, layout) for layout in figures.TRACE_LAYOUTS]
+    return drawings + [figures.three_readings_figure(layout)
+                       for layout in figures.READINGS_LAYOUTS]
+
+
+class TestMeanSymbol(unittest.TestCase):
+    """Each label with the mean's symbol has the bar over its ω, in the trace and the readings."""
+
+    def test_every_mean_symbol_has_one_bar_over_its_omega(self) -> None:
+        """Check that each symbol has one horizontal bar, wide enough, just above its ω."""
+        for drawing in drawings_with_the_mean_symbol(load_script()):
+            svg = ElementTree.fromstring(drawing.svg())
+            starts = mean_label_starts(svg)
+            paths = [MEAN_BAR_PATH.fullmatch(element.attrib['d'])
+                     for element in svg.iter('path') if element.get('class') == 'mean-bar']
+            bars = [tuple(float(value) for value in path.groups()) for path in paths if path]
+            self.assertEqual(len(bars), len(paths), f"{drawing.name}: a bar that isn't horizontal")
+            self.assertTrue(starts, drawing.name)
+            self.assertEqual(len(bars), len(starts), drawing.name)
+            for x, y in starts:
+                over = [(start, bar_y, end) for start, bar_y, end in bars
+                        if x < start and start + MEAN_BAR_SHORTEST <= end < x + MEAN_BAR_REACH
+                        and MEAN_BAR_HEIGHTS[0] < y - bar_y < MEAN_BAR_HEIGHTS[1]]
+                self.assertEqual(len(over), 1, f'{drawing.name} at {x}, {y}')
+
+    def test_every_mean_and_reading_symbol_has_one_tilde_over_its_omega(self) -> None:
+        """Check the tildes' number and places in the trace's layouts and the three readings."""
+        for drawing in drawings_with_the_mean_symbol(load_script()):
+            svg = ElementTree.fromstring(drawing.svg())
+            mean_starts = mean_label_starts(svg)
+            self.assertTrue(mean_starts, drawing.name)
+            starts = mean_starts + reading_label_starts(svg)
+            tildes = drawn_tildes(svg)
+            self.assertEqual(len(tildes), len(starts), drawing.name)
+            for x, y in starts:
+                over = [tilde for tilde in tildes if is_over(tilde, x, y)]
+                self.assertEqual(len(over), 1, f'{drawing.name} at {x}, {y}')
+
+    def test_every_drawn_tilde_visibly_rises_and_falls_across_its_width(self) -> None:
+        """Check each tilde's wave, which tells it from a bar or a stroke, in every layout."""
+        figures = load_script()
+        drawings = drawings_with_the_mean_symbol(figures)
+        drawings += [figures.turn_figure(layout) for layout in figures.TURN_LAYOUTS]
+        for drawing in drawings:
+            tildes = drawn_tildes(ElementTree.fromstring(drawing.svg()))
+            self.assertTrue(tildes, drawing.name)
+            for tilde in tildes:
+                self.assertGreater(tilde.width, VISIBLE_TILDE_WIDTH, drawing.name)
+                self.assertGreater(tilde.rise, VISIBLE_WAVE, drawing.name)
+                self.assertGreater(tilde.fall, VISIBLE_WAVE, drawing.name)
+
+    def test_three_readings_figure_leaves_room_between_the_means_name_and_its_bar(self) -> None:
+        """Check the distance from the baseline of "sample mean" to the bar below it."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            # The name above the line. The wide layout's legend has the words a second time
+            _, name_y = min(text_positions(svg, 'sample mean'), key=lambda position: position.y)
+            bars = [MEAN_BAR_PATH.fullmatch(element.attrib['d'])
+                    for element in svg.iter('path') if element.get('class') == 'mean-bar']
+            self.assertEqual(len(bars), 1, layout.name)
+            bar = bars[0]
+            assert bar is not None
+            self.assertGreater(float(bar.group(2)) - name_y, ROOM_UNDER_A_LINE, layout.name)
+
+    def test_three_readings_figure_labels_the_mean_line_with_the_symbol_above_it(self) -> None:
+        """Check that the symbol stands above the mean's line, with the line through it."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            label_x, label_y = one_text_position(svg, EXPECTED_MEAN_SYMBOL_LABEL)
+            lines = [VERTICAL_LINE.fullmatch(element.attrib['d'])
+                     for element in svg.iter('path') if element.get('class') == 'mean-line'
+                     and VERTICAL_LINE.fullmatch(element.attrib['d'])]
+            self.assertEqual(len(lines), 1, layout.name)
+            line = lines[0]
+            assert line is not None
+            line_x, line_top = float(line.group(1)), float(line.group(2))
+            self.assertLess(label_x, line_x, layout.name)
+            self.assertLess(line_x, label_x + MEAN_SYMBOL_REACH, layout.name)
+            self.assertLess(label_y, line_top, layout.name)
+
+
+class TestThreeReadings(unittest.TestCase):
+    """The figure of the worked example: three readings, their sample mean, their deviations."""
+
+    def test_each_layout_draws_the_three_readings_one_step_apart_around_the_mean_line(
+            self) -> None:
+        """Check the dots on the axis, the equal distances and the line at the middle dot."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            dots = [(float(element.attrib['cx']), float(element.attrib['cy']))
+                    for element in svg.iter('circle') if element.get('class') == 'reading-dot'
+                    and float(element.attrib['cy']) == figures.READINGS_AXIS_Y]
+            self.assertEqual(len(dots), len(figures.YAW_RATES_ONE_STEP_APART), layout.name)
+            first, middle, last = (x for x, _ in dots)
+            self.assertAlmostEqual(middle - first, layout.pixels_per_step)
+            self.assertAlmostEqual(last - middle, layout.pixels_per_step)
+            lines = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'mean-line'
+                     and VERTICAL_LINE.fullmatch(element.attrib['d'])]
+            line = lines[0]
+            assert line is not None
+            self.assertAlmostEqual(float(line.group(1)), middle, delta=SVG_COORDINATE_TOLERANCE)
+            self.assertGreater(float(line.group(3)), figures.READINGS_AXIS_Y)
+
+    def test_each_layout_names_the_readings_by_their_symbol_number_and_value(self) -> None:
+        """Check each label's place: a fixed reach left of its dot's middle, under the axis."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            dots = sorted(float(element.attrib['cx']) for element in svg.iter('circle')
+                          if element.get('class') == 'reading-dot'
+                          and float(element.attrib['cy']) == figures.READINGS_AXIS_Y)
+            for label, dot_x in zip(EXPECTED_READING_LABELS, dots):
+                x, y = one_text_position(svg, label)
+                self.assertLess(abs(x + figures.READING_LABEL_REACH - dot_x),
+                                SVG_COORDINATE_TOLERANCE, f'{label} {layout.name}')
+                self.assertGreater(y, figures.READINGS_AXIS_Y, f'{label} {layout.name}')
+
+    def test_each_layout_leads_a_dashed_arrow_from_beside_the_mean_line_to_each_outer_reading(
+            self) -> None:
+        """Check each arrow's start dot, its gap from the line and its tip at the reading."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            mean_x = layout.width / 2
+            # The arrows of the drawing. The wide layout's legend has a third one, lower down
+            lines = [LEVEL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'deviation-line']
+            arrows = [tuple(float(value) for value in line.groups()) for line in lines
+                      if line is not None and float(line.group(2)) == figures.READINGS_ARROW_Y]
+            self.assertEqual(len(arrows), 2, layout.name)
+            starts = [(float(element.attrib['cx']), float(element.attrib['cy']))
+                      for element in svg.iter('circle')
+                      if element.get('class') == 'deviation-head']
+            self.assertEqual(len(starts), 2, layout.name)
+            tips = [curve[0] for curve in drawn_curves(svg, 'deviation-head')
+                    if curve[0].y == figures.READINGS_ARROW_Y]
+            for (start_x, _, end_x), start, tip, side in zip(arrows, starts, tips, (-1, 1)):
+                self.assertAlmostEqual(start_x, mean_x + side * figures.DEVIATION_GAP)
+                self.assertEqual(start, (start_x, figures.READINGS_ARROW_Y))
+                reading_x = mean_x + side * layout.pixels_per_step
+                self.assertEqual(side * (end_x - start_x) > 0, True, layout.name)
+                self.assertLess(abs(tip.x - reading_x), 2, layout.name)
+
+    def test_each_layout_labels_the_three_deviations(self) -> None:
+        """Check the labels over the two arrows and the 0 beside the middle reading."""
+        figures = load_script()
+        for layout in figures.READINGS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.three_readings_figure(layout).svg())
+            mean_x = layout.width / 2
+            below, zero, above = (one_text_position(svg, label)
+                                  for label in EXPECTED_DEVIATION_LABELS)
+            self.assertAlmostEqual(below.x, mean_x - layout.pixels_per_step / 2)
+            self.assertAlmostEqual(above.x, mean_x + layout.pixels_per_step / 2)
+            for label_position in (below, above):
+                self.assertLess(label_position.y, figures.READINGS_ARROW_Y, layout.name)
+            self.assertGreater(zero.x, mean_x, layout.name)
+            self.assertTrue(figures.READINGS_ARROW_Y < zero.y < figures.READINGS_AXIS_Y,
+                            layout.name)
+
+    def test_only_the_wide_layout_has_the_readings_in_rad_per_s_and_a_legend(self) -> None:
+        """Count the texts in rad/s and the legend entries in the narrow and the wide drawing."""
+        figures = load_script()
+        narrow, wide = figures.READINGS_LAYOUTS
+        self.assertEqual((narrow.css_class, wide.css_class),
+                         (figures.NARROW_LAYOUT, figures.WIDE_LAYOUT))
+        narrow_svg = ElementTree.fromstring(figures.three_readings_figure(narrow).svg())
+        wide_svg = ElementTree.fromstring(figures.three_readings_figure(wide).svg())
+        for label in EXPECTED_READINGS_IN_RAD_PER_S + EXPECTED_READINGS_LEGEND[2:]:
+            self.assertEqual(len(text_positions(narrow_svg, label)), 0, label)
+            self.assertEqual(len(text_positions(wide_svg, label)), 1, label)
+        # "sample mean" also stands above the line in both layouts
+        self.assertEqual(len(text_positions(narrow_svg, 'sample mean')), 1)
+        self.assertEqual(len(text_positions(wide_svg, 'sample mean')), 2)
+        self.assertEqual(len(text_positions(wide_svg, 'reading')), 1)
+
+    def test_rate_text_gives_zero_exactly_and_the_other_readings_rounded(self) -> None:
+        """Compare the rate texts of zero, one and two steps with the expected ones."""
+        figures = load_script()
+        self.assertEqual([figures.rate_text(steps) for steps in (0, 1, 2)],
+                         EXPECTED_READINGS_IN_RAD_PER_S)
+
+    def test_signed_steps_label_gives_a_sign_to_every_step_but_zero(self) -> None:
+        """Read the labels of minus one, zero, one and two steps."""
+        figures = load_script()
+        self.assertEqual([figures.signed_steps_label(steps) for steps in (-1, 0, 1, 2)],
+                         ['−Δ', '0', '+Δ', '+2Δ'])
+
+    def test_readings_are_dark_dots_the_mean_a_solid_line_and_a_deviation_a_dashed_arrow(
+            self) -> None:
+        """Check the three marks' rules: each differs from the others by more than its color."""
+        rules = dict(load_script().NOISE_RULES)
+        dot = rules['.lv-noise .lv-fig .reading-dot']
+        mean = rules['.lv-noise .lv-fig .mean-line']
+        deviation = rules['.lv-noise .lv-fig .deviation-line']
+        self.assertIn('fill:var(--md-default-fg-color)', dot)
+        self.assertNotIn('stroke-dasharray', mean)
+        self.assertIn('stroke-dasharray', deviation)
+        self.assertIn('stroke:var(--lv-imu)', mean)
+        self.assertNotIn('--lv-imu', deviation)
+
+    def test_three_readings_caption_names_each_deviation_from_the_sample_mean(self) -> None:
+        """Read the include's caption: the step, the dots, the mean's line and the deviations."""
+        text = (INCLUDES / 'imu-noise-three-readings.html').read_text(encoding='utf-8')
+        self.assertIn('<figcaption>Three readings, one output step Δ = 1/900 rad/s apart. Dots '
+                      'are readings and the solid line is their sample mean. Each dashed arrow '
+                      "is a reading's deviation from the sample mean: −Δ, 0 and +Δ.</figcaption>",
+                      text)
+
+    def test_three_readings_title_names_the_mean_and_the_three_deviations(self) -> None:
+        """Read the start and the end of the drawing's accessible name."""
+        title = load_script().three_readings_title()
+        self.assertTrue(title.startswith('Three yaw-rate readings as dots on an axis: zero, one '
+                                         'output step and two output steps. A solid line marks '
+                                         'their sample mean, one step.'))
+        self.assertTrue(title.endswith('The middle reading lies on the line, with the deviation '
+                                       '0'))
+
+
+class Frame(NamedTuple):
+    """A drawn rectangle by its four edges, in px."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    def holds(self, x: float, y: float) -> bool:
+        """Return whether a point lies inside the rectangle."""
+        return self.left < x < self.right and self.top < y < self.bottom
+
+
+class Arrow(NamedTuple):
+    """A drawn vertical arrow: its x, where its line starts, its head's tip and its head's base."""
+
+    x: float
+    start_y: float
+    tip_x: float
+    tip_y: float
+    base_ys: Tuple[float, float]
+
+
+def drawn_frame(svg: ElementTree.Element, css_class: str) -> Frame:
+    """Return the one rectangle of a class in a drawing."""
+    rectangles = [element for element in svg.iter('rect') if element.get('class') == css_class]
+    if len(rectangles) != 1:
+        raise AssertionError(f'{len(rectangles)} rectangles of the class {css_class}')
+    x, y, width, height = (float(rectangles[0].attrib[name])
+                           for name in ('x', 'y', 'width', 'height'))
+    return Frame(x, y, x + width, y + height)
+
+
+def drawn_arrows(svg: ElementTree.Element, kind: str) -> List[Arrow]:
+    """Return the vertical arrows of a kind, bias or noise, in the order they are drawn."""
+    lines = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+             if element.get('class') == f'{kind}-line']
+    heads = [HEAD.fullmatch(element.attrib['d']) for element in svg.iter('path')
+             if element.get('class') == f'{kind}-head']
+    if len(lines) != len(heads):
+        raise AssertionError(f'{len(lines)} {kind} lines and {len(heads)} heads')
+    arrows = []
+    for line, head in zip(lines, heads):
+        if line is None or head is None:
+            raise AssertionError(f'a {kind} arrow that is no vertical line with a head')
+        arrows.append(Arrow(float(line.group(1)), float(line.group(2)), float(head.group(1)),
+                            float(head.group(2)), (float(head.group(4)), float(head.group(6)))))
+    return arrows
+
+
+def level_line_heights(svg: ElementTree.Element, css_class: str, frame: Frame) -> List[float]:
+    """Return the y of each horizontal line of a class that runs inside a rectangle."""
+    heights = []
+    for element in svg.iter('path'):
+        line = LEVEL_LINE.fullmatch(element.attrib['d'])
+        if element.get('class') == css_class and line is not None:
+            start_x, y, end_x = (float(value) for value in line.groups())
+            if frame.holds((start_x + end_x) / 2, y):
+                heights.append(y)
+    return heights
+
+
+class SvgPoint(NamedTuple):
+    """A point of a drawing, in SVG units."""
+
+    x: float
+    y: float
+
+
+def text_positions(svg: ElementTree.Element, label: str) -> List[SvgPoint]:
+    """Return where each text with a label starts or is anchored in a drawing."""
+    return [SvgPoint(float(element.attrib['x']), float(element.attrib['y']))
+            for element in svg.iter('text') if ''.join(element.itertext()) == label]
+
+
+def one_text_position(svg: ElementTree.Element, label: str) -> SvgPoint:
+    """Return where the one text with a label stands, and fail when there isn't exactly one."""
+    positions = text_positions(svg, label)
+    if len(positions) != 1:
+        raise AssertionError(f'{len(positions)} texts "{label}"')
+    return positions[0]
+
+
+def marked_dots(svg: ElementTree.Element) -> List[SvgPoint]:
+    """Return the middles of the marked reading's dots, the plot's first and then the box's."""
+    return [SvgPoint(float(element.attrib['cx']), float(element.attrib['cy']))
+            for element in svg.iter('circle') if element.get('class') == 'marked-reading']
+
+
+class TestTurnFigure(unittest.TestCase):
+    """The turn figure shows the model: the true yaw rate, plus the bias, plus the noise."""
+
+    def test_turn_rests_then_turns_then_rests_with_a_smooth_start_and_end(self) -> None:
+        """Check the true yaw rate: 0 at both ends, the peak in the middle, no jump."""
+        figures = load_script()
+        duration = sum(figures.TURN_PHASES)
+        self.assertEqual(figures.turn_true_rate(0), 0)
+        self.assertEqual(figures.turn_true_rate(duration), 0)
+        self.assertAlmostEqual(figures.turn_true_rate(duration / 2), figures.TURN_PEAK)
+        rates = [figures.turn_true_rate(step / 100) for step in range(round(duration * 100) + 1)]
+        self.assertLessEqual(max(abs(after - before) for before, after in zip(rates, rates[1:])),
+                             TURN_LARGEST_STEP)
+
+    def test_turn_readings_are_20_ms_apart_and_add_up_the_model(self) -> None:
+        """Check each reading against the true yaw rate plus the bias plus its noise."""
+        figures = load_script()
+        samples = figures.turn_samples()
+        self.assertEqual(samples[0].seconds, 0)
+        self.assertAlmostEqual(samples[-1].seconds, sum(figures.TURN_PHASES))
+        for before, after in zip(samples, samples[1:]):
+            self.assertAlmostEqual(after.seconds - before.seconds, 1 / EXPECTED_SAMPLE_RATE_HZ)
+        for sample in samples:
+            self.assertAlmostEqual(sample.true_rate, figures.turn_true_rate(sample.seconds))
+            self.assertAlmostEqual(sample.reading,
+                                   sample.true_rate + figures.TURN_BIAS + sample.noise)
+
+    def test_marked_reading_lies_between_the_true_and_the_shifted_curve(self) -> None:
+        """Check that the marked noise is negative and smaller than the bias, so arrows part."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        self.assertLess(marked.noise, 0)
+        self.assertLess(marked.true_rate, marked.reading)
+        self.assertLess(marked.reading, marked.true_rate + figures.TURN_BIAS)
+
+    def test_readings_within_counts_the_readings_at_most_a_distance_from_the_expected_one(
+            self) -> None:
+        """Check that three of five readings lie within 0.03 rad/s, the boundary included."""
+        figures = load_script()
+        noises = (0.0, 0.02, -0.03, 0.031, -0.2)
+        samples = [figures.TurnSample(0.0, 0.5, noise, 0.5 + figures.TURN_BIAS + noise)
+                   for noise in noises]
+        self.assertEqual(figures.readings_within(samples, 0.03), 3)
+
+    def test_page_counts_the_turns_readings_within_one_standard_deviation_as_the_script_does(
+            self) -> None:
+        """Compare the page's standard deviation, count and number of dots with the readings."""
+        figures = load_script()
+        samples = figures.turn_samples()
+        sentence = READINGS_WITHIN_SENTENCE.search(NOISE_PAGE.read_text(encoding='utf-8'))
+        assert sentence is not None
+        sigma, within, count, distance = sentence.groups()
+        self.assertEqual(float(sigma), figures.TURN_NOISE)
+        self.assertEqual(float(distance), figures.TURN_NOISE)
+        self.assertEqual(int(count), len(samples))
+        self.assertEqual(int(within), figures.readings_within(samples, figures.TURN_NOISE))
+
+    def test_each_turn_layout_draws_the_bias_up_and_the_noise_down_at_the_marked_reading(
+            self) -> None:
+        """Check where each arrow of the plot starts and where its head's tip ends."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        shifted = marked.true_rate + figures.TURN_BIAS
+        expected = {'bias': (figures.turn_y(marked.true_rate), figures.turn_y(shifted)),
+                    'noise': (figures.turn_y(shifted), figures.turn_y(marked.reading))}
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            in_plot = {}
+            for kind, (start_y, tip_y) in expected.items():
+                # The plot's arrow is drawn before the enlarged box's
+                arrow = drawn_arrows(svg, kind)[0]
+                in_plot[kind] = arrow
+                self.assertAlmostEqual(arrow.start_y, start_y, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{kind} {layout.name}')
+                self.assertAlmostEqual(arrow.tip_y, tip_y, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{kind} {layout.name}')
+                self.assertAlmostEqual(arrow.tip_x, arrow.x, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{kind} {layout.name}')
+                # The base lies behind the tip: below it for an arrow up, above it for one down
+                pointing_up = tip_y < start_y
+                for base_y in arrow.base_ys:
+                    self.assertEqual(base_y > arrow.tip_y, pointing_up, f'{kind} {layout.name}')
+            marked_x = figures.turn_x(marked.seconds, layout)
+            self.assertLess(in_plot['bias'].x, marked_x, layout.name)
+            self.assertLess(marked_x, in_plot['noise'].x, layout.name)
+
+    def test_each_turn_layout_plots_the_curves_and_the_readings_at_their_values(self) -> None:
+        """Check the curves at the marked time, the marked dot and every reading's dot."""
+        figures = load_script()
+        true_rate, shifted, reading = EXPECTED_MARKED_RATES
+        samples = figures.turn_samples()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            marked_x = figures.turn_x(EXPECTED_MARKED_SECONDS, layout)
+            curves = {element.get('class'): element.attrib['d'] for element in svg.iter('path')
+                      if element.get('class') in ('true-line', 'shifted-line')
+                      and len(element.attrib['d']) > 100}
+            ramp_x = figures.turn_x(EXPECTED_RAMP_SECONDS, layout)
+            ramp_true, ramp_shifted = EXPECTED_RAMP_RATES
+            expected_points = (('true-line', marked_x, true_rate),
+                               ('shifted-line', marked_x, shifted),
+                               ('true-line', ramp_x, ramp_true),
+                               ('shifted-line', ramp_x, ramp_shifted))
+            for kind, x, rate in expected_points:
+                points = [SvgPoint(float(point_x), float(point_y))
+                          for point_x, point_y in PATH_POINT.findall(curves[kind])]
+                point = min(points, key=lambda candidate: abs(candidate.x - x))
+                self.assertLess(math.dist(point, (x, figures.turn_y(rate))),
+                                SVG_COORDINATE_TOLERANCE, f'{kind} at {x} in {layout.name}')
+            dots = [(float(element.attrib['cx']), float(element.attrib['cy']))
+                    for element in svg.iter('circle') if element.get('class') == 'reading']
+            for sample in samples:
+                expected = (figures.turn_x(sample.seconds, layout), figures.turn_y(sample.reading))
+                self.assertTrue(any(math.dist(dot, expected) < SVG_COORDINATE_TOLERANCE
+                                    for dot in dots), f'{sample.seconds} s in {layout.name}')
+            ramp = samples[RAMP_READING_INDEX]
+            for rate in (ramp.true_rate, ramp.true_rate + figures.TURN_BIAS):
+                self.assertGreater(abs(figures.turn_y(ramp.reading) - figures.turn_y(rate)),
+                                   SVG_COORDINATE_TOLERANCE)
+            # The plot's marked dot is drawn before the enlarged box's
+            in_plot = marked_dots(svg)[0]
+            self.assertAlmostEqual(in_plot.x, marked_x, delta=SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(in_plot.y, figures.turn_y(reading),
+                                   delta=SVG_COORDINATE_TOLERANCE)
+
+    def test_each_turn_layout_draws_every_reading_and_the_legends_dot(self) -> None:
+        """Count the readings' dots: one per sample and one in the legend."""
+        figures = load_script()
+        count = len(figures.turn_samples())
+        for layout in figures.TURN_LAYOUTS:
+            svg = figures.turn_figure(layout).svg()
+            self.assertEqual(svg.count('class="reading"'), count + 1, layout.name)
+
+    def test_each_turn_layout_shows_its_legend_and_arrow_labels_once(self) -> None:
+        """Check the three legend entries and the plot's labels b and n_i by their text."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            texts = [''.join(element.itertext()) for element in svg.iter('text')]
+            for label in EXPECTED_TURN_LEGEND + TURN_ARROW_LABELS:
+                self.assertEqual(texts.count(label), 1, f'{label} in {layout.name}')
+
+    def test_turn_figure_marks_only_a_reading_with_a_tilde(self) -> None:
+        """Check each layout's two tildes: over the legend's reading and the box's reading."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            tildes = drawn_tildes(svg)
+            self.assertEqual(len(tildes), 2, layout.name)
+            for label in (EXPECTED_TURN_LEGEND[-1], EXPECTED_BOX_RELATION):
+                x, y = one_text_position(svg, label)
+                self.assertEqual(sum(1 for tilde in tildes if is_over(tilde, x, y)), 1,
+                                 f'{label} in {layout.name}')
+
+    def test_each_turn_layout_frames_the_marked_reading_and_its_arrows_in_the_plot(self) -> None:
+        """Check that the frame holds the dot, both arrows and their labels, inside the plot."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            frame = drawn_frame(svg, 'selection')
+            self.assertTrue(frame.holds(*marked_dots(svg)[0]), layout.name)
+            for kind in ('bias', 'noise'):
+                arrow = drawn_arrows(svg, kind)[0]
+                self.assertTrue(frame.holds(arrow.x, arrow.start_y - 1)
+                                or frame.holds(arrow.x, arrow.start_y + 1),
+                                f'{kind} {layout.name}')
+                self.assertTrue(frame.holds(arrow.tip_x, arrow.tip_y), f'{kind} {layout.name}')
+            for label in TURN_ARROW_LABELS:
+                self.assertTrue(frame.holds(*one_text_position(svg, label)),
+                                f'{label} {layout.name}')
+            self.assertGreater(frame.left, figures.TURN_PLOT_LEFT, layout.name)
+            self.assertLess(frame.right, layout.plot_right, layout.name)
+            self.assertGreater(frame.top, figures.TURN_PLOT_TOP, layout.name)
+
+    def test_each_turn_layout_labels_the_frame_and_the_box_with_the_marked_time(self) -> None:
+        """Check the time under the frame's middle and in the enlarged box's heading."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            frame = drawn_frame(svg, 'selection')
+            x, y = one_text_position(svg, EXPECTED_SELECTION_LABEL)
+            self.assertAlmostEqual(x, (frame.left + frame.right) / 2,
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+            self.assertGreater(y, frame.bottom, layout.name)
+            box = drawn_frame(svg, 'detail-box')
+            for line in EXPECTED_BOX_HEADING:
+                self.assertTrue(box.holds(*one_text_position(svg, line)),
+                                f'{line} {layout.name}')
+            self.assertTrue(EXPECTED_BOX_HEADING[1].startswith(EXPECTED_SELECTION_LABEL))
+
+    def test_wide_turn_layout_has_the_box_beside_the_plot_and_the_narrow_one_below_the_legend(
+            self) -> None:
+        """Compare the box's edges with the legend's lowest line and with the plot's edges."""
+        figures = load_script()
+        narrow, wide = figures.TURN_LAYOUTS
+        self.assertEqual((narrow.css_class, wide.css_class),
+                         (figures.NARROW_LAYOUT, figures.WIDE_LAYOUT))
+        narrow_svg = ElementTree.fromstring(figures.turn_figure(narrow).svg())
+        legend_y = max(one_text_position(narrow_svg, label).y for label in EXPECTED_TURN_LEGEND)
+        self.assertGreater(drawn_frame(narrow_svg, 'detail-box').top,
+                           legend_y + ROOM_UNDER_A_LINE)
+        wide_svg = ElementTree.fromstring(figures.turn_figure(wide).svg())
+        wide_box = drawn_frame(wide_svg, 'detail-box')
+        self.assertGreater(wide_box.left, wide.plot_right)
+        self.assertGreaterEqual(wide_box.top, figures.TURN_PLOT_TOP)
+        self.assertLessEqual(wide_box.bottom, figures.turn_y(figures.TURN_RATE_RANGE[0]))
+
+    def test_each_turn_layout_holds_the_enlarged_box_inside_the_drawing(self) -> None:
+        """Compare the box's edges with the drawing's width and height."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            figure = figures.turn_figure(layout)
+            box = drawn_frame(ElementTree.fromstring(figure.svg()), 'detail-box')
+            self.assertGreaterEqual(box.left, 0, layout.name)
+            self.assertLessEqual(box.right, layout.width, layout.name)
+            self.assertLessEqual(box.bottom, figure.height, layout.name)
+
+    def test_enlarged_box_puts_the_three_yaw_rates_on_one_scale(self) -> None:
+        """Check that the scale's values stand at heights in proportion to the values."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        true_rate, shifted, reading = EXPECTED_MARKED_RATES
+        true_y, shifted_y, reading_y = (figures.turn_detail_y(rate, marked)
+                                        for rate in EXPECTED_MARKED_RATES)
+        self.assertLess(shifted_y, reading_y)
+        self.assertLess(reading_y, true_y)
+        self.assertAlmostEqual((true_y - reading_y) / (true_y - shifted_y),
+                               (reading - true_rate) / (shifted - true_rate))
+        self.assertLess(true_y, figures.TURN_DETAIL_HEIGHT)
+
+    def test_enlarged_box_writes_each_value_of_its_scale_at_the_height_of_its_mark(self) -> None:
+        """Check the three values against the two lines and the dot of the enlarged box."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            box = drawn_frame(svg, 'detail-box')
+            heights = [box.top + figures.turn_detail_y(rate, marked)
+                       for rate in sorted(EXPECTED_MARKED_RATES, reverse=True)]
+            for label, height in zip(EXPECTED_BOX_SCALE, heights):
+                x, y = one_text_position(svg, label)
+                self.assertTrue(box.holds(x, y), f'{label} {layout.name}')
+                # A label's baseline lies 4 px below the middle of its letters
+                self.assertAlmostEqual(y - 4, height, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{label} {layout.name}')
+            highest, _, lowest = heights
+            for css_class, height in (('true-line', lowest), ('shifted-line', highest)):
+                levels = level_line_heights(svg, css_class, box)
+                self.assertEqual(len(levels), 1, f'{css_class} {layout.name}')
+                self.assertAlmostEqual(levels[0], height, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{css_class} {layout.name}')
+            box_dot = marked_dots(svg)[1]
+            self.assertAlmostEqual(box_dot.y, heights[1], delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+
+    def test_enlarged_box_draws_the_bias_up_to_the_expected_reading_and_the_noise_down_to_the_dot(
+            self) -> None:
+        """Compare the two arrows' ends in the box with the heights of the marked rates."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            box = drawn_frame(svg, 'detail-box')
+            true_y, shifted_y, reading_y = (box.top + figures.turn_detail_y(rate, marked)
+                                            for rate in EXPECTED_MARKED_RATES)
+            bias, noise = (drawn_arrows(svg, kind)[1] for kind in ('bias', 'noise'))
+            self.assertAlmostEqual(bias.start_y, true_y, delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            self.assertAlmostEqual(bias.tip_y, shifted_y, delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            self.assertAlmostEqual(noise.start_y, shifted_y, delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            box_dot = marked_dots(svg)[1]
+            self.assertAlmostEqual(noise.tip_x, box_dot.x, delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            self.assertLess(noise.tip_y, reading_y, layout.name)
+            self.assertLess(reading_y - noise.tip_y, BOX_ARROW_REACH, layout.name)
+
+    def test_enlarged_box_labels_its_arrows_with_signed_values_that_add_up_to_the_reading(
+            self) -> None:
+        """Check the arrows' labels, and that the scale's values and the labels' are a sum."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            box = drawn_frame(svg, 'detail-box')
+            for label in EXPECTED_BOX_ARROW_LABELS + EXPECTED_BOX_LINE_NAMES:
+                self.assertTrue(box.holds(*one_text_position(svg, label)),
+                                f'{label} {layout.name}')
+        expected_reading, reading, true_rate = (float(value) for value in EXPECTED_BOX_SCALE)
+        bias, noise = (float(label.split(' = ')[1].replace('−', '-'))
+                       for label in EXPECTED_BOX_ARROW_LABELS)
+        self.assertAlmostEqual(true_rate + bias, expected_reading)
+        self.assertAlmostEqual(expected_reading + noise, reading)
+
+    def test_enlarged_box_writes_the_reading_as_the_expected_reading_plus_the_noise_at_its_dot(
+            self) -> None:
+        """Check that the relation's text starts right of the box's dot, near its height."""
+        figures = load_script()
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            dot_x, dot_y = marked_dots(svg)[1]
+            x, y = one_text_position(svg, EXPECTED_BOX_RELATION)
+            self.assertGreater(x, dot_x, layout.name)
+            self.assertLess(x - dot_x, BOX_RELATION_REACH, layout.name)
+            self.assertLess(abs(y - dot_y), BOX_ARROW_REACH, layout.name)
+
+    def test_marked_reading_has_an_outline_in_the_plot_and_in_the_enlarged_box(self) -> None:
+        """Read the two dots' rules, and find one marked dot outside the box and one in it."""
+        figures = load_script()
+        rules = dict(figures.NOISE_RULES)
+        self.assertRegex(rules['.lv-noise .lv-fig .marked-reading'], r'stroke:var\(')
+        self.assertNotIn('stroke', rules['.lv-noise .lv-fig .reading'].replace('stroke:none', ''))
+        for layout in figures.TURN_LAYOUTS:
+            svg = ElementTree.fromstring(figures.turn_figure(layout).svg())
+            dots = marked_dots(svg)
+            self.assertEqual(len(dots), 2, layout.name)
+            self.assertFalse(drawn_frame(svg, 'detail-box').holds(*dots[0]), layout.name)
+            self.assertTrue(drawn_frame(svg, 'detail-box').holds(*dots[1]), layout.name)
+
+    def test_turn_title_reads_the_marked_readings_values_as_the_caption_does(self) -> None:
+        """Read the title's sentences on the marked reading, and compare both layouts' titles."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        title = figures.turn_title(marked)
+        self.assertIn('At the reading at 0.90 s, an arrow up marks the bias and an arrow down '
+                      'the noise.', title)
+        self.assertTrue(title.endswith('the bias leads from 0.50 up to 0.60 rad/s, and the noise '
+                                       'from there down to the reading at 0.54 rad/s'))
+        for layout in figures.TURN_LAYOUTS:
+            self.assertEqual(figures.turn_figure(layout).title, title, layout.name)
+
+
+def drawn_curves(svg: ElementTree.Element, css_class: str) -> List[List[SvgPoint]]:
+    """Return the points of each path of a class with straight lines, in drawing order."""
+    return [[SvgPoint(float(x), float(y))
+             for x, y in PATH_POINT.findall(element.attrib['d'])]
+            for element in svg.iter('path') if element.get('class') == css_class]
+
+
+def hatched_shapes(svg: ElementTree.Element, pattern_id: str) -> List[ElementTree.Element]:
+    """Return the elements that a hatch pattern fills, in drawing order."""
+    return [element for element in svg.iter() if element.get('fill') == f'url(#{pattern_id})']
+
+
+def tab_labels(include_text: str) -> List[str]:
+    """Return the labels of the tab sets in an include's HTML."""
+    return re.findall(r'<label for="__tabbed_[^"]+">([^<]*)</label>', include_text)
+
+
+class TestBellsFigure(unittest.TestCase):
+    """The bells figure draws a reading's normal distribution at three times of the turn."""
+
+    def test_expected_reading_is_the_true_yaw_rate_plus_the_bias(self) -> None:
+        """Evaluate both functions at the marked time, and the expected reading at the start."""
+        figures = load_script()
+        true_rate, expected, _ = EXPECTED_MARKED_RATES
+        self.assertEqual(figures.turn_true_rate(EXPECTED_MARKED_SECONDS), true_rate)
+        self.assertAlmostEqual(figures.expected_reading(EXPECTED_MARKED_SECONDS), expected)
+        self.assertAlmostEqual(figures.expected_reading(0), figures.TURN_BIAS)
+
+    def test_bell_density_is_1_at_the_middle_and_falls_equally_to_both_sides(self) -> None:
+        """Evaluate the density at 0, at one and at two standard deviations on both sides."""
+        figures = load_script()
+        self.assertEqual(figures.bell_density(0), 1)
+        self.assertAlmostEqual(figures.bell_density(1), math.exp(-0.5))
+        self.assertEqual(figures.bell_density(-2), figures.bell_density(2))
+        self.assertLess(figures.bell_density(2), figures.bell_density(1))
+
+    def test_bell_deviations_run_from_minus_reach_to_reach_through_the_middle(self) -> None:
+        """Check the list's two ends, its zero and its rising order."""
+        figures = load_script()
+        deviations = figures.bell_deviations(EXPECTED_BELL_REACH)
+        self.assertEqual((deviations[0], deviations[-1]),
+                         (-EXPECTED_BELL_REACH, EXPECTED_BELL_REACH))
+        self.assertIn(0, deviations)
+        self.assertEqual(deviations, sorted(deviations))
+
+    def test_drawn_bells_end_two_and_a_half_standard_deviations_from_their_middle(self) -> None:
+        """Compare the script's reach of a bell with the expected one."""
+        self.assertEqual(load_script().BELL_REACH, EXPECTED_BELL_REACH)
+
+    def test_flat_drawing_has_a_bell_at_rest_before_and_after_the_steady_turns_bell(self) -> None:
+        """Check the three bells' names, their true yaw rates and the order of their times."""
+        figures = load_script()
+        self.assertEqual([bell.name for bell in figures.FLAT_BELLS], EXPECTED_FLAT_BELL_NAMES)
+        before, steady, after = figures.FLAT_BELLS
+        self.assertEqual(figures.turn_true_rate(before.seconds), 0)
+        self.assertEqual(figures.turn_true_rate(steady.seconds), figures.TURN_PEAK)
+        self.assertEqual(figures.turn_true_rate(after.seconds), 0)
+        self.assertLess(before.seconds, steady.seconds)
+        self.assertLess(steady.seconds, after.seconds)
+
+    def test_drawing_in_space_has_a_bell_at_rest_one_speeding_up_and_the_steady_turns(
+            self) -> None:
+        """Check the three bells' names and their true yaw rates: zero, between and the peak."""
+        figures = load_script()
+        self.assertEqual([bell.name for bell in figures.SOLID_BELLS], EXPECTED_SOLID_BELL_NAMES)
+        at_rest, speeding_up, steady = figures.SOLID_BELLS
+        self.assertEqual(figures.turn_true_rate(at_rest.seconds), 0)
+        self.assertGreater(figures.turn_true_rate(speeding_up.seconds), 0)
+        self.assertLess(figures.turn_true_rate(speeding_up.seconds), figures.TURN_PEAK)
+        self.assertEqual(figures.turn_true_rate(steady.seconds), figures.TURN_PEAK)
+
+    def test_steady_turns_bell_stands_at_the_time_of_the_marked_reading(self) -> None:
+        """Compare the bell's time with the marked reading's, and find the bell in both lists."""
+        figures = load_script()
+        self.assertEqual(figures.STEADY_TURN_BELL.seconds, EXPECTED_MARKED_SECONDS)
+        self.assertIn(figures.STEADY_TURN_BELL, figures.FLAT_BELLS)
+        self.assertIn(figures.STEADY_TURN_BELL, figures.SOLID_BELLS)
+
+    def test_each_flat_bell_reaches_farthest_right_at_the_expected_reading(self) -> None:
+        """Check each drawn curve's peak against the dashed line's height at the bell's time."""
+        figures = load_script()
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            curves = drawn_curves(svg, 'bell-curve')
+            self.assertEqual(len(curves), len(figures.FLAT_BELLS), layout.name)
+            for bell, curve in zip(figures.FLAT_BELLS, curves):
+                peak = max(curve)
+                expected = figures.turn_true_rate(bell.seconds) + figures.TURN_BIAS
+                self.assertAlmostEqual(peak.y, plot.y(expected), delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{bell} {layout.name}')
+                self.assertAlmostEqual(peak.x, plot.x(bell.seconds) + figures.FLAT_BELL_WIDTH,
+                                       delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{bell} {layout.name}')
+
+    def test_each_upright_bell_is_highest_over_the_expected_reading(self) -> None:
+        """Check each drawn curve's top against the point above the dashed line at its time."""
+        figures = load_script()
+        for layout in figures.SOLID_BELLS_LAYOUTS:
+            plot = layout.plot
+            svg = ElementTree.fromstring(figures.solid_bells_figure(layout).svg())
+            curves = drawn_curves(svg, 'bell-curve')
+            self.assertEqual(len(curves), len(figures.SOLID_BELLS), layout.name)
+            # The drawing adds its bells from the back to the front
+            for bell, curve in zip(reversed(figures.SOLID_BELLS), curves):
+                top = min(curve, key=lambda point: point.y)
+                expected = figures.turn_true_rate(bell.seconds) + figures.TURN_BIAS
+                on_ground = plot.at(expected, bell.seconds)
+                self.assertAlmostEqual(top.x, on_ground.x, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{bell} {layout.name}')
+                self.assertAlmostEqual(top.y, on_ground.y - plot.bell_height,
+                                       delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{bell} {layout.name}')
+
+    def test_flat_bells_are_equally_wide_and_span_five_standard_deviations(self) -> None:
+        """Check each bell's straight edge: 2.5 σ below the expected reading to 2.5 σ above."""
+        figures = load_script()
+        reach = EXPECTED_BELL_REACH * figures.TURN_NOISE
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            edges = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'bell-edge']
+            self.assertEqual(len(edges), len(figures.FLAT_BELLS), layout.name)
+            lengths = []
+            for bell, edge in zip(figures.FLAT_BELLS, edges):
+                assert edge is not None
+                x, low_y, high_y = (float(value) for value in edge.groups())
+                expected = figures.turn_true_rate(bell.seconds) + figures.TURN_BIAS
+                self.assertAlmostEqual(x, plot.x(bell.seconds), delta=SVG_COORDINATE_TOLERANCE)
+                self.assertAlmostEqual(low_y, plot.y(expected - reach),
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{bell} {layout.name}')
+                self.assertAlmostEqual(high_y, plot.y(expected + reach),
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{bell} {layout.name}')
+                lengths.append(low_y - high_y)
+            for length in lengths:
+                self.assertAlmostEqual(length, lengths[0], delta=2 * SVG_COORDINATE_TOLERANCE,
+                                       msg=layout.name)
+
+    def test_upright_bells_are_equally_wide_and_span_five_standard_deviations(self) -> None:
+        """Check each bell's foot line on the ground against the yaw rates at its two ends."""
+        figures = load_script()
+        reach = EXPECTED_BELL_REACH * figures.TURN_NOISE
+        for layout in figures.SOLID_BELLS_LAYOUTS:
+            plot = layout.plot
+            svg = ElementTree.fromstring(figures.solid_bells_figure(layout).svg())
+            feet = drawn_curves(svg, 'bell-edge')
+            self.assertEqual(len(feet), len(figures.SOLID_BELLS), layout.name)
+            lengths = []
+            for bell, (low, high) in zip(reversed(figures.SOLID_BELLS), feet):
+                expected = figures.turn_true_rate(bell.seconds) + figures.TURN_BIAS
+                for end, rate in ((low, expected - reach), (high, expected + reach)):
+                    on_ground = plot.at(rate, bell.seconds)
+                    self.assertLess(math.dist(end, on_ground), 2 * SVG_COORDINATE_TOLERANCE,
+                                    f'{bell} {layout.name}')
+                lengths.append(math.dist(low, high))
+            for length in lengths:
+                self.assertAlmostEqual(length, lengths[0], delta=2 * SVG_COORDINATE_TOLERANCE,
+                                       msg=layout.name)
+
+    def test_each_bells_drawing_hatches_one_standard_deviation_to_each_side_with_its_pattern(
+            self) -> None:
+        """Check the hatched shapes: one per bell and the legend's, over ±σ around the middle."""
+        figures = load_script()
+        drawings = [(figures.flat_bells_figure(layout), figures.FLAT_BELLS)
+                    for layout in figures.FLAT_BELLS_LAYOUTS]
+        drawings += [(figures.solid_bells_figure(layout), figures.SOLID_BELLS)
+                     for layout in figures.SOLID_BELLS_LAYOUTS]
+        for drawing, bells in drawings:
+            svg = ElementTree.fromstring(drawing.svg())
+            patterns = [pattern.attrib['id'] for pattern in svg.iter('pattern')]
+            self.assertEqual(patterns, [f'{drawing.name}-hatch'])
+            shapes = hatched_shapes(svg, patterns[0])
+            self.assertEqual([shape.tag for shape in shapes], ['path'] * len(bells) + ['rect'],
+                             drawing.name)
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            shapes = hatched_shapes(svg, f'{layout.name}-hatch')
+            for bell, shape in zip(figures.FLAT_BELLS, shapes):
+                heights = [float(y) for _, y in PATH_POINT.findall(shape.attrib['d'])]
+                expected = figures.turn_true_rate(bell.seconds) + figures.TURN_BIAS
+                self.assertAlmostEqual(min(heights), plot.y(expected + figures.TURN_NOISE),
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{bell} {layout.name}')
+                self.assertAlmostEqual(max(heights), plot.y(expected - figures.TURN_NOISE),
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=f'{bell} {layout.name}')
+
+    def test_marked_reading_lies_two_standard_deviations_below_the_middle_of_its_bell(
+            self) -> None:
+        """Check the marked dot in both drawings against the expected reading minus 2 σ."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        self.assertAlmostEqual(figures.marked_deviations(marked), EXPECTED_MARKED_DEVIATIONS)
+        _, expected, _ = EXPECTED_MARKED_RATES
+        two_below = expected + EXPECTED_MARKED_DEVIATIONS * figures.TURN_NOISE
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            # The plot's dot is drawn before the legend's
+            x, y = marked_dots(svg)[0]
+            self.assertAlmostEqual(x, plot.x(EXPECTED_MARKED_SECONDS),
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+            self.assertAlmostEqual(y, plot.y(two_below), delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            # On the bell's straight edge, between the hatched part and the bell's lower end
+            self.assertGreater(y, plot.y(expected - figures.TURN_NOISE), layout.name)
+            self.assertLess(y, plot.y(expected - EXPECTED_BELL_REACH * figures.TURN_NOISE),
+                            layout.name)
+        for solid_layout in figures.SOLID_BELLS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.solid_bells_figure(solid_layout).svg())
+            on_ground = solid_layout.plot.at(two_below, EXPECTED_MARKED_SECONDS)
+            self.assertLess(math.dist(marked_dots(svg)[0], on_ground),
+                            2 * SVG_COORDINATE_TOLERANCE, solid_layout.name)
+
+    def test_each_bells_drawing_names_its_bells_above_them(self) -> None:
+        """Check the names' texts, and that each stands above the top of a drawn bell."""
+        figures = load_script()
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            tops = [min(y for _, y in curve) for curve in drawn_curves(svg, 'bell-curve')]
+            for name in set(EXPECTED_FLAT_BELL_NAMES):
+                positions = text_positions(svg, name)
+                self.assertEqual(len(positions), EXPECTED_FLAT_BELL_NAMES.count(name),
+                                 f'{name} {layout.name}')
+                for _, y in positions:
+                    self.assertTrue(any(0 < top - y < 3 * TEXT_ASCENT for top in tops),
+                                    f'{name} {layout.name}')
+        for solid_layout in figures.SOLID_BELLS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.solid_bells_figure(solid_layout).svg())
+            highest_points = [min(curve, key=lambda point: point.y)
+                              for curve in drawn_curves(svg, 'bell-curve')]
+            # The drawing adds its bells from the back to the front
+            for name, (top_x, top_y) in zip(reversed(EXPECTED_SOLID_BELL_NAMES), highest_points):
+                x, y = one_text_position(svg, name)
+                self.assertAlmostEqual(x, top_x, delta=SVG_COORDINATE_TOLERANCE,
+                                       msg=f'{name} {solid_layout.name}')
+                self.assertTrue(0 < top_y - y < 3 * TEXT_ASCENT, f'{name} {solid_layout.name}')
+
+    def test_each_bells_drawing_labels_the_hatched_interval_of_the_steady_turn(self) -> None:
+        """Build the interval's label from the constants, and find it below the bell's name."""
+        figures = load_script()
+        _, expected, _ = EXPECTED_MARKED_RATES
+        self.assertEqual(
+            ''.join(span.content for span in figures.spread_interval_spans(
+                EXPECTED_MARKED_SECONDS)), EXPECTED_HATCHED_INTERVAL)
+        self.assertEqual(EXPECTED_HATCHED_INTERVAL,
+                         f'± σ: {expected - figures.TURN_NOISE:.2f}–'
+                         f'{expected + figures.TURN_NOISE:.2f} rad/s')
+        drawings = [figures.flat_bells_figure(layout) for layout in figures.FLAT_BELLS_LAYOUTS]
+        drawings += [figures.solid_bells_figure(layout) for layout in figures.SOLID_BELLS_LAYOUTS]
+        for drawing in drawings:
+            svg = ElementTree.fromstring(drawing.svg())
+            _, name_y = one_text_position(svg, 'steady turn')
+            _, interval_y = one_text_position(svg, EXPECTED_HATCHED_INTERVAL)
+            self.assertGreater(interval_y - name_y, TEXT_ASCENT + TEXT_DESCENT, drawing.name)
+
+    def test_flat_drawing_brackets_one_standard_deviation_right_of_the_steady_turns_bell(
+            self) -> None:
+        """Check the bracket's ends, its side of the bell, and the label right of it."""
+        figures = load_script()
+        _, expected, _ = EXPECTED_MARKED_RATES
+        bracket_path = re.compile(r'M(-?[\d.]+),(-?[\d.]+) H(-?[\d.]+) V(-?[\d.]+) H(-?[\d.]+)')
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            brackets = [bracket_path.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                        if element.get('class') == 'spread-bracket']
+            self.assertEqual(len(brackets), 1, layout.name)
+            bracket = brackets[0]
+            assert bracket is not None
+            _, top, x, bottom, _ = (float(value) for value in bracket.groups())
+            self.assertGreater(x, plot.x(EXPECTED_MARKED_SECONDS) + figures.FLAT_BELL_WIDTH,
+                               layout.name)
+            self.assertAlmostEqual(top, plot.y(expected + figures.TURN_NOISE),
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+            self.assertAlmostEqual(bottom, plot.y(expected - figures.TURN_NOISE),
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+            label_x, label_y = one_text_position(svg, '± σ')
+            self.assertGreater(label_x, x, layout.name)
+            self.assertTrue(top < label_y - 4 < bottom, layout.name)
+
+    def test_flat_drawing_has_the_key_of_more_likely_above_the_plot_under_an_arrow_to_the_right(
+            self) -> None:
+        """Find the key's arrow, whose head points right, and the key's text below it."""
+        figures = load_script()
+        for layout in figures.FLAT_BELLS_LAYOUTS:
+            plot = layout.plot()
+            svg = ElementTree.fromstring(figures.flat_bells_figure(layout).svg())
+            lines = [LEVEL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'likely-line']
+            heads = drawn_curves(svg, 'likely-head')
+            self.assertEqual((len(lines), len(heads)), (1, 1), layout.name)
+            line = lines[0]
+            assert line is not None
+            start_x, arrow_y, _ = (float(value) for value in line.groups())
+            tip, first_corner, second_corner = heads[0]
+            # The head's tip lies right of its base and of the line's start: an arrow to the right
+            self.assertGreater(tip.x, max(first_corner.x, second_corner.x), layout.name)
+            self.assertGreater(tip.x, start_x, layout.name)
+            self.assertAlmostEqual(tip.y, arrow_y, delta=SVG_COORDINATE_TOLERANCE)
+            text_x, text_y = one_text_position(svg, LIKELY_KEY)
+            self.assertGreater(text_y - TEXT_ASCENT, arrow_y, layout.name)
+            self.assertLess(text_y + TEXT_DESCENT, plot.top, layout.name)
+            self.assertLessEqual(text_x, layout.width, layout.name)
+
+    def test_drawing_in_space_has_the_key_of_more_likely_beside_the_ground_under_an_arrow_up(
+            self) -> None:
+        """Find the key's upward arrow right of the ground's edge and the key's text below it."""
+        figures = load_script()
+        for layout in figures.SOLID_BELLS_LAYOUTS:
+            plot = layout.plot
+            svg = ElementTree.fromstring(figures.solid_bells_figure(layout).svg())
+            lines = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'likely-line']
+            heads = drawn_curves(svg, 'likely-head')
+            self.assertEqual((len(lines), len(heads)), (1, 1), layout.name)
+            line = lines[0]
+            assert line is not None
+            x, start_y, _ = (float(value) for value in line.groups())
+            tip, first_corner, second_corner = heads[0]
+            # The head's tip lies above its base and above the line's start: an arrow up
+            self.assertLess(tip.y, min(first_corner.y, second_corner.y), layout.name)
+            self.assertLess(tip.y, start_y, layout.name)
+            # Right of the ground's right edge, at the heights of the arrow's two ends
+            duration = sum(figures.TURN_PHASES)
+            for height in (start_y, tip.y):
+                seconds = (height - plot.origin.y) / plot.time_offset.y * duration
+                self.assertGreater(x, plot.at(plot.highest_rate, seconds).x, layout.name)
+            text_x, text_y = one_text_position(svg, LIKELY_KEY)
+            self.assertGreater(text_y - TEXT_ASCENT, start_y, layout.name)
+            self.assertLessEqual(text_x, layout.width, layout.name)
+
+    def test_each_bells_drawing_shows_its_five_legend_entries_once(self) -> None:
+        """Count each of the legend's five texts in all four drawings."""
+        figures = load_script()
+        drawings = [figures.flat_bells_figure(layout) for layout in figures.FLAT_BELLS_LAYOUTS]
+        drawings += [figures.solid_bells_figure(layout) for layout in figures.SOLID_BELLS_LAYOUTS]
+        for drawing in drawings:
+            svg = ElementTree.fromstring(drawing.svg())
+            for label in EXPECTED_BELLS_LEGEND:
+                self.assertEqual(len(text_positions(svg, label)), 1, f'{label} {drawing.name}')
+
+    def test_bells_legend_gives_the_marked_readings_side_and_distance_from_the_script(
+            self) -> None:
+        """Build the legend for a reading 1.5 standard deviations above its expected reading."""
+        figures = load_script()
+        above = figures.TurnSample(0.9, 0.5, 0.045, 0.645)
+        labels = [''.join(span.content for span in entry.label)
+                  for entry in figures.bells_legend(above)]
+        self.assertIn('the marked reading, 1.5σ above μ(t)', labels)
+
+    def test_no_time_line_of_the_ground_runs_through_a_bells_name(self) -> None:
+        """Check each name's line of text against the heights of the ground's time lines."""
+        figures = load_script()
+        for layout in figures.SOLID_BELLS_LAYOUTS:
+            svg = ElementTree.fromstring(figures.solid_bells_figure(layout).svg())
+            time_lines = [curve[0].y for curve in drawn_curves(svg, 'ground-line')]
+            self.assertGreater(len(time_lines), 2, layout.name)
+            for label in EXPECTED_SOLID_BELL_NAMES + [EXPECTED_HATCHED_INTERVAL]:
+                _, baseline = one_text_position(svg, label)
+                for line_y in time_lines:
+                    self.assertFalse(baseline - TEXT_ASCENT < line_y < baseline + TEXT_DESCENT,
+                                     f'{label} {layout.name}: a line at {line_y}')
+
+    def test_oblique_plot_puts_a_later_time_farther_back_and_a_bell_upright(self) -> None:
+        """Project the ground's corners and a raised point with a plot of known offsets."""
+        figures = load_script()
+        plot = figures.ObliquePlot(figures.DrawingPoint(10, 100), 200,
+                                   figures.DrawingPoint(40, -60), 30, 0.0, 1.0)
+        duration = sum(figures.TURN_PHASES)
+        self.assertEqual(plot.at(0, 0), (10, 100))
+        self.assertEqual(plot.at(1, 0), (210, 100))
+        self.assertEqual(plot.at(0, duration), (50, 40))
+        on_ground, raised = plot.at(0.5, duration / 2), plot.at(0.5, duration / 2, 1)
+        self.assertEqual(raised.x, on_ground.x)
+        self.assertEqual(on_ground.y - raised.y, plot.bell_height)
+
+    def test_bells_captions_give_the_examples_values(self) -> None:
+        """Read the captions' sentences with the spread, the interval and the marked reading."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        flat = figures.flat_bells_caption(marked)
+        self.assertIn('= 0.03 rad/s at every moment, so all bells are equally wide.', flat)
+        self.assertIn('in the steady turn from 0.57 to 0.63 rad/s.', flat)
+        self.assertIn('The marked reading of 0.54 rad/s lies 2 standard deviations below the '
+                      'middle.', flat)
+        self.assertIn('= 0.03 rad/s.', figures.solid_bells_caption())
+
+    def test_bells_titles_name_each_bell_with_its_time(self) -> None:
+        """Read the title's list of the three bells and its sentence on the marked reading."""
+        figures = load_script()
+        marked = figures.turn_samples()[figures.TURN_MARKED_INDEX]
+        title = figures.bells_title('against time', figures.FLAT_BELLS, marked)
+        self.assertIn('at three times: at rest at 0.1 s, steady turn at 0.9 s and at rest at '
+                      '1.6 s.', title)
+        self.assertTrue(title.endswith('The marked reading at 0.90 s lies 2 standard deviations '
+                                       'from the middle of its bell'))
+
+
+class TestBellsTabs(unittest.TestCase):
+    """The bells figure's include is a set of two tabs, each with a drawing in two layouts."""
+
+    def test_bells_include_has_the_flat_drawing_in_its_first_tab_and_then_the_one_in_space(
+            self) -> None:
+        """Read the include's tab labels, its radio inputs and the drawings in each block."""
+        figures = load_script()
+        text = (INCLUDES / 'imu-noise-bells.html').read_text(encoding='utf-8')
+        self.assertEqual(tab_labels(text), [figures.FLAT_BELLS_TAB_LABEL,
+                                            figures.SOLID_BELLS_TAB_LABEL])
+        inputs = re.findall(r'<input( checked)? id="(__tabbed_bells_\d)" name="__tabbed_bells" '
+                            r'type="radio">', text)
+        self.assertEqual(inputs, [(' checked', '__tabbed_bells_1'), ('', '__tabbed_bells_2')])
+        blocks = text.split('<div class="tabbed-block">')[1:]
+        self.assertEqual(len(blocks), 2)
+        for block, layouts in zip(blocks, (figures.FLAT_BELLS_LAYOUTS,
+                                           figures.SOLID_BELLS_LAYOUTS)):
+            self.assertEqual(re.findall(r'aria-labelledby="([^"]+)"', block),
+                             [f'{layout.name}-title' for layout in layouts])
+
+    def test_each_bells_tab_holds_both_layouts_in_the_block_that_chooses_one(self) -> None:
+        """Count the layout block, the two drawings and the caption in each tab's block."""
+        text = (INCLUDES / 'imu-noise-bells.html').read_text(encoding='utf-8')
+        for block in text.split('<div class="tabbed-block">')[1:]:
+            self.assertEqual(block.count('<div class="lv-space">'), 1)
+            self.assertEqual(re.findall(r'<svg class="([^"]+)"', block),
+                             ['lv-fig lv-layout-narrow', 'lv-fig lv-layout-wide'])
+            self.assertEqual(block.count('<figcaption>'), 1)
+
+    def test_no_other_tab_of_the_site_has_a_label_of_the_bells_tabs(self) -> None:
+        """Check the Markdown tabs of all pages and the tabs of all other includes."""
+        figures = load_script()
+        labels = []
+        for page in DOCS.rglob('*.md'):
+            labels += re.findall(r'^\s*=== "([^"]*)"$', page.read_text(encoding='utf-8'),
+                                 re.MULTILINE)
+        for include in INCLUDES.glob('*.html'):
+            if include.name != 'imu-noise-bells.html':
+                labels += tab_labels(include.read_text(encoding='utf-8'))
+        self.assertGreater(len(labels), 0)
+        for label in (figures.FLAT_BELLS_TAB_LABEL, figures.SOLID_BELLS_TAB_LABEL):
+            self.assertNotIn(label, labels)
+        self.assertNotEqual(figures.FLAT_BELLS_TAB_LABEL, figures.SOLID_BELLS_TAB_LABEL)
+
+    def test_bells_drawings_have_no_id_in_common(self) -> None:
+        """Compare the number of the include's ids with the number of different ones."""
+        text = (INCLUDES / 'imu-noise-bells.html').read_text(encoding='utf-8')
+        ids = re.findall(r' id="([^"]+)"', text)
+        self.assertEqual(len(ids), len(set(ids)))
+
+
+class TestHistogram(unittest.TestCase):
+    """The histogram counts the synthetic recording's readings on each output step."""
+
+    def test_step_counts_give_the_number_of_readings_on_each_step_from_the_lowest_up(
+            self) -> None:
+        """Compare the synthetic recording's counts, their order and their total."""
+        figures = load_script()
+        counts = figures.step_counts(figures.synthetic_trace())
+        self.assertEqual(counts, EXPECTED_STEP_COUNTS)
+        self.assertEqual(list(counts), sorted(counts))
+        self.assertEqual(sum(counts.values()),
+                         EXPECTED_DURATION_SECONDS * EXPECTED_SAMPLE_RATE_HZ)
+
+    def test_step_counts_give_the_recordings_sample_mean_and_standard_deviation(self) -> None:
+        """Calculate both from the counts alone and compare them with the recording's."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        counts = figures.step_counts(trace)
+        count = sum(counts.values())
+        total_steps = sum(steps * number for steps, number in counts.items())
+        self.assertEqual(total_steps, EXPECTED_TOTAL_STEPS)
+        mean = total_steps / count
+        variance = sum(number * (steps - mean) ** 2
+                       for steps, number in counts.items()) / (count - 1)
+        self.assertAlmostEqual(trace.mean / figures.GYROSCOPE_STEP, mean)
+        self.assertAlmostEqual(trace.standard_deviation / figures.GYROSCOPE_STEP,
+                               math.sqrt(variance))
+        self.assertEqual(f'{math.sqrt(variance):.3f}', '0.698')
+
+    def test_page_gives_the_histograms_numbers_as_the_recording_has_them(self) -> None:
+        """Compare the page's readings, spread, distances and share with the recording."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        counts = figures.step_counts(trace)
+        mean = trace.mean / figures.GYROSCOPE_STEP
+        deviation = trace.standard_deviation / figures.GYROSCOPE_STEP
+        below, above = math.floor(mean), math.ceil(mean)
+        near_the_mean = counts[below] + counts[above]
+        page = NOISE_PAGE.read_text(encoding='utf-8')
+        self.assertIn(f'It counts the {len(trace.readings)} readings of the synthetic recording '
+                      'at rest', page)
+        self.assertIn(f'The sample standard deviation $s$ = {deviation:.2f} Δ is smaller than '
+                      'one step.', page)
+        self.assertIn(f'a reading of $\\Delta$ is {mean - below:.2f} Δ away from it, and a '
+                      f'reading of $2\\Delta$ is {above - mean:.2f} Δ away.', page)
+        self.assertEqual((below, above), (1, 2))
+        self.assertIn(f'These two values hold {near_the_mean} of the {len(trace.readings)} '
+                      f'readings, {100 * near_the_mean / len(trace.readings):.0f} %.', page)
+
+    def test_steps_label_writes_a_number_of_steps_as_a_multiple_of_delta(self) -> None:
+        """Read the labels of minus two to two steps."""
+        figures = load_script()
+        self.assertEqual([figures.steps_label(steps) for steps in (-2, -1, 0, 1, 2)],
+                         ['−2Δ', '−Δ', '0', 'Δ', '2Δ'])
+
+    def test_normal_model_is_highest_at_the_sample_mean_and_holds_all_readings(self) -> None:
+        """Check the curve's peak, its symmetry, and the area under it by a sum of thin strips."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        mean = trace.mean / figures.GYROSCOPE_STEP
+        deviation = trace.standard_deviation / figures.GYROSCOPE_STEP
+        peak = figures.normal_readings_per_step(trace, mean)
+        self.assertAlmostEqual(peak, len(trace.readings) / (deviation * math.sqrt(2 * math.pi)))
+        self.assertAlmostEqual(figures.normal_readings_per_step(trace, mean - 1),
+                               figures.normal_readings_per_step(trace, mean + 1))
+        self.assertAlmostEqual(figures.normal_readings_per_step(trace, mean + deviation),
+                               peak * math.exp(-0.5))
+        strip = 0.01
+        area = sum(figures.normal_readings_per_step(trace, mean + index * strip) * strip
+                   for index in range(-1000, 1001))
+        self.assertAlmostEqual(area, len(trace.readings), delta=1)
+
+    def test_histogram_draws_a_bar_of_its_number_of_readings_on_each_step(self) -> None:
+        """Check each bar's middle, its foot on the axis and its height against its count."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow = figures.PLOT_LAYOUTS[0]
+        plot = figures.HistogramPlot(min(EXPECTED_STEP_COUNTS), max(EXPECTED_STEP_COUNTS))
+        svg = ElementTree.fromstring(figures.histogram_figure(trace, narrow).svg())
+        bars = [element for element in svg.iter('rect') if element.get('class') == 'bar']
+        self.assertEqual(len(bars), len(EXPECTED_STEP_COUNTS))
+        for (steps, count), bar in zip(EXPECTED_STEP_COUNTS.items(), bars):
+            x, y, width, height = (float(bar.attrib[name])
+                                   for name in ('x', 'y', 'width', 'height'))
+            self.assertAlmostEqual(x + width / 2, plot.x(steps), delta=SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(y + height, plot.y(0), delta=2 * SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(height, count / figures.HISTOGRAM_TOP_COUNT
+                                   * figures.HISTOGRAM_PLOT_HEIGHT,
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=str(steps))
+        self.assertLess(max(EXPECTED_STEP_COUNTS.values()), figures.HISTOGRAM_TOP_COUNT)
+
+    def test_histogram_writes_each_step_under_its_bar_and_each_count_over_it(self) -> None:
+        """Compare each step label's and each count's place with the bar of its step."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow = figures.PLOT_LAYOUTS[0]
+        plot = figures.HistogramPlot(min(EXPECTED_STEP_COUNTS), max(EXPECTED_STEP_COUNTS))
+        svg = ElementTree.fromstring(figures.histogram_figure(trace, narrow).svg())
+        for (steps, count), label in zip(EXPECTED_STEP_COUNTS.items(), EXPECTED_STEP_LABELS):
+            # Under the axis. The level of no readings has a 0 too, left of the plot
+            under_the_axis = [x for x, y in text_positions(svg, label)
+                              if y > plot.y(0) + TEXT_ASCENT]
+            self.assertEqual(len(under_the_axis), 1, label)
+            self.assertAlmostEqual(under_the_axis[0], plot.x(steps),
+                                   delta=SVG_COORDINATE_TOLERANCE)
+            count_x, count_y = one_text_position(svg, str(count))
+            self.assertLess(abs(count_x - plot.x(steps)), figures.HISTOGRAM_BAR_WIDTH)
+            self.assertLess(count_y, plot.y(count))
+            self.assertLess(plot.y(count) - count_y, TEXT_ASCENT)
+
+    def test_histogram_draws_the_normal_curve_through_the_models_height_at_each_step(
+            self) -> None:
+        """Check the curve at each step and that its highest point lies at the sample mean."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow = figures.PLOT_LAYOUTS[0]
+        plot = figures.HistogramPlot(min(EXPECTED_STEP_COUNTS), max(EXPECTED_STEP_COUNTS))
+        svg = ElementTree.fromstring(figures.histogram_figure(trace, narrow).svg())
+        curves = drawn_curves(svg, 'bell-curve')
+        self.assertEqual(len(curves), 1)
+        curve = curves[0]
+        for steps in EXPECTED_STEP_COUNTS:
+            point = min(curve, key=lambda candidate: abs(candidate.x - plot.x(steps)))
+            self.assertAlmostEqual(point.x, plot.x(steps), delta=SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(point.y,
+                                   plot.y(figures.normal_readings_per_step(trace, steps)),
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=str(steps))
+        highest = min(curve, key=lambda point: point.y)
+        mean_x = plot.x(trace.mean / figures.GYROSCOPE_STEP)
+        # The curve has a point every twentieth of a step
+        self.assertLess(abs(highest.x - mean_x), figures.HISTOGRAM_PIXELS_PER_STEP / 20)
+        self.assertTrue(plot.x(1) < highest.x < plot.x(2))
+        self.assertGreater(highest.y, figures.HISTOGRAM_PLOT_TOP)
+
+    def test_histogram_marks_the_sample_mean_with_a_solid_line_and_its_value(self) -> None:
+        """Compare the solid line's place with the counts' mean, and find its label beside it."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow = figures.PLOT_LAYOUTS[0]
+        plot = figures.HistogramPlot(min(EXPECTED_STEP_COUNTS), max(EXPECTED_STEP_COUNTS))
+        svg = ElementTree.fromstring(figures.histogram_figure(trace, narrow).svg())
+        lines = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                 if element.get('class') == 'mean-line']
+        self.assertEqual(len(lines), 1)
+        line = lines[0]
+        assert line is not None
+        x, top, bottom = (float(value) for value in line.groups())
+        mean = EXPECTED_TOTAL_STEPS / sum(EXPECTED_STEP_COUNTS.values())
+        self.assertAlmostEqual(x, plot.x(mean), delta=SVG_COORDINATE_TOLERANCE)
+        self.assertAlmostEqual(bottom, plot.y(0), delta=SVG_COORDINATE_TOLERANCE)
+        self.assertLess(top, figures.HISTOGRAM_PLOT_TOP)
+        label_x, label_y = one_text_position(svg, EXPECTED_MEAN_LABEL)
+        self.assertGreater(label_x, x)
+        self.assertLess(label_y, figures.HISTOGRAM_PLOT_TOP)
+        self.assertNotIn('stroke-dasharray', dict(figures.NOISE_RULES)[
+            '.lv-noise .lv-fig .mean-line'])
+
+    def test_histogram_keeps_each_bars_number_clear_of_the_mean_line_in_both_layouts(
+            self) -> None:
+        """Check the numbers of the two bars next to the mean, whose line they would cross."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        for layout in figures.PLOT_LAYOUTS:
+            svg = ElementTree.fromstring(figures.histogram_figure(trace, layout).svg())
+            lines = [VERTICAL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                     if element.get('class') == 'mean-line']
+            line = lines[0]
+            assert line is not None
+            mean_x = float(line.group(1))
+            for count in EXPECTED_STEP_COUNTS.values():
+                label = str(count)
+                x, _ = one_text_position(svg, label)
+                half_width = len(label) * figures.DIGIT_WIDTH / 2
+                self.assertGreater(abs(x - mean_x), half_width, f'{label} {layout.css_class}')
+
+    def test_count_label_x_moves_a_number_only_as_far_as_the_mean_line_asks(self) -> None:
+        """Place a count beside a line on its right, on its left and far away."""
+        figures = load_script()
+        figure = figures.Figure('test', 'Test', 100)
+        bar_x, mean_x, label = 100.0, 110.0, '4574'
+        clearance = len(label) * figures.DIGIT_WIDTH / 2 + figures.HISTOGRAM_LABEL_GAP
+        self.assertEqual(figures.count_label_x(figure, bar_x, label, mean_x), mean_x - clearance)
+        self.assertEqual(figures.count_label_x(figure, bar_x, label, bar_x - 10),
+                         bar_x - 10 + clearance)
+        self.assertEqual(figures.count_label_x(figure, bar_x, label, mean_x + 100), bar_x)
+
+    def test_histogram_compares_a_ruler_of_s_from_the_mean_with_a_ruler_of_one_step(
+            self) -> None:
+        """Check both rulers' ends and labels, and that the first one is 0.70 of the second."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow = figures.PLOT_LAYOUTS[0]
+        plot = figures.HistogramPlot(min(EXPECTED_STEP_COUNTS), max(EXPECTED_STEP_COUNTS))
+        svg = ElementTree.fromstring(figures.histogram_figure(trace, narrow).svg())
+        ruler_path = re.compile(r'M(-?[\d.]+),\S+ V\S+ M\S+ H(-?[\d.]+) M\S+ V\S+')
+        rulers = [ruler_path.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                  if element.get('class') == 'ruler']
+        self.assertEqual(len(rulers), 2)
+        (spread_start, spread_end), (step_start, step_end) = (
+            (float(ruler.group(1)), float(ruler.group(2))) for ruler in rulers if ruler)
+        mean = trace.mean / figures.GYROSCOPE_STEP
+        deviation = trace.standard_deviation / figures.GYROSCOPE_STEP
+        self.assertAlmostEqual(spread_start, plot.x(mean), delta=SVG_COORDINATE_TOLERANCE)
+        self.assertAlmostEqual(spread_end, plot.x(mean + deviation),
+                               delta=SVG_COORDINATE_TOLERANCE)
+        self.assertAlmostEqual(step_start, plot.x(1), delta=SVG_COORDINATE_TOLERANCE)
+        self.assertAlmostEqual(step_end, plot.x(2), delta=SVG_COORDINATE_TOLERANCE)
+        self.assertAlmostEqual((spread_end - spread_start) / (step_end - step_start), deviation,
+                               delta=0.01)
+        for label, end in zip(EXPECTED_RULER_LABELS, (spread_end, step_end)):
+            x, _ = one_text_position(svg, label)
+            self.assertGreater(x, end)
+        self.assertEqual(EXPECTED_RULER_LABELS[0], f's = {deviation:.2f} Δ')
+
+    def test_wide_histogram_puts_each_bar_stretch_times_as_far_right(self) -> None:
+        """Compare the bars' middles and the drawing's width in the narrow and the wide layout."""
+        figures = load_script()
+        trace = figures.synthetic_trace()
+        narrow, wide = figures.PLOT_LAYOUTS
+        middles = []
+        for layout in (narrow, wide):
+            svg = ElementTree.fromstring(figures.histogram_figure(trace, layout).svg())
+            middles.append([float(bar.attrib['x']) + float(bar.attrib['width']) / 2
+                            for bar in svg.iter('rect') if bar.get('class') == 'bar'])
+            self.assertEqual(figures.histogram_figure(trace, layout).width,
+                             round(figures.DRAWING_WIDTH * layout.stretch))
+        for narrow_x, wide_x in zip(*middles):
+            self.assertAlmostEqual(wide_x, narrow_x * wide.stretch,
+                                   delta=2 * SVG_COORDINATE_TOLERANCE)
+
+    def test_histogram_title_lists_the_bars_and_the_two_rulers(self) -> None:
+        """Read the title's sentences with the counts, the mean and the two rulers."""
+        figures = load_script()
+        title = figures.histogram_title(figures.synthetic_trace())
+        self.assertIn('by their value in output steps Δ: 21 at −Δ, 846 at 0, 4574 at Δ, 3277 at '
+                      '2Δ, 278 at 3Δ and 4 at 4Δ.', title)
+        self.assertIn('sample mean, 1.33 Δ, and the same sample standard deviation is highest '
+                      'between Δ and 2Δ.', title)
+        self.assertTrue(title.endswith('A ruler of the sample standard deviation, 0.70 Δ, is '
+                                       'shorter than a ruler of one step'))
+
+    def test_histogram_caption_names_the_counts_per_step_the_curve_and_the_rulers(self) -> None:
+        """Read the include's caption: the bars' counts, the scaled curve and the two rulers."""
+        text = (INCLUDES / 'imu-noise-histogram.html').read_text(encoding='utf-8')
+        self.assertIn("<figcaption>Bars count the synthetic recording's readings at each step. "
+                      'The smooth curve shows a normal distribution with the same sample mean '
+                      'and spread, scaled to counts per step. The two rulers compare '
+                      '<span class="arithmatex">\\(s\\)</span> with one step.</figcaption>', text)
+
+
+def drawn_squares(svg: ElementTree.Element) -> List[Frame]:
+    """Return the squares of the figure of the squares, in drawing order."""
+    squares = []
+    for element in svg.iter('rect'):
+        if element.get('class') == 'squared':
+            x, y, width, height = (float(element.attrib[name])
+                                   for name in ('x', 'y', 'width', 'height'))
+            squares.append(Frame(x, y, x + width, y + height))
+    return squares
+
+
+class TestSquares(unittest.TestCase):
+    """The figure of the squares: the readings' squared deviations from two centers."""
+
+    def test_squared_deviations_add_up_to_2_from_the_sample_mean_and_2_75_from_half_a_step(
+            self) -> None:
+        """Compute the squares from both centers, and compare their sums with the expected."""
+        figures = load_script()
+        self.assertEqual(figures.SAMPLE_MEAN_STEPS, 1)
+        self.assertEqual(figures.squared_deviations(figures.SAMPLE_MEAN_STEPS), [1, 0, 1])
+        self.assertEqual(figures.squared_deviations(figures.EXPECTED_READING_EXAMPLE),
+                         [0.25, 0.25, 2.25])
+        self.assertEqual([sum(figures.squared_deviations(panel.center))
+                          for panel in figures.SQUARES_PANELS], EXPECTED_SQUARE_SUMS)
+
+    def test_sample_mean_gives_a_smaller_sum_of_squares_than_any_other_center(self) -> None:
+        """Compare the sum from the sample mean with the sums from 40 other centers."""
+        figures = load_script()
+        smallest = sum(figures.squared_deviations(figures.SAMPLE_MEAN_STEPS))
+        for tenths in range(-10, 31):
+            center = tenths / 10
+            if center != figures.SAMPLE_MEAN_STEPS:
+                self.assertGreater(sum(figures.squared_deviations(center)), smallest, str(center))
+
+    def test_page_gives_the_two_sums_of_the_figure_of_the_squares(self) -> None:
+        """Look for the page's two sentences with the sums and with their difference."""
+        figures = load_script()
+        from_mean, from_example = (sum(figures.squared_deviations(panel.center))
+                                   for panel in figures.SQUARES_PANELS)
+        page = NOISE_PAGE.read_text(encoding='utf-8')
+        self.assertIn(f'From their sample mean $\\Delta$, the squares add up to '
+                      f'${from_mean:g}\\Delta^2$. From an expected reading of $\\Delta/2$, they '
+                      f'would add up to ${from_example:g}\\Delta^2$.', page)
+        count = len(figures.YAW_RATES_ONE_STEP_APART)
+        distance = figures.SAMPLE_MEAN_STEPS - figures.EXPECTED_READING_EXAMPLE
+        self.assertAlmostEqual(from_example, from_mean + count * distance ** 2)
+        self.assertIn(f'this is ${from_example:g}\\Delta^2 = {from_mean:g}\\Delta^2 + {count} '
+                      f'\\cdot {distance ** 2:g}\\Delta^2$', page)
+
+    def test_half_steps_label_writes_whole_and_half_steps_with_or_without_a_sign(self) -> None:
+        """Read the labels of whole and half steps, unsigned and signed."""
+        figures = load_script()
+        self.assertEqual([figures.half_steps_label(steps) for steps in (0.5, 1, -0.5, 1.5)],
+                         ['Δ/2', 'Δ', '−Δ/2', '3Δ/2'])
+        self.assertEqual([figures.half_steps_label(steps, signed=True)
+                          for steps in (0.5, 1, -0.5, 1.5, -1, 0)],
+                         ['+Δ/2', '+Δ', '−Δ/2', '+3Δ/2', '−Δ', '0'])
+
+    def test_area_label_writes_a_squared_deviation_in_squared_steps(self) -> None:
+        """Read the labels of five areas, with zero and one among them."""
+        figures = load_script()
+        self.assertEqual([figures.area_label(area) for area in (0, 1, 0.25, 2.25, 2)],
+                         ['0', 'Δ²', '0.25 Δ²', '2.25 Δ²', '2 Δ²'])
+
+    def test_each_square_is_as_wide_and_as_high_as_its_readings_arrow_is_long(self) -> None:
+        """Compare every square's two sides with the distance from the center's line."""
+        figures = load_script()
+        for layout in figures.SQUARES_LAYOUTS:
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            squares = drawn_squares(svg)
+            distances = []
+            for panel, origin in zip(figures.SQUARES_PANELS, layout.panel_origins()):
+                center_x = figures.squares_reading_x(origin, panel.center)
+                distances += [abs(figures.squares_reading_x(origin, steps) - center_x)
+                              for steps in figures.YAW_RATES_ONE_STEP_APART
+                              if steps != panel.center]
+            self.assertEqual(len(squares), len(distances), layout.name)
+            for square, distance in zip(squares, distances):
+                self.assertAlmostEqual(square.right - square.left, distance,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+                self.assertAlmostEqual(square.bottom - square.top, distance,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+
+    def test_each_panel_draws_its_centers_line_and_an_arrow_to_every_other_reading(self) -> None:
+        """Check the solid line at the sample mean and the dashed line half a step below it."""
+        figures = load_script()
+        for layout in figures.SQUARES_LAYOUTS:
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            arrows = [LEVEL_LINE.fullmatch(element.attrib['d']) for element in svg.iter('path')
+                      if element.get('class') == 'deviation-line']
+            self.assertEqual(len(arrows), sum(1 for panel in figures.SQUARES_PANELS
+                                              for steps in figures.YAW_RATES_ONE_STEP_APART
+                                              if steps != panel.center), layout.name)
+            for panel, origin in zip(figures.SQUARES_PANELS, layout.panel_origins()):
+                lines = [VERTICAL_LINE.fullmatch(element.attrib['d'])
+                         for element in svg.iter('path')
+                         if element.get('class') == panel.line_class]
+                self.assertEqual(len(lines), 1, f'{panel.line_class} {layout.name}')
+                line = lines[0]
+                assert line is not None
+                self.assertAlmostEqual(float(line.group(1)),
+                                       figures.squares_reading_x(origin, panel.center),
+                                       delta=SVG_COORDINATE_TOLERANCE)
+        mean_panel, example_panel = figures.SQUARES_PANELS
+        self.assertEqual((mean_panel.line_class, example_panel.line_class),
+                         ('mean-line', 'expected-line'))
+        self.assertIn('stroke-dasharray',
+                      dict(figures.SQUARES_RULES)['.lv-noise .lv-fig .expected-line'])
+        self.assertNotIn('stroke-dasharray',
+                         dict(figures.NOISE_RULES)['.lv-noise .lv-fig .mean-line'])
+
+    def test_only_an_arrow_that_passes_another_reading_stands_above_the_others(self) -> None:
+        """Check the arrows' heights: +3Δ/2 passes the reading at Δ, the others pass none."""
+        figures = load_script()
+        self.assertTrue(figures.passes_another_reading(1.5, [-0.5, 0.5, 1.5]))
+        self.assertFalse(figures.passes_another_reading(0.5, [-0.5, 0.5, 1.5]))
+        self.assertFalse(figures.passes_another_reading(-0.5, [-0.5, 0.5, 1.5]))
+        self.assertFalse(figures.passes_another_reading(-1, [-1, 0, 1]))
+        narrow = figures.SQUARES_LAYOUTS[0]
+        svg = ElementTree.fromstring(figures.squares_figure(narrow).svg())
+        heights = {label: one_text_position(svg, label).y
+                   for label in ('−Δ/2', '+Δ/2', '+3Δ/2')}
+        self.assertEqual(heights['−Δ/2'], heights['+Δ/2'])
+        self.assertLess(heights['+3Δ/2'], heights['+Δ/2'] - TEXT_ASCENT)
+
+    def test_each_layout_labels_the_deviations_the_areas_and_both_sums(self) -> None:
+        """Count how often each expected text stands in the drawing."""
+        figures = load_script()
+        for layout in figures.SQUARES_LAYOUTS:
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            texts = [''.join(element.itertext()) for element in svg.iter('text')]
+            for label, count in EXPECTED_SQUARES_TEXTS.items():
+                self.assertEqual(texts.count(label), count, f'{label} {layout.name}')
+
+    def test_each_area_stands_in_or_right_above_its_square(self) -> None:
+        """Compare each area label's place with the middle and the edges of its square."""
+        figures = load_script()
+        for layout in figures.SQUARES_LAYOUTS:
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            squares = drawn_squares(svg)
+            labels = [(float(element.attrib['x']), float(element.attrib['y']))
+                      for element in svg.iter('text')
+                      if ''.join(element.itertext()).endswith('Δ²')
+                      and not ''.join(element.itertext()).startswith('sum')]
+            self.assertEqual(len(labels), len(squares), layout.name)
+            for (x, y), square in zip(labels, squares):
+                self.assertAlmostEqual(x, (square.left + square.right) / 2,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+                self.assertTrue(square.top - TEXT_ASCENT < y < square.bottom, layout.name)
+
+    def test_narrow_layout_stacks_the_panels_and_the_wide_one_puts_them_side_by_side(
+            self) -> None:
+        """Compare the two panels' origins and the drawing's size in each layout."""
+        figures = load_script()
+        narrow, wide = figures.SQUARES_LAYOUTS
+        self.assertEqual((narrow.css_class, wide.css_class),
+                         (figures.NARROW_LAYOUT, figures.WIDE_LAYOUT))
+        first, second = narrow.panel_origins()
+        self.assertEqual(first.x, second.x)
+        self.assertEqual(second.y - first.y, figures.SQUARES_PANELS[0].height())
+        self.assertEqual(narrow.height(), round(sum(panel.height()
+                                                    for panel in figures.SQUARES_PANELS)))
+        first, second = wide.panel_origins()
+        self.assertEqual(first.y, second.y)
+        self.assertGreaterEqual(second.x - first.x, figures.SQUARES_PANEL_WIDTH)
+        self.assertLessEqual(second.x + figures.SQUARES_PANEL_WIDTH, wide.width)
+        for layout in (narrow, wide):
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            for square in drawn_squares(svg):
+                self.assertGreaterEqual(square.left, 0, layout.name)
+                self.assertLessEqual(square.right, layout.width, layout.name)
+                self.assertLess(square.bottom, layout.height(), layout.name)
+
+    def test_wide_layout_stands_both_rows_of_squares_on_one_line(self) -> None:
+        """Compare the squares' lower edges and the heights of the two sums."""
+        figures = load_script()
+        wide = figures.SQUARES_LAYOUTS[1]
+        svg = ElementTree.fromstring(figures.squares_figure(wide).svg())
+        bottoms = {square.bottom for square in drawn_squares(svg)}
+        self.assertEqual(len(bottoms), 1)
+        sums = [one_text_position(svg, f'sum = {label}').y for label in ('2 Δ²', '2.75 Δ²')]
+        self.assertEqual(sums[0], sums[1])
+
+    def test_squares_are_hatched_with_the_drawings_own_pattern(self) -> None:
+        """Read the pattern's id and classes, and count the shapes that it fills."""
+        figures = load_script()
+        for layout in figures.SQUARES_LAYOUTS:
+            svg = ElementTree.fromstring(figures.squares_figure(layout).svg())
+            self.assertEqual([pattern.attrib['id'] for pattern in svg.iter('pattern')],
+                             [f'{layout.name}-hatch'])
+            self.assertEqual(len(hatched_shapes(svg, f'{layout.name}-hatch')),
+                             len(drawn_squares(svg)), layout.name)
+            classes = [element.get('class') for pattern in svg.iter('pattern')
+                       for element in pattern]
+            self.assertEqual(classes, ['square-hatch-ground', 'square-hatch-stroke'])
+
+    def test_squares_include_has_a_caption_that_holds_for_both_layouts(self) -> None:
+        """Read the include's caption, which names the panels by their order."""
+        text = (INCLUDES / 'imu-noise-squares.html').read_text(encoding='utf-8')
+        self.assertIn("<figcaption>Each square's side is a reading's distance to the marked "
+                      'center, its area the squared deviation. First from the sample mean, then '
+                      'from an expected reading of Δ/2.</figcaption>', text)
+
+    def test_squares_title_gives_each_panels_squares_and_their_sum(self) -> None:
+        """Read the title's sentence for each of the two centers."""
+        title = load_script().squares_title()
+        self.assertIn("From the sample mean Δ, the squares of the three readings' deviations are "
+                      'Δ², 0 and Δ², with the sum 2 Δ².', title)
+        self.assertTrue(title.endswith('From an expected reading of Δ/2, the squares of the '
+                                       "three readings' deviations are 0.25 Δ², 0.25 Δ² and "
+                                       '2.25 Δ², with the sum 2.75 Δ²'))
+
+
+class TestEkfCorrection(unittest.TestCase):
+    """The figure of one correction draws the example's values, which fractions give exactly."""
+
+    def test_example_has_the_two_yaw_rates_and_the_two_variances_of_the_page(self) -> None:
+        """Compare the script's two estimates with the values in the page's sentence."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        self.assertEqual((prediction.value, prediction.variance),
+                         (Fraction(1, 2), Fraction(3, 100)))
+        self.assertEqual((measurement.value, measurement.variance),
+                         (Fraction(46, 100), Fraction(4, 10000)))
+        self.assertIn('the wheel odometry reports a yaw rate of 0.50 rad/s with the variance '
+                      '0.03 (rad/s)², and the IMU reports 0.46 rad/s with the variance '
+                      '4 · 10⁻⁴ (rad/s)².', NOISE_PAGE.read_text(encoding='utf-8'))
+
+    def test_gain_is_75_over_76_and_the_corrected_estimate_35_over_76_with_3_over_7600(
+            self) -> None:
+        """Check the three formulas' results against the page's rounded numbers."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        gain = figures.kalman_gain(prediction, measurement)
+        corrected = figures.corrected_estimate(prediction, measurement)
+        self.assertEqual(gain, EXPECTED_GAIN)
+        self.assertEqual(corrected.value, EXPECTED_CORRECTED_RATE)
+        self.assertEqual(corrected.variance, EXPECTED_CORRECTED_VARIANCE)
+        page = NOISE_PAGE.read_text(encoding='utf-8')
+        self.assertIn(f'= \\frac{{75}}{{76}} \\approx {float(gain):.3f} \\\\', page)
+        self.assertIn(f'&\\approx {float(corrected.value):.4f}\\ \\text{{rad/s}} \\\\', page)
+        self.assertIn(f'&\\approx {float(corrected.variance) * 1e4:.2f} \\cdot 10^{{-4}}\\ '
+                      '(\\text{rad/s})^2', page)
+        self.assertIn(f'The corrected estimate is {float(corrected.value):.4f} rad/s', page)
+        ratio = prediction.variance / measurement.variance
+        self.assertIn(f"because the IMU's variance is {ratio} times smaller than the "
+                      "prediction's", page)
+
+    def test_corrected_variance_is_the_product_of_the_two_variances_over_their_sum(self) -> None:
+        """Compute the corrected variance, and compare it with both variances that go in."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        corrected = figures.corrected_estimate(prediction, measurement)
+        self.assertEqual(corrected.variance, prediction.variance * measurement.variance
+                         / (prediction.variance + measurement.variance))
+        self.assertLess(corrected.variance, measurement.variance)
+        self.assertLess(corrected.variance, prediction.variance)
+
+    def test_correction_with_the_roles_swapped_gives_the_same_estimate(self) -> None:
+        """Check the page's sentence on the other order: gain 1/76 and the same result."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        swapped_gain = figures.kalman_gain(measurement, prediction)
+        self.assertEqual(swapped_gain, 1 - EXPECTED_GAIN)
+        self.assertEqual(figures.corrected_estimate(measurement, prediction),
+                         figures.corrected_estimate(prediction, measurement))
+        self.assertIn(f'$K_k$ is 1/76 ≈ {float(swapped_gain):.3f}',
+                      NOISE_PAGE.read_text(encoding='utf-8'))
+
+    def test_estimates_density_is_a_normal_bell_with_its_peak_at_its_value(self) -> None:
+        """Evaluate the density at the value and one standard deviation to each side."""
+        figures = load_script()
+        estimate = figures.Estimate(Fraction(1, 2), Fraction(1, 100))
+        peak = estimate.density(0.5)
+        self.assertAlmostEqual(peak, 1 / math.sqrt(2 * math.pi * 0.01))
+        self.assertAlmostEqual(estimate.density(0.6), peak * math.exp(-0.5))
+        self.assertAlmostEqual(estimate.density(0.4), estimate.density(0.6))
+
+    def test_each_layout_draws_each_bell_with_its_peak_over_its_value(self) -> None:
+        """Check the three curves' highest points, and that the IMU's bell is the narrow one."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        corrected = figures.corrected_estimate(prediction, measurement)
+        for layout in figures.CORRECTION_LAYOUTS:
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            heights = {}
+            for css_class, estimate in (('prediction-bell', prediction),
+                                        ('measurement-bell', measurement),
+                                        ('corrected-bell', corrected)):
+                # The bell's curve is drawn before the legend's line of the same class
+                curve = drawn_curves(svg, css_class)[0]
+                top_y = min(y for _, y in curve)
+                # A wide bell is flat at its top: several points have the top's height
+                top_xs = [x for x, y in curve if y == top_y]
+                self.assertAlmostEqual(statistics.fmean(top_xs), layout.x(float(estimate.value)),
+                                       delta=1, msg=f'{css_class} {layout.name}')
+                heights[css_class] = figures.CORRECTION_PLOT_BASE - top_y
+            # A bell's height is in proportion to 1 over its standard deviation
+            self.assertAlmostEqual(
+                heights['measurement-bell'] / heights['prediction-bell'],
+                math.sqrt(prediction.variance / measurement.variance), delta=0.1,
+                msg=layout.name)
+            self.assertGreater(heights['corrected-bell'], heights['measurement-bell'],
+                               layout.name)
+
+    def test_each_layout_leads_the_arrow_from_the_predictions_middle_to_the_dashed_line(
+            self) -> None:
+        """Check the start dot, the arrow's tip on the corrected estimate's line and its way."""
+        figures = load_script()
+        prediction, measurement = figures.CORRECTION_PREDICTION, figures.CORRECTION_MEASUREMENT
+        for layout in figures.CORRECTION_LAYOUTS:
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            starts = circles_of(svg, 'move-start')
+            self.assertEqual(len(starts), 1, layout.name)
+            start = starts[0]
+            prediction_x = layout.x(float(prediction.value))
+            self.assertAlmostEqual(start.x, prediction_x, delta=SVG_COORDINATE_TOLERANCE)
+            # The arrow's head is drawn before the two heads of the inset's double arrow
+            tip = drawn_curves(svg, 'move-head')[0][0]
+            self.assertEqual(tip.y, start.y, layout.name)
+            self.assertLess(tip.x, start.x, layout.name)
+            center_lines = [VERTICAL_LINE.fullmatch(element.attrib['d'])
+                            for element in svg.iter('path')
+                            if element.get('class') == 'corrected-center']
+            line = center_lines[0]
+            assert line is not None
+            self.assertAlmostEqual(float(line.group(1)), tip.x, delta=SVG_COORDINATE_TOLERANCE,
+                                   msg=layout.name)
+            self.assertAlmostEqual(tip.x, layout.x(float(EXPECTED_CORRECTED_RATE)),
+                                   delta=SVG_COORDINATE_TOLERANCE, msg=layout.name)
+            # The line stands from the axis to above the highest bell
+            self.assertEqual(float(line.group(2)), figures.CORRECTION_PLOT_BASE)
+            self.assertLess(float(line.group(3)), figures.CORRECTION_PLOT_TOP)
+            measurement_x = layout.x(float(measurement.value))
+            self.assertAlmostEqual((prediction_x - tip.x) / (prediction_x - measurement_x),
+                                   float(EXPECTED_GAIN), delta=0.01, msg=layout.name)
+
+    def test_each_layout_names_the_bells_and_the_arrows_share_of_the_way(self) -> None:
+        """Count the three names, the share of the way and the axis name in the drawing."""
+        figures = load_script()
+        for layout in figures.CORRECTION_LAYOUTS:
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            for label in ('prediction', 'IMU', 'corrected estimate', '75/76 of the way',
+                          'yaw rate in rad/s'):
+                self.assertEqual(len(text_positions(svg, label)), 1, f'{label} {layout.name}')
+
+    def test_each_layouts_legend_gives_each_bells_value_and_variance(self) -> None:
+        """Count each expected line of the legend in the drawing."""
+        figures = load_script()
+        for layout in figures.CORRECTION_LAYOUTS:
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            for line in EXPECTED_CORRECTION_LEGEND:
+                self.assertEqual(len(text_positions(svg, line)), 1, f'{line} {layout.name}')
+
+    def test_variance_markup_raises_the_exponent_with_a_minus_sign_at_a_readable_size(
+            self) -> None:
+        """Check the power of ten: its exponent's class, its sign and its font size."""
+        figures = load_script()
+        markup = figures.variance_markup(Fraction(4, 10000))
+        self.assertEqual(markup, '4 · 10<tspan class="exponent" dy="-4.5">−4</tspan>'
+                                 '<tspan dy="4.5"> (rad/s)²</tspan>')
+        self.assertNotIn('-4<', markup)
+        self.assertEqual(figures.variance_markup(Fraction(3, 100)), '0.03 (rad/s)²')
+        self.assertIn('3.95 · 10', figures.variance_markup(EXPECTED_CORRECTED_VARIANCE))
+        rules = dict(figures.CORRECTION_RULES)
+        self.assertEqual(rules['.lv-noise .lv-fig .exponent'],
+                         f'font-size:{figures.EXPONENT_FONT_SIZE}px')
+        self.assertGreaterEqual(figures.EXPONENT_FONT_SIZE, SMALLEST_EXPONENT_SIZE)
+
+    def test_only_the_corrected_estimates_bell_and_line_are_dashed(self) -> None:
+        """Read the rules of the three bells and the two centerlines for a dash pattern."""
+        rules = dict(load_script().CORRECTION_RULES)
+        for css_class in ('corrected-bell', 'corrected-center'):
+            self.assertIn('stroke-dasharray', rules[f'.lv-noise .lv-fig .{css_class}'])
+        for css_class in ('prediction-bell', 'measurement-bell', 'imu-center'):
+            self.assertNotIn('stroke-dasharray', rules[f'.lv-noise .lv-fig .{css_class}'])
+
+    def test_each_layouts_inset_shows_the_gap_between_the_imus_value_and_the_estimate(
+            self) -> None:
+        """Check the inset's two lines, their values, the gap and its share of the way."""
+        figures = load_script()
+        for layout in figures.CORRECTION_LAYOUTS:
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            box = drawn_frame(svg, 'inset-box')
+            self.assertLessEqual(box.right, layout.width, layout.name)
+            imu_lines = [VERTICAL_LINE.fullmatch(element.attrib['d'])
+                         for element in svg.iter('path') if element.get('class') == 'imu-center']
+            corrected_lines = [VERTICAL_LINE.fullmatch(element.attrib['d'])
+                               for element in svg.iter('path')
+                               if element.get('class') == 'corrected-center']
+            self.assertEqual((len(imu_lines), len(corrected_lines)), (1, 2), layout.name)
+            imu_line, corrected_line = imu_lines[0], corrected_lines[1]
+            assert imu_line is not None and corrected_line is not None
+            imu_x, corrected_x = float(imu_line.group(1)), float(corrected_line.group(1))
+            self.assertLess(imu_x, corrected_x, layout.name)
+            for x in (imu_x, corrected_x):
+                self.assertTrue(box.left < x < box.right, layout.name)
+            for label in EXPECTED_INSET_TEXTS:
+                self.assertTrue(box.holds(*one_text_position(svg, label)),
+                                f'{label} {layout.name}')
+        gap = EXPECTED_CORRECTED_RATE - figures.CORRECTION_MEASUREMENT.value
+        self.assertEqual(f'{float(gap):.4f} rad/s', EXPECTED_INSET_TEXTS[2])
+        self.assertEqual(gap, (1 - EXPECTED_GAIN) * (
+            figures.CORRECTION_PREDICTION.value - figures.CORRECTION_MEASUREMENT.value))
+
+    def test_inset_stands_clear_of_the_narrow_bells(self) -> None:
+        """Compare the inset's left edge with the right end of the IMU's drawn bell."""
+        figures = load_script()
+        measurement = figures.CORRECTION_MEASUREMENT
+        reach = figures.BELL_REACH_IN_SIGMAS * math.sqrt(measurement.variance)
+        for layout in figures.CORRECTION_LAYOUTS:
+            self.assertGreater(layout.inset.x, layout.x(float(measurement.value) + reach),
+                               layout.name)
+
+    def test_narrow_layout_shows_a_shorter_part_of_the_axis_than_the_wide_one(self) -> None:
+        """Compare both layouts' first and last yaw rate, and count the axis's numbers."""
+        figures = load_script()
+        narrow, wide = figures.CORRECTION_LAYOUTS
+        self.assertEqual((narrow.css_class, wide.css_class),
+                         (figures.NARROW_LAYOUT, figures.WIDE_LAYOUT))
+        self.assertEqual((narrow.first_rate, narrow.last_rate), (0.2, 0.8))
+        self.assertEqual((wide.first_rate, wide.last_rate), (0.1, 0.9))
+        for layout in (narrow, wide):
+            svg = ElementTree.fromstring(figures.ekf_correction_figure(layout).svg())
+            tenths = range(round(layout.first_rate * 10), round(layout.last_rate * 10) + 1)
+            for tenth in tenths:
+                self.assertEqual(len(text_positions(svg, f'{tenth / 10:.1f}')), 1, layout.name)
+
+    def test_correction_caption_gives_the_share_of_the_way_and_the_gap(self) -> None:
+        """Read the caption's sentence on the corrected estimate and its last two sentences."""
+        caption = load_script().ekf_correction_caption()
+        self.assertIn('The corrected estimate moves 75/76 of the way from the prediction to the '
+                      "IMU's value, to the dashed centerline, and stops 0.0005 rad/s before the "
+                      "IMU's value, as the inset shows.", caption)
+        self.assertTrue(caption.endswith('The two yaw rates are example values. The two '
+                                         "variances are the drive controller's and the "
+                                         "firmware's settings."))
+
+    def test_correction_title_gives_the_three_values(self) -> None:
+        """Read the title's values of the three bells and the share of the way."""
+        figures = load_script()
+        title = figures.correction_title(figures.CORRECTION_PREDICTION,
+                                         figures.CORRECTION_MEASUREMENT)
+        self.assertIn('the prediction around 0.50, the narrow, high bell of the IMU around 0.46, '
+                      'and the dashed bell of the corrected estimate around 0.4605', title)
+        self.assertIn("75/76 of the way to the IMU's value", title)
 
 
 class TestPlotLayouts(unittest.TestCase):
@@ -410,6 +2456,443 @@ class TestFlowFigure(unittest.TestCase):
         page = TESTS_PAGE.read_text(encoding='utf-8')
         for number, step in enumerate(load_script().TOOL_STEPS, start=1):
             self.assertIn(f'\n{number}. **{step.label}:** ', page)
+
+
+class Drawable(Protocol):
+    """A drawing of the script: it returns itself as an SVG element."""
+
+    def svg(self) -> str:
+        """Return the drawing as an SVG element."""
+
+
+def svg_of(figure: Drawable) -> ElementTree.Element:
+    """Return a drawing of the script as an element tree."""
+    return ElementTree.fromstring(figure.svg())
+
+
+def texts_of(svg: ElementTree.Element) -> List[str]:
+    """Return the texts of a drawing in drawing order."""
+    return [''.join(element.itertext()) for element in svg.iter('text')]
+
+
+def has_wrapped_text(texts: Sequence[str], expected: str) -> bool:
+    """Return whether a drawing writes a text on consecutive lines, however it wraps them."""
+    for start in range(len(texts)):
+        joined = ''
+        for line in texts[start:]:
+            joined = f'{joined} {line}'.strip()
+            if joined == expected:
+                return True
+            if not expected.startswith(joined):
+                break
+    return False
+
+
+def circles_of(svg: ElementTree.Element, css_class: str) -> List[SvgPoint]:
+    """Return the middles of a drawing's circles of a class."""
+    return [SvgPoint(float(element.attrib['cx']), float(element.attrib['cy']))
+            for element in svg.iter('circle') if element.get('class') == css_class]
+
+
+def rectangles_of(svg: ElementTree.Element, css_class: str) -> List[Frame]:
+    """Return a drawing's rectangles of a class by their edges."""
+    frames = []
+    for element in svg.iter('rect'):
+        if element.get('class') == css_class:
+            x, y, width, height = (float(element.attrib[name])
+                                   for name in ('x', 'y', 'width', 'height'))
+            frames.append(Frame(x, y, x + width, y + height))
+    return frames
+
+
+class Segment(NamedTuple):
+    """A straight line of a drawing: where it starts and where it ends."""
+
+    start: SvgPoint
+    end: SvgPoint
+
+
+def straight_lines(svg: ElementTree.Element, css_class: str) -> List[Segment]:
+    """Return each straight line of a class in a drawing."""
+    lines = []
+    for element in svg.iter('path'):
+        if element.get('class') == css_class:
+            found = re.fullmatch(r'M(-?[\d.]+),(-?[\d.]+) L(-?[\d.]+),(-?[\d.]+)',
+                                 element.attrib['d'])
+            assert found is not None, element.attrib['d']
+            start_x, start_y, end_x, end_y = (float(value) for value in found.groups())
+            lines.append(Segment(SvgPoint(start_x, start_y), SvgPoint(end_x, end_y)))
+    return lines
+
+
+class TestStampsFigure(unittest.TestCase):
+    """The tool page's figure of what a header stamp holds: example times from the constants.
+
+    The reads start at the stamps of the tests page's figure of the intervals. One read starts
+    late and makes the long interval, and one message arrives late and keeps its stamp.
+    """
+
+    def test_reads_are_due_every_period_and_one_starts_late(self) -> None:
+        """Compare the read period with the sample rate, and the late read with the expected."""
+        figures = load_script()
+        self.assertEqual(figures.READ_PERIOD, 1000 / EXPECTED_SAMPLE_RATE_HZ)
+        self.assertEqual(tuple(figures.late_read()), EXPECTED_LATE_READ)
+
+    def test_page_gives_the_long_interval_as_one_and_a_half_read_periods(self) -> None:
+        """Compare the two times in the tool page's sentence with the script's constants."""
+        figures = load_script()
+        sentence = LONG_INTERVAL_SENTENCE.search(TOOL_PAGE.read_text(encoding='utf-8'))
+        self.assertIsNotNone(sentence)
+        assert sentence is not None
+        self.assertEqual(int(sentence.group(1)), figures.LONG_INTERVAL)
+        self.assertEqual(int(sentence.group(2)), figures.READ_PERIOD)
+        self.assertEqual(figures.LONG_INTERVAL, 1.5 * figures.READ_PERIOD)
+
+    def test_page_traces_as_many_stamps_as_the_figure_draws(self) -> None:
+        """Look for the number of stamps, as a word, in the tool page's sentence."""
+        figures = load_script()
+        count = figures.NUMBER_WORDS[len(figures.STAMPS_WITH_ONE_LONG_INTERVAL)]
+        self.assertIn(f'In the figure, trace each of the {count} stamps from its sample down to '
+                      'the bag', TOOL_PAGE.read_text(encoding='utf-8'))
+
+    def test_each_message_arrives_after_its_read_and_before_the_next_message(self) -> None:
+        """Check the arrivals' number, their rising order and each one's read before it."""
+        figures = load_script()
+        arrivals = figures.message_arrivals()
+        self.assertEqual(len(arrivals), len(figures.STAMPS_WITH_ONE_LONG_INTERVAL))
+        self.assertEqual(arrivals, sorted(set(arrivals)))
+        for stamp, arrival in zip(figures.STAMPS_WITH_ONE_LONG_INTERVAL, arrivals):
+            self.assertGreater(arrival, stamp + figures.READ_DURATION)
+
+    def test_only_the_message_stamped_20_ms_takes_longer_than_the_others(self) -> None:
+        """Compare each message's delay with the shortest one."""
+        figures = load_script()
+        delays = [arrival - stamp for stamp, arrival
+                  in zip(figures.STAMPS_WITH_ONE_LONG_INTERVAL, figures.message_arrivals())]
+        late = [stamp for stamp, delay in zip(figures.STAMPS_WITH_ONE_LONG_INTERVAL, delays)
+                if delay > min(delays)]
+        self.assertEqual(late, [EXPECTED_LATE_MESSAGE_STAMP])
+
+    def test_each_layout_brackets_the_intervals_and_counts_only_the_long_one(self) -> None:
+        """Read the interval labels, the long bracket's two ends and the text that counts it."""
+        figures = load_script()
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            labels = [label for label in texts_of(svg) if re.fullmatch(r'\d+ ms', label)]
+            self.assertEqual(labels, EXPECTED_INTERVAL_LABELS, layout.name)
+            long_brackets = [element.attrib['d'] for element in svg.iter('path')
+                             if element.get('class') == 'long-interval']
+            self.assertEqual(len(long_brackets), 1, layout.name)
+            bracket = re.match(r'M([\d.]+),[\d.]+ H([\d.]+)', long_brackets[0])
+            assert bracket is not None
+            start, end = bracket.groups()
+            self.assertAlmostEqual(float(start), layout.x(40), delta=SVG_COORDINATE_TOLERANCE)
+            self.assertAlmostEqual(float(end), layout.x(75), delta=SVG_COORDINATE_TOLERANCE)
+            self.assertEqual(texts_of(svg).count('longer than 30 ms: counted'), 1, layout.name)
+
+    def test_each_layout_draws_each_stamp_and_its_read_at_its_time(self) -> None:
+        """Compare each stamp's dot and each read's two edges with their times on the axis."""
+        figures = load_script()
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            reads_y = figures.STAMPS_ROWS[layout.css_class].reads
+            dots = [x for x, y in circles_of(svg, 'stamp-dot') if y < reads_y]
+            reads = [frame for frame in rectangles_of(svg, 'sensor-read')
+                     if frame.top < reads_y < frame.bottom]
+            stamps = figures.STAMPS_WITH_ONE_LONG_INTERVAL
+            self.assertEqual(len(dots), len(stamps), layout.name)
+            self.assertEqual(len(reads), len(stamps), layout.name)
+            for stamp, dot_x, read in zip(stamps, dots, reads):
+                self.assertAlmostEqual(dot_x, layout.x(stamp), delta=SVG_COORDINATE_TOLERANCE)
+                self.assertAlmostEqual(read.left, layout.x(stamp),
+                                       delta=SVG_COORDINATE_TOLERANCE)
+                self.assertAlmostEqual(read.right, layout.x(stamp + figures.READ_DURATION),
+                                       delta=SVG_COORDINATE_TOLERANCE)
+
+    def test_each_layout_marks_where_the_late_read_was_due_and_when_it_started(self) -> None:
+        """Compare the mark's place with the due time, and read the text beside it."""
+        figures = load_script()
+        due, started = EXPECTED_LATE_READ
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            marks = circles_of(svg, 'due-mark')
+            self.assertEqual(len(marks), 1, layout.name)
+            self.assertAlmostEqual(marks[0].x, layout.x(due), delta=SVG_COORDINATE_TOLERANCE)
+            self.assertTrue(has_wrapped_text(texts_of(svg),
+                                             f'due at {due}, taken late at {started}'),
+                            layout.name)
+
+    def test_each_layout_stores_each_message_at_its_arrival_with_its_stamp(self) -> None:
+        """Compare each bag box's middle with its arrival, and read the stamp under it."""
+        figures = load_script()
+        stamps = figures.STAMPS_WITH_ONE_LONG_INTERVAL
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            bag_y = figures.STAMPS_ROWS[layout.css_class].bag
+            boxes = [frame for frame in rectangles_of(svg, 'bag-box')
+                     if frame.top < bag_y < frame.bottom]
+            self.assertEqual(len(boxes), len(stamps), layout.name)
+            for box, arrival in zip(boxes, figures.message_arrivals()):
+                self.assertAlmostEqual((box.left + box.right) / 2, layout.x(arrival),
+                                       delta=SVG_COORDINATE_TOLERANCE)
+            # Each box's label is the nearest text under it that stands within its width
+            labels = [min(((float(element.attrib['y']), ''.join(element.itertext()))
+                           for element in svg.iter('text')
+                           if box.left <= float(element.attrib['x']) <= box.right
+                           and float(element.attrib['y']) > box.bottom))[1]
+                      for box in boxes]
+            self.assertEqual(labels, ['stamp 0'] + [str(stamp) for stamp in stamps[1:]],
+                             layout.name)
+
+    def test_late_messages_line_is_dashed_and_the_others_solid_in_both_schemes(self) -> None:
+        """Check the stroke that each message's line shows with, in its layout and both schemes.
+
+        The late message's line differs from the others only by its dashes.
+        """
+        figures = load_script()
+        html = (ROOT / 'includes' / 'imu-noise-stamps.html').read_text(encoding='utf-8')
+        late = elements_with_class(html, 'path', 'late-message-line')
+        others = elements_with_class(html, 'path', 'message-line')
+        layouts = len(figures.STAMPS_LAYOUTS)
+        self.assertEqual((len(late), len(others)),
+                         (layouts, layouts * len(figures.STAMPS_WITH_ONE_LONG_INTERVAL)))
+        undashed: Dict[Look, Set[Tuple[Tuple[str, str], ...]]] = defaultdict(set)
+        for element in late + others:
+            styles = drawn_styles(html, element)
+            self.assertEqual({look.dark for look in styles}, {False, True})
+            for look, style in styles.items():
+                self.assertTrue(stroke_shows(style), look)
+                self.assertEqual(style['fill'], 'none', look)
+                if element in late:
+                    self.assertEqual(len(dash_pattern(style)), 2, look)
+                    dash, gap = dash_pattern(style)
+                    self.assertGreater(dash, 0, look)
+                    self.assertGreater(gap, 0, look)
+                else:
+                    self.assertEqual(dash_pattern(style), (), look)
+                undashed[look].add(tuple(sorted((name, value) for name, value in style.items()
+                                                if name != 'stroke-dasharray')))
+        for look, found in undashed.items():
+            self.assertEqual(len(found), 1, look)
+
+    def test_each_layout_dashes_only_the_late_messages_arrow(self) -> None:
+        """Count the solid and the dashed arrows, and compare the dashed one's tip."""
+        figures = load_script()
+        late_arrival = figures.message_arrivals()[figures.LATE_MESSAGE_INDEX]
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            self.assertEqual(len(straight_lines(svg, 'message-line')),
+                             len(figures.STAMPS_WITH_ONE_LONG_INTERVAL), layout.name)
+            heads = [element.attrib['d'] for element in svg.iter('path')
+                     if element.get('class') == 'late-message-head']
+            self.assertEqual(len(straight_lines(svg, 'late-message-line')), 1, layout.name)
+            self.assertEqual(len(heads), 1, layout.name)
+            tip = HEAD_TIP.match(heads[0])
+            assert tip is not None
+            self.assertAlmostEqual(float(tip.group(1)), layout.x(late_arrival),
+                                   delta=SVG_COORDINATE_TOLERANCE)
+
+    def test_each_layout_writes_arrives_late_left_of_the_dashed_arrow(self) -> None:
+        """Compare each word's start with the dashed arrow's x at the word's height."""
+        figures = load_script()
+        for layout in figures.STAMPS_LAYOUTS:
+            svg = svg_of(figures.stamps_figure(layout))
+            (start, end), = straight_lines(svg, 'late-message-line')
+            for label in ('arrives', 'late'):
+                x, y = one_text_position(svg, label)
+                arrow_x = start.x + (y - start.y) / (end.y - start.y) * (end.x - start.x)
+                self.assertLess(x, arrow_x, f'{layout.name}: {label}')
+
+    def test_each_layout_writes_the_header_the_row_names_the_note_and_the_legend(self) -> None:
+        """Check each text in both layouts, on as many lines as the layout wraps it to."""
+        figures = load_script()
+        for layout in figures.STAMPS_LAYOUTS:
+            texts = texts_of(svg_of(figures.stamps_figure(layout)))
+            for expected in [EXPECTED_STAMPS_HEADER, EXPECTED_STAMPS_NOTE] + EXPECTED_ROW_NAMES:
+                self.assertTrue(has_wrapped_text(texts, expected), f'{layout.name}: {expected}')
+            for entry in EXPECTED_STAMPS_LEGEND:
+                self.assertEqual(texts.count(entry), 1, f'{layout.name}: {entry}')
+
+    def test_stamps_title_and_caption_give_the_late_read_and_the_late_message(self) -> None:
+        """Read both texts' sentences on the late read and message, and the whole caption."""
+        figures = load_script()
+        due, started = EXPECTED_LATE_READ
+        for text in (figures.stamps_title(), figures.stamps_caption()):
+            self.assertIn(f'The read due at {due} ms starts at {started} ms', text)
+            self.assertIn(f'stamped {EXPECTED_LATE_MESSAGE_STAMP} ms arrives late', text)
+        self.assertIn('0, 20, 40, 75 and 95 ms', figures.stamps_title())
+        self.assertEqual(
+            figures.stamps_caption(),
+            'Example times, not a measurement. The read due at 60 ms starts at 75 ms. The '
+            'report counts the 35 ms between the stamps 40 ms and 75 ms, because that is longer '
+            'than 30 ms. The message stamped 20 ms arrives late but keeps its stamp, so the '
+            'intervals between the stamps stay the same.')
+
+    def test_tool_page_shows_the_stamps_figure_once(self) -> None:
+        """Count the include's line on the tool page."""
+        page = TOOL_PAGE.read_text(encoding='utf-8')
+        self.assertEqual(page.count('--8<-- "includes/imu-noise-stamps.html"'), 1)
+
+
+def signed_number(text: str) -> float:
+    """Return the value of a number as a page writes it, with a minus sign or a plus sign."""
+    return float(text.strip().replace('−', '-'))
+
+
+def head_tips(svg: ElementTree.Element, css_class: str) -> List[SvgPoint]:
+    """Return the tip of each arrowhead of a class."""
+    tips = []
+    for element in svg.iter('path'):
+        if element.get('class') == css_class:
+            tip = HEAD.fullmatch(element.attrib['d'])
+            assert tip is not None, element.attrib['d']
+            tips.append(SvgPoint(float(tip.group(1)), float(tip.group(2))))
+    return tips
+
+
+class TestTiltFigure(unittest.TestCase):
+    """The tool page's figure of a sensor at rest, level and tilted, from the script's constants.
+
+    The force at rest points straight up in both views. Tilted, its parts along z and y form a
+    right angle and end at the force's tip.
+    """
+
+    def test_tilted_force_has_the_pages_parts_and_keeps_its_length(self) -> None:
+        """Compare the two parts, rounded, with the page's values, and their joint length."""
+        figures = load_script()
+        parts = figures.parts_of_the_force(figures.TILT)
+        self.assertEqual(f'{parts.along_y:.3f}', '0.855')
+        self.assertEqual(f'{parts.along_z:.3f}', '9.773')
+        self.assertAlmostEqual(figures.force_length(parts), figures.FORCE_AT_REST)
+
+    def test_page_gives_the_tilts_numbers_as_the_script_computes_them(self) -> None:
+        """Compare the nine numbers of the tool page's sentences with the script's values."""
+        figures = load_script()
+        sentences = TILT_SENTENCES.search(TOOL_PAGE.read_text(encoding='utf-8'))
+        self.assertIsNotNone(sentences)
+        assert sentences is not None
+        force, tilt, cos_force, cos_tilt, along_z, sin_force, sin_tilt, along_y, length = (
+            float(value) for value in sentences.groups())
+        parts = figures.parts_of_the_force(figures.TILT)
+        self.assertEqual([force, cos_force, sin_force], [figures.FORCE_AT_REST] * 3)
+        self.assertEqual([tilt, cos_tilt, sin_tilt], [figures.TILT] * 3)
+        self.assertEqual(along_z, round(parts.along_z, 3))
+        self.assertEqual(along_y, round(parts.along_y, 3))
+        self.assertEqual(length, round(figures.force_length(parts), 3))
+
+    def test_page_gives_remos_x_mean_and_the_tilt_that_alone_would_explain_it(self) -> None:
+        """Check the x mean of the BNO055 page's table and the tilt from the force at rest.
+
+        Tilt alone puts the share mean / force of the force on x: the sine of the angle by which
+        x points below the horizontal, about 1.35°.
+        """
+        figures = load_script()
+        row = MEASURED_MEANS_ROW.search(DRIVER_PAGE.read_text(encoding='utf-8'))
+        sentences = REMO_X_SENTENCES.search(TOOL_PAGE.read_text(encoding='utf-8'))
+        self.assertIsNotNone(row)
+        self.assertIsNotNone(sentences)
+        assert row is not None and sentences is not None
+        measured_x = signed_number(row.group(2).split(',')[0])
+        tilt = math.degrees(math.asin(-measured_x / figures.FORCE_AT_REST))
+        self.assertEqual(f'{tilt:.2f}', '1.35')
+        self.assertEqual(signed_number(sentences.group(1)), round(measured_x, 3))
+        self.assertEqual(float(sentences.group(2)), round(tilt, 1))
+        self.assertEqual(signed_number(sentences.group(3)), round(measured_x, 3))
+
+    def test_each_view_draws_the_force_straight_up_to_scale(self) -> None:
+        """Compare the arrow's x at both ends with the origin's, and its length with the scale."""
+        figures = load_script()
+        force_pixels = figures.FORCE_AT_REST * figures.TILT_PIXELS_PER_FORCE
+        for layout in figures.TILT_LAYOUTS:
+            svg = svg_of(figures.tilt_figure(layout))
+            bands = drawn_curves(svg, 'force-parts')
+            tips = head_tips(svg, 'gravity-head')
+            self.assertEqual(len(tips), len(figures.TILT_VIEWS), layout.name)
+            for line, tip, band in zip(drawn_curves(svg, 'gravity-line'), tips, bands):
+                start, end = line
+                origin = band[0]
+                self.assertEqual([start.x, end.x, tip.x], [origin.x] * 3, layout.name)
+                self.assertAlmostEqual(origin.y - tip.y, force_pixels,
+                                       delta=SVG_COORDINATE_TOLERANCE)
+
+    def test_tilted_views_parts_meet_at_a_right_angle_at_the_forces_tip(self) -> None:
+        """Measure the two parts' lengths and the angle between them on the drawing."""
+        figures = load_script()
+        parts = figures.parts_of_the_force(figures.TILT)
+        scale = figures.TILT_PIXELS_PER_FORCE
+        for layout in figures.TILT_LAYOUTS:
+            svg = svg_of(figures.tilt_figure(layout))
+            level_band, tilted_band = drawn_curves(svg, 'force-parts')
+            origin, corner, end = tilted_band
+            # Each part of the force as its step on the drawing, to the right and down
+            along_z = SvgPoint(corner.x - origin.x, corner.y - origin.y)
+            along_y = SvgPoint(end.x - corner.x, end.y - corner.y)
+            self.assertAlmostEqual(math.hypot(*along_z), parts.along_z * scale, delta=0.2)
+            self.assertAlmostEqual(math.hypot(*along_y), parts.along_y * scale, delta=0.2)
+            cosine = ((along_z.x * along_y.x + along_z.y * along_y.y)
+                      / (math.hypot(*along_z) * math.hypot(*along_y)))
+            self.assertAlmostEqual(cosine, 0, delta=0.02, msg=layout.name)
+            self.assertEqual(end, head_tips(svg, 'gravity-head')[1], layout.name)
+            self.assertEqual(level_band[1], level_band[2], layout.name)
+
+    def test_tilted_view_lifts_the_y_axis_by_the_tilt(self) -> None:
+        """Measure the rise of each view's y axis on the drawing."""
+        figures = load_script()
+        for layout in figures.TILT_LAYOUTS:
+            svg = svg_of(figures.tilt_figure(layout))
+            axes = drawn_curves(svg, 'frame-axis-line')
+            self.assertEqual(len(axes), 2 * len(figures.TILT_VIEWS), layout.name)
+            for view, y_axis in zip(figures.TILT_VIEWS, axes[0::2]):
+                (start_x, start_y), (end_x, end_y) = y_axis
+                rise = math.degrees(math.atan2(start_y - end_y, end_x - start_x))
+                self.assertAlmostEqual(rise, view.tilt, delta=0.1, msg=layout.name)
+
+    def test_each_layout_writes_the_views_titles_means_lengths_and_parts(self) -> None:
+        """Count the expected texts, and read the parts' lines in their order."""
+        figures = load_script()
+        for layout in figures.TILT_LAYOUTS:
+            texts = texts_of(svg_of(figures.tilt_figure(layout)))
+            for title, means in zip(EXPECTED_TILT_TITLES, EXPECTED_TILT_MEANS):
+                self.assertEqual(texts.count(title), 1, f'{layout.name}: {title}')
+                self.assertEqual(texts.count(means), 1, f'{layout.name}: {means}')
+            self.assertEqual(texts.count(EXPECTED_TILT_LENGTH), 2, layout.name)
+            self.assertEqual(texts.count('along y: nothing'), 1, layout.name)
+            level_part, tilted_part = texts.index('all of it'), texts.index('then along y:')
+            self.assertEqual(texts[level_part - 1:level_part + 1], EXPECTED_LEVEL_PARTS)
+            self.assertEqual(texts[tilted_part - 2:tilted_part + 2], EXPECTED_TILTED_PARTS)
+            self.assertTrue(has_wrapped_text(texts, EXPECTED_TILT_HEADER), layout.name)
+
+    def test_narrow_layout_stacks_the_views_and_the_wide_one_puts_them_side_by_side(
+            self) -> None:
+        """Compare the places of the two views' titles in each layout."""
+        figures = load_script()
+        for layout in figures.TILT_LAYOUTS:
+            svg = svg_of(figures.tilt_figure(layout))
+            (level_x, level_y), (tilted_x, tilted_y) = (one_text_position(svg, title)
+                                                        for title in EXPECTED_TILT_TITLES)
+            if layout.side_by_side:
+                self.assertEqual(level_y, tilted_y)
+                self.assertEqual(tilted_x - level_x, figures.TILT_PANEL_WIDTH)
+            else:
+                self.assertEqual(level_x, tilted_x)
+                self.assertEqual(tilted_y - level_y, figures.TILT_PANEL_HEIGHT)
+
+    def test_tilt_title_and_caption_give_the_parts_and_the_length(self) -> None:
+        """Read the title's two phrases with the numbers, and the whole caption."""
+        figures = load_script()
+        self.assertIn('Tilted, 9.773 m/s² of the force is along z and 0.855 m/s² along y',
+                      figures.tilt_title())
+        self.assertIn('level and tilted by 5° about its x axis', figures.tilt_title())
+        self.assertEqual(
+            figures.tilt_caption(),
+            'When the sensor tilts, the parts along z and y meet at a right angle. Added '
+            'together, they give the upward arrow of the specific force again, with its length '
+            'of 9.810 m/s². The x axis reads 0 in both views.')
+
+    def test_tool_page_shows_the_tilt_figure_once(self) -> None:
+        """Count the include's line on the tool page."""
+        page = TOOL_PAGE.read_text(encoding='utf-8')
+        self.assertEqual(page.count('--8<-- "includes/imu-noise-tilt.html"'), 1)
 
 
 if __name__ == '__main__':

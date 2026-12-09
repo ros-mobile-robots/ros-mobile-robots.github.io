@@ -56,7 +56,7 @@
 <text class="note" x="133.3" y="164" text-anchor="middle">about 0.5 rad, 29°</text>
 <g transform="translate(320.0,126)"><g transform="rotate(-85.9)"><rect class="wheel" x="-5" y="-15" width="13" height="4" rx="1.5"/><rect class="wheel" x="-5" y="11" width="13" height="4" rx="1.5"/><rect class="body" x="-14" y="-11" width="28" height="22" rx="4"/><path class="heading" d="M0,0 H17"/><path class="heading-head" d="M23,0 L15,-4 L15,4 z"/></g><path class="start-heading" d="M0,0 H34"/><path class="turned" d="M29,0 A29,29 0 0 0 2.1,-28.9"/><path class="turned-head" transform="translate(2.1,-28.9) rotate(-175.9)" d="M3,0 L-4,-3.5 L-4,3.5 z"/></g>
 <text class="note" x="354" y="164" text-anchor="end">about 1.5 rad, 86°</text>
-<text class="row-title" x="8" y="186" text-anchor="start">Turn rate about the upward axis, ω<tspan class="sub" dy="3">z</tspan><tspan dy="-3">​</tspan>, in rad/s</text>
+<text class="row-title" x="8" y="186" text-anchor="start">Turn rate about the upward axis, in rad/s</text>
 <path class="grid" d="M40.0,256.0 H348.0"/>
 <text class="note" x="34" y="260" text-anchor="end">0</text>
 <path class="grid" d="M40.0,213.1 H348.0"/>
@@ -83,5 +83,5 @@
 <text class="note" x="194" y="390" text-anchor="middle">simulation time since the test’s first command, in s</text>
 </svg>
 </div>
-<figcaption markdown="span">The left turn, as a plan over simulation time. The robot’s headings follow from the commanded turn rate: 0.5 rad/s turns the robot by 0.5 rad, about 29°, in each second. The simulated robot needs a moment to reach the turn rate, so it turns a little less.</figcaption>
+<figcaption markdown="span">The left turn, as a plan over simulation time. The robot’s headings follow from the commanded turn rate: 0.5 rad/s turns the robot by 0.5 rad, about 29°, in each second. The simulated robot needs a moment to reach the turn rate, so it turns a little less. The band shows where the mean $\overline{\tilde\omega}_z$ of the reported yaw rates must lie.</figcaption>
 </figure>

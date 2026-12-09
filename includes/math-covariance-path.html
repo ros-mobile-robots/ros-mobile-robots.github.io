@@ -1,0 +1,351 @@
+<!-- Written by scripts/figures/math_basics_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-math .lv-fig .noise-band{fill:var(--lv-imu);fill-opacity:.17;stroke:none}
+.lv-math .lv-fig .noise-curve{fill:none;stroke:var(--lv-imu);stroke-width:2}
+.lv-math .lv-fig .band-edge{fill:none;stroke:var(--lv-imu);stroke-width:1}
+.lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
+.lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
+.lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .point{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-math .lv-fig .sign{font-size:17px;font-weight:700}
+.lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-math .lv-fig .axis-head{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-math .lv-fig .unit-circle{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-math .lv-fig .quaternion-radius{fill:none;stroke:var(--lv-estimate);stroke-width:2.2}
+.lv-math .lv-fig .opposite-radius{fill:none;stroke:var(--lv-estimate);stroke-width:1.5;stroke-dasharray:5 3}
+.lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+.lv-math .lv-fig .pair-open{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-opacity:.7;stroke-width:.8}
+.lv-math .lv-fig .plot-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-opacity:.6}
+.lv-math .lv-fig .matrix-bracket{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .flat-ellipse{fill:none;stroke:var(--lv-estimate);stroke-width:2.6}
+.lv-math .lv-fig .path-driven{fill:none;stroke:var(--md-default-fg-color);stroke-width:2;stroke-dasharray:8 4}
+.lv-math .lv-fig .path-ahead{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:2 4}
+.lv-math .lv-fig .dimension-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .open-point{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.8}
+</style>
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-math">
+<svg class="lv-fig" viewBox="0 0 300 300" role="img" aria-labelledby="math-covariance-path-title"><title id="math-covariance-path-title">A robot drove at 45 degrees to the x axis to its estimated position, the middle of a cloud of 200 places where it stopped. The ellipse of one standard deviation reaches 2.83 cm along the path and 1.41 cm across it. The place A lies 2 cm along x and 2 cm along y from the estimated position, at the end of the long semi-axis</title>
+<circle class="pair" cx="185.2" cy="104.2" r="2"/>
+<circle class="pair" cx="143.3" cy="188.4" r="2"/>
+<circle class="pair" cx="142.1" cy="198.6" r="2"/>
+<circle class="pair" cx="170.8" cy="126.4" r="2"/>
+<circle class="pair" cx="107.3" cy="155.9" r="2"/>
+<circle class="pair" cx="165.7" cy="110.6" r="2"/>
+<circle class="pair" cx="182.8" cy="92.9" r="2"/>
+<circle class="pair" cx="209.8" cy="126.4" r="2"/>
+<circle class="pair" cx="98.5" cy="164.9" r="2"/>
+<circle class="pair" cx="167.4" cy="75.6" r="2"/>
+<circle class="pair" cx="178.6" cy="119.0" r="2"/>
+<circle class="pair" cx="187.7" cy="140.7" r="2"/>
+<circle class="pair" cx="180.0" cy="94.7" r="2"/>
+<circle class="pair" cx="145.4" cy="173.0" r="2"/>
+<circle class="pair" cx="163.5" cy="141.9" r="2"/>
+<circle class="pair" cx="124.5" cy="163.2" r="2"/>
+<circle class="pair" cx="135.7" cy="140.0" r="2"/>
+<circle class="pair" cx="95.5" cy="213.7" r="2"/>
+<circle class="pair" cx="156.7" cy="157.4" r="2"/>
+<circle class="pair" cx="151.2" cy="181.3" r="2"/>
+<circle class="pair" cx="158.4" cy="161.3" r="2"/>
+<circle class="pair" cx="165.6" cy="207.2" r="2"/>
+<circle class="pair" cx="156.3" cy="79.5" r="2"/>
+<circle class="pair" cx="168.8" cy="164.7" r="2"/>
+<circle class="pair" cx="137.7" cy="230.6" r="2"/>
+<circle class="pair" cx="144.8" cy="172.1" r="2"/>
+<circle class="pair" cx="171.7" cy="129.7" r="2"/>
+<circle class="pair" cx="189.1" cy="152.7" r="2"/>
+<circle class="pair" cx="182.9" cy="108.9" r="2"/>
+<circle class="pair" cx="141.7" cy="147.6" r="2"/>
+<circle class="pair" cx="163.3" cy="120.6" r="2"/>
+<circle class="pair" cx="197.5" cy="144.3" r="2"/>
+<circle class="pair" cx="86.2" cy="201.7" r="2"/>
+<circle class="pair" cx="91.4" cy="131.4" r="2"/>
+<circle class="pair" cx="171.2" cy="169.8" r="2"/>
+<circle class="pair" cx="111.2" cy="146.4" r="2"/>
+<circle class="pair" cx="91.7" cy="151.0" r="2"/>
+<circle class="pair" cx="152.3" cy="159.8" r="2"/>
+<circle class="pair" cx="123.6" cy="186.6" r="2"/>
+<circle class="pair" cx="114.8" cy="170.8" r="2"/>
+<circle class="pair" cx="60.6" cy="126.8" r="2"/>
+<circle class="pair" cx="143.2" cy="140.3" r="2"/>
+<circle class="pair" cx="93.0" cy="143.3" r="2"/>
+<circle class="pair" cx="83.9" cy="231.0" r="2"/>
+<circle class="pair" cx="135.7" cy="176.7" r="2"/>
+<circle class="pair" cx="135.8" cy="166.1" r="2"/>
+<circle class="pair" cx="91.7" cy="160.7" r="2"/>
+<circle class="pair" cx="101.5" cy="169.8" r="2"/>
+<circle class="pair" cx="153.1" cy="93.1" r="2"/>
+<circle class="pair" cx="149.5" cy="147.3" r="2"/>
+<circle class="pair" cx="185.9" cy="167.9" r="2"/>
+<circle class="pair" cx="213.8" cy="97.2" r="2"/>
+<circle class="pair" cx="174.0" cy="130.8" r="2"/>
+<circle class="pair" cx="177.4" cy="168.1" r="2"/>
+<circle class="pair" cx="92.7" cy="166.7" r="2"/>
+<circle class="pair" cx="184.6" cy="122.9" r="2"/>
+<circle class="pair" cx="190.5" cy="125.3" r="2"/>
+<circle class="pair" cx="197.9" cy="130.3" r="2"/>
+<circle class="pair" cx="110.2" cy="193.6" r="2"/>
+<circle class="pair" cx="122.6" cy="135.7" r="2"/>
+<circle class="pair" cx="76.4" cy="210.1" r="2"/>
+<circle class="pair" cx="132.1" cy="178.2" r="2"/>
+<circle class="pair" cx="94.1" cy="211.3" r="2"/>
+<circle class="pair" cx="175.8" cy="86.8" r="2"/>
+<circle class="pair" cx="143.4" cy="168.9" r="2"/>
+<circle class="pair" cx="261.5" cy="110.9" r="2"/>
+<circle class="pair" cx="115.7" cy="197.7" r="2"/>
+<circle class="pair" cx="89.5" cy="212.3" r="2"/>
+<circle class="pair" cx="189.3" cy="104.3" r="2"/>
+<circle class="pair" cx="107.4" cy="173.4" r="2"/>
+<circle class="pair" cx="228.2" cy="78.3" r="2"/>
+<circle class="pair" cx="194.0" cy="90.7" r="2"/>
+<circle class="pair" cx="112.4" cy="119.7" r="2"/>
+<circle class="pair" cx="132.2" cy="143.0" r="2"/>
+<circle class="pair" cx="113.8" cy="184.8" r="2"/>
+<circle class="pair" cx="153.1" cy="139.3" r="2"/>
+<circle class="pair" cx="132.9" cy="122.7" r="2"/>
+<circle class="pair" cx="168.0" cy="152.3" r="2"/>
+<circle class="pair" cx="178.6" cy="91.6" r="2"/>
+<circle class="pair" cx="136.5" cy="125.3" r="2"/>
+<circle class="pair" cx="205.1" cy="110.5" r="2"/>
+<circle class="pair" cx="113.5" cy="142.0" r="2"/>
+<circle class="pair" cx="64.5" cy="228.8" r="2"/>
+<circle class="pair" cx="191.3" cy="147.7" r="2"/>
+<circle class="pair" cx="163.7" cy="112.7" r="2"/>
+<circle class="pair" cx="178.5" cy="184.2" r="2"/>
+<circle class="pair" cx="118.3" cy="194.2" r="2"/>
+<circle class="pair" cx="141.9" cy="134.6" r="2"/>
+<circle class="pair" cx="164.2" cy="151.4" r="2"/>
+<circle class="pair" cx="168.4" cy="154.1" r="2"/>
+<circle class="pair" cx="135.6" cy="186.1" r="2"/>
+<circle class="pair" cx="201.1" cy="94.6" r="2"/>
+<circle class="pair" cx="173.5" cy="134.0" r="2"/>
+<circle class="pair" cx="178.0" cy="124.2" r="2"/>
+<circle class="pair" cx="161.4" cy="142.5" r="2"/>
+<circle class="pair" cx="136.6" cy="176.5" r="2"/>
+<circle class="pair" cx="187.6" cy="152.5" r="2"/>
+<circle class="pair" cx="62.6" cy="193.4" r="2"/>
+<circle class="pair" cx="140.2" cy="179.8" r="2"/>
+<circle class="pair" cx="173.4" cy="131.0" r="2"/>
+<circle class="pair" cx="215.3" cy="112.1" r="2"/>
+<circle class="pair" cx="131.4" cy="144.1" r="2"/>
+<circle class="pair" cx="108.4" cy="188.0" r="2"/>
+<circle class="pair" cx="153.9" cy="191.8" r="2"/>
+<circle class="pair" cx="134.3" cy="128.3" r="2"/>
+<circle class="pair" cx="173.2" cy="151.0" r="2"/>
+<circle class="pair" cx="114.5" cy="170.5" r="2"/>
+<circle class="pair" cx="176.8" cy="103.6" r="2"/>
+<circle class="pair" cx="169.2" cy="128.2" r="2"/>
+<circle class="pair" cx="112.6" cy="141.0" r="2"/>
+<circle class="pair" cx="162.3" cy="104.5" r="2"/>
+<circle class="pair" cx="138.8" cy="155.0" r="2"/>
+<circle class="pair" cx="109.8" cy="189.5" r="2"/>
+<circle class="pair" cx="165.8" cy="153.0" r="2"/>
+<circle class="pair" cx="143.1" cy="125.4" r="2"/>
+<circle class="pair" cx="140.1" cy="181.0" r="2"/>
+<circle class="pair" cx="127.7" cy="188.1" r="2"/>
+<circle class="pair" cx="171.8" cy="168.6" r="2"/>
+<circle class="pair" cx="173.2" cy="143.3" r="2"/>
+<circle class="pair" cx="147.3" cy="152.0" r="2"/>
+<circle class="pair" cx="113.0" cy="172.7" r="2"/>
+<circle class="pair" cx="133.0" cy="195.0" r="2"/>
+<circle class="pair" cx="186.5" cy="182.1" r="2"/>
+<circle class="pair" cx="151.5" cy="90.2" r="2"/>
+<circle class="pair" cx="151.9" cy="152.8" r="2"/>
+<circle class="pair" cx="148.0" cy="158.0" r="2"/>
+<circle class="pair" cx="185.0" cy="81.0" r="2"/>
+<circle class="pair" cx="152.1" cy="133.4" r="2"/>
+<circle class="pair" cx="181.3" cy="157.3" r="2"/>
+<circle class="pair" cx="110.3" cy="211.8" r="2"/>
+<circle class="pair" cx="174.2" cy="183.2" r="2"/>
+<circle class="pair" cx="94.8" cy="147.8" r="2"/>
+<circle class="pair" cx="229.3" cy="115.6" r="2"/>
+<circle class="pair" cx="134.8" cy="170.1" r="2"/>
+<circle class="pair" cx="126.1" cy="138.4" r="2"/>
+<circle class="pair" cx="213.1" cy="99.4" r="2"/>
+<circle class="pair" cx="141.1" cy="168.0" r="2"/>
+<circle class="pair" cx="94.4" cy="249.0" r="2"/>
+<circle class="pair" cx="131.7" cy="212.0" r="2"/>
+<circle class="pair" cx="123.1" cy="197.9" r="2"/>
+<circle class="pair" cx="228.1" cy="61.9" r="2"/>
+<circle class="pair" cx="200.7" cy="98.7" r="2"/>
+<circle class="pair" cx="100.4" cy="159.7" r="2"/>
+<circle class="pair" cx="117.4" cy="160.6" r="2"/>
+<circle class="pair" cx="139.8" cy="110.2" r="2"/>
+<circle class="pair" cx="172.7" cy="145.3" r="2"/>
+<circle class="pair" cx="145.1" cy="148.8" r="2"/>
+<circle class="pair" cx="108.4" cy="212.4" r="2"/>
+<circle class="pair" cx="186.0" cy="125.7" r="2"/>
+<circle class="pair" cx="133.6" cy="178.5" r="2"/>
+<circle class="pair" cx="138.0" cy="190.0" r="2"/>
+<circle class="pair" cx="236.8" cy="77.1" r="2"/>
+<circle class="pair" cx="124.3" cy="157.1" r="2"/>
+<circle class="pair" cx="138.5" cy="203.9" r="2"/>
+<circle class="pair" cx="169.0" cy="102.5" r="2"/>
+<circle class="pair" cx="188.2" cy="127.0" r="2"/>
+<circle class="pair" cx="124.2" cy="112.3" r="2"/>
+<circle class="pair" cx="68.8" cy="255.7" r="2"/>
+<circle class="pair" cx="169.3" cy="247.4" r="2"/>
+<circle class="pair" cx="117.8" cy="138.1" r="2"/>
+<circle class="pair" cx="164.6" cy="143.3" r="2"/>
+<circle class="pair" cx="185.2" cy="120.8" r="2"/>
+<circle class="pair" cx="144.7" cy="183.5" r="2"/>
+<circle class="pair" cx="187.1" cy="46.0" r="2"/>
+<circle class="pair" cx="213.2" cy="119.7" r="2"/>
+<circle class="pair" cx="118.9" cy="148.8" r="2"/>
+<circle class="pair" cx="94.9" cy="152.0" r="2"/>
+<circle class="pair" cx="185.4" cy="167.4" r="2"/>
+<circle class="pair" cx="167.8" cy="167.6" r="2"/>
+<circle class="pair" cx="162.8" cy="117.6" r="2"/>
+<circle class="pair" cx="187.6" cy="116.7" r="2"/>
+<circle class="pair" cx="151.3" cy="132.2" r="2"/>
+<circle class="pair" cx="122.8" cy="171.2" r="2"/>
+<circle class="pair" cx="91.6" cy="126.9" r="2"/>
+<circle class="pair" cx="177.7" cy="86.3" r="2"/>
+<circle class="pair" cx="213.1" cy="118.0" r="2"/>
+<circle class="pair" cx="164.5" cy="116.3" r="2"/>
+<circle class="pair" cx="99.8" cy="186.7" r="2"/>
+<circle class="pair" cx="172.4" cy="136.1" r="2"/>
+<circle class="pair" cx="111.0" cy="109.3" r="2"/>
+<circle class="pair" cx="92.0" cy="231.1" r="2"/>
+<circle class="pair" cx="105.9" cy="174.8" r="2"/>
+<circle class="pair" cx="129.9" cy="140.9" r="2"/>
+<circle class="pair" cx="185.4" cy="110.1" r="2"/>
+<circle class="pair" cx="66.8" cy="175.6" r="2"/>
+<circle class="pair" cx="254.2" cy="130.9" r="2"/>
+<circle class="pair" cx="163.5" cy="182.2" r="2"/>
+<circle class="pair" cx="187.4" cy="144.6" r="2"/>
+<circle class="pair" cx="207.2" cy="124.8" r="2"/>
+<circle class="pair" cx="158.5" cy="104.1" r="2"/>
+<circle class="pair" cx="211.7" cy="97.7" r="2"/>
+<circle class="pair" cx="120.5" cy="168.3" r="2"/>
+<circle class="pair" cx="96.9" cy="215.6" r="2"/>
+<circle class="pair" cx="150.3" cy="137.1" r="2"/>
+<circle class="pair" cx="200.0" cy="147.4" r="2"/>
+<circle class="pair" cx="144.7" cy="198.3" r="2"/>
+<circle class="pair" cx="92.5" cy="210.4" r="2"/>
+<circle class="pair" cx="202.2" cy="109.6" r="2"/>
+<circle class="pair" cx="209.6" cy="78.8" r="2"/>
+<circle class="pair" cx="149.3" cy="228.7" r="2"/>
+<path class="path-ahead" d="M150.0,150.0 L290.0,10.0"/>
+<path class="path-driven" d="M10.0,290.0 L150.0,150.0"/>
+<path class="angle-head" d="M59.0,241.0 L56.2,252.3 L47.7,243.8 z"/>
+<path class="ring-fill" d="M185.0,115.0 A49.5,24.7 -45 0 1 115.0,185.0 A49.5,24.7 -45 0 1 185.0,115.0 z"/>
+<path class="ring" d="M185.0,115.0 A49.5,24.7 -45 0 1 115.0,185.0 A49.5,24.7 -45 0 1 185.0,115.0 z"/>
+<path class="reference" d="M150.0,150.0 H185.0 V115.0"/>
+<path class="semi-axis" d="M150.0,150.0 L185.0,115.0"/>
+<path class="angle-head" d="M185.0,115.0 L183.3,121.8 L178.2,116.7 z"/>
+<path class="semi-axis" d="M150.0,150.0 L132.5,132.5"/>
+<path class="angle-head" d="M132.5,132.5 L139.3,134.2 L134.2,139.3 z"/>
+<text class="halo" x="169.5" y="165.0" text-anchor="middle">2 cm</text>
+<text class="halo" x="191.0" y="138.5" text-anchor="start">2 cm</text>
+<circle class="point" cx="185.0" cy="115.0" r="5"/>
+<text class="strong halo" x="194.0" y="109.0" text-anchor="start">A</text>
+<circle class="point" cx="150.0" cy="150.0" r="5"/>
+<path class="tick" d="M155.0,157.0 l14,26"/>
+<text class="halo" x="174.0" y="196.0" text-anchor="start">estimated position</text>
+<text class="note halo" x="82.5" y="205.5" text-anchor="end">drove less far</text>
+<text class="halo" x="73.0" y="258.5" text-anchor="start">path from the start,</text>
+<text class="halo" x="73.0" y="273.5" text-anchor="start">at 45° to the x axis</text>
+<path class="axis" d="M22.0,58.0 L52.0,58.0"/>
+<path class="axis-head" d="M52.0,58.0 L46.0,61.6 L46.0,54.4 z"/>
+<text x="60.0" y="62.0" text-anchor="middle"><tspan class="variable">x</tspan></text>
+<path class="axis" d="M22.0,58.0 L22.0,28.0"/>
+<path class="axis-head" d="M22.0,28.0 L25.6,34.0 L18.4,34.0 z"/>
+<text x="22.0" y="22.0" text-anchor="middle"><tspan class="variable">y</tspan></text>
+<path class="dimension-line" d="M251.0,282.0 v8 M251.0,286.0 H286.0 M286.0,282.0 v8"/>
+<text class="note" x="268.5" y="279.0" text-anchor="middle">2 cm</text>
+</svg>
+<figcaption>A robot drove at 45° to the <em>x</em> axis. Each small dot is a place where the robot stopped in one of 200 drives, as constructed examples. The large dot is the estimated position, the mean of the cloud. The ellipse reaches one standard deviation: 2.83 cm along the path and 1.41 cm across the path. The error along the path and the error across the path have the covariance 0. A is the place of a robot that drove 2.83 cm farther than estimated. Example values.</figcaption>
+</figure>

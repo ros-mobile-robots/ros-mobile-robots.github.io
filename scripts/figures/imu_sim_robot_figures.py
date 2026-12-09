@@ -1,6 +1,6 @@
 """Generate the figures of the IMU Simulation pages that show a robot.
 
-It writes three includes, as inline SVG that follows the site's light and dark colors:
+It writes four includes, as inline SVG that follows the site's light and dark colors:
 
 - includes/imu-sim-frames.html, for docs/packages/imu/simulation/position-and-axes.md:
   chassis_link, imu_joint and imu_link, in one tab per robot. Remo from above and from the
@@ -15,6 +15,10 @@ It writes three includes, as inline SVG that follows the site's light and dark c
   sensor reads, at rest, while the robot speeds up and in a turn. The three drawings are a
   level, noise-free example: the floor is level, the motion is exactly the named one, and the
   readings have no noise. They don't show a recorded run.
+- includes/quaternions-remo-mounting.html, for docs/theory/preliminaries/quaternions.md: Remo's
+  frames from above, the drawing of the frames' figure, with an inset under it that draws
+  chassis_link's x direction and a dotted ray parallel to imu_link's x axis at one origin, and
+  the arc of imu_joint's yaw from the first to the second.
 
 Remo is a schematic, drawn to scale from the numbers of its public model, remo_description 2.5.0
 (urdf/remo.urdf.xacro and config/remo/*.yaml). DiffBot is a schematic from the numbers of
@@ -38,8 +42,12 @@ from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import convex_hull
+from board_drawings import direction_across
+from board_drawings import dot
 from board_drawings import Drawing
 from board_drawings import figure_element
+from board_drawings import offset_point
 from board_drawings import PanelWidths
 from board_drawings import Point
 from board_drawings import style_element
@@ -47,20 +55,15 @@ from board_drawings import svg_element
 from board_drawings import svg_subscript
 from board_drawings import Tab
 from board_drawings import tab_set
+from board_drawings import Vector3
+from board_drawings import View
+from board_drawings import view_from_behind
 # The simulation's gravity and the left turn of test_imu.py have one source, the timelines' script
 from imu_sim_test_figures import GAZEBO_GRAVITY
 from imu_sim_test_figures import TURN_RATE
 
 # The first line of each include: the script that writes it
 INCLUDE_COMMENT = '<!-- Written by scripts/figures/imu_sim_robot_figures.py -->'
-
-
-class Vector3(NamedTuple):
-    """A position in m or a direction without a unit, in chassis_link's axes."""
-
-    x: float  # forward
-    y: float  # to the left
-    z: float  # up
 
 
 class Box(NamedTuple):
@@ -121,7 +124,9 @@ HUB_RADIUS = HUB_RADIUS_FRACTION * WHEEL_RADIUS
 # config/remo/caster_wheel.yaml: dx and the ball's radius
 CASTER_X = -0.051
 CASTER_RADIUS = 0.012
-# remo.urdf.xacro, imu_xyz and imu_rpy: where imu_joint puts imu_link on chassis_link
+# remo.urdf.xacro, imu_xyz and imu_rpy: where imu_joint puts imu_link on chassis_link. IMU_YAW is
+# imu_rpy's yaw in rad, the quarter turn that its -1.5707963 rounds. The figures of the
+# Localization and the Quaternions page take both robots' yaws from here
 IMU_POSITION = Vector3(-0.0401, 0.0234, 0.013)
 IMU_YAW = -math.pi / 2
 # The BNO055 board along imu_link's x, y and z axes: diffbot's config/diffbot/sensors.yaml
@@ -142,8 +147,10 @@ DIFFBOT_FLOOR_Z = DIFFBOT_AXLE_Z - DIFFBOT_WHEEL_RADIUS
 DIFFBOT_CASTER_X = -0.077 - 0.016
 DIFFBOT_CASTER_Z = 0.0045 - 0.04
 DIFFBOT_CASTER_RADIUS = 0.015
-# diffbot.urdf.xacro, imu_xyz and imu_rpy: placeholders, the mounting on DiffBot isn't measured
+# diffbot.urdf.xacro, imu_xyz and imu_rpy: placeholders, the mounting on DiffBot isn't measured.
+# DIFFBOT_IMU_YAW is imu_rpy's yaw in rad: no turn, so imu_link has chassis_link's axes
 DIFFBOT_IMU_POSITION = Vector3(0.0, 0.0, 0.01)
+DIFFBOT_IMU_YAW = 0.0
 
 # chassis_link's origin and the directions of its x, y and z axes
 CHASSIS_ORIGIN = Vector3(0.0, 0.0, 0.0)
@@ -153,11 +160,19 @@ UP = Vector3(0.0, 0.0, 1.0)
 # A frame's x, y and z axes as directions in chassis_link's axes
 FrameAxes = Tuple[Vector3, Vector3, Vector3]
 CHASSIS_AXES: FrameAxes = (FORWARD, LEFT, UP)
-IMU_AXES: FrameAxes = (
-    Vector3(math.cos(IMU_YAW), math.sin(IMU_YAW), 0.0),
-    Vector3(-math.sin(IMU_YAW), math.cos(IMU_YAW), 0.0),
-    UP)
+
+
+def yawed_axes(yaw: float) -> FrameAxes:
+    """Return the axes of a frame that a joint turns by yaw in rad about chassis_link's z axis."""
+    return (Vector3(math.cos(yaw), math.sin(yaw), 0.0),
+            Vector3(-math.sin(yaw), math.cos(yaw), 0.0),
+            UP)
+
+
+IMU_AXES = yawed_axes(IMU_YAW)  # imu_link's axes on Remo
 AXIS_NAMES = ('x', 'y', 'z')
+
+
 # The labels of the frames' tabs, the same as those of the Markdown tabs on the page
 REMO_TAB_LABEL = 'Remo'
 DIFFBOT_TAB_LABEL = 'DiffBot'
@@ -220,6 +235,7 @@ RULES = (
     ('.imu-fig .shaft', 'fill:none;stroke-width:2.4;stroke-linecap:round'),
     ('.imu-fig .turn', 'stroke-width:2'),
     ('.imu-fig .thin', 'stroke-width:1.5'),
+    ('.imu-fig .accent', 'stroke-width:1.3'),
     ('.imu-fig .dashed', 'stroke-dasharray:4 3'),
     ('.imu-fig .head', 'stroke:none'),
     ('.imu-fig .ring', f'fill:{BG};stroke-width:1.8'),
@@ -227,57 +243,6 @@ RULES = (
      '.imu-fig text.acceleration,.imu-fig text.reading', 'stroke:none;font-weight:700'),
     ('.imu-fig text.halo', f'stroke:{BG}'),
 )
-
-
-def dot(first: Vector3, second: Vector3) -> float:
-    """Return the dot product of two vectors."""
-    return sum(first_component * second_component
-               for first_component, second_component in zip(first, second))
-
-
-def cross(first: Vector3, second: Vector3) -> Vector3:
-    """Return the cross product of two vectors."""
-    return Vector3(first.y * second.z - first.z * second.y,
-                   first.z * second.x - first.x * second.z,
-                   first.x * second.y - first.y * second.x)
-
-
-def offset_point(start: Vector3, direction: Vector3, length: float = 1.0) -> Vector3:
-    """Return the position that lies length times direction away from start."""
-    return Vector3(start.x + length * direction.x, start.y + length * direction.y,
-                   start.z + length * direction.z)
-
-
-def normalized(vector: Vector3) -> Vector3:
-    """Return the vector with length 1."""
-    length = math.sqrt(dot(vector, vector))
-    return Vector3(vector.x / length, vector.y / length, vector.z / length)
-
-
-class View(NamedTuple):
-    """A parallel projection of chassis_link's axes onto the drawing.
-
-    right and up are the directions that point to the right and upward on the drawing. scale is
-    in SVG units per m, and origin is where chassis_link's origin lies on the drawing.
-    """
-
-    right: Vector3
-    up: Vector3
-    scale: float
-    origin: Point
-
-    def project(self, position: Vector3) -> Point:
-        """Return where a position in m lies on the drawing."""
-        return Point(self.origin.x + self.scale * dot(position, self.right),
-                     self.origin.y - self.scale * dot(position, self.up))
-
-    def on_drawing(self, direction: Vector3, length: float) -> Point:
-        """Return a direction as an offset on the drawing, for an arrow of length SVG units."""
-        return Point(length * dot(direction, self.right), -length * dot(direction, self.up))
-
-    def toward_viewer(self, direction: Vector3) -> float:
-        """Return how much of a direction points out of the drawing, toward the viewer."""
-        return dot(direction, cross(self.right, self.up))
 
 
 def view_from_above(scale: float, origin: Point) -> View:
@@ -288,19 +253,6 @@ def view_from_above(scale: float, origin: Point) -> View:
 def view_from_the_side(scale: float, origin: Point) -> View:
     """Return the view from the robot's right side, with the robot's front on the right."""
     return View(right=FORWARD, up=UP, scale=scale, origin=origin)
-
-
-def view_from_behind(scale: float, origin: Point, azimuth: float, elevation: float) -> View:
-    """Return a view from behind and above the robot.
-
-    azimuth turns the viewer to the robot's right, and elevation lifts the viewer, both in
-    degrees.
-    """
-    turn, lift = math.radians(azimuth), math.radians(elevation)
-    right = Vector3(math.sin(turn), -math.cos(turn), 0.0)
-    up = Vector3(math.sin(lift) * math.cos(turn), math.sin(lift) * math.sin(turn),
-                 math.cos(lift))
-    return View(right, up, scale, origin)
 
 
 class Figure:
@@ -492,27 +444,6 @@ def draw_box(figure: Figure, view: View, box: Box, css_class: str) -> None:
         figure.polygon([view.project(corner) for corner in face], css_class)
 
 
-def convex_hull(points: Sequence[Point]) -> List[Point]:
-    """Return the corners of the smallest convex shape around the points."""
-    ordered = sorted(set(points))
-
-    def turns_left(start: Point, middle: Point, end: Point) -> bool:
-        """Return whether the ordered vertices make a left turn."""
-        return ((middle.x - start.x) * (end.y - start.y)
-                - (middle.y - start.y) * (end.x - start.x)) > 0
-
-    def hull_chain(sequence: Sequence[Point]) -> List[Point]:
-        """Build one hull chain and omit its shared endpoint."""
-        hull: List[Point] = []
-        for point in sequence:
-            while len(hull) >= 2 and not turns_left(hull[-2], hull[-1], point):
-                hull.pop()
-            hull.append(point)
-        return hull[:-1]
-
-    return hull_chain(ordered) + hull_chain(ordered[::-1])
-
-
 def wheel_rim(view: View, side: WheelSide, y_offset: float, radius: float) -> List[Point]:
     """Return a circle around a wheel's axle on the drawing, y_offset from the wheel's center."""
     x, y, z = wheel_center(side)
@@ -669,6 +600,76 @@ def frames_from_above_figure() -> Figure:
     return figure
 
 
+# The inset of the mounting's figure on the Quaternions page, under the drawing from above: the
+# x direction of chassis_link and a dotted ray parallel to imu_link's x axis at one origin, with
+# the arc of imu_joint's yaw between them. Its own rules draw the ray as round dots, apart from
+# the dashed line of imu_joint, and the arc in the text's color
+MOUNTING_HEIGHT = 440
+MOUNTING_INSET = InsetBounds(78, 312, 262, 432)
+MOUNTING_INSET_REACH = 54  # SVG units, the two directions' arrows
+MOUNTING_INSET_RADIUS = 30  # SVG units, the arc's
+MOUNTING_ARC_STEPS = 40
+MOUNTING_RULES = RULES + (
+    ('.imu-fig .ray', 'stroke-dasharray:.1 4.6'),
+    ('.imu-fig .shaft.yaw', f'stroke:{FG}'),
+    ('.imu-fig .head.yaw', f'fill:{FG}'),
+)
+
+
+def yaw_arc_points(origin: Point, start: Point, yaw: float, radius: float) -> List[Point]:
+    """Return the points of an arc around origin, from the direction of start turned by yaw.
+
+    yaw is in radians about the z axis, which points at the viewer from above. A positive yaw
+    turns counterclockwise on the drawing, whose y axis points down.
+    """
+    first = math.atan2(start.y - origin.y, start.x - origin.x)
+    return [Point(origin.x + radius * math.cos(first - yaw * step / MOUNTING_ARC_STEPS),
+                  origin.y + radius * math.sin(first - yaw * step / MOUNTING_ARC_STEPS))
+            for step in range(MOUNTING_ARC_STEPS + 1)]
+
+
+def draw_mounting_yaw_inset(figure: Figure, inset: InsetBounds) -> None:
+    """Add the inset of imu_joint's yaw: both x directions at one origin and the arc between.
+
+    Seen from above, chassis_link's x direction points forward, up on the drawing, and the ray
+    parallel to imu_link's x axis to the robot's right. The arc turns from the first to the
+    second by IMU_YAW, clockwise for Remo.
+    """
+    origin = Point(inset.left + 46, inset.bottom - 22)
+    view = view_from_above(1.0, origin)
+    forward, along_imu_x = (view.on_drawing(direction, MOUNTING_INSET_REACH)
+                            for direction in (FORWARD, IMU_AXES[0]))
+    forward_end = Point(origin.x + forward.x, origin.y + forward.y)
+    ray_end = Point(origin.x + along_imu_x.x, origin.y + along_imu_x.y)
+    figure.rectangle(Point(inset.left, inset.top), Point(inset.right, inset.bottom), 'inset', 4)
+    figure.text(Point(inset.left + 8, inset.top + 17), 'IMU mounting yaw', 'strong')
+    figure.arrow(origin, forward_end, 'x')
+    figure.arrow(origin, ray_end, 'x ray')
+    figure.text(Point(forward_end.x + 8, forward_end.y + 6), 'chassis +x', 'x')
+    figure.text(Point(ray_end.x + 6, ray_end.y - 7), 'parallel', 'x')
+    figure.text(Point(ray_end.x + 6, ray_end.y + 9), 'to IMU +x', 'x')
+    arc = yaw_arc_points(origin, forward_end, IMU_YAW, MOUNTING_INSET_RADIUS)
+    figure.curved_arrow(arc, 'turn yaw')
+    middle = arc[len(arc) // 2]
+    reach = (MOUNTING_INSET_RADIUS + 16) / MOUNTING_INSET_RADIUS
+    figure.text(Point(origin.x + reach * (middle.x - origin.x),
+                      origin.y + reach * (middle.y - origin.y) + 4), format_degrees(IMU_YAW),
+                'strong', 'middle')
+    draw_axis_ring(figure, view, Axis('z', CHASSIS_ORIGIN, UP), None)
+
+
+def mounting_figure() -> Figure:
+    """Return Remo's frames from above with the inset of imu_joint's yaw under the drawing."""
+    figure = frames_from_above_figure()
+    figure.height = MOUNTING_HEIGHT
+    figure.description += (" An inset titled IMU mounting yaw draws chassis_link's x direction, "
+                           "forward, and a dotted arrow parallel to imu_link's x axis, to the "
+                           'right, at one origin, with a clockwise arc of '
+                           f'{format_degrees(IMU_YAW)} from the first to the second.')
+    draw_mounting_yaw_inset(figure, MOUNTING_INSET)
+    return figure
+
+
 def frames_from_the_side_figure() -> Figure:
     """Return the drawing of the two frames and their joint on Remo, from its right side."""
     up = format_centimeters(IMU_POSITION.z)
@@ -746,7 +747,7 @@ def draw_magnified_diffbot_frames(figure: Figure, inset: InsetBounds) -> None:
                                min(inset.bottom - 1, band_bottom)), css_class)
     figure.elements.append('</g>')
     draw_joint(figure, view, DIFFBOT_IMU_POSITION)
-    draw_frame(figure, view, DIFFBOT_IMU_POSITION, CHASSIS_AXES, 40,
+    draw_frame(figure, view, DIFFBOT_IMU_POSITION, yawed_axes(DIFFBOT_IMU_YAW), 40,
                {'x': Point(4, -8), 'y': Point(-12, -9), 'z': Point(10, 6)})
     chassis = view.project(CHASSIS_ORIGIN)
     imu = view.project(DIFFBOT_IMU_POSITION)
@@ -797,26 +798,36 @@ def frames_on_diffbot_figure() -> Figure:
     return figure
 
 
-def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: float,
-                          radius: float, first_angle: float) -> List[Point]:
-    """Return the points of an arrow that turns about an axis in the positive direction.
+def rotation_arrow_positions(origin: Vector3, axis: Vector3, distance: float, radius: float,
+                             first_angle: float) -> List[Vector3]:
+    """Return the positions of an arrow that turns about an axis in the positive direction.
 
     Positive follows the right-hand rule: with the right thumb along the axis, the fingers curl
     in the arrow's direction. distance is how far along the axis the arrow's circle lies, and
     radius is the circle's radius, both in m. The arrow starts at first_angle, in degrees, and
     covers 290 degrees of the circle.
     """
-    helper = UP if abs(axis.z) < 0.9 else FORWARD
-    first = normalized(cross(axis, helper))
-    second = cross(axis, first)
     center = offset_point(origin, axis, distance)
-    points = []
-    for step in range(0, 291, 10):
-        angle = math.radians(first_angle + step)
-        position = offset_point(offset_point(center, first, radius * math.cos(angle)), second,
-                                radius * math.sin(angle))
-        points.append(view.project(position))
-    return points
+    return [offset_point(center, direction_across(axis, first_angle + step), radius)
+            for step in range(0, 291, 10)]
+
+
+def rotation_arrow_points(view: View, origin: Vector3, axis: Vector3, distance: float,
+                          radius: float, first_angle: float) -> List[Point]:
+    """Return the drawn points of an arrow that turns about an axis in the positive direction."""
+    return [view.project(position) for position in
+            rotation_arrow_positions(origin, axis, distance, radius, first_angle)]
+
+
+def draw_reported_angular_velocity(figure: Figure, position: Point, axis_name: str) -> None:
+    """Add the symbol of the reported angular velocity about an axis: an ω with a tilde."""
+    figure.text_markup(position, svg_subscript('ω', axis_name), f'{axis_name} halo')
+    left, top = position.x + REPORTED_TILDE.x, position.y + REPORTED_TILDE.y
+    wave = REPORTED_TILDE_WAVE
+    half_waves = [step / REPORTED_TILDE_STEPS for step in range(2 * REPORTED_TILDE_STEPS + 1)]
+    figure.polyline([Point(left + wave * half_wave,
+                           top - REPORTED_TILDE_AMPLITUDE * math.sin(math.pi * half_wave))
+                     for half_wave in half_waves], f'shaft accent {axis_name}')
 
 
 def angular_velocity_figure() -> Figure:
@@ -828,8 +839,8 @@ def angular_velocity_figure() -> Figure:
                     'curved arrow turns about each axis in the direction that counts as '
                     'positive: counterclockwise when the axis points at the viewer. The arrow '
                     'about z is the yaw rate, which is positive in a left turn: a left turn at '
-                    f'{TURN_RATE} rad/s reads {format_signed_number(TURN_RATE)} rad/s. The EKF '
-                    'fuses this value.')
+                    f'{TURN_RATE} rad/s reads about {format_signed_number(TURN_RATE)} rad/s. The '
+                    'EKF fuses this value.')
     view = view_from_behind(1300, Point(166, 168), 30, 35)
     figure.elements.append('<g class="context">')
     draw_remo_from_behind(figure, view)
@@ -850,17 +861,25 @@ def angular_velocity_figure() -> Figure:
                                                   0.2 * length, first_angles[name]),
                             f'turn {name}', 8)
     figure.circle(start, 3, 'dot')
-    figure.text_markup(Point(70, 28), svg_subscript('ω', 'z'), 'z', 'end')
-    figure.text(Point(78, 28), f'yaw rate. Left turn at {TURN_RATE} rad/s: '
+    draw_reported_angular_velocity(figure, Point(54, 28), 'z')
+    figure.text(Point(78, 28), f'yaw rate. Left turn at {TURN_RATE} rad/s: near '
                                f'{format_signed_number(TURN_RATE)} rad/s.')
     figure.text(Point(78, 44), 'The EKF fuses this value.')
-    figure.text_markup(Point(186, 150), svg_subscript('ω', 'y'), 'y halo')
-    figure.text_markup(Point(199, 246), svg_subscript('ω', 'x'), 'x halo')
+    draw_reported_angular_velocity(figure, Point(186, 150), 'y')
+    draw_reported_angular_velocity(figure, Point(199, 246), 'x')
     figure.text(Point(180, 306), 'Each curved arrow shows the direction that counts', 'note',
                 'middle')
     figure.text(Point(180, 321), 'as positive for the angular velocity about its axis', 'note',
                 'middle')
     return figure
+
+
+# The tilde over the ω of a reported angular velocity: its start from the symbol's start, the width
+# of each of its two half waves and their height, in SVG units
+REPORTED_TILDE = Point(1.4, -9.2)
+REPORTED_TILDE_WAVE = 3.4
+REPORTED_TILDE_AMPLITUDE = 1.3
+REPORTED_TILDE_STEPS = 8  # straight pieces in each half wave
 
 
 # The specific force drawings are FORCE_WIDTH wide. They draw g and f to one scale, FORCE_SCALE,
@@ -1124,10 +1143,11 @@ def panels_html(panels: Sequence[Panel]) -> str:
     return '\n'.join(divisions)
 
 
-def write_include(path: str, html: str) -> None:
+def write_include(path: str, html: str,
+                  rules: Sequence[Tuple[str, str]] = RULES) -> None:
     """Write an include: the comment that names this script, the drawings' style and html."""
     with open(path, 'w', encoding='utf-8') as include:
-        include.write(f'{INCLUDE_COMMENT}\n{style_element(RULES)}\n{html}\n')
+        include.write(f'{INCLUDE_COMMENT}\n{style_element(rules)}\n{html}\n')
 
 
 def frame_tabs() -> List[Tab]:
@@ -1169,7 +1189,8 @@ def write_angular_velocity() -> None:
                'curl in the positive direction. On Remo, `imu_link`’s y axis points forward and '
                'its x axis to the robot’s right, because the board is mounted turned by '
                f'{format_degrees(IMU_YAW)} about z, as the [figure of Remo’s frames]'
-               '(position-and-axes.md) shows.')
+               '(position-and-axes.md) shows. The tilde over an ω marks the value that the '
+               'sensor reports.')
     write_include('includes/imu-sim-angular-velocity.html', figure_element(
         'imu', panels_html([Panel(angular_velocity_figure())]), caption,
         PanelWidths(basis=300, widest=480)))
@@ -1199,23 +1220,38 @@ def specific_force_panels() -> List[Panel]:
 
 def write_specific_force() -> None:
     """Write the include with the specific force in three situations."""
-    caption = ('`linear_acceleration` is the specific force **f** = **a** − **g**: the '
-               'acceleration **a** of the sensor minus gravity **g**, in m/s². The three '
-               'drawings are a level, noise-free example: the floor is level, the robot moves '
-               'exactly as named, and the readings have no noise. The last line of each drawing '
-               'gives the reading along `imu_link`’s x, y and z axes on Remo, where the y axis '
-               'points forward. A message of the simulation differs a little, as the text '
+    caption = ('Without errors, `linear_acceleration` is the specific force **f** = **a** − '
+               '**g**: the acceleration **a** of the sensor minus gravity **g**, in m/s². The '
+               'three drawings are a level, noise-free example: the floor is level, the robot '
+               'moves exactly as named, and the readings have no noise. The last line of each '
+               'drawing gives the reading along `imu_link`’s x, y and z axes on Remo, where the '
+               'y axis points forward. A message of the simulation differs a little, as the text '
                'below the figure explains.')
     write_include('includes/imu-sim-specific-force.html', figure_element(
         'imu', panels_html(specific_force_panels()), caption,
         PanelWidths(basis=FORCE_PANEL_WIDTH, widest=FORCE_PANEL_WIDTH)))
 
 
+def write_quaternion_mounting() -> None:
+    """Write the include with Remo's frames from above and the inset of the joint's yaw."""
+    caption = ('Remo’s frames from above, to scale, as in [Position and Axes]'
+               '(../../packages/imu/simulation/position-and-axes.md#the-mounting-on-each-robot). '
+               'In the inset, the arc starts at `chassis_link`’s x direction, which points '
+               'forward, and ends at the dotted arrow parallel to `imu_link`’s x axis, which '
+               'points to the robot’s right. That clockwise quarter turn is the fixed mount’s '
+               f'yaw $\\psi$ = {format_degrees(IMU_YAW)}. `imu_link`’s y axis points forward, and '
+               'both z axes point up, out of the drawing.')
+    write_include('includes/quaternions-remo-mounting.html', figure_element(
+        'imu', panels_html([Panel(mounting_figure())]), caption,
+        PanelWidths(basis=300, widest=400)), MOUNTING_RULES)
+
+
 def main() -> None:
-    """Write the three includes."""
+    """Write the four includes."""
     write_frames()
     write_angular_velocity()
     write_specific_force()
+    write_quaternion_mounting()
 
 
 if __name__ == '__main__':
