@@ -719,7 +719,7 @@ class TestPageNumbers(unittest.TestCase):
         self.assertIn(f'$\\mathbf p_\\text{{imu}}$ = ${EXPECTED_POINT_IN_IMU}$ cm.', page)
 
     def test_page_adds_the_turned_arrow_and_the_offset_to_the_point_of_the_drawing(self) -> None:
-        """Build the sum's three columns from the script's values and look for the formula."""
+        """Build the sum's three columns from the script's values and look for its two lines."""
         in_centimeters = figures.CENTIMETERS_PER_METER
         turned = figures.in_parent(imu_sim_robot_figures.IMU_AXES, figures.POINT_IN_IMU)
         columns = []
@@ -727,8 +727,8 @@ class TestPageNumbers(unittest.TestCase):
             numbers = ' \\\\ '.join(in_a_formula(figures.format_component(in_centimeters * value))
                                     for value in vector)
             columns.append('\\begin{pmatrix} ' + numbers + ' \\end{pmatrix}')
-        self.assertIn(f'= {columns[0]} + {columns[1]} = {columns[2]}\\ \\text{{cm}}',
-                      self.page())
+        self.assertIn(f'&= {columns[0]} + {columns[1]} \\\\\n'
+                      f'&= {columns[2]}\\ \\text{{cm}}', self.page())
 
     def test_page_tells_the_reader_to_trace_the_arrows_by_the_drawings_colors(self) -> None:
         """Compare the colors that the page names with the color variables of the arrows."""

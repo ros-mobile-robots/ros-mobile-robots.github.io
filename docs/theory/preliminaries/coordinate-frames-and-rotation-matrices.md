@@ -174,8 +174,11 @@ P lies 5 cm along the IMU's x axis and 2 cm along its y axis: $\mathbf p_\text{i
 2. **Add the offset:** the arrow $\mathbf p_\text{imu}$ starts at the origin of `imu_link`, which lies at $\mathbf t$. Adding $\mathbf t$ gives the arrow $\mathbf p_\text{chassis}$.
 
 $$
-\mathbf p_\text{chassis} = R\,\mathbf p_\text{imu} + \mathbf t
-= \begin{pmatrix} 2 \\ -5 \\ 0 \end{pmatrix} + \begin{pmatrix} -4.01 \\ 2.34 \\ 1.3 \end{pmatrix} = \begin{pmatrix} -2.01 \\ -2.66 \\ 1.3 \end{pmatrix}\ \text{cm}
+\begin{aligned}
+\mathbf p_\text{chassis} &= R\,\mathbf p_\text{imu} + \mathbf t \\
+&= \begin{pmatrix} 2 \\ -5 \\ 0 \end{pmatrix} + \begin{pmatrix} -4.01 \\ 2.34 \\ 1.3 \end{pmatrix} \\
+&= \begin{pmatrix} -2.01 \\ -2.66 \\ 1.3 \end{pmatrix}\ \text{cm}
+\end{aligned}
 $$
 
 So P lies 2.01 cm behind the origin of `chassis_link`, 2.66 cm to the right of that origin and 1.3 cm above it. The way back removes the offset first and then turns.
