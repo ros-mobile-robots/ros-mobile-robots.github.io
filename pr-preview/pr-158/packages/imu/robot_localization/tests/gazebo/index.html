@@ -1941,6 +1941,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +2003,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3908,6 +3938,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3968,6 +4002,62 @@
     
   
     Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
   
 
     
@@ -5481,7 +5571,7 @@
 
 
 <h1 id="test-the-ekf-in-gazebo">Test: The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> in Gazebo</h1>
-<p>The test proves one thing in the simulation: when the wheel odometry reports a wrong turn, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s heading <span class="arithmatex">\(\theta\)</span> still follows the robot's true turn, because the filter takes the yaw rate <span class="arithmatex">\(\omega_z\)</span> from the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. The test makes the wheel odometry wrong on purpose. It gives the drive controller a wheel separation <span class="arithmatex">\(b_c\)</span> that is 25 % larger than the simulated robot's wheel separation <span class="arithmatex">\(b\)</span>. The same simulation also checks that only the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> publishes the transform <code>odom → base_footprint</code>. Both simulated robots run the test, DiffBot and Remo. The test doesn't show how the filter behaves on the real robot. <a href="#what-the-test-doesnt-show">What the test doesn't show</a> lists the differences.</p>
+<p>The test proves one thing in the simulation: when the wheel odometry reports a wrong turn, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s heading <span class="arithmatex">\(\theta\)</span> still follows the robot's true turn, because the filter takes the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> from the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. The test makes the wheel odometry wrong on purpose. It gives the drive controller a wheel separation <span class="arithmatex">\(b_c\)</span> that is 25 % larger than the simulated robot's wheel separation <span class="arithmatex">\(b\)</span>. The same simulation also checks that only the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> publishes the transform <code>odom → base_footprint</code>. Both simulated robots run the test, DiffBot and Remo. The test doesn't show how the filter behaves on the real robot. <a href="#what-the-test-doesnt-show">What the test doesn't show</a> lists the differences.</p>
 <p><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py"><code>test_ekf.py</code></a> has two tests:</p>
 <table>
 <thead>
@@ -5806,7 +5896,7 @@ v_r - v_l = \omega_\text{cmd}\, b_c
 <div class="arithmatex">\[
 \omega_z = \frac{v_r - v_l}{b} = \frac{b_c}{b}\,\omega_\text{cmd} = 1.25\,\omega_\text{cmd}
 \]</div>
-<p>The wheel odometry divides the same speed difference by <span class="arithmatex">\(b_c\)</span> and reports <span class="arithmatex">\(\omega_\text{cmd}\)</span>. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> measures the robot's true yaw rate <span class="arithmatex">\(\omega_z\)</span>. A filter that follows the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.</p>
+<p>The wheel odometry divides the same speed difference by <span class="arithmatex">\(b_c\)</span> and reports <span class="arithmatex">\(\omega_\text{cmd}\)</span>. So the robot turns 25 % more than its wheel odometry says. This constant error stands in for the errors of a real robot's wheels, slip and a wheel separation that is a little off. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> measures the robot's true yaw rate <span class="arithmatex">\(\omega_z\)</span> and reports it with noise, as <span class="arithmatex">\(\tilde\omega_z\)</span>. A filter that follows the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> ends at the true heading, and a filter that follows the wheels ends where the wheel odometry ends.</p>
 <p>The test commands <span class="arithmatex">\(\omega_\text{cmd}\)</span> = 0.5 rad/s (<a href="#the-constants"><code>TURN_VELOCITY</code></a>) for 3 s (<a href="#the-constants"><code>DURATION</code></a>). For these round numbers, the wheel odometry reports 1.5 rad and the robot turns 1.875 rad.</p>
 <p>In a run, the measured turns are a little smaller than these round numbers, as <a href="#the-turn-from-above">the figure</a> shows. The true turn stays 1.25 times the wheel odometry's turn.</p>
 </details>
@@ -5898,7 +5988,7 @@ v_r - v_l = \omega_\text{cmd}\, b_c
     <span class="k">return</span> <span class="n">math</span><span class="o">.</span><span class="n">atan2</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">),</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">end</span> <span class="o">-</span> <span class="n">start</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L86-L89"><code>yaw()</code></a>:</strong> a pose stores its orientation as a quaternion. <a href="https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089"><code>euler_from_quaternion()</code></a> returns roll, pitch and yaw, and <code>yaw()</code> returns the third, the heading <span class="arithmatex">\(\theta\)</span>.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L86-L89"><code>yaw()</code></a>:</strong> a pose stores its orientation as a quaternion. <a href="https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089"><code>euler_from_quaternion()</code></a> returns roll, pitch and yaw, and <code>yaw()</code> returns the third, the <a href="../../../../../theory/preliminaries/quaternions/#the-headings-symbol">heading <span class="arithmatex">\(\theta\)</span></a>.</li>
 <li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L92-L94"><code>turned()</code></a>:</strong> returns the change of the heading from <code>start</code> to <code>end</code>, between <span class="arithmatex">\(-\pi\)</span> and <span class="arithmatex">\(\pi\)</span>. The turn of this test is less than 2 rad, so the result is the turn itself.</li>
 </ul>
 <p>The next excerpt shows the type <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L106-L111"><code>Headings</code></a> and how a <code>HeadingObserver</code> starts, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L106-L134"><code>test_ekf.py</code>, lines 106–134</a>:</p>

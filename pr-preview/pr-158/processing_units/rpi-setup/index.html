@@ -2058,6 +2058,8 @@
       
         
       
+        
+      
     
     
     
@@ -2118,6 +2120,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../packages/imu/noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3822,6 +3852,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3882,6 +3916,62 @@
     
   
     Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../theory/preliminaries/quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
   
 
     
@@ -5304,7 +5394,7 @@ See the <a href="../jetson-nano-setup/">related section in the documentation</a>
 <p>Download <code>ubuntu-20.04.5-preinstalled-server-arm64+raspi.img.xz</code> from <a href="https://cdimage.ubuntu.com/ubuntu/releases/20.04/release/">Ubuntu's 20.04 release folder</a>, and compare its checksum with the <code>SHA256SUMS</code> file there.</p>
 <div class="admonition warning">
 <p class="admonition-title">Not yet tested with DiffBot and Remo</p>
-<p>The robots were set up with Ubuntu MATE 20.04.1, which has a desktop. Ubuntu MATE no longer offers it for download (its support for 20.04 ended in April 2023); it's only in the archive on <a href="https://releases.ubuntu-mate.org/">releases.ubuntu-mate.org</a>. Ubuntu Server hasn't been tested with the robots' hardware yet: <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr>, the serial ports, the <abbr title="Light detection and ranging. A sensor that measures distances with laser light; a 2D laser scanner turns to measure them all around.">LiDAR</abbr> and the camera. If your robot already runs Ubuntu MATE 20.04.1, you don't need to reinstall it to follow these docs.</p>
+<p>The robots were set up with Ubuntu MATE 20.04.1, which has a desktop. Ubuntu MATE's support for 20.04 ended in April 2023. The retired server <a href="https://releases.ubuntu-mate.org/">releases.ubuntu-mate.org</a> no longer hosts the image directly. It links torrents of its archive, whose <a href="https://releases.ubuntu-mate.org/checksums">checksum list</a> names the image <code>ubuntu-mate-20.04.1-desktop-arm64+raspi.img.xz</code>. This native setup with Ubuntu Server 20.04.5 hasn't been tested with the robots' hardware yet: <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr>, the serial ports, the <abbr title="Light detection and ranging. A sensor that measures distances with laser light; a 2D laser scanner turns to measure them all around.">LiDAR</abbr> and the camera. If your robot already runs Ubuntu MATE 20.04.1, you don't need to reinstall it to follow these docs.</p>
 </div>
 <p>Flash the image to an empty microSD card with <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>: under the operating system, choose <strong>Use custom</strong> and select the downloaded file. <a href="https://etcher.balena.io/">balenaEtcher</a> works too.</p>
 <div class="admonition info">
