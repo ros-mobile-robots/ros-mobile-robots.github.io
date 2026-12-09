@@ -9,6 +9,7 @@ import math
 from pathlib import Path
 import re
 import sys
+from typing import Callable
 from typing import Dict
 from typing import List
 from typing import NamedTuple
@@ -147,6 +148,18 @@ def texts_of(root: ElementTree.Element) -> List[str]:
 def include_text(include_name: str) -> str:
     """Return the text of one of the repository's includes."""
     return (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
+
+
+def written_caption(write: Callable[[], None]) -> str:
+    """Return the caption that an include writer writes, without writing a file."""
+    opener = mock.mock_open()
+    with mock.patch.object(figures, 'open', opener, create=True):
+        write()
+    written = ''.join(call.args[0] for call in opener().write.call_args_list)
+    caption = re.search(r'<figcaption[^>]*>(.*?)</figcaption>', written, re.DOTALL)
+    if caption is None:
+        raise ValueError('the writer wrote no figcaption')
+    return caption.group(1)
 
 
 def styles_by_look(include_name: str, tag: str,
@@ -400,13 +413,13 @@ class TestOneArrowFigure(unittest.TestCase):
         self.assertIn('and along the y axis of chassis_link', texts)
 
     def test_description_and_caption_say_where_the_drawn_arrow_points(self) -> None:
-        """Compare both texts' words with the drawn arrow's direction, for two mountings."""
+        """Compare the description's and the written caption's words with the drawn arrow."""
         mountings = {FORWARD: imu_sim_robot_figures.IMU_AXES,
                      LEFT: imu_sim_robot_figures.CHASSIS_AXES}
         for expected_heading, imu_axes in mountings.items():
             with mock.patch.object(figures, 'IMU_AXES', imu_axes):
                 root = svg_root(figures.one_arrow_figure())
-                caption = figures.one_arrow_caption()
+                caption = written_caption(figures.write_one_arrow)
             words = EXPECTED_ARROW_WORDS[expected_heading]
             with self.subTest(words=words):
                 self.assertAlmostEqual(heading(one_arrow(root, 'vector')), expected_heading,
