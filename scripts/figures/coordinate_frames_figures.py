@@ -219,16 +219,19 @@ def in_parent(child_axes: FrameAxes, components: Vector3) -> Vector3:
 
 
 def axis_along(components: Vector3) -> str:
-    """Return the letter of the axis along which a vector of the length 1 points.
+    """Return the letter of the positive unit axis that a vector is: x, y or z.
 
-    A ValueError says that the vector points along none of the three axes.
+    A positive unit axis has the length 1 and points in its axis's positive direction. A
+    ValueError says that the vector is none of the three, for example because it points
+    against an axis.
     """
     for index, name in enumerate(AXIS_NAMES):
         along_this_axis = all(abs(component - (1.0 if position == index else 0.0)) < SAME_NUMBER
                               for position, component in enumerate(components))
         if along_this_axis:
             return name
-    raise ValueError(f'{components_text(components)} points along none of the axes x, y and z')
+    raise ValueError(f'{components_text(components)} is none of the positive unit axes x, y '
+                     'and z')
 
 
 def floor_direction(direction: Vector3) -> FloorDirection:

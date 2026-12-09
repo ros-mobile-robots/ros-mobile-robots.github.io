@@ -330,14 +330,14 @@ class TestConversion(unittest.TestCase):
                                 Vector3(turned.x + offset.x, turned.y + offset.y,
                                         turned.z + offset.z))
 
-    def test_axis_along_names_the_axis_of_a_vector_of_the_length_1(self) -> None:
+    def test_axis_along_names_each_positive_unit_axis(self) -> None:
         """Read the letters for the three axes, one of them a little off through rounding."""
         self.assertEqual([figures.axis_along(vector) for vector in (
             Vector3(1.0, 0.0, 0.0), Vector3(6e-17, 1.0, 0.0), Vector3(0.0, 0.0, 1.0))],
             ['x', 'y', 'z'])
 
-    def test_axis_along_rejects_a_vector_along_no_axis(self) -> None:
-        """Expect a ValueError for a backward vector, a slanted one and a longer one."""
+    def test_axis_along_rejects_a_vector_that_is_no_positive_unit_axis(self) -> None:
+        """Expect a ValueError for a vector against the x axis, a slanted one and a longer one."""
         for vector in (Vector3(-1.0, 0.0, 0.0), Vector3(1.0, 1.0, 0.0), Vector3(0.0, 2.0, 0.0)):
             with self.assertRaises(ValueError, msg=str(vector)):
                 figures.axis_along(vector)
