@@ -11,10 +11,12 @@ svg_subscript(), svg_element() with its arrowhead markers, Point and Box for a p
 rectangle in a drawing, and Drawing, which collects the elements of one layout and draws its
 rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML around a
 drawing it has figure_element(), the figure with its panels and its caption, and tab_set(), a set
-of content tabs. normal_values() makes the random values of a figure's example, the same in every
-run. point_beyond() places a name beyond an arrow's end. Figures of something in space share
-Vector3, its functions dot(), cross(), normalized(), offset_point() and direction_across(), and
-View, which projects a position onto the drawing.
+of content tabs. hatch_pattern() is the pattern of a hatched area, which shows without its color.
+normal_values() makes the random values of a figure's example, the same in every run.
+point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
+points, such as a body's projected corners. Figures of something in space share Vector3,
+its functions dot(), cross(), normalized(), offset_point() and direction_across(), and View,
+which projects a position onto the drawing.
 """
 
 import math
@@ -71,6 +73,32 @@ def point_beyond(start: Point, end: Point, distance: float) -> Point:
     reach = math.hypot(end.x - start.x, end.y - start.y)
     return Point(end.x + distance * (end.x - start.x) / reach,
                  end.y + distance * (end.y - start.y) / reach)
+
+
+def convex_hull(points: Sequence[Point]) -> List[Point]:
+    """Return the corners of the smallest convex shape around the points.
+
+    For at most one distinct point, the shape is that point.
+    """
+    ordered = sorted(set(points))
+    if len(ordered) <= 1:
+        return ordered
+
+    def turns_left(start: Point, middle: Point, end: Point) -> bool:
+        """Return whether the ordered vertices make a left turn."""
+        return ((middle.x - start.x) * (end.y - start.y)
+                - (middle.y - start.y) * (end.x - start.x)) > 0
+
+    def hull_chain(sequence: Sequence[Point]) -> List[Point]:
+        """Build one hull chain and omit its shared endpoint."""
+        hull: List[Point] = []
+        for point in sequence:
+            while len(hull) >= 2 and not turns_left(hull[-2], hull[-1], point):
+                hull.pop()
+            hull.append(point)
+        return hull[:-1]
+
+    return hull_chain(ordered) + hull_chain(ordered[::-1])
 
 
 class Vector3(NamedTuple):
@@ -185,6 +213,28 @@ def arrowhead_marker(marker_id: str, head_class: str = 'arrow-head',
     return (f'<marker id="{marker_id}" viewBox="0 0 10 10" refX="9" refY="5" '
             f'markerWidth="7" markerHeight="7" orient="{orientation}">'
             f'<path class="{head_class}" d="M0,0 L10,5 L0,10 z"/></marker>')
+
+
+def hatch_pattern_id(drawing_name: str) -> str:
+    """Return the ID of a drawing's hatch pattern, which starts with the drawing's name.
+
+    A drawing's name is unique on its page, so the ID is too.
+    """
+    return f'{drawing_name}-hatch'
+
+
+def hatch_pattern(drawing_name: str, css_prefix: str) -> str:
+    """Return the SVG definition of a drawing's hatch pattern: slanted strokes on a ground.
+
+    A shape with the attribute fill="url(#ID)" is filled with the pattern, with the ID that
+    hatch_pattern_id() gives for the drawing. css_prefix starts the CSS classes of the pattern's
+    two parts, prefix-ground and prefix-stroke: a figure's own classes keep its hatch apart from
+    another figure's on the same page.
+    """
+    return (f'<defs><pattern id="{hatch_pattern_id(drawing_name)}" width="4" height="4" '
+            'patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            f'<rect class="{css_prefix}-ground" width="4" height="4"/>'
+            f'<path class="{css_prefix}-stroke" d="M0,0 V4"/></pattern></defs>')
 
 
 def svg_element(name: str, css_classes: str, size: Tuple[float, float], title: str,

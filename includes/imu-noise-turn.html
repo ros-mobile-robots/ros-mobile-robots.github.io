@@ -96,14 +96,18 @@
 .lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
-.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
 .lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
 .lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
 .lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
 .lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
 .lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
-.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
-.lv-noise .lv-fig .deviation-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
 .lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
 .lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
 .lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
@@ -123,7 +127,7 @@
 </style>
 <div class="lv-space">
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
-<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 358" role="img" aria-labelledby="imu-noise-turn-title"><title id="imu-noise-turn-title">A turn of a robot against time: the true yaw rate, the same curve shifted up by the bias, and the readings scattered around the shifted curve. At one reading, an arrow up marks the bias and an arrow down the noise</title>
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 542" role="img" aria-labelledby="imu-noise-turn-title"><title id="imu-noise-turn-title">A turn of a robot against time: the true yaw rate, the expected reading, which is the same curve shifted up by the bias, and the readings scattered around the expected reading. At the reading at 0.90 s, an arrow up marks the bias and an arrow down the noise. An enlarged box shows this reading on its own scale: the bias leads from 0.50 up to 0.60 rad/s, and the noise from there down to the reading at 0.54 rad/s</title>
 <text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
 <path class="level" d="M44,222.5 H290"/>
 <text class="note" x="39.0" y="226.5" text-anchor="end">0</text>
@@ -224,13 +228,6 @@
 <circle class="reading" cx="284.5" cy="192.8" r="1.3"/>
 <circle class="reading" cx="287.3" cy="209.8" r="1.3"/>
 <circle class="reading" cx="290.0" cy="203.5" r="1.3"/>
-<circle class="marked-reading" cx="167.0" cy="74.0" r="3"/>
-<path class="bias-line" d="M160.0,85.0 V62.5"/>
-<path class="bias-head" d="M160.0,57.5 L164.2,64.5 L155.8,64.5 z"/>
-<path class="noise-line" d="M174.0,57.5 V69.0"/>
-<path class="noise-head" d="M174.0,74.0 L169.8,67.0 L178.2,67.0 z"/>
-<text class="halo" x="155.0" y="75.2" text-anchor="end"><tspan class="variable">b</tspan></text>
-<text class="halo" x="179.0" y="69.8" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
 <path class="axis" d="M44,30 V250.0 H290"/>
 <path class="tick" d="M44.0,250.0 v4"/>
 <text class="note" x="44.0" y="267.0" text-anchor="middle">0</text>
@@ -241,151 +238,196 @@
 <path class="tick" d="M249.0,250.0 v4"/>
 <text class="note" x="249.0" y="267.0" text-anchor="middle">1.5</text>
 <text class="note" x="167.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
-<path class="true-line" d="M4.0,308.0 H28.0"/>
+<rect class="selection" x="137.0" y="46.5" width="60.0" height="44.0" rx="2"/>
+<text class="halo" x="167.0" y="104.5" text-anchor="middle">0.90 s</text>
+<circle class="marked-reading" cx="167.0" cy="74.0" r="3.2"/>
+<path class="bias-line" d="M160.0,85.0 V62.5"/>
+<path class="bias-head" d="M160.0,57.5 L164.2,64.5 L155.8,64.5 z"/>
+<path class="noise-line" d="M174.0,57.5 V69.0"/>
+<path class="noise-head" d="M174.0,74.0 L169.8,67.0 L178.2,67.0 z"/>
+<text class="halo" x="155.0" y="75.2" text-anchor="end"><tspan class="variable">b</tspan></text>
+<text class="halo" x="179.0" y="69.8" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
+<path class="true-line" d="M4.0,308 H28.0"/>
 <text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
-<path class="shifted-line" d="M4.0,326.0 H28.0"/>
-<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<path class="shifted-line" d="M4.0,326 H28.0"/>
+<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
 <circle class="reading" cx="16.0" cy="344.0" r="2"/>
-<text x="34.0" y="348.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<text x="34.0" y="348.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
 <path class="accent" d="M36.6,339.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<rect class="detail-box" x="42.0" y="366.0" width="216.0" height="172.0" rx="4"/>
+<text class="strong" x="52.0" y="384.0" text-anchor="start">enlarged: the marked reading</text>
+<text class="note" x="52.0" y="400.0" text-anchor="start">0.90 s, values in rad/s</text>
+<path class="axis" d="M82.0,418.0 V530.0"/>
+<path class="tick" d="M82.0,520.0 h-4"/>
+<text class="note" x="75.0" y="524.0" text-anchor="end">0.50</text>
+<path class="tick" d="M82.0,430.0 h-4"/>
+<text class="note" x="75.0" y="434.0" text-anchor="end">0.60</text>
+<path class="tick" d="M82.0,484.0 h-4"/>
+<text class="note" x="75.0" y="488.0" text-anchor="end">0.54</text>
+<path class="true-line" d="M82.0,520.0 H202.0"/>
+<path class="shifted-line" d="M82.0,430.0 H202.0"/>
+<text x="208.0" y="524.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan></text>
+<text x="208.0" y="434.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan></text>
+<path class="bias-line" d="M98.0,520.0 V435.0"/>
+<path class="bias-head" d="M98.0,430.0 L102.2,437.0 L93.8,437.0 z"/>
+<text x="105.0" y="506.0" text-anchor="start"><tspan class="variable">b</tspan><tspan> = +0.10</tspan></text>
+<path class="noise-line" d="M132.0,430.0 V473.5"/>
+<path class="noise-head" d="M132.0,478.5 L127.8,471.5 L136.2,471.5 z"/>
+<text x="140.0" y="459.0" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5"> = −0.06</tspan></text>
+<circle class="marked-reading" cx="132.0" cy="484.0" r="4.5"/>
+<text x="142.0" y="489.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5"> = </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan><tspan> + </tspan><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
+<path class="accent" d="M144.6,480.4 q1.55,-1.9 3.10,0 t3.10,0"/>
 </svg>
-<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 340" role="img" aria-labelledby="imu-noise-turn-wide-title"><title id="imu-noise-turn-wide-title">A turn of a robot against time: the true yaw rate, the same curve shifted up by the bias, and the readings scattered around the shifted curve. At one reading, an arrow up marks the bias and an arrow down the noise</title>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 340" role="img" aria-labelledby="imu-noise-turn-wide-title"><title id="imu-noise-turn-wide-title">A turn of a robot against time: the true yaw rate, the expected reading, which is the same curve shifted up by the bias, and the readings scattered around the expected reading. At the reading at 0.90 s, an arrow up marks the bias and an arrow down the noise. An enlarged box shows this reading on its own scale: the bias leads from 0.50 up to 0.60 rad/s, and the noise from there down to the reading at 0.54 rad/s</title>
 <text class="note" x="4.0" y="13.0" text-anchor="start">yaw rate in rad/s</text>
-<path class="level" d="M44,222.5 H530"/>
+<path class="level" d="M44,222.5 H300"/>
 <text class="note" x="39.0" y="226.5" text-anchor="end">0</text>
-<path class="level" d="M44,153.8 H530"/>
+<path class="level" d="M44,153.8 H300"/>
 <text class="note" x="39.0" y="157.8" text-anchor="end">0.25</text>
-<path class="level" d="M44,85.0 H530"/>
+<path class="level" d="M44,85.0 H300"/>
 <text class="note" x="39.0" y="89.0" text-anchor="end">0.5</text>
-<path class="true-line" d="M44.0,222.5 L46.7,222.5 L49.4,222.5 L52.1,222.5 L54.8,222.5 L57.5,222.5 L60.2,222.5 L62.9,222.5 L65.6,222.5 L68.3,222.5 L71.0,222.5 L73.7,222.5 L76.4,222.5 L79.1,222.5 L81.8,222.5 L84.5,222.5 L87.2,222.5 L89.9,222.5 L92.6,222.5 L95.3,222.5 L98.0,222.5 L100.7,222.5 L103.4,222.5 L106.1,222.5 L108.8,222.5 L111.5,222.5 L114.2,222.5 L116.9,222.5 L119.6,222.5 L122.3,222.5 L125.0,222.5 L127.7,222.1 L130.4,221.0 L133.1,219.1 L135.8,216.6 L138.5,213.3 L141.2,209.4 L143.9,204.8 L146.6,199.8 L149.3,194.2 L152.0,188.1 L154.7,181.7 L157.4,175.0 L160.1,168.0 L162.8,160.9 L165.5,153.7 L168.2,146.6 L170.9,139.5 L173.6,132.5 L176.3,125.8 L179.0,119.4 L181.7,113.3 L184.4,107.7 L187.1,102.7 L189.8,98.1 L192.5,94.2 L195.2,90.9 L197.9,88.4 L200.6,86.5 L203.3,85.4 L206.0,85.0 L208.7,85.0 L211.4,85.0 L214.1,85.0 L216.8,85.0 L219.5,85.0 L222.2,85.0 L224.9,85.0 L227.6,85.0 L230.3,85.0 L233.0,85.0 L235.7,85.0 L238.4,85.0 L241.1,85.0 L243.8,85.0 L246.5,85.0 L249.2,85.0 L251.9,85.0 L254.6,85.0 L257.3,85.0 L260.0,85.0 L262.7,85.0 L265.4,85.0 L268.1,85.0 L270.8,85.0 L273.5,85.0 L276.2,85.0 L278.9,85.0 L281.6,85.0 L284.3,85.0 L287.0,85.0 L289.7,85.0 L292.4,85.0 L295.1,85.0 L297.8,85.0 L300.5,85.0 L303.2,85.0 L305.9,85.0 L308.6,85.0 L311.3,85.0 L314.0,85.0 L316.7,85.0 L319.4,85.0 L322.1,85.0 L324.8,85.0 L327.5,85.0 L330.2,85.0 L332.9,85.0 L335.6,85.0 L338.3,85.0 L341.0,85.0 L343.7,85.0 L346.4,85.0 L349.1,85.0 L351.8,85.0 L354.5,85.0 L357.2,85.0 L359.9,85.0 L362.6,85.0 L365.3,85.0 L368.0,85.0 L370.7,85.4 L373.4,86.5 L376.1,88.4 L378.8,90.9 L381.5,94.2 L384.2,98.1 L386.9,102.7 L389.6,107.7 L392.3,113.3 L395.0,119.4 L397.7,125.8 L400.4,132.5 L403.1,139.5 L405.8,146.6 L408.5,153.8 L411.2,160.9 L413.9,168.0 L416.6,175.0 L419.3,181.7 L422.0,188.1 L424.7,194.2 L427.4,199.8 L430.1,204.8 L432.8,209.4 L435.5,213.3 L438.2,216.6 L440.9,219.1 L443.6,221.0 L446.3,222.1 L449.0,222.5 L451.7,222.5 L454.4,222.5 L457.1,222.5 L459.8,222.5 L462.5,222.5 L465.2,222.5 L467.9,222.5 L470.6,222.5 L473.3,222.5 L476.0,222.5 L478.7,222.5 L481.4,222.5 L484.1,222.5 L486.8,222.5 L489.5,222.5 L492.2,222.5 L494.9,222.5 L497.6,222.5 L500.3,222.5 L503.0,222.5 L505.7,222.5 L508.4,222.5 L511.1,222.5 L513.8,222.5 L516.5,222.5 L519.2,222.5 L521.9,222.5 L524.6,222.5 L527.3,222.5 L530.0,222.5"/>
-<path class="shifted-line" d="M44.0,195.0 L46.7,195.0 L49.4,195.0 L52.1,195.0 L54.8,195.0 L57.5,195.0 L60.2,195.0 L62.9,195.0 L65.6,195.0 L68.3,195.0 L71.0,195.0 L73.7,195.0 L76.4,195.0 L79.1,195.0 L81.8,195.0 L84.5,195.0 L87.2,195.0 L89.9,195.0 L92.6,195.0 L95.3,195.0 L98.0,195.0 L100.7,195.0 L103.4,195.0 L106.1,195.0 L108.8,195.0 L111.5,195.0 L114.2,195.0 L116.9,195.0 L119.6,195.0 L122.3,195.0 L125.0,195.0 L127.7,194.6 L130.4,193.5 L133.1,191.6 L135.8,189.1 L138.5,185.8 L141.2,181.9 L143.9,177.3 L146.6,172.3 L149.3,166.7 L152.0,160.6 L154.7,154.2 L157.4,147.5 L160.1,140.5 L162.8,133.4 L165.5,126.2 L168.2,119.1 L170.9,112.0 L173.6,105.0 L176.3,98.3 L179.0,91.9 L181.7,85.8 L184.4,80.2 L187.1,75.2 L189.8,70.6 L192.5,66.7 L195.2,63.4 L197.9,60.9 L200.6,59.0 L203.3,57.9 L206.0,57.5 L208.7,57.5 L211.4,57.5 L214.1,57.5 L216.8,57.5 L219.5,57.5 L222.2,57.5 L224.9,57.5 L227.6,57.5 L230.3,57.5 L233.0,57.5 L235.7,57.5 L238.4,57.5 L241.1,57.5 L243.8,57.5 L246.5,57.5 L249.2,57.5 L251.9,57.5 L254.6,57.5 L257.3,57.5 L260.0,57.5 L262.7,57.5 L265.4,57.5 L268.1,57.5 L270.8,57.5 L273.5,57.5 L276.2,57.5 L278.9,57.5 L281.6,57.5 L284.3,57.5 L287.0,57.5 L289.7,57.5 L292.4,57.5 L295.1,57.5 L297.8,57.5 L300.5,57.5 L303.2,57.5 L305.9,57.5 L308.6,57.5 L311.3,57.5 L314.0,57.5 L316.7,57.5 L319.4,57.5 L322.1,57.5 L324.8,57.5 L327.5,57.5 L330.2,57.5 L332.9,57.5 L335.6,57.5 L338.3,57.5 L341.0,57.5 L343.7,57.5 L346.4,57.5 L349.1,57.5 L351.8,57.5 L354.5,57.5 L357.2,57.5 L359.9,57.5 L362.6,57.5 L365.3,57.5 L368.0,57.5 L370.7,57.9 L373.4,59.0 L376.1,60.9 L378.8,63.4 L381.5,66.7 L384.2,70.6 L386.9,75.2 L389.6,80.2 L392.3,85.8 L395.0,91.9 L397.7,98.3 L400.4,105.0 L403.1,112.0 L405.8,119.1 L408.5,126.3 L411.2,133.4 L413.9,140.5 L416.6,147.5 L419.3,154.2 L422.0,160.6 L424.7,166.7 L427.4,172.3 L430.1,177.3 L432.8,181.9 L435.5,185.8 L438.2,189.1 L440.9,191.6 L443.6,193.5 L446.3,194.6 L449.0,195.0 L451.7,195.0 L454.4,195.0 L457.1,195.0 L459.8,195.0 L462.5,195.0 L465.2,195.0 L467.9,195.0 L470.6,195.0 L473.3,195.0 L476.0,195.0 L478.7,195.0 L481.4,195.0 L484.1,195.0 L486.8,195.0 L489.5,195.0 L492.2,195.0 L494.9,195.0 L497.6,195.0 L500.3,195.0 L503.0,195.0 L505.7,195.0 L508.4,195.0 L511.1,195.0 L513.8,195.0 L516.5,195.0 L519.2,195.0 L521.9,195.0 L524.6,195.0 L527.3,195.0 L530.0,195.0"/>
+<path class="true-line" d="M44.0,222.5 L45.4,222.5 L46.8,222.5 L48.3,222.5 L49.7,222.5 L51.1,222.5 L52.5,222.5 L54.0,222.5 L55.4,222.5 L56.8,222.5 L58.2,222.5 L59.6,222.5 L61.1,222.5 L62.5,222.5 L63.9,222.5 L65.3,222.5 L66.8,222.5 L68.2,222.5 L69.6,222.5 L71.0,222.5 L72.4,222.5 L73.9,222.5 L75.3,222.5 L76.7,222.5 L78.1,222.5 L79.6,222.5 L81.0,222.5 L82.4,222.5 L83.8,222.5 L85.2,222.5 L86.7,222.5 L88.1,222.1 L89.5,221.0 L90.9,219.1 L92.4,216.6 L93.8,213.3 L95.2,209.4 L96.6,204.8 L98.0,199.8 L99.5,194.2 L100.9,188.1 L102.3,181.7 L103.7,175.0 L105.2,168.0 L106.6,160.9 L108.0,153.7 L109.4,146.6 L110.8,139.5 L112.3,132.5 L113.7,125.8 L115.1,119.4 L116.5,113.3 L118.0,107.7 L119.4,102.7 L120.8,98.1 L122.2,94.2 L123.6,90.9 L125.1,88.4 L126.5,86.5 L127.9,85.4 L129.3,85.0 L130.8,85.0 L132.2,85.0 L133.6,85.0 L135.0,85.0 L136.4,85.0 L137.9,85.0 L139.3,85.0 L140.7,85.0 L142.1,85.0 L143.6,85.0 L145.0,85.0 L146.4,85.0 L147.8,85.0 L149.2,85.0 L150.7,85.0 L152.1,85.0 L153.5,85.0 L154.9,85.0 L156.4,85.0 L157.8,85.0 L159.2,85.0 L160.6,85.0 L162.0,85.0 L163.5,85.0 L164.9,85.0 L166.3,85.0 L167.7,85.0 L169.2,85.0 L170.6,85.0 L172.0,85.0 L173.4,85.0 L174.8,85.0 L176.3,85.0 L177.7,85.0 L179.1,85.0 L180.5,85.0 L182.0,85.0 L183.4,85.0 L184.8,85.0 L186.2,85.0 L187.6,85.0 L189.1,85.0 L190.5,85.0 L191.9,85.0 L193.3,85.0 L194.8,85.0 L196.2,85.0 L197.6,85.0 L199.0,85.0 L200.4,85.0 L201.9,85.0 L203.3,85.0 L204.7,85.0 L206.1,85.0 L207.6,85.0 L209.0,85.0 L210.4,85.0 L211.8,85.0 L213.2,85.0 L214.7,85.0 L216.1,85.4 L217.5,86.5 L218.9,88.4 L220.4,90.9 L221.8,94.2 L223.2,98.1 L224.6,102.7 L226.0,107.7 L227.5,113.3 L228.9,119.4 L230.3,125.8 L231.7,132.5 L233.2,139.5 L234.6,146.6 L236.0,153.8 L237.4,160.9 L238.8,168.0 L240.3,175.0 L241.7,181.7 L243.1,188.1 L244.5,194.2 L246.0,199.8 L247.4,204.8 L248.8,209.4 L250.2,213.3 L251.6,216.6 L253.1,219.1 L254.5,221.0 L255.9,222.1 L257.3,222.5 L258.8,222.5 L260.2,222.5 L261.6,222.5 L263.0,222.5 L264.4,222.5 L265.9,222.5 L267.3,222.5 L268.7,222.5 L270.1,222.5 L271.6,222.5 L273.0,222.5 L274.4,222.5 L275.8,222.5 L277.2,222.5 L278.7,222.5 L280.1,222.5 L281.5,222.5 L282.9,222.5 L284.4,222.5 L285.8,222.5 L287.2,222.5 L288.6,222.5 L290.0,222.5 L291.5,222.5 L292.9,222.5 L294.3,222.5 L295.7,222.5 L297.2,222.5 L298.6,222.5 L300.0,222.5"/>
+<path class="shifted-line" d="M44.0,195.0 L45.4,195.0 L46.8,195.0 L48.3,195.0 L49.7,195.0 L51.1,195.0 L52.5,195.0 L54.0,195.0 L55.4,195.0 L56.8,195.0 L58.2,195.0 L59.6,195.0 L61.1,195.0 L62.5,195.0 L63.9,195.0 L65.3,195.0 L66.8,195.0 L68.2,195.0 L69.6,195.0 L71.0,195.0 L72.4,195.0 L73.9,195.0 L75.3,195.0 L76.7,195.0 L78.1,195.0 L79.6,195.0 L81.0,195.0 L82.4,195.0 L83.8,195.0 L85.2,195.0 L86.7,195.0 L88.1,194.6 L89.5,193.5 L90.9,191.6 L92.4,189.1 L93.8,185.8 L95.2,181.9 L96.6,177.3 L98.0,172.3 L99.5,166.7 L100.9,160.6 L102.3,154.2 L103.7,147.5 L105.2,140.5 L106.6,133.4 L108.0,126.2 L109.4,119.1 L110.8,112.0 L112.3,105.0 L113.7,98.3 L115.1,91.9 L116.5,85.8 L118.0,80.2 L119.4,75.2 L120.8,70.6 L122.2,66.7 L123.6,63.4 L125.1,60.9 L126.5,59.0 L127.9,57.9 L129.3,57.5 L130.8,57.5 L132.2,57.5 L133.6,57.5 L135.0,57.5 L136.4,57.5 L137.9,57.5 L139.3,57.5 L140.7,57.5 L142.1,57.5 L143.6,57.5 L145.0,57.5 L146.4,57.5 L147.8,57.5 L149.2,57.5 L150.7,57.5 L152.1,57.5 L153.5,57.5 L154.9,57.5 L156.4,57.5 L157.8,57.5 L159.2,57.5 L160.6,57.5 L162.0,57.5 L163.5,57.5 L164.9,57.5 L166.3,57.5 L167.7,57.5 L169.2,57.5 L170.6,57.5 L172.0,57.5 L173.4,57.5 L174.8,57.5 L176.3,57.5 L177.7,57.5 L179.1,57.5 L180.5,57.5 L182.0,57.5 L183.4,57.5 L184.8,57.5 L186.2,57.5 L187.6,57.5 L189.1,57.5 L190.5,57.5 L191.9,57.5 L193.3,57.5 L194.8,57.5 L196.2,57.5 L197.6,57.5 L199.0,57.5 L200.4,57.5 L201.9,57.5 L203.3,57.5 L204.7,57.5 L206.1,57.5 L207.6,57.5 L209.0,57.5 L210.4,57.5 L211.8,57.5 L213.2,57.5 L214.7,57.5 L216.1,57.9 L217.5,59.0 L218.9,60.9 L220.4,63.4 L221.8,66.7 L223.2,70.6 L224.6,75.2 L226.0,80.2 L227.5,85.8 L228.9,91.9 L230.3,98.3 L231.7,105.0 L233.2,112.0 L234.6,119.1 L236.0,126.3 L237.4,133.4 L238.8,140.5 L240.3,147.5 L241.7,154.2 L243.1,160.6 L244.5,166.7 L246.0,172.3 L247.4,177.3 L248.8,181.9 L250.2,185.8 L251.6,189.1 L253.1,191.6 L254.5,193.5 L255.9,194.6 L257.3,195.0 L258.8,195.0 L260.2,195.0 L261.6,195.0 L263.0,195.0 L264.4,195.0 L265.9,195.0 L267.3,195.0 L268.7,195.0 L270.1,195.0 L271.6,195.0 L273.0,195.0 L274.4,195.0 L275.8,195.0 L277.2,195.0 L278.7,195.0 L280.1,195.0 L281.5,195.0 L282.9,195.0 L284.4,195.0 L285.8,195.0 L287.2,195.0 L288.6,195.0 L290.0,195.0 L291.5,195.0 L292.9,195.0 L294.3,195.0 L295.7,195.0 L297.2,195.0 L298.6,195.0 L300.0,195.0"/>
 <circle class="reading" cx="44.0" cy="203.4" r="1.3"/>
-<circle class="reading" cx="49.4" cy="213.3" r="1.3"/>
-<circle class="reading" cx="54.8" cy="203.4" r="1.3"/>
-<circle class="reading" cx="60.2" cy="200.3" r="1.3"/>
-<circle class="reading" cx="65.6" cy="191.9" r="1.3"/>
-<circle class="reading" cx="71.0" cy="196.2" r="1.3"/>
-<circle class="reading" cx="76.4" cy="193.7" r="1.3"/>
-<circle class="reading" cx="81.8" cy="182.8" r="1.3"/>
-<circle class="reading" cx="87.2" cy="172.2" r="1.3"/>
-<circle class="reading" cx="92.6" cy="204.0" r="1.3"/>
-<circle class="reading" cx="98.0" cy="190.2" r="1.3"/>
-<circle class="reading" cx="103.4" cy="185.6" r="1.3"/>
-<circle class="reading" cx="108.8" cy="194.7" r="1.3"/>
-<circle class="reading" cx="114.2" cy="197.0" r="1.3"/>
-<circle class="reading" cx="119.6" cy="190.1" r="1.3"/>
-<circle class="reading" cx="125.0" cy="201.3" r="1.3"/>
-<circle class="reading" cx="130.4" cy="198.6" r="1.3"/>
-<circle class="reading" cx="135.8" cy="190.7" r="1.3"/>
-<circle class="reading" cx="141.2" cy="153.2" r="1.3"/>
-<circle class="reading" cx="146.6" cy="176.4" r="1.3"/>
-<circle class="reading" cx="152.0" cy="159.7" r="1.3"/>
-<circle class="reading" cx="157.4" cy="141.3" r="1.3"/>
-<circle class="reading" cx="162.8" cy="144.8" r="1.3"/>
-<circle class="reading" cx="168.2" cy="131.1" r="1.3"/>
-<circle class="reading" cx="173.6" cy="93.1" r="1.3"/>
-<circle class="reading" cx="179.0" cy="91.8" r="1.3"/>
-<circle class="reading" cx="184.4" cy="98.0" r="1.3"/>
-<circle class="reading" cx="189.8" cy="89.1" r="1.3"/>
-<circle class="reading" cx="195.2" cy="65.7" r="1.3"/>
-<circle class="reading" cx="200.6" cy="60.8" r="1.3"/>
-<circle class="reading" cx="206.0" cy="59.2" r="1.3"/>
-<circle class="reading" cx="211.4" cy="56.4" r="1.3"/>
-<circle class="reading" cx="216.8" cy="57.4" r="1.3"/>
-<circle class="reading" cx="222.2" cy="54.0" r="1.3"/>
-<circle class="reading" cx="227.6" cy="51.0" r="1.3"/>
-<circle class="reading" cx="233.0" cy="67.5" r="1.3"/>
-<circle class="reading" cx="238.4" cy="58.1" r="1.3"/>
-<circle class="reading" cx="243.8" cy="60.2" r="1.3"/>
-<circle class="reading" cx="249.2" cy="61.1" r="1.3"/>
-<circle class="reading" cx="254.6" cy="58.2" r="1.3"/>
-<circle class="reading" cx="260.0" cy="50.3" r="1.3"/>
-<circle class="reading" cx="265.4" cy="52.2" r="1.3"/>
-<circle class="reading" cx="270.8" cy="62.0" r="1.3"/>
-<circle class="reading" cx="276.2" cy="67.7" r="1.3"/>
-<circle class="reading" cx="281.6" cy="53.7" r="1.3"/>
-<circle class="reading" cx="287.0" cy="74.0" r="1.3"/>
-<circle class="reading" cx="292.4" cy="64.3" r="1.3"/>
-<circle class="reading" cx="297.8" cy="51.3" r="1.3"/>
-<circle class="reading" cx="303.2" cy="60.6" r="1.3"/>
-<circle class="reading" cx="308.6" cy="62.5" r="1.3"/>
-<circle class="reading" cx="314.0" cy="65.1" r="1.3"/>
-<circle class="reading" cx="319.4" cy="78.3" r="1.3"/>
-<circle class="reading" cx="324.8" cy="50.3" r="1.3"/>
-<circle class="reading" cx="330.2" cy="54.5" r="1.3"/>
-<circle class="reading" cx="335.6" cy="50.0" r="1.3"/>
-<circle class="reading" cx="341.0" cy="55.2" r="1.3"/>
-<circle class="reading" cx="346.4" cy="44.9" r="1.3"/>
-<circle class="reading" cx="351.8" cy="52.3" r="1.3"/>
-<circle class="reading" cx="357.2" cy="71.1" r="1.3"/>
-<circle class="reading" cx="362.6" cy="50.6" r="1.3"/>
-<circle class="reading" cx="368.0" cy="55.2" r="1.3"/>
-<circle class="reading" cx="373.4" cy="60.7" r="1.3"/>
-<circle class="reading" cx="378.8" cy="60.6" r="1.3"/>
-<circle class="reading" cx="384.2" cy="73.6" r="1.3"/>
-<circle class="reading" cx="389.6" cy="81.2" r="1.3"/>
-<circle class="reading" cx="395.0" cy="91.5" r="1.3"/>
-<circle class="reading" cx="400.4" cy="98.7" r="1.3"/>
-<circle class="reading" cx="405.8" cy="121.2" r="1.3"/>
-<circle class="reading" cx="411.2" cy="128.2" r="1.3"/>
-<circle class="reading" cx="416.6" cy="147.7" r="1.3"/>
-<circle class="reading" cx="422.0" cy="152.3" r="1.3"/>
-<circle class="reading" cx="427.4" cy="175.7" r="1.3"/>
-<circle class="reading" cx="432.8" cy="174.6" r="1.3"/>
-<circle class="reading" cx="438.2" cy="183.0" r="1.3"/>
-<circle class="reading" cx="443.6" cy="206.3" r="1.3"/>
-<circle class="reading" cx="449.0" cy="205.9" r="1.3"/>
-<circle class="reading" cx="454.4" cy="190.6" r="1.3"/>
-<circle class="reading" cx="459.8" cy="193.7" r="1.3"/>
-<circle class="reading" cx="465.2" cy="182.5" r="1.3"/>
-<circle class="reading" cx="470.6" cy="196.1" r="1.3"/>
-<circle class="reading" cx="476.0" cy="196.2" r="1.3"/>
-<circle class="reading" cx="481.4" cy="187.8" r="1.3"/>
-<circle class="reading" cx="486.8" cy="198.1" r="1.3"/>
-<circle class="reading" cx="492.2" cy="184.1" r="1.3"/>
-<circle class="reading" cx="497.6" cy="198.9" r="1.3"/>
-<circle class="reading" cx="503.0" cy="182.4" r="1.3"/>
-<circle class="reading" cx="508.4" cy="198.0" r="1.3"/>
-<circle class="reading" cx="513.8" cy="182.8" r="1.3"/>
-<circle class="reading" cx="519.2" cy="192.8" r="1.3"/>
-<circle class="reading" cx="524.6" cy="209.8" r="1.3"/>
-<circle class="reading" cx="530.0" cy="203.5" r="1.3"/>
-<circle class="marked-reading" cx="287.0" cy="74.0" r="3"/>
-<path class="bias-line" d="M280.0,85.0 V62.5"/>
-<path class="bias-head" d="M280.0,57.5 L284.2,64.5 L275.8,64.5 z"/>
-<path class="noise-line" d="M294.0,57.5 V69.0"/>
-<path class="noise-head" d="M294.0,74.0 L289.8,67.0 L298.2,67.0 z"/>
-<text class="halo" x="275.0" y="75.2" text-anchor="end"><tspan class="variable">b</tspan></text>
-<text class="halo" x="299.0" y="69.8" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
-<path class="axis" d="M44,30 V250.0 H530"/>
+<circle class="reading" cx="46.8" cy="213.3" r="1.3"/>
+<circle class="reading" cx="49.7" cy="203.4" r="1.3"/>
+<circle class="reading" cx="52.5" cy="200.3" r="1.3"/>
+<circle class="reading" cx="55.4" cy="191.9" r="1.3"/>
+<circle class="reading" cx="58.2" cy="196.2" r="1.3"/>
+<circle class="reading" cx="61.1" cy="193.7" r="1.3"/>
+<circle class="reading" cx="63.9" cy="182.8" r="1.3"/>
+<circle class="reading" cx="66.8" cy="172.2" r="1.3"/>
+<circle class="reading" cx="69.6" cy="204.0" r="1.3"/>
+<circle class="reading" cx="72.4" cy="190.2" r="1.3"/>
+<circle class="reading" cx="75.3" cy="185.6" r="1.3"/>
+<circle class="reading" cx="78.1" cy="194.7" r="1.3"/>
+<circle class="reading" cx="81.0" cy="197.0" r="1.3"/>
+<circle class="reading" cx="83.8" cy="190.1" r="1.3"/>
+<circle class="reading" cx="86.7" cy="201.3" r="1.3"/>
+<circle class="reading" cx="89.5" cy="198.6" r="1.3"/>
+<circle class="reading" cx="92.4" cy="190.7" r="1.3"/>
+<circle class="reading" cx="95.2" cy="153.2" r="1.3"/>
+<circle class="reading" cx="98.0" cy="176.4" r="1.3"/>
+<circle class="reading" cx="100.9" cy="159.7" r="1.3"/>
+<circle class="reading" cx="103.7" cy="141.3" r="1.3"/>
+<circle class="reading" cx="106.6" cy="144.8" r="1.3"/>
+<circle class="reading" cx="109.4" cy="131.1" r="1.3"/>
+<circle class="reading" cx="112.3" cy="93.1" r="1.3"/>
+<circle class="reading" cx="115.1" cy="91.8" r="1.3"/>
+<circle class="reading" cx="118.0" cy="98.0" r="1.3"/>
+<circle class="reading" cx="120.8" cy="89.1" r="1.3"/>
+<circle class="reading" cx="123.6" cy="65.7" r="1.3"/>
+<circle class="reading" cx="126.5" cy="60.8" r="1.3"/>
+<circle class="reading" cx="129.3" cy="59.2" r="1.3"/>
+<circle class="reading" cx="132.2" cy="56.4" r="1.3"/>
+<circle class="reading" cx="135.0" cy="57.4" r="1.3"/>
+<circle class="reading" cx="137.9" cy="54.0" r="1.3"/>
+<circle class="reading" cx="140.7" cy="51.0" r="1.3"/>
+<circle class="reading" cx="143.6" cy="67.5" r="1.3"/>
+<circle class="reading" cx="146.4" cy="58.1" r="1.3"/>
+<circle class="reading" cx="149.2" cy="60.2" r="1.3"/>
+<circle class="reading" cx="152.1" cy="61.1" r="1.3"/>
+<circle class="reading" cx="154.9" cy="58.2" r="1.3"/>
+<circle class="reading" cx="157.8" cy="50.3" r="1.3"/>
+<circle class="reading" cx="160.6" cy="52.2" r="1.3"/>
+<circle class="reading" cx="163.5" cy="62.0" r="1.3"/>
+<circle class="reading" cx="166.3" cy="67.7" r="1.3"/>
+<circle class="reading" cx="169.2" cy="53.7" r="1.3"/>
+<circle class="reading" cx="172.0" cy="74.0" r="1.3"/>
+<circle class="reading" cx="174.8" cy="64.3" r="1.3"/>
+<circle class="reading" cx="177.7" cy="51.3" r="1.3"/>
+<circle class="reading" cx="180.5" cy="60.6" r="1.3"/>
+<circle class="reading" cx="183.4" cy="62.5" r="1.3"/>
+<circle class="reading" cx="186.2" cy="65.1" r="1.3"/>
+<circle class="reading" cx="189.1" cy="78.3" r="1.3"/>
+<circle class="reading" cx="191.9" cy="50.3" r="1.3"/>
+<circle class="reading" cx="194.8" cy="54.5" r="1.3"/>
+<circle class="reading" cx="197.6" cy="50.0" r="1.3"/>
+<circle class="reading" cx="200.4" cy="55.2" r="1.3"/>
+<circle class="reading" cx="203.3" cy="44.9" r="1.3"/>
+<circle class="reading" cx="206.1" cy="52.3" r="1.3"/>
+<circle class="reading" cx="209.0" cy="71.1" r="1.3"/>
+<circle class="reading" cx="211.8" cy="50.6" r="1.3"/>
+<circle class="reading" cx="214.7" cy="55.2" r="1.3"/>
+<circle class="reading" cx="217.5" cy="60.7" r="1.3"/>
+<circle class="reading" cx="220.4" cy="60.6" r="1.3"/>
+<circle class="reading" cx="223.2" cy="73.6" r="1.3"/>
+<circle class="reading" cx="226.0" cy="81.2" r="1.3"/>
+<circle class="reading" cx="228.9" cy="91.5" r="1.3"/>
+<circle class="reading" cx="231.7" cy="98.7" r="1.3"/>
+<circle class="reading" cx="234.6" cy="121.2" r="1.3"/>
+<circle class="reading" cx="237.4" cy="128.2" r="1.3"/>
+<circle class="reading" cx="240.3" cy="147.7" r="1.3"/>
+<circle class="reading" cx="243.1" cy="152.3" r="1.3"/>
+<circle class="reading" cx="246.0" cy="175.7" r="1.3"/>
+<circle class="reading" cx="248.8" cy="174.6" r="1.3"/>
+<circle class="reading" cx="251.6" cy="183.0" r="1.3"/>
+<circle class="reading" cx="254.5" cy="206.3" r="1.3"/>
+<circle class="reading" cx="257.3" cy="205.9" r="1.3"/>
+<circle class="reading" cx="260.2" cy="190.6" r="1.3"/>
+<circle class="reading" cx="263.0" cy="193.7" r="1.3"/>
+<circle class="reading" cx="265.9" cy="182.5" r="1.3"/>
+<circle class="reading" cx="268.7" cy="196.1" r="1.3"/>
+<circle class="reading" cx="271.6" cy="196.2" r="1.3"/>
+<circle class="reading" cx="274.4" cy="187.8" r="1.3"/>
+<circle class="reading" cx="277.2" cy="198.1" r="1.3"/>
+<circle class="reading" cx="280.1" cy="184.1" r="1.3"/>
+<circle class="reading" cx="282.9" cy="198.9" r="1.3"/>
+<circle class="reading" cx="285.8" cy="182.4" r="1.3"/>
+<circle class="reading" cx="288.6" cy="198.0" r="1.3"/>
+<circle class="reading" cx="291.5" cy="182.8" r="1.3"/>
+<circle class="reading" cx="294.3" cy="192.8" r="1.3"/>
+<circle class="reading" cx="297.2" cy="209.8" r="1.3"/>
+<circle class="reading" cx="300.0" cy="203.5" r="1.3"/>
+<path class="axis" d="M44,30 V250.0 H300"/>
 <path class="tick" d="M44.0,250.0 v4"/>
 <text class="note" x="44.0" y="267.0" text-anchor="middle">0</text>
-<path class="tick" d="M98.0,250.0 v4"/>
-<text class="note" x="98.0" y="267.0" text-anchor="middle">0.2</text>
-<path class="tick" d="M152.0,250.0 v4"/>
-<text class="note" x="152.0" y="267.0" text-anchor="middle">0.4</text>
-<path class="tick" d="M206.0,250.0 v4"/>
-<text class="note" x="206.0" y="267.0" text-anchor="middle">0.6</text>
-<path class="tick" d="M260.0,250.0 v4"/>
-<text class="note" x="260.0" y="267.0" text-anchor="middle">0.8</text>
-<path class="tick" d="M314.0,250.0 v4"/>
-<text class="note" x="314.0" y="267.0" text-anchor="middle">1</text>
-<path class="tick" d="M368.0,250.0 v4"/>
-<text class="note" x="368.0" y="267.0" text-anchor="middle">1.2</text>
-<path class="tick" d="M422.0,250.0 v4"/>
-<text class="note" x="422.0" y="267.0" text-anchor="middle">1.4</text>
-<path class="tick" d="M476.0,250.0 v4"/>
-<text class="note" x="476.0" y="267.0" text-anchor="middle">1.6</text>
-<path class="tick" d="M530.0,250.0 v4"/>
-<text class="note" x="530.0" y="267.0" text-anchor="middle">1.8</text>
-<text class="note" x="287.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
-<path class="true-line" d="M4.0,308.0 H28.0"/>
+<path class="tick" d="M115.1,250.0 v4"/>
+<text class="note" x="115.1" y="267.0" text-anchor="middle">0.5</text>
+<path class="tick" d="M186.2,250.0 v4"/>
+<text class="note" x="186.2" y="267.0" text-anchor="middle">1</text>
+<path class="tick" d="M257.3,250.0 v4"/>
+<text class="note" x="257.3" y="267.0" text-anchor="middle">1.5</text>
+<text class="note" x="172.0" y="286.0" text-anchor="middle"><tspan>time </tspan><tspan class="variable">t</tspan><tspan> in s</tspan></text>
+<rect class="selection" x="142.0" y="46.5" width="60.0" height="44.0" rx="2"/>
+<text class="halo" x="172.0" y="104.5" text-anchor="middle">0.90 s</text>
+<circle class="marked-reading" cx="172.0" cy="74.0" r="3.2"/>
+<path class="bias-line" d="M165.0,85.0 V62.5"/>
+<path class="bias-head" d="M165.0,57.5 L169.2,64.5 L160.8,64.5 z"/>
+<path class="noise-line" d="M179.0,57.5 V69.0"/>
+<path class="noise-head" d="M179.0,74.0 L174.8,67.0 L183.2,67.0 z"/>
+<text class="halo" x="160.0" y="75.2" text-anchor="end"><tspan class="variable">b</tspan></text>
+<text class="halo" x="184.0" y="69.8" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
+<path class="true-line" d="M4.0,308 H28.0"/>
 <text x="34.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the true yaw rate</tspan></text>
-<path class="shifted-line" d="M270.0,308.0 H294.0"/>
-<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan> + </tspan><tspan class="variable">b</tspan><tspan>: shifted by the bias</tspan></text>
+<path class="shifted-line" d="M270.0,308 H294.0"/>
+<text x="300.0" y="312.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan>)</tspan><tspan>: the expected reading</tspan></text>
 <circle class="reading" cx="16.0" cy="326.0" r="2"/>
-<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading, one every 20 ms</tspan></text>
+<text x="34.0" y="330.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5">: a reading</tspan></text>
 <path class="accent" d="M36.6,321.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<rect class="detail-box" x="312.0" y="54.0" width="216.0" height="172.0" rx="4"/>
+<text class="strong" x="322.0" y="72.0" text-anchor="start">enlarged: the marked reading</text>
+<text class="note" x="322.0" y="88.0" text-anchor="start">0.90 s, values in rad/s</text>
+<path class="axis" d="M352.0,106.0 V218.0"/>
+<path class="tick" d="M352.0,208.0 h-4"/>
+<text class="note" x="345.0" y="212.0" text-anchor="end">0.50</text>
+<path class="tick" d="M352.0,118.0 h-4"/>
+<text class="note" x="345.0" y="122.0" text-anchor="end">0.60</text>
+<path class="tick" d="M352.0,172.0 h-4"/>
+<text class="note" x="345.0" y="176.0" text-anchor="end">0.54</text>
+<path class="true-line" d="M352.0,208.0 H472.0"/>
+<path class="shifted-line" d="M352.0,118.0 H472.0"/>
+<text x="478.0" y="212.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5">(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan></text>
+<text x="478.0" y="122.0" text-anchor="start"><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan></text>
+<path class="bias-line" d="M368.0,208.0 V123.0"/>
+<path class="bias-head" d="M368.0,118.0 L372.2,125.0 L363.8,125.0 z"/>
+<text x="375.0" y="194.0" text-anchor="start"><tspan class="variable">b</tspan><tspan> = +0.10</tspan></text>
+<path class="noise-line" d="M402.0,118.0 V161.5"/>
+<path class="noise-head" d="M402.0,166.5 L397.8,159.5 L406.2,159.5 z"/>
+<text x="410.0" y="147.0" text-anchor="start"><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5"> = −0.06</tspan></text>
+<circle class="marked-reading" cx="402.0" cy="172.0" r="4.5"/>
+<text x="412.0" y="177.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript index">i</tspan><tspan dy="-2.5"> = </tspan><tspan class="variable">μ</tspan><tspan>(</tspan><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">i</tspan><tspan dy="-2.5">)</tspan><tspan> + </tspan><tspan class="variable">n</tspan><tspan class="subscript index" dy="2.5">i</tspan></text>
+<path class="accent" d="M414.6,168.4 q1.55,-1.9 3.10,0 t3.10,0"/>
 </svg>
 <figcaption><strong>An idealized synthetic example, not a recording of a robot.</strong> A turn at 0.5 rad/s that starts and ends at rest. The bias <span class="arithmatex">\(b\)</span> = 0.1 rad/s and the noise model's standard deviation <span class="arithmatex">\(\sigma\)</span> = 0.03 rad/s are enlarged so that both show, and the synthetic readings have no output steps. At the time <span class="arithmatex">\(t_i\)</span> = 0.90 s, the bias raises the true yaw rate from 0.50 to 0.60 rad/s, and the chosen noise <span class="arithmatex">\(n_i\)</span> = −0.06 rad/s puts the marked reading at 0.54 rad/s.</figcaption>
 </figure>

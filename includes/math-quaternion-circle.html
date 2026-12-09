@@ -93,10 +93,10 @@
 .lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
 .lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
 .lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
-.lv-math .lv-fig .no-covariance{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3;stroke-dasharray:5 3}
 .lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
 .lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
 .lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .point{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
 .lv-math .lv-fig .sign{font-size:17px;font-weight:700}
 .lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
 .lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
@@ -107,9 +107,11 @@
 .lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
 .lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
 .lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+.lv-math .lv-fig .start-dot{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-math .lv-fig .circle-path{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
 </style>
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-math">
-<svg class="lv-fig" viewBox="0 0 300 296" role="img" aria-labelledby="math-quaternion-circle-title"><title id="math-quaternion-circle-title">A yaw of −90° as a quaternion: a point on the unit circle at −45°, and the opposite point</title>
+<svg class="lv-fig" viewBox="0 0 300 296" role="img" aria-labelledby="math-quaternion-circle-title"><title id="math-quaternion-circle-title">A yaw of −90° as a quaternion: a point on the unit circle at −45°, an arrow along the circle to it from (1, 0), and the opposite point</title>
 <circle class="unit-circle" cx="150.0" cy="142.0" r="88"/>
 <path class="axis" d="M33.8,142.0 H266.2 M150.0,258.2 V25.8"/>
 <path class="axis-head" d="M266.2,142.0 L259.2,146.2 L259.2,137.8 z"/>
@@ -121,7 +123,7 @@
 <path class="tick" d="M146.0,230.0 h8"/>
 <text class="note" x="142.0" y="247.0" text-anchor="end">−1</text>
 <path class="tick" d="M238.0,138.0 v8"/>
-<text class="note" x="243.0" y="157.0" text-anchor="start">1</text>
+<text class="note" x="243.0" y="157.0" text-anchor="start">(1, 0)</text>
 <path class="tick" d="M146.0,54.0 h8"/>
 <text class="note" x="142.0" y="45.0" text-anchor="end">1</text>
 <path class="opposite-radius" d="M150.0,142.0 L87.8,79.8"/>
@@ -130,6 +132,9 @@
 <path class="angle-arc" d="M178.0,142.0 A28,28 0 0 1 169.8,161.8"/>
 <path class="angle-head" d="M169.8,161.8 L171.5,155.0 L176.6,160.1 z"/>
 <text x="194.3" y="165.7" text-anchor="middle"><tspan class="variable">ψ</tspan><tspan>/2</tspan></text>
+<circle class="start-dot" cx="238.0" cy="142.0" r="4.5"/>
+<path class="circle-path" d="M238.0,142.0 L237.6,150.0 L236.6,157.8 L234.8,165.6 L232.3,173.2 L229.1,180.5 L225.3,187.5 L220.9,194.1"/>
+<path class="angle-head" d="M215.9,200.3 L217.2,191.1 L224.7,197.1 z"/>
 <path class="reference" d="M212.2,142.0 V204.2 H150.0"/>
 <text class="note" x="212.2" y="135.0" text-anchor="middle">0.7071</text>
 <text class="note" x="143.0" y="208.2" text-anchor="end">−0.7071</text>
@@ -138,5 +143,5 @@
 <text x="221.2" y="220.2" text-anchor="start"><tspan class="vector">q</tspan></text>
 <text x="150.0" y="284.0" text-anchor="middle"><tspan class="variable">ψ</tspan><tspan> = −90°, half of it: </tspan><tspan class="variable">ψ</tspan><tspan>/2 = −45°</tspan></text>
 </svg>
-<figcaption>For a rotation about the <em>z</em> axis alone, <em>q<sub>x</sub></em> = <em>q<sub>y</sub></em> = 0. The coordinates <em>q<sub>w</sub></em> = cos(<em>ψ</em>/2) and <em>q<sub>z</sub></em> = sin(<em>ψ</em>/2) give a point on the unit circle at half the yaw. For the yaw of Remo's IMU, −90°, the point <strong>q</strong> lies at −45°: <em>q<sub>w</sub></em> ≈ 0.7071 and <em>q<sub>z</sub></em> ≈ −0.7071. The opposite point −<strong>q</strong> is the same rotation.</figcaption>
+<figcaption>For a rotation about the <em>z</em> axis alone, <em>q<sub>x</sub></em> = <em>q<sub>y</sub></em> = 0. The coordinates <em>q<sub>w</sub></em> = cos(<em>ψ</em>/2) and <em>q<sub>z</sub></em> = sin(<em>ψ</em>/2) give a point on the unit circle at half the yaw. For the yaw of Remo's IMU, −90°, the point <strong>q</strong> lies at −45°: <em>q<sub>w</sub></em> ≈ 0.7071 and <em>q<sub>z</sub></em> ≈ −0.7071. The arrow along the circle runs from (1, 0) to <strong>q</strong>, clockwise. The opposite point −<strong>q</strong> is the same rotation.</figcaption>
 </figure>

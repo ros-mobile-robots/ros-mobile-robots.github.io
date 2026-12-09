@@ -96,14 +96,18 @@
 .lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
-.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
 .lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
 .lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
 .lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
 .lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
 .lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
-.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
-.lv-noise .lv-fig .deviation-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
 .lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
 .lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
 .lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
@@ -122,28 +126,32 @@
 <path class="axis" d="M18,96 H282.0"/>
 <path class="mean-line" d="M150.0,30 V104"/>
 <text class="strong" x="150.0" y="24.0" text-anchor="middle">mean 2.5</text>
-<path class="deviation-line" d="M150.0,48 H54.0"/>
+<circle class="deviation-head" cx="144.0" cy="48.0" r="1.8"/>
+<path class="deviation-line" d="M144.0,48 H54.0"/>
 <path class="deviation-head" d="M49.0,48.0 L56.0,43.8 L56.0,52.2 z"/>
 <text class="strong" x="99.0" y="42.0" text-anchor="middle">−1.5</text>
-<circle class="imu-dot" cx="48.0" cy="96.0" r="5.5"/>
+<circle class="reading-dot" cx="48.0" cy="96.0" r="5.5"/>
 <text class="strong" x="48.0" y="118.0" text-anchor="middle">1</text>
 <text class="note" x="48.0" y="134.0" text-anchor="middle">2.25</text>
-<path class="deviation-line" d="M150.0,74 H122.0"/>
+<circle class="deviation-head" cx="144.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M144.0,74 H122.0"/>
 <path class="deviation-head" d="M117.0,74.0 L124.0,69.8 L124.0,78.2 z"/>
 <text class="strong" x="133.0" y="68.0" text-anchor="middle">−0.5</text>
-<circle class="imu-dot" cx="116.0" cy="96.0" r="5.5"/>
+<circle class="reading-dot" cx="116.0" cy="96.0" r="5.5"/>
 <text class="strong" x="116.0" y="118.0" text-anchor="middle">2</text>
 <text class="note" x="116.0" y="134.0" text-anchor="middle">0.25</text>
-<path class="deviation-line" d="M150.0,74 H178.0"/>
+<circle class="deviation-head" cx="156.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M156.0,74 H178.0"/>
 <path class="deviation-head" d="M183.0,74.0 L176.0,78.2 L176.0,69.8 z"/>
 <text class="strong" x="167.0" y="68.0" text-anchor="middle">+0.5</text>
-<circle class="imu-dot" cx="184.0" cy="96.0" r="5.5"/>
+<circle class="reading-dot" cx="184.0" cy="96.0" r="5.5"/>
 <text class="strong" x="184.0" y="118.0" text-anchor="middle">3</text>
 <text class="note" x="184.0" y="134.0" text-anchor="middle">0.25</text>
-<path class="deviation-line" d="M150.0,48 H246.0"/>
+<circle class="deviation-head" cx="156.0" cy="48.0" r="1.8"/>
+<path class="deviation-line" d="M156.0,48 H246.0"/>
 <path class="deviation-head" d="M251.0,48.0 L244.0,52.2 L244.0,43.8 z"/>
 <text class="strong" x="201.0" y="42.0" text-anchor="middle">+1.5</text>
-<circle class="imu-dot" cx="252.0" cy="96.0" r="5.5"/>
+<circle class="reading-dot" cx="252.0" cy="96.0" r="5.5"/>
 <text class="strong" x="252.0" y="118.0" text-anchor="middle">4</text>
 <text class="note" x="252.0" y="134.0" text-anchor="middle">2.25</text>
 <text class="note" x="150.0" y="152.0" text-anchor="middle">the deviations, squared</text>

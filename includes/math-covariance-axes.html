@@ -93,10 +93,10 @@
 .lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
 .lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
 .lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
-.lv-math .lv-fig .no-covariance{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3;stroke-dasharray:5 3}
 .lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
 .lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
 .lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .point{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
 .lv-math .lv-fig .sign{font-size:17px;font-weight:700}
 .lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
 .lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
@@ -107,54 +107,40 @@
 .lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
 .lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
 .lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+.lv-math .lv-fig .pair-open{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-opacity:.7;stroke-width:.8}
+.lv-math .lv-fig .plot-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-opacity:.6}
+.lv-math .lv-fig .matrix-bracket{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .flat-ellipse{fill:none;stroke:var(--lv-estimate);stroke-width:2.6}
+.lv-math .lv-fig .path-driven{fill:none;stroke:var(--md-default-fg-color);stroke-width:2;stroke-dasharray:8 4}
+.lv-math .lv-fig .path-ahead{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:2 4}
+.lv-math .lv-fig .dimension-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .open-point{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.8}
 </style>
 <figure class="lv-figure lv-large lv-drawing lv-symbols lv-math">
-<svg class="lv-fig" viewBox="0 0 300 322" role="img" aria-labelledby="math-covariance-axes-title"><title id="math-covariance-axes-title">The ellipse of one standard deviation, turned by 45°, with its semi-axes of 2.83 cm and 1.41 cm and a dashed circle without the covariance</title>
-<defs><mask id="math-covariance-axes-gaps" maskUnits="userSpaceOnUse" x="0" y="0" width="300" height="322"><rect x="0" y="0" width="300" height="322" fill="white"/><rect x="110.6" y="102.0" width="14.9" height="16.0" rx="3" fill="black"/><rect x="67.6" y="77.6" width="52.1" height="16.0" rx="3" fill="black"/></mask></defs>
-<path class="ring-fill" d="M244.0,68.0 A118.8,59.4 -45 0 1 76.0,236.0 A118.8,59.4 -45 0 1 244.0,68.0 z"/>
-<path class="no-covariance" d="M253.9,152.0 A93.9,93.9 0 0 1 66.1,152.0 A93.9,93.9 0 0 1 253.9,152.0 z" mask="url(#math-covariance-axes-gaps)"/>
-<path class="ring" d="M244.0,68.0 A118.8,59.4 -45 0 1 76.0,236.0 A118.8,59.4 -45 0 1 244.0,68.0 z" mask="url(#math-covariance-axes-gaps)"/>
-<path class="reference" d="M160.0,152.0 H227.2"/>
-<path class="angle-arc" d="M190.0,152.0 A30,30 0 0 0 181.2,130.8"/>
-<text class="strong" x="202.5" y="138.4" text-anchor="middle">45°</text>
-<path class="semi-axis" d="M160.0,152.0 L244.0,68.0"/>
-<path class="semi-axis" d="M160.0,152.0 L202.0,194.0"/>
-<text class="strong" x="199.2" y="107.2" text-anchor="middle" transform="rotate(-45.0 199.2 107.2)">2.83 cm</text>
-<text class="strong" x="171.8" y="182.2" text-anchor="middle" transform="rotate(45.0 171.8 182.2)">1.41 cm</text>
-<circle class="estimate-dot" cx="160.0" cy="152.0" r="4"/>
-<path class="axis" d="M34.0,26.0 V278.0 H286.0"/>
-<path class="tick" d="M34.0,278.0 v4"/>
-<text class="note" x="34.0" y="295.0" text-anchor="middle">−3</text>
-<path class="tick" d="M34.0,278.0 h-4"/>
-<text class="note" x="27.0" y="282.0" text-anchor="end">−3</text>
-<path class="tick" d="M76.0,278.0 v4"/>
-<text class="note" x="76.0" y="295.0" text-anchor="middle">−2</text>
-<path class="tick" d="M34.0,236.0 h-4"/>
-<text class="note" x="27.0" y="240.0" text-anchor="end">−2</text>
-<path class="tick" d="M118.0,278.0 v4"/>
-<text class="note" x="118.0" y="295.0" text-anchor="middle">−1</text>
-<path class="tick" d="M34.0,194.0 h-4"/>
-<text class="note" x="27.0" y="198.0" text-anchor="end">−1</text>
-<path class="tick" d="M160.0,278.0 v4"/>
-<text class="note" x="160.0" y="295.0" text-anchor="middle">0</text>
-<path class="tick" d="M34.0,152.0 h-4"/>
-<text class="note" x="27.0" y="156.0" text-anchor="end">0</text>
-<path class="tick" d="M202.0,278.0 v4"/>
-<text class="note" x="202.0" y="295.0" text-anchor="middle">1</text>
-<path class="tick" d="M34.0,110.0 h-4"/>
-<text class="note" x="27.0" y="114.0" text-anchor="end">1</text>
-<path class="tick" d="M244.0,278.0 v4"/>
-<text class="note" x="244.0" y="295.0" text-anchor="middle">2</text>
-<path class="tick" d="M34.0,68.0 h-4"/>
-<text class="note" x="27.0" y="72.0" text-anchor="end">2</text>
-<path class="tick" d="M286.0,278.0 v4"/>
-<text class="note" x="286.0" y="295.0" text-anchor="middle">3</text>
-<path class="tick" d="M34.0,26.0 h-4"/>
-<text class="note" x="27.0" y="30.0" text-anchor="end">3</text>
-<text x="286.0" y="314.0" text-anchor="end"><tspan class="variable">x</tspan><tspan> − </tspan><tspan class="variable">μ</tspan><tspan class="subscript index" dy="2.5">x</tspan><tspan dy="-2.5"> in cm</tspan></text>
-<text x="4.0" y="14.0" text-anchor="start"><tspan class="variable">y</tspan><tspan> − </tspan><tspan class="variable">μ</tspan><tspan class="subscript index" dy="2.5">y</tspan><tspan dy="-2.5"> in cm</tspan></text>
-<text class="strong" x="118.0" y="115.3" text-anchor="middle"><tspan>1</tspan><tspan class="variable">σ</tspan></text>
-<text class="strong" x="93.6" y="90.9" text-anchor="middle"><tspan>2.24 cm</tspan></text>
+<svg class="lv-fig" viewBox="0 0 300 294" role="img" aria-labelledby="math-covariance-axes-title"><title id="math-covariance-axes-title">The ellipse of one standard deviation of the robot's covariance matrix between two dashed vertical lines 2.24 cm from the mean. The ellipse touches the right line at its rightmost point and crosses the x axis nearer to the mean, at 1.79 cm</title>
+<path class="zero-line" d="M2.0,136.0 H296.0 M118.0,252.0 V20.0"/>
+<path class="ring-fill" d="M198.0,56.0 A113.1,56.6 -45 0 1 38.0,216.0 A113.1,56.6 -45 0 1 198.0,56.0 z"/>
+<path class="ring" d="M198.0,56.0 A113.1,56.6 -45 0 1 38.0,216.0 A113.1,56.6 -45 0 1 198.0,56.0 z"/>
+<path class="reference" d="M28.6,20.0 V252.0"/>
+<path class="reference" d="M207.4,20.0 V252.0"/>
+<path class="dimension-line" d="M28.6,258.0 v8 M28.6,262.0 H207.4 M207.4,258.0 v8"/>
+<text x="118.0" y="280.0" text-anchor="middle">width along x: 2 · 2.24 cm</text>
+<path class="semi-axis" d="M118.0,136.0 L198.0,56.0"/>
+<path class="angle-head" d="M198.0,56.0 L196.3,62.8 L191.2,57.7 z"/>
+<text class="strong halo" x="155.2" y="93.2" text-anchor="middle" transform="rotate(-45.0 155.2 93.2)">2.83 cm</text>
+<path class="semi-axis" d="M118.0,136.0 L78.0,96.0"/>
+<path class="angle-head" d="M78.0,96.0 L84.8,97.7 L79.7,102.8 z"/>
+<text class="strong halo" x="88.8" y="125.2" text-anchor="middle" transform="rotate(45.0 88.8 125.2)">1.41 cm</text>
+<circle class="point" cx="207.4" cy="82.3" r="5"/>
+<text x="215.4" y="80.3" text-anchor="start">rightmost point:</text>
+<text x="215.4" y="95.3" text-anchor="start"><tspan class="variable">e</tspan><tspan class="subscript index" dy="2.5">x</tspan><tspan dy="-2.5"> = 2.24 cm</tspan></text>
+<circle class="open-point" cx="189.6" cy="136.0" r="5"/>
+<text x="215.4" y="152.0" text-anchor="start">crossing of</text>
+<text x="215.4" y="167.0" text-anchor="start">the x axis:</text>
+<text x="215.4" y="182.0" text-anchor="start"><tspan class="variable">e</tspan><tspan class="subscript index" dy="2.5">x</tspan><tspan dy="-2.5"> = 1.79 cm</tspan></text>
+<circle class="point" cx="118.0" cy="136.0" r="3.5"/>
+<text class="note halo" x="296.0" y="129.0" text-anchor="end"><tspan class="variable">e</tspan><tspan class="subscript index" dy="2.5">x</tspan><tspan dy="-2.5"> in cm</tspan></text>
+<text class="note halo" x="125.0" y="30.0" text-anchor="start"><tspan class="variable">e</tspan><tspan class="subscript index" dy="2.5">y</tspan><tspan dy="-2.5"> in cm</tspan></text>
 </svg>
-<figcaption>The ellipse of one standard deviation σ of the example covariance matrix, turned by 45°. Its semi-axes lie along the eigenvectors: √8 cm ≈ 2.83 cm and √2 cm ≈ 1.41 cm. The dashed circle with the radius √5 cm ≈ 2.24 cm is the ellipse that the matrix would have without its covariance.</figcaption>
+<figcaption>The ellipse of one standard deviation of the robot's covariance matrix. The dashed lines touch the ellipse at its leftmost and its rightmost point, √5 cm ≈ 2.24 cm from the mean. The ellipse crosses the <em>x</em> axis at 4/√5 cm ≈ 1.79 cm.</figcaption>
 </figure>

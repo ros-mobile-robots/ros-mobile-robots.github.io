@@ -6,11 +6,11 @@ This page follows one sample of the simulated IMU from Gazebo's IMU sensor to th
 
 Three parts make the sample, one after the other. The numbers are from a run of Remo's simulation, taken while Remo turned left on the spot at 0.5 rad/s. The run recorded Gazebo's own IMU messages and the two ROS topics side by side. The sample pairs one ROS message with Gazebo's newest IMU message whose stamp isn't later than the ROS message's stamp:
 
-1. **Gazebo's IMU sensor measures:** the IMU sensor measures the angular velocity $\boldsymbol\omega$ and the specific force $\mathbf f$ of [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint). In Gazebo's message of this pair, the yaw rate $\omega_z$, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. [Part 1](#part-1-gazebos-imu-sensor-measures) shows Gazebo's code.
+1. **Gazebo's IMU sensor measures:** Gazebo computes the true angular velocity $\boldsymbol\omega$ and specific force $\mathbf f$ of [`imu_link`](position-and-axes.md#the-two-frames-and-their-fixed-joint) without adding sensor noise. In Gazebo's message of this pair, the yaw rate $\omega_z$, the angular velocity about the upward axis, is 0.50000 rad/s, and the measurement's time is 9.592 s of simulation time. [Part 1](#part-1-gazebos-imu-sensor-measures) shows Gazebo's code.
 2. **The robots' IMU plugin makes the message:** when the plugin publishes, it reads the IMU sensor's latest values and adds noise to each of them. The message's yaw rate $\tilde\omega_z$ is 0.49882 rad/s. The tilde marks a reported value, as [The noise of one value](../../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) explains. The reported value is 0.00118 rad/s less than the yaw rate of Gazebo's paired message. The plugin fills the covariances and stamps the message with 9.593 s, the IMU sensor's update time, which is 1 ms later than the paired measurement's time. The plugin publishes the message on [`/diffbot/imu/gazebo`](#the-header-and-publishing). This message also has an orientation $\tilde{\mathbf q}$, a [quaternion](../../../theory/preliminaries/quaternions.md#a-rotation-as-four-numbers) with four numbers. [Part 2](#part-2-the-plugin-makes-the-message) shows the plugin's code.
 3. **The adapter gives the message the firmware's form:** the firmware's message on the real robot has no orientation. So the adapter marks the orientation unavailable, with four zeros and −1 in [`orientation_covariance[0]`](index.md#how-the-message-stores-a-covariance), and publishes the message on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes). The yaw rate, 0.49882 rad/s, and the stamp, 9.593 s, stay as the plugin set them. [Part 3](#part-3-the-adapter) shows the adapter's code.
 
-The pairing is by time alone. The recording can't tell which of Gazebo's measurements the plugin read for a message, so the 0.00118 rad/s is the difference between the two paired readings, not a measured noise value.
+The pairing is by time alone. The recording can't tell which of Gazebo's measurements the plugin read for a message, so the 0.00118 rad/s is the difference between the plugin's reading and Gazebo's paired value, not a measured noise value.
 
 The robot's URDF model declares the IMU sensor and its plugin. [The IMU sensor in the robot's URDF model](#the-imu-sensor-in-the-robots-urdf-model) shows where, before anything runs.
 
@@ -249,11 +249,13 @@ $$
 
 ??? example "The function `GuassianKernel()`"
 
-    The excerpt shows the function that draws one random number, from [`gazebo_ros_imu_sensor.cpp`, lines 194–206]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194-L206). It turns two evenly distributed random numbers into one normally distributed number, and scales that number with [`sigma`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194):
+    The excerpt shows the function that draws one random number, from [`gazebo_ros_imu_sensor.cpp`, lines 194–206]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194-L206). It turns two evenly distributed random numbers into one normally distributed number with the [Box–Muller transform](https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform), and scales that number with [`sigma`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L194):
 
     ```cpp title="gazebo_ros_imu_sensor.cpp: GuassianKernel()" linenums="194"
     --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp:194:206"
     ```
+
+    The interactive drawing [Box–Muller transform visualisation](https://commons.wikimedia.org/wiki/File:Box-Muller_transform_visualisation.svg) by Cmglee on Wikimedia Commons shows the transform. It reacts to the pointer, so open it on a computer.
 
 **Two places where noise can be set:** the simulated IMU could get noise from two parts, and the robots use one of them.
 
@@ -262,7 +264,7 @@ $$
 
 **One value for both quantities:** $\sigma$ is 0.005 rad/s for the angular velocity and 0.005 m/s² for the specific force. This is a limit of the plugin, which has one parameter for all values, and not a model of a real sensor. A gyroscope's noise in rad/s and an accelerometer's noise in m/s² are different quantities with different sizes. The acceleration's noise doesn't matter to the EKF today, because the EKF fuses only the yaw rate $\tilde\omega_z$. The yaw rate's noise and variance do reach the EKF. They are simulation settings too. So the simulation doesn't show how the real sensor's noise affects the EKF.
 
-**A simulation setting, not a measurement:** 0.005 isn't the BNO055's noise. At rest on Remo, the real BNO055's gyroscope scatters with a standard deviation of 0.0005 to 0.0008 rad/s, and its accelerometer with about 0.01 to 0.04 m/s². [Bias and noise at rest](../driver-bno055.md#bias-and-noise-at-rest) on the BNO055 page has these measurements.
+**A simulation setting, not a measurement:** 0.005 isn't the BNO055's noise. At rest on Remo, the real BNO055's gyroscope scatters with a standard deviation of 0.0005 to 0.0008 rad/s, and its accelerometer with about 0.01 to 0.04 m/s². [Results on Remo](../driver-bno055.md#results-on-remo) on the BNO055 page lists these measurements.
 
 ### Filling the covariances
 
@@ -272,7 +274,7 @@ After the values, the same call writes the covariances. The excerpt shows these 
 --8<-- "{{ imu_sim_src_raw }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp:168:178"
 ```
 
-[`gn2`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L169) is [`gaussian_noise`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L266) squared, the variance $\sigma^2 = 2.5 \cdot 10^{-5}$. The plugin writes this variance into the elements 0, 4 and 8 of each covariance, in (rad/s)² for the angular velocity and in (m/s²)² for the specific force. These three elements are the matrix's diagonal, as [how the message stores a covariance](index.md#how-the-message-stores-a-covariance) on the overview shows. Element 8 of [`angular_velocity_covariance`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L173-L175) is the variance of the yaw rate $\omega_z$, which the EKF uses. The other elements stay 0. For the angular velocity:
+[`gn2`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L169) is [`gaussian_noise`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L266) squared, the variance $\sigma^2 = 2.5 \cdot 10^{-5}$. The plugin writes this variance into the elements 0, 4 and 8 of each covariance, in (rad/s)² for the angular velocity and in (m/s²)² for the specific force. These three elements are the matrix's diagonal, as [how the message stores a covariance](index.md#how-the-message-stores-a-covariance) on the overview shows. Element 8 of [`angular_velocity_covariance`]({{ imu_sim_src_url }}/diffbot_gazebo_plugins/src/gazebo_ros_imu_sensor.cpp#L173-L175) is the noise variance of the reported yaw rate $\tilde\omega_z$, which the EKF uses. The other elements stay 0. For the angular velocity:
 
 $$
 \Sigma_\omega = \begin{pmatrix} \sigma^2 & 0 & 0 \\ 0 & \sigma^2 & 0 \\ 0 & 0 & \sigma^2 \end{pmatrix} = \sigma^2 I_3
@@ -280,7 +282,7 @@ $$
 
 $I_3$ is the 3 × 3 identity matrix. The specific force's covariance $\Sigma_f$ has the same numbers, in (m/s²)².
 
-**Why the other elements are 0:** an element off the diagonal is the covariance of two axes' errors. The plugin draws separate noise values for the three axes. Its noise model treats the errors as [independent](../../../theory/preliminaries/noise-and-covariance.md#why-independent-errors-have-the-covariance-0), so their off-diagonal covariances are zero. On a real sensor, the errors of two axes can be correlated: they tend to rise and fall together. Correlated errors can give elements off the diagonal that aren't 0.
+**Why the other elements are 0:** an element off the diagonal is the covariance of two axes' errors. The plugin draws separate noise values for the three axes. Its noise model treats the errors as [independent](../../../theory/preliminaries/noise-and-covariance.md#independent-errors-and-the-covariance-0), so their off-diagonal covariances are zero. On a real sensor, the errors of two axes can be correlated: they tend to rise and fall together. Correlated errors can give elements off the diagonal that aren't 0.
 
 Lines 170–172 of the excerpt write the orientation's covariance. The adapter replaces this covariance in [Part 3](#part-3-the-adapter).
 

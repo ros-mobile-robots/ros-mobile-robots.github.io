@@ -227,6 +227,31 @@ class TestTabSet(unittest.TestCase):
             '<div class="tabbed-set tabbed-alternate some-tabs" data-tabs="some:3">'))
 
 
+class TestHatchPattern(unittest.TestCase):
+    """hatch_pattern() defines a drawing's pattern under the ID that hatch_pattern_id() gives."""
+
+    def test_hatch_pattern_has_the_id_that_starts_with_the_drawings_name(self) -> None:
+        """Read the pattern element's id and compare it with hatch_pattern_id()."""
+        pattern = ElementTree.fromstring(board_drawings.hatch_pattern('some-drawing', 'area'))
+        self.assertEqual([element.attrib['id'] for element in pattern.iter('pattern')],
+                         [board_drawings.hatch_pattern_id('some-drawing')])
+        self.assertTrue(board_drawings.hatch_pattern_id('some-drawing').startswith(
+            'some-drawing'))
+
+    def test_hatch_pattern_gives_its_ground_and_its_stroke_the_classes_of_the_prefix(
+            self) -> None:
+        """Read the classes of the pattern's rectangle and of its path."""
+        pattern = ElementTree.fromstring(board_drawings.hatch_pattern('some-drawing', 'area'))
+        self.assertEqual([(element.tag, element.get('class')) for element in pattern.iter()
+                          if element.get('class')],
+                         [('rect', 'area-ground'), ('path', 'area-stroke')])
+
+    def test_hatch_pattern_is_slanted(self) -> None:
+        """Look for the pattern's turn by 45 degrees."""
+        self.assertIn('patternTransform="rotate(45)"',
+                      board_drawings.hatch_pattern('some-drawing', 'area'))
+
+
 class TestNumberDisc(unittest.TestCase):
     """Drawing.number_disc() centers the number in its disc."""
 
@@ -302,6 +327,42 @@ class TestNormalValues(unittest.TestCase):
         values = board_drawings.normal_values(SEED, MANY_VALUES)
         self.assertAlmostEqual(statistics.fmean(values), 0, delta=MOMENT_TOLERANCE)
         self.assertAlmostEqual(statistics.variance(values), 1, delta=MOMENT_TOLERANCE)
+
+
+class TestConvexHull(unittest.TestCase):
+    """convex_hull() gives the corners of the outline around points, without the inner ones."""
+
+    def test_convex_hull_leaves_out_the_points_inside_and_on_an_edge(self) -> None:
+        """Compare the hull of a rectangle's corners and of points inside it with the corners."""
+        point = board_drawings.Point
+        corners = [point(0, 0), point(4, 0), point(4, 3), point(0, 3)]
+        inside_and_on_edges = [point(2, 1), point(1, 2), point(2, 0), point(4, 1.5)]
+        hull = board_drawings.convex_hull(inside_and_on_edges + corners + [corners[0]])
+        self.assertEqual(sorted(hull), sorted(corners))
+
+    def test_convex_hull_of_one_point_is_that_point(self) -> None:
+        """Check that one point comes back as a list of that one point."""
+        point = board_drawings.Point(2, 3)
+        self.assertEqual(board_drawings.convex_hull([point]), [point])
+
+    def test_convex_hull_of_copies_of_one_point_is_that_point_once(self) -> None:
+        """Check that three copies of one point come back as that point, once."""
+        point = board_drawings.Point(2, 3)
+        self.assertEqual(board_drawings.convex_hull([point, point, point]), [point])
+
+    def test_convex_hull_of_no_point_is_empty(self) -> None:
+        """Check that no points give an empty hull."""
+        self.assertEqual(board_drawings.convex_hull([]), [])
+
+    def test_convex_hull_runs_around_its_corners_without_a_turn_back(self) -> None:
+        """Check the turn at each corner of a triangle's hull: all to the same side."""
+        point = board_drawings.Point
+        hull = board_drawings.convex_hull([point(0, 0), point(3, 1), point(1, 4), point(1, 1)])
+        turns = [(middle.x - start.x) * (end.y - start.y)
+                 - (middle.y - start.y) * (end.x - start.x)
+                 for start, middle, end in zip(hull, hull[1:] + hull[:1], hull[2:] + hull[:2])]
+        self.assertEqual(len(hull), 3)
+        self.assertTrue(all(turn > 0 for turn in turns), turns)
 
 
 if __name__ == '__main__':

@@ -11,6 +11,11 @@ follow the site's light and dark colors:
   through the ROS nodes to the filter, and the filter's two outputs end in a sketch of RViz.
   Velocity commands go back to the wheels. The variants differ only in what reads the sensors
   and drives the wheels: the real robot's Teensy, or Gazebo.
+- includes/localization-frames.html: the robots' frames from odom to the IMU and the two drive
+  wheels as a tree, with an arrow from each parent frame to its child. A solid arrow is a fixed
+  joint on /tf_static, a dotted one a transform on /tf that can change as the robot moves. Each
+  arrow's label names the transform, its topic and its publisher. Its narrow and its wide
+  layout differ only in how often the labels wrap.
 - includes/localization-fused-values.html: the two lists odom0_config and imu0_config of
   diffbot_control/config/ekf.yaml in the diffbot repository, each as a grid of five rows of
   three, with the values that the filter fuses. The two grids stand side by side on a wide
@@ -35,7 +40,9 @@ Long explanations are HTML text below a drawing, not text inside the SVG, so tha
 page's text size on a phone.
 
 Figure, Sample, write_include(), time_x() and RULES are also the base of the figures on the
-chapter's test pages (scripts/figures/localization_*_test_figures.py).
+chapter's test pages (scripts/figures/localization_*_test_figures.py). The figure of the frames
+takes both robots' IMU yaws, IMU_YAW and DIFFBOT_IMU_YAW, and format_degrees() from
+imu_sim_robot_figures.py, which holds the numbers of the robots' URDF models.
 
 Run from the repository root after changing a figure:
 
@@ -44,10 +51,15 @@ Run from the repository root after changing a figure:
 
 import math
 import re
+import textwrap
 from typing import List
 from typing import NamedTuple
 from typing import Sequence
 from typing import Tuple
+
+from imu_sim_robot_figures import DIFFBOT_IMU_YAW
+from imu_sim_robot_figures import format_degrees
+from imu_sim_robot_figures import IMU_YAW
 
 WIDTH = 360
 MARGIN = 12
@@ -523,7 +535,11 @@ V_Y = variable('v', 'y')
 OMEGA_Z = variable('ω', 'z')
 Z_WHEELS = (Span('z', 'vector'), Span('wheels', 'subscript'), Span(' = ')) + listing(
     V_X, V_Y, OMEGA_Z)
-Z_IMU = (Span('z', 'vector'), Span('IMU', 'subscript'), Span(' = ')) + listing(OMEGA_Z)
+# The IMU's measurement, the reading with a tilde: the part before the ω ends where the ω starts,
+# so that the tilde can be drawn over the ω at a known x
+Z_IMU_PREFIX = (Span('z', 'vector'), Span('IMU', 'subscript'), Span(' = '), Span('('))
+Z_IMU_READING = OMEGA_Z + (Span(')'),)
+Z_IMU_PREFIX_WIDTH = 44  # px, about the width of the prefix, which starts near the label's x
 POSE = listing(X, Y, THETA)
 # The part of the estimate that the topic carries: what follows the estimate's symbol, and the
 # values on the next line
@@ -701,6 +717,13 @@ class Figure:
         """Add the estimate's symbol at x, y, a bold x with a hat, and the spans after it."""
         self.path(f'M{x + 1.2:.1f},{y - 8.6:.1f} l2.8,-2.6 l2.8,2.6', 'hat')
         self.rich_text(x, y, (Span('x', 'vector'),) + tuple(spans), css_class=css_class)
+
+    def reading_text(self, x: float, y: float, before: Sequence[Span],
+                     reading: Sequence[Span]) -> None:
+        """Add before, ending at x, then a reading's symbol from x on, with a tilde over it."""
+        self.rich_text(x, y, before, anchor='end')
+        self.rich_text(x, y, reading)
+        self.path(f'M{x + 0.8:.1f},{y - 9.0:.1f} q1.5,-2.2 3,0 t3,0', 'hat')
 
     def arrow(self, x_start: float, y_start: float, x_end: float, y_end: float,
               series: str) -> None:
@@ -1685,7 +1708,7 @@ def filter_and_outputs(figure: Figure, y: float) -> float:
     figure.text(label_x, y + 48, '/odom', 'mono')
     figure.arrow(IMU_ARROW_X, y, IMU_ARROW_X, filter_y, 'imu')
     label_x = IMU_ARROW_X + LABEL_GAP
-    figure.rich_text(label_x, y + 18, Z_IMU)
+    figure.reading_text(label_x + Z_IMU_PREFIX_WIDTH, y + 18, Z_IMU_PREFIX, Z_IMU_READING)
     figure.text(label_x, y + 34, 'imu/data_validated', 'mono')
 
     figure.rect(INNER_START, filter_y, INNER_END - INNER_START, FILTER_HEIGHT, 'filter',
@@ -1951,10 +1974,212 @@ def write_odom_frame() -> None:
         RULES + DRAWING_RULES + ODOM_RULES, 'lv-drawing lv-odom')
 
 
+# The figure of the robots' frames: a box for each frame and an arrow from each parent to its
+# child. The chain's arrows run down the boxes' left part, so that the labels have the width
+# right of them. Under chassis_link, the solid branch to the IMU stands right of the dotted
+# branch to the drive wheels, so that the two don't cross
+FRAME_BOX_WIDTH = 140
+FRAME_BOX_HEIGHT = 26
+FRAME_LEFT = 4
+CHAIN_X = 18  # the chain's arrows, and the dotted branch to the drive wheels
+FIXED_BRANCH_X = 30  # the solid branch to the IMU
+CHILD_LEFT = 44  # the boxes of the children of chassis_link
+FRAME_LABEL_GAP = 12  # from an arrow to its label
+FRAME_LINE_HEIGHT = 15
+# Estimates of a character's width, for wrapping the labels of 12 px: bold and plain text
+BOLD_CHARACTER_WIDTH = 5.9
+PLAIN_CHARACTER_WIDTH = 5.6
+FRAMES_LEGEND_SWATCH = 40  # px, the length of a legend's arrow
+PUBLISHED_ONCE = 'published once by robot_state_publisher'
+# The rules of the frames figure alone: a frame's box, and the two kinds of arrows. A dotted
+# arrow is a row of round dots, which the dashed fixed joint of the Quaternions page's figure of
+# the IMU's mounting keeps apart from
+FRAMES_CLASS = 'lv-frames'  # of the figure's drawings, beside the class of their layout
+FRAMES_RULES = (
+    (f'.lv-fig.{FRAMES_CLASS} .frame-box', f'fill:var(--md-code-bg-color);stroke:{FG};'
+                                           'stroke-width:1.2'),
+    (f'.lv-fig.{FRAMES_CLASS} .tf-static-line', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    (f'.lv-fig.{FRAMES_CLASS} .tf-static-head', f'fill:{FG};stroke:none'),
+    (f'.lv-fig.{FRAMES_CLASS} .tf-changing-line', f'fill:none;stroke:{FG};stroke-width:2.6;'
+                                                  'stroke-dasharray:0 5.5;stroke-linecap:round'),
+    (f'.lv-fig.{FRAMES_CLASS} .tf-changing-head', f'fill:{FG};stroke:none'),
+)
+
+
+class Transform(NamedTuple):
+    """The transform from a frame to its children: whether it can change, and its label.
+
+    label is the bold start: what the transform is and its topic. notes are the plain sentences
+    after it: who publishes it, and more.
+    """
+
+    children: Sequence[str]
+    changing: bool
+    label: str
+    notes: Sequence[str]
+
+
+# From odom down to chassis_link, each transform to the next frame of the chain, then the
+# transforms from chassis_link to its children
+FRAME_CHAIN = ('odom', 'base_footprint', 'base_link', 'chassis_link')
+CHAIN_TRANSFORMS = (
+    Transform(('base_footprint',), True, "can change: the robot's pose in odom, on /tf",
+              ('published by the EKF, or by the drive controller when the EKF is off',)),
+    Transform(('base_link',), False, 'fixed: the joint base_footprint_joint, on /tf_static',
+              (PUBLISHED_ONCE,)),
+    Transform(('chassis_link',), False, 'fixed: the joint chassis_joint, on /tf_static',
+              (PUBLISHED_ONCE,)),
+)
+IMU_JOINT = Transform(
+    ('imu_link',), False, 'fixed: the joint imu_joint, on /tf_static',
+    (PUBLISHED_ONCE, f'URDF mounting yaw: Remo {format_degrees(IMU_YAW)}, DiffBot '
+     f'{format_degrees(DIFFBOT_IMU_YAW)} (unmeasured default)'))
+WHEEL_JOINTS = Transform(
+    ('front_left_wheel', 'front_right_wheel'), True, "can change: the wheels' joints, on /tf",
+    ("published by robot_state_publisher from the wheels' angles on /diffbot/joint_states",))
+FRAMES_LEGEND = ((False, 'Fixed joint · /tf_static · robot_state_publisher'),
+                 (True, 'Can change as the robot moves · /tf'))
+
+
+class FramesLayout(NamedTuple):
+    """One of the frames figure's two layouts: its name and width."""
+
+    name: str  # the drawing's name, unique on the page
+    css_class: str  # NARROW_LAYOUT or WIDE_LAYOUT, by which the CSS shows one layout
+    width: int
+
+
+FRAMES_LAYOUTS = (FramesLayout('lv-frames', NARROW_LAYOUT, CHECKS_WIDTH),
+                  FramesLayout('lv-frames-wide', WIDE_LAYOUT, WIDE_WIDTH))
+
+
+def transform_series(changing: bool) -> str:
+    """Return the classes' start of a transform's arrow: dotted if it can change, else solid."""
+    return 'tf-changing' if changing else 'tf-static'
+
+
+def wrapped_lines(text: str, width: float, character_width: float) -> List[str]:
+    """Return a text broken into lines at spaces, each about width px or less."""
+    return textwrap.wrap(text, int(width // character_width), break_long_words=False,
+                         break_on_hyphens=False)
+
+
+def label_lines(transform: Transform, width: float) -> List[Span]:
+    """Return the lines of a transform's label, each with its CSS class: bold, then plain."""
+    lines = [Span(line, 'strong')
+             for line in wrapped_lines(transform.label, width, BOLD_CHARACTER_WIDTH)]
+    for note in transform.notes:
+        lines += [Span(line) for line in wrapped_lines(note, width, PLAIN_CHARACTER_WIDTH)]
+    return lines
+
+
+def add_frame_box(figure: Figure, x: float, y: float, name: str) -> None:
+    """Add a frame's box with its name, its upper left corner at x, y."""
+    figure.rect(x, y, FRAME_BOX_WIDTH, FRAME_BOX_HEIGHT, 'frame-box', corner_radius=5)
+    figure.text(x + FRAME_BOX_WIDTH / 2, y + FRAME_BOX_HEIGHT / 2 + 4, name, 'mono strong',
+                'middle')
+
+
+def add_label(figure: Figure, x: float, top: float, lines: Sequence[Span]) -> float:
+    """Add the lines of a label from top on, and return the y below its last line."""
+    for index, line in enumerate(lines):
+        figure.text(x, top + 12 + index * FRAME_LINE_HEIGHT, line.content, line.css_class)
+    return top + len(lines) * FRAME_LINE_HEIGHT
+
+
+def add_frame_chain(figure: Figure, layout: FramesLayout, top: float) -> float:
+    """Add the chain from odom to chassis_link, and return the y of chassis_link's box."""
+    label_x = CHAIN_X + FRAME_LABEL_GAP
+    y = top
+    add_frame_box(figure, FRAME_LEFT, y, FRAME_CHAIN[0])
+    for transform in CHAIN_TRANSFORMS:
+        arrow_top = y + FRAME_BOX_HEIGHT
+        label_bottom = add_label(figure, label_x, arrow_top + 6,
+                                 label_lines(transform, layout.width - label_x - 4))
+        y = label_bottom + 12
+        figure.arrow(CHAIN_X, arrow_top, CHAIN_X, y, transform_series(transform.changing))
+        add_frame_box(figure, FRAME_LEFT, y, transform.children[0])
+    return y
+
+
+def add_branch(figure: Figure, branch_x: float, start_y: float, child_y: float,
+               changing: bool) -> None:
+    """Add an arrow down from chassis_link at branch_x, then right into a child's box."""
+    middle_y = child_y + FRAME_BOX_HEIGHT / 2
+    figure.route(((branch_x, start_y), (branch_x, middle_y), (CHILD_LEFT, middle_y)),
+                 transform_series(changing))
+
+
+def add_chassis_children(figure: Figure, layout: FramesLayout, chassis_y: float) -> float:
+    """Add the IMU and the two drive wheels under chassis_link, and return the y below them."""
+    start_y = chassis_y + FRAME_BOX_HEIGHT
+    label_width = layout.width - CHILD_LEFT - 4
+    imu_y = start_y + 14
+    add_frame_box(figure, CHILD_LEFT, imu_y, IMU_JOINT.children[0])
+    add_branch(figure, FIXED_BRANCH_X, start_y, imu_y, IMU_JOINT.changing)
+    y = add_label(figure, CHILD_LEFT, imu_y + FRAME_BOX_HEIGHT + 4,
+                  label_lines(IMU_JOINT, label_width)) + 12
+    for wheel in WHEEL_JOINTS.children:
+        add_frame_box(figure, CHILD_LEFT, y, wheel)
+        add_branch(figure, CHAIN_X, start_y, y, WHEEL_JOINTS.changing)
+        y += FRAME_BOX_HEIGHT + 8
+    return add_label(figure, CHILD_LEFT, y - 4, label_lines(WHEEL_JOINTS, label_width))
+
+
+def add_frames_legend(figure: Figure, layout: FramesLayout, top: float) -> float:
+    """Add the legend of the two kinds of arrows, and return the y below it."""
+    text_x = FRAME_LEFT + FRAMES_LEGEND_SWATCH + 8
+    y = top
+    for changing, entry in FRAMES_LEGEND:
+        figure.arrow(FRAME_LEFT, y + 8, FRAME_LEFT + FRAMES_LEGEND_SWATCH, y + 8,
+                     transform_series(changing))
+        lines = wrapped_lines(entry, layout.width - text_x - 4, PLAIN_CHARACTER_WIDTH)
+        y = add_label(figure, text_x, y, [Span(line, 'note') for line in lines]) + 6
+    return y
+
+
+def frames_title() -> str:
+    """Return the accessible name of the frames figure, for both layouts."""
+    transforms = CHAIN_TRANSFORMS + (IMU_JOINT, WHEEL_JOINTS)
+    parents = FRAME_CHAIN + ('chassis_link',)
+    changing = [f'{parent} to {" and ".join(transform.children)}'
+                for parent, transform in zip(parents, transforms) if transform.changing]
+    fixed = [f'{parent} to {" and ".join(transform.children)}'
+             for parent, transform in zip(parents, transforms) if not transform.changing]
+    return (f"The robots' frames as a tree: {', '.join(FRAME_CHAIN)} one below the other, and "
+            f'{", ".join(tuple(IMU_JOINT.children) + tuple(WHEEL_JOINTS.children))} under '
+            'chassis_link. '
+            f'Dotted arrows are transforms on /tf that can change as the robot moves: '
+            f'{"; ".join(changing)}. Solid arrows are fixed joints on /tf_static: '
+            f'{"; ".join(fixed)}')
+
+
+def frames_figure(layout: FramesLayout) -> Figure:
+    """Return a layout of the tree of the robots' frames from odom to the IMU and the wheels."""
+    figure = Figure(layout.name, frames_title(), 0, layout.width,
+                    f'{layout.css_class} {FRAMES_CLASS}')
+    chassis_y = add_frame_chain(figure, layout, 4)
+    children_bottom = add_chassis_children(figure, layout, chassis_y)
+    figure.height = round(add_frames_legend(figure, layout, children_bottom + 16))
+    return figure
+
+
+def write_frames() -> None:
+    """Write the include of the tree of the robots' frames, in both layouts."""
+    write_layout_parts(
+        'includes/localization-frames.html',
+        [frames_figure(layout).svg() for layout in FRAMES_LAYOUTS],
+        "The robots' frames from <code>odom</code> to the IMU and the two drive wheels. Each "
+        'arrow is a transform from a parent frame to its child frame. The caster and the other '
+        'branches of <code>chassis_link</code> are omitted.',
+        RULES + LARGE_RULES + FRAMES_RULES, 'lv-large')
+
+
 def main() -> None:
     """Write the includes of the Localization page."""
     write_odom_frame()
     write_loop()
+    write_frames()
     write_fused_values()
     write_covariances()
     write_stamp_check()

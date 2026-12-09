@@ -42,11 +42,14 @@
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
 .imu-fig text.x,.imu-fig text.y,.imu-fig text.z,.imu-fig text.gravity,.imu-fig text.acceleration,.imu-fig text.reading{stroke:none;font-weight:700}
 .imu-fig text.halo{stroke:var(--md-default-bg-color)}
+.imu-fig .ray{stroke-dasharray:.1 4.6}
+.imu-fig .shaft.yaw{stroke:var(--md-default-fg-color)}
+.imu-fig .head.yaw{fill:var(--md-default-fg-color)}
 </style>
 <figure class="imu-figure" markdown="block" style="--imu-basis:300px;--imu-max:400px">
 <div class="imu-panels">
 <div class="imu-panel">
-<svg class="imu-fig" viewBox="0 0 340 306" role="img" aria-labelledby="imu-frames-above-title" aria-describedby="imu-frames-above-description"><title id="imu-frames-above-title">chassis_link, imu_joint and imu_link on Remo, from above</title><desc id="imu-frames-above-description">Remo with the Raspberry Pi deck, from above, with its front at the top. chassis_link is at the center of the base plate, with its x axis forward and its y axis to the left. imu_link is at the IMU board on the breadboard, 4.01 cm behind and 2.34 cm left of chassis_link. Its x axis points to the right and its y axis forward. The z axes of both point up, out of the drawing. A dashed line, the fixed joint imu_joint, connects the two origins.</desc>
+<svg class="imu-fig" viewBox="0 0 340 440" role="img" aria-labelledby="imu-frames-above-title" aria-describedby="imu-frames-above-description"><title id="imu-frames-above-title">chassis_link, imu_joint and imu_link on Remo, from above</title><desc id="imu-frames-above-description">Remo with the Raspberry Pi deck, from above, with its front at the top. chassis_link is at the center of the base plate, with its x axis forward and its y axis to the left. imu_link is at the IMU board on the breadboard, 4.01 cm behind and 2.34 cm left of chassis_link. Its x axis points to the right and its y axis forward. The z axes of both point up, out of the drawing. A dashed line, the fixed joint imu_joint, connects the two origins. An inset titled IMU mounting yaw draws chassis_link's x direction, forward, and a dotted arrow parallel to imu_link's x axis, to the right, at one origin, with a clockwise arc of −90° from the first to the second.</desc>
 <text class="title" x="10" y="18" text-anchor="start">Remo with the Raspberry Pi deck, from above</text>
 <text class="note" x="170" y="38" text-anchor="middle">front</text>
 <rect class="wheel" x="43.3" y="48.5" width="37.5" height="99" rx="4"/>
@@ -80,8 +83,22 @@
 <text class="note" x="226" y="248" text-anchor="end">breadboard</text>
 <text class="note" x="170" y="279" text-anchor="middle">imu_joint puts imu_link 4.01 cm back, 2.34 cm left</text>
 <text class="note" x="170" y="295" text-anchor="middle">and 1.3 cm up, and turns it by −90° about z</text>
+<rect class="inset" x="78" y="312" width="184" height="120" rx="4"/>
+<text class="strong" x="86" y="329" text-anchor="start">IMU mounting yaw</text>
+<polyline class="shaft x" points="124.00,410.00 124.00,362.40"/>
+<polygon class="head x" points="124.00,356.00 127.36,364.00 120.64,364.00"/>
+<polyline class="shaft x ray" points="124.00,410.00 171.60,410.00"/>
+<polygon class="head x ray" points="178.00,410.00 170.00,413.36 170.00,406.64"/>
+<text class="x" x="132" y="362" text-anchor="start">chassis +x</text>
+<text class="x" x="184" y="403" text-anchor="start">parallel</text>
+<text class="x" x="184" y="419" text-anchor="start">to IMU +x</text>
+<polyline class="shaft turn yaw" points="124.00,380.00 125.18,380.02 126.35,380.09 127.53,380.21 128.69,380.37 129.85,380.58 131.00,380.83 132.14,381.13 133.27,381.47 134.38,381.85 135.48,382.28 136.56,382.76 137.62,383.27 138.66,383.83 139.67,384.42 140.67,385.06 141.63,385.73 142.57,386.44 143.48,387.19 144.36,387.97 145.21,388.79 146.03,389.64 146.81,390.52 147.56,391.43 148.27,392.37 148.94,393.33 149.58,394.33 150.17,395.34 150.73,396.38 151.24,397.44 151.72,398.52 152.15,399.62 152.53,400.73 152.87,401.86 153.17,403.00 153.42,404.15 153.63,405.31 153.79,406.47 153.91,407.65 153.98,408.82"/>
+<polygon class="head turn yaw" points="154.00,410.00 150.79,403.12 156.66,402.89"/>
+<text class="strong" x="156.5" y="381.5" text-anchor="middle">−90°</text>
+<circle class="ring z" cx="124" cy="410" r="5.5"/>
+<circle class="head z" cx="124" cy="410" r="2"/>
 </svg>
 </div>
 </div>
-<figcaption markdown="span">Remo’s frames from above, to scale, the drawing of [Position and Axes](../../packages/imu/simulation/position-and-axes.md#the-mounting-on-each-robot). Trace `imu_link`’s axes onto `chassis_link`’s: its y axis (green) points along `chassis_link`’s +x, forward, and its x axis (red) along `chassis_link`’s −y, to the robot’s right. Both z axes point up, out of the drawing. This is the yaw $\psi$ = −90° of `imu_joint`.</figcaption>
+<figcaption markdown="span">Remo’s frames from above, to scale, as in [Position and Axes](../../packages/imu/simulation/position-and-axes.md#the-mounting-on-each-robot). In the inset, the arc starts at `chassis_link`’s x direction, which points forward, and ends at the dotted arrow parallel to `imu_link`’s x axis, which points to the robot’s right. That clockwise quarter turn is the fixed mount’s yaw $\psi$ = −90°. `imu_link`’s y axis points forward, and both z axes point up, out of the drawing.</figcaption>
 </figure>

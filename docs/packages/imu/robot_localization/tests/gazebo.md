@@ -157,7 +157,7 @@ The class [`HeadingObserver`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#
     --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/test_ekf.py:86:94"
     ```
 
-    - **[`yaw()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L86-L89):** a pose stores its orientation as a quaternion. [`euler_from_quaternion()`](https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089) returns roll, pitch and yaw, and `yaw()` returns the third, the heading $\theta$.
+    - **[`yaw()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L86-L89):** a pose stores its orientation as a quaternion. [`euler_from_quaternion()`](https://github.com/ros/geometry/blob/1.13.2/tf/src/tf/transformations.py#L1089) returns roll, pitch and yaw, and `yaw()` returns the third, the [heading $\theta$](../../../../theory/preliminaries/quaternions.md#the-headings-symbol).
     - **[`turned()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L92-L94):** returns the change of the heading from `start` to `end`, between $-\pi$ and $\pi$. The turn of this test is less than 2 rad, so the result is the turn itself.
 
     The next excerpt shows the type [`Headings`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L106-L111) and how a `HeadingObserver` starts, from [`test_ekf.py`, lines 106–134]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L106-L134):

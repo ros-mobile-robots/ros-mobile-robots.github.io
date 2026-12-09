@@ -96,14 +96,18 @@
 .lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
 .lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
 .lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
-.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
 .lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
 .lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
 .lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
 .lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
 .lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
-.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
-.lv-noise .lv-fig .deviation-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
 .lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
 .lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
 .lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
@@ -116,30 +120,79 @@
 .lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
 .lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
 .lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
 </style>
-<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise">
-<svg class="lv-fig" viewBox="0 0 300 136" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings on an axis: zero, one output step and two output steps. Their mean is one step. The outer readings deviate from the mean by one step each</title>
-<path class="axis" d="M22,88 H278"/>
-<path class="mean-line" d="M150.0,44 V96"/>
-<text class="strong" x="142.5" y="38.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
-<path class="accent" d="M145.1,29.4 q1.55,-1.9 3.10,0 t3.10,0"/>
-<path class="mean-bar" d="M143.9,25.8 H152.7"/>
-<path class="deviation-line" d="M150.0,64 H68.0"/>
-<path class="deviation-head" d="M63.0,64.0 L70.0,59.8 L70.0,68.2 z"/>
-<text class="strong" x="106.0" y="58.0" text-anchor="middle">−Δ</text>
-<path class="deviation-line" d="M150.0,64 H232.0"/>
-<path class="deviation-head" d="M237.0,64.0 L230.0,68.2 L230.0,59.8 z"/>
-<text class="strong" x="194.0" y="58.0" text-anchor="middle">+Δ</text>
-<circle class="imu-dot" cx="62.0" cy="88.0" r="5.5"/>
-<text class="strong" x="62.0" y="110.0" text-anchor="middle">0</text>
-<text class="note" x="62.0" y="126.0" text-anchor="middle">0.00000</text>
-<circle class="imu-dot" cx="150.0" cy="88.0" r="5.5"/>
-<text class="strong" x="150.0" y="110.0" text-anchor="middle">Δ</text>
-<text class="note" x="150.0" y="126.0" text-anchor="middle">0.00111</text>
-<circle class="imu-dot" cx="238.0" cy="88.0" r="5.5"/>
-<text class="strong" x="238.0" y="110.0" text-anchor="middle">2Δ</text>
-<text class="note" x="238.0" y="126.0" text-anchor="middle">0.00222</text>
-<text class="mono" x="4.0" y="13.0" text-anchor="start">angular_velocity.z in rad/s</text>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 152" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings as dots on an axis: zero, one output step and two output steps. A solid line marks their sample mean, one step. A dashed arrow leads from the line to each outer reading, which deviates from the sample mean by one step. The middle reading lies on the line, with the deviation 0</title>
+<path class="axis" d="M10.0,118 H290.0"/>
+<text x="150.0" y="13.0" text-anchor="middle">sample mean</text>
+<text class="strong" x="142.5" y="36.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M145.1,27.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M143.9,23.8 H152.7"/>
+<path class="mean-line" d="M150.0,44 V126"/>
+<path class="connector" d="M50.0,80 V109.5"/>
+<circle class="deviation-head" cx="144.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M144.0,74 H56.0"/>
+<path class="deviation-head" d="M51.0,74.0 L58.0,69.8 L58.0,78.2 z"/>
+<text class="strong" x="100.0" y="68.0" text-anchor="middle">deviation −Δ</text>
+<text class="strong" x="159.0" y="104.0" text-anchor="start">deviation 0</text>
+<path class="connector" d="M250.0,80 V109.5"/>
+<circle class="deviation-head" cx="156.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M156.0,74 H244.0"/>
+<path class="deviation-head" d="M249.0,74.0 L242.0,78.2 L242.0,69.8 z"/>
+<text class="strong" x="200.0" y="68.0" text-anchor="middle">deviation +Δ</text>
+<circle class="reading-dot" cx="50.0" cy="118.0" r="5.5"/>
+<text x="28.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">1</tspan><tspan dy="-2.5"> = 0</tspan></text>
+<path class="accent" d="M30.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="reading-dot" cx="150.0" cy="118.0" r="5.5"/>
+<text x="128.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">2</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M130.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="reading-dot" cx="250.0" cy="118.0" r="5.5"/>
+<text x="228.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">3</tspan><tspan dy="-2.5"> = 2Δ</tspan></text>
+<path class="accent" d="M230.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
 </svg>
-<figcaption>Three readings one output step Δ = 1/900 rad/s apart. Their mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> is Δ. The arrows are the deviations from the mean: −Δ, 0 and +Δ.</figcaption>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 216" role="img" aria-labelledby="imu-noise-three-readings-wide-title"><title id="imu-noise-three-readings-wide-title">Three yaw-rate readings as dots on an axis: zero, one output step and two output steps. A solid line marks their sample mean, one step. A dashed arrow leads from the line to each outer reading, which deviates from the sample mean by one step. The middle reading lies on the line, with the deviation 0</title>
+<path class="axis" d="M60.0,118 H480.0"/>
+<text x="270.0" y="13.0" text-anchor="middle">sample mean</text>
+<text class="strong" x="262.5" y="36.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M265.1,27.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M263.9,23.8 H272.7"/>
+<path class="mean-line" d="M270.0,44 V126"/>
+<path class="connector" d="M100.0,80 V109.5"/>
+<circle class="deviation-head" cx="264.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M264.0,74 H106.0"/>
+<path class="deviation-head" d="M101.0,74.0 L108.0,69.8 L108.0,78.2 z"/>
+<text class="strong" x="185.0" y="68.0" text-anchor="middle">deviation −Δ</text>
+<text class="strong" x="279.0" y="104.0" text-anchor="start">deviation 0</text>
+<path class="connector" d="M440.0,80 V109.5"/>
+<circle class="deviation-head" cx="276.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M276.0,74 H434.0"/>
+<path class="deviation-head" d="M439.0,74.0 L432.0,78.2 L432.0,69.8 z"/>
+<text class="strong" x="355.0" y="68.0" text-anchor="middle">deviation +Δ</text>
+<circle class="reading-dot" cx="100.0" cy="118.0" r="5.5"/>
+<text x="78.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">1</tspan><tspan dy="-2.5"> = 0</tspan></text>
+<path class="accent" d="M80.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="100.0" y="160.0" text-anchor="middle">0 rad/s</text>
+<circle class="reading-dot" cx="270.0" cy="118.0" r="5.5"/>
+<text x="248.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">2</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M250.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="270.0" y="160.0" text-anchor="middle">≈ 0.00111 rad/s</text>
+<circle class="reading-dot" cx="440.0" cy="118.0" r="5.5"/>
+<text x="418.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">3</tspan><tspan dy="-2.5"> = 2Δ</tspan></text>
+<path class="accent" d="M420.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="440.0" y="160.0" text-anchor="middle">≈ 0.00222 rad/s</text>
+<circle class="reading-dot" cx="16.0" cy="184.0" r="4.5"/>
+<text x="34.0" y="188.0" text-anchor="start"><tspan>reading</tspan></text>
+<path class="mean-line" d="M270.0,184 H294.0"/>
+<text x="300.0" y="188.0" text-anchor="start"><tspan>sample mean</tspan></text>
+<path class="deviation-line" d="M4.0,202 H22.0"/>
+<path class="deviation-head" d="M28.0,202.0 L21.0,206.2 L21.0,197.8 z"/>
+<text x="34.0" y="206.0" text-anchor="start"><tspan>deviation from the sample mean</tspan></text>
+</svg>
+<figcaption>Three readings, one output step Δ = 1/900 rad/s apart. Dots are readings and the solid line is their sample mean. Each dashed arrow is a reading's deviation from the sample mean: −Δ, 0 and +Δ.</figcaption>
 </figure>
+</div>
