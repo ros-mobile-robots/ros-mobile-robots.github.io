@@ -8,7 +8,7 @@
         <link rel="canonical" href="https://ros-mobile-robots.com/theory/preliminaries/noise-and-covariance/">
       
       
-        <link rel="prev" href="../probability/">
+        <link rel="prev" href="../coordinate-frames-and-rotation-matrices/">
       
       
         <link rel="next" href="../quaternions/">
@@ -3743,6 +3743,8 @@
       
         
       
+        
+      
     
     
     
@@ -3806,6 +3808,34 @@
     
   
     Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
   
 
     
@@ -12367,7 +12397,7 @@ e_\text{along} = \frac{e_x + e_y}{\sqrt 2}, \qquad e_\text{across} = \frac{e_x -
 \end{aligned}
 \]</div>
 <p>For Flat, the same sums give 10 cm² along the line and 0 cm² across the line.</p>
-<p>The principal axes lie at 45° only when the two variances are equal. For every other matrix, a program calculates them. Linear algebra has names for what the program looks for. The directions of the principal axes are the matrix's <strong>eigenvectors</strong>, and the variances along the principal axes are the matrix's <strong>eigenvalues</strong>. An eigenvector <span class="arithmatex">\(\mathbf v\)</span> is a direction that the matrix only stretches, by a factor <span class="arithmatex">\(\lambda\)</span>, its eigenvalue: <span class="arithmatex">\(\boldsymbol\Sigma\,\mathbf v = \lambda\,\mathbf v\)</span>. To multiply a matrix with a column, multiply each row with the column. For the direction along the 45° line, both rows give 5 · 1 + 3 · 1 = 8:</p>
+<p>The principal axes lie at 45° only when the two variances are equal. For every other matrix, a program calculates them. Linear algebra has names for what the program looks for. The directions of the principal axes are the matrix's <strong>eigenvectors</strong>, and the variances along the principal axes are the matrix's <strong>eigenvalues</strong>. An eigenvector <span class="arithmatex">\(\mathbf v\)</span> is a direction that the matrix only stretches, by a factor <span class="arithmatex">\(\lambda\)</span>, its eigenvalue: <span class="arithmatex">\(\boldsymbol\Sigma\,\mathbf v = \lambda\,\mathbf v\)</span>. To multiply a matrix with a column, multiply each row with the column, as <a href="../coordinate-frames-and-rotation-matrices/#the-matrix-from-the-drawing">The matrix from the drawing</a> shows with the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> of the robot Remo. For the direction along the 45° line, both rows give 5 · 1 + 3 · 1 = 8:</p>
 <div class="arithmatex">\[
 \begin{pmatrix} 5 &amp; 3 \\ 3 &amp; 5 \end{pmatrix} \begin{pmatrix} 1 \\ 1 \end{pmatrix} = \begin{pmatrix} 8 \\ 8 \end{pmatrix} = 8 \begin{pmatrix} 1 \\ 1 \end{pmatrix}, \qquad \begin{pmatrix} 5 &amp; 3 \\ 3 &amp; 5 \end{pmatrix} \begin{pmatrix} 1 \\ -1 \end{pmatrix} = \begin{pmatrix} 2 \\ -2 \end{pmatrix} = 2 \begin{pmatrix} 1 \\ -1 \end{pmatrix}
 \]</div>
@@ -13829,7 +13859,7 @@ P_k^- = P_{k-1} + \Delta t_k\,q
       <nav class="md-footer__inner md-grid" aria-label="Footer">
         
           
-          <a href="../probability/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Probability">
+          <a href="../coordinate-frames-and-rotation-matrices/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Coordinate Frames and Rotation Matrices">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
@@ -13839,7 +13869,7 @@ P_k^- = P_{k-1} + \Delta t_k\,q
                 Previous
               </span>
               <div class="md-ellipsis">
-                Probability
+                Coordinate Frames and Rotation Matrices
               </div>
             </div>
           </a>
