@@ -94,21 +94,24 @@ def with_classes(root: ElementTree.Element, tag: str, *classes: str) -> List[Ele
 
 
 def arrows(root: ElementTree.Element, *classes: str) -> List[Arrow]:
-    """Return the straight arrows whose shaft and head have the classes, in drawing order."""
+    """Return the straight arrows whose shaft and head have the classes, in drawing order.
+
+    A drawing adds an arrow's shaft and then its head, so the shafts and the heads pair up in
+    their order. A ValueError says that they differ in number.
+    """
     shafts = with_classes(root, 'polyline', 'shaft', *classes)
     heads = with_classes(root, 'polygon', 'head', *classes)
-    if len(shafts) != len(heads):
-        raise AssertionError(f'{len(shafts)} shafts and {len(heads)} heads of {classes}')
     return [Arrow(drawn_points(shaft)[0], drawn_points(head)[0])
-            for shaft, head in zip(shafts, heads)]
+            for shaft, head in zip(shafts, heads, strict=True)]
 
 
 def one_arrow(root: ElementTree.Element, *classes: str) -> Arrow:
-    """Return the one straight arrow with the classes, and fail when there isn't exactly one."""
-    found = arrows(root, *classes)
-    if len(found) != 1:
-        raise AssertionError(f'{len(found)} arrows of {classes}')
-    return found[0]
+    """Return the straight arrow whose shaft and head have the classes.
+
+    A ValueError says that the drawing has no such arrow, or several.
+    """
+    arrow, = arrows(root, *classes)
+    return arrow
 
 
 def heading(arrow: Arrow) -> float:
@@ -148,19 +151,14 @@ def include_text(include_name: str) -> str:
 
 def styles_by_look(include_name: str, tag: str,
                    css_class: str) -> List[Dict[Look, Dict[str, str]]]:
-    """Return the style in every look of each element of an include with a tag and a class.
+    """Return the styles of each element of an include with a tag and a class, by the look.
 
-    An AssertionError says that the include has no such element, or that a look hides one.
+    The list has one entry per element, in the include's order, and none when the include has
+    no such element. An entry lacks the looks that hide its element.
     """
     html = include_text(include_name)
-    found = elements_with_class(html, tag, css_class)
-    if not found:
-        raise AssertionError(f'no {tag} of the class {css_class} in {include_name}')
-    styles = [drawn_styles(html, element) for element in found]
-    for style in styles:
-        if sorted(style) != sorted(LOOKS):
-            raise AssertionError(f'a {tag} of the class {css_class} shows in {sorted(style)} only')
-    return styles
+    return [drawn_styles(html, element)
+            for element in elements_with_class(html, tag, css_class)]
 
 
 def in_a_formula(text: str) -> str:
@@ -578,11 +576,15 @@ class TestYawFigure(unittest.TestCase):
 
     def test_child_axes_are_dashed_and_parent_axes_solid_in_every_look(self) -> None:
         """Read the dash pattern with which the include draws the shafts of both kinds."""
-        for style in styles_by_look('frames-yaw.html', 'polyline', 'child'):
+        child_shafts = styles_by_look('frames-yaw.html', 'polyline', 'child')
+        parent_shafts = styles_by_look('frames-yaw.html', 'polyline', 'parent')
+        # Two axes along the drawing in each of the two panels
+        self.assertEqual((len(child_shafts), len(parent_shafts)), (4, 4))
+        for style in child_shafts:
             for look in LOOKS:
                 self.assertNotEqual(dash_pattern(style[look]), (), look)
                 self.assertTrue(stroke_shows(style[look]), look)
-        for style in styles_by_look('frames-yaw.html', 'polyline', 'parent'):
+        for style in parent_shafts:
             for look in LOOKS:
                 self.assertEqual(dash_pattern(style[look]), (), look)
                 self.assertTrue(stroke_shows(style[look]), look)
@@ -808,17 +810,19 @@ class TestPageNumbers(unittest.TestCase):
         self.assertIn('R = \\begin{pmatrix} ' + ' \\\\ '.join(rows) + ' \\end{pmatrix}',
                       self.page())
 
-    def test_page_gives_the_joints_yaw_and_position_of_the_drawings(self) -> None:
-        """Compare the page's stored yaw and position of imu_joint with the script's values."""
-        page = self.page()
-        stored_yaw = re.search(r'the yaw \$\\psi\$ about z at (−[\d.]+) rad', page)
+    def test_page_gives_the_stored_yaw_of_imu_joint_by_which_the_drawings_turn(self) -> None:
+        """Compare the yaw that the page quotes from the URDF model with the script's yaw."""
+        stored_yaw = re.search(r'the yaw \$\\psi\$ about z at (−[\d.]+) rad', self.page())
         self.assertIsNotNone(stored_yaw)
         assert stored_yaw is not None
         self.assertAlmostEqual(float(in_a_formula(stored_yaw.group(1))), figures.IMU_YAW,
                                places=7)
+
+    def test_page_gives_the_position_of_imu_link_that_the_drawings_use(self) -> None:
+        """Look for the script's position of imu_joint, in m, in the page's sentence."""
         position = ', '.join(f'{value:g}' for value in imu_sim_robot_figures.IMU_POSITION)
         self.assertIn(f'puts the origin of `imu_link` at $({position})$ m in `chassis_link`',
-                      page)
+                      self.page())
 
     def test_page_names_the_yaw_figures_panels_by_their_yaws(self) -> None:
         """Look for the bold labels of the two panels' list entries."""
