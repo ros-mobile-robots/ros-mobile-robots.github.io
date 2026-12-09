@@ -36,6 +36,9 @@ SCRIPT_NAME = 'coordinate_frames_figures.py'
 # The includes that the script has to write. The list stands here on its own, so that a script
 # that drops or renames an include fails a test
 INCLUDE_NAMES = ['frames-one-arrow.html', 'frames-point.html', 'frames-yaw.html']
+PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'coordinate-frames-and-rotation-matrices.md'
+# The page's include lines, in the order of its sections
+PAGE_INCLUDES = ['frames-one-arrow.html', 'frames-yaw.html', 'frames-point.html']
 # The drawings write a line's points with two decimals and a circle's middle with one, in SVG
 # units. Two places on a drawing that differ by less are the same place
 SAME_PLACE = 0.1
@@ -146,6 +149,11 @@ def styles_by_look(include_name: str, tag: str,
         if sorted(style) != sorted(LOOKS):
             raise AssertionError(f'a {tag} of the class {css_class} shows in {sorted(style)} only')
     return styles
+
+
+def in_a_formula(text: str) -> str:
+    """Return a drawing's text as the page writes it inside a formula: with ASCII minus signs."""
+    return text.replace(figures.MINUS, '-')
 
 
 class TestIncludes(unittest.TestCase):
@@ -647,6 +655,90 @@ class TestPointFigure(unittest.TestCase):
                 self.assertEqual(name[look]['fill'], shaft[look]['stroke'], css_class)
                 strokes.append(shaft[look]['stroke'])
             self.assertEqual(len(set(strokes)), 3, look)
+
+
+class TestPageNumbers(unittest.TestCase):
+    """The page's text gives the values that the figures draw."""
+
+    def page(self) -> str:
+        """Return the page's text."""
+        return PAGE.read_text(encoding='utf-8')
+
+    def test_page_shows_the_three_figures_in_the_order_of_its_sections(self) -> None:
+        """Read the page's include lines of this script's figures."""
+        self.assertEqual(re.findall(r'^--8<-- "includes/(frames-[a-z-]+\.html)"$', self.page(),
+                                    re.MULTILINE), PAGE_INCLUDES)
+
+    def test_page_gives_the_first_figures_arrow_in_both_frames(self) -> None:
+        """Look for the arrow's two triples in the sentence under the figure."""
+        self.assertIn(f'so its numbers in `imu_link` are 0 along x, 1 along y and 0 along z: '
+                      f'${EXPECTED_ARROW_IN_IMU}$. The same arrow points along the x axis of '
+                      f'`chassis_link`, so its numbers in `chassis_link` are '
+                      f'${EXPECTED_ARROW_IN_CHASSIS}$.', self.page())
+
+    def test_pages_matrix_has_the_axes_of_imu_link_as_its_columns(self) -> None:
+        """Build the matrix's rows from the script's three axes and look for them on the page."""
+        rows = [' & '.join(in_a_formula(figures.format_component(axis[row]))
+                           for axis in imu_sim_robot_figures.IMU_AXES) for row in range(3)]
+        self.assertIn('R = \\begin{pmatrix} ' + ' \\\\ '.join(rows) + ' \\end{pmatrix}',
+                      self.page())
+
+    def test_page_gives_the_joints_yaw_and_position_of_the_drawings(self) -> None:
+        """Compare the page's stored yaw and position of imu_joint with the script's values."""
+        page = self.page()
+        stored_yaw = re.search(r'the yaw \$\\psi\$ about z at (−[\d.]+) rad', page)
+        self.assertIsNotNone(stored_yaw)
+        assert stored_yaw is not None
+        self.assertAlmostEqual(float(in_a_formula(stored_yaw.group(1))), figures.IMU_YAW,
+                               places=7)
+        position = ', '.join(f'{value:g}' for value in imu_sim_robot_figures.IMU_POSITION)
+        self.assertIn(f'puts the origin of `imu_link` at $({position})$ m in `chassis_link`',
+                      page)
+
+    def test_page_names_the_yaw_figures_panels_by_their_yaws(self) -> None:
+        """Look for the bold labels of the two panels' list entries."""
+        example = figures.format_signed_degrees(figures.EXAMPLE_YAW)
+        remo = figures.format_signed_degrees(figures.IMU_YAW)
+        page = self.page()
+        self.assertIn(f'- **The {example} panel, an example:**', page)
+        self.assertIn(f"- **The {remo} panel, Remo's `imu_joint`:**", page)
+        self.assertIn(f'In the {example} panel, the dotted lines show', page)
+
+    def test_page_gives_the_example_panels_axes_as_the_drawing_does(self) -> None:
+        """Look for the child's two axes, rounded as on the drawing, in the panel's entry."""
+        child_x, child_y, _ = imu_sim_robot_figures.yawed_axes(figures.EXAMPLE_YAW)
+        self.assertIn(f"the child's x axis is $(\\cos 30°, \\sin 30°, 0)$ ≈ "
+                      f'{figures.components_text(child_x)}, and its y axis '
+                      f'$(-\\sin 30°, \\cos 30°, 0)$ ≈ {figures.components_text(child_y)}.',
+                      self.page())
+
+    def test_page_gives_the_offset_and_the_point_in_imu_link(self) -> None:
+        """Look for t and for P in imu_link, in cm, in the section of the point."""
+        page = self.page()
+        self.assertIn(f'the **offset** $\\mathbf t$ = ${in_a_formula(EXPECTED_OFFSET)}$ cm', page)
+        self.assertIn(f'$\\mathbf p_\\text{{imu}}$ = ${EXPECTED_POINT_IN_IMU}$ cm.', page)
+
+    def test_page_adds_the_turned_arrow_and_the_offset_to_the_point_of_the_drawing(self) -> None:
+        """Build the sum's three columns from the script's values and look for the formula."""
+        in_centimeters = figures.CENTIMETERS_PER_METER
+        turned = figures.in_parent(imu_sim_robot_figures.IMU_AXES, figures.POINT_IN_IMU)
+        columns = []
+        for vector in (turned, imu_sim_robot_figures.IMU_POSITION, figures.point_in_chassis()):
+            numbers = ' \\\\ '.join(in_a_formula(figures.format_component(in_centimeters * value))
+                                    for value in vector)
+            columns.append('\\begin{pmatrix} ' + numbers + ' \\end{pmatrix}')
+        self.assertIn(f'= {columns[0]} + {columns[1]} = {columns[2]}\\ \\text{{cm}}',
+                      self.page())
+
+    def test_page_tells_the_reader_to_trace_the_arrows_by_the_drawings_colors(self) -> None:
+        """Compare the colors that the page names with the color variables of the arrows."""
+        page = self.page()
+        self.assertIn('then the purple arrow $\\mathbf p_\\text{imu}$ to P. The orange arrow '
+                      '$\\mathbf p_\\text{chassis}$ leads', page)
+        rules = dict(figures.FRAMES_RULES)
+        # The robot's drawings name the purple and the orange after what they first showed
+        self.assertEqual(rules['.imu-fig .shaft.from-imu'], 'stroke:var(--imu-reading)')
+        self.assertEqual(rules['.imu-fig .shaft.vector'], 'stroke:var(--imu-acceleration)')
 
 
 if __name__ == '__main__':
