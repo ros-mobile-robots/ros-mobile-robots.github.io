@@ -58,6 +58,10 @@ EXPECTED_POINT_IN_IMU = '(5, 2, 0)'
 EXPECTED_POINT_TURNED = '(2, −5, 0)'
 EXPECTED_POINT_IN_CHASSIS = '(−2.01, −2.66, 1.3)'
 EXPECTED_OFFSET = '(−4.01, 2.34, 1.3)'
+# Another point P for the third figure, in imu_link's components, and where the page's R and t
+# put it in chassis_link's components: (4, −1, 0) cm plus the offset. Both in m
+ANOTHER_POINT_IN_IMU = Vector3(0.01, 0.04, 0.0)
+ANOTHER_POINT_IN_CHASSIS = Vector3(-0.0001, 0.0134, 0.013)
 # The directions on a drawing from above, in degrees counterclockwise from the robot's front
 FORWARD, LEFT, RIGHT = 0.0, 90.0, -90.0
 # The words of the first figure's description and caption for where its arrow points, by the
@@ -729,14 +733,39 @@ class TestPointFigure(unittest.TestCase):
                      f'pchassis = R pimu + t = {EXPECTED_POINT_IN_CHASSIS} cm'):
             self.assertEqual(texts.count(line), 1, line)
 
-    def test_dot_and_numbers_follow_another_point(self) -> None:
-        """Draw the figure with P at (1, 4, 0) cm in imu_link and read its dot and its lines."""
-        with mock.patch.object(figures, 'POINT_IN_IMU', Vector3(0.01, 0.04, 0.0)):
+    def test_dot_of_another_point_lands_at_its_place_in_chassis_link(self) -> None:
+        """Draw the figure with P at (1, 4, 0) cm in imu_link and measure where its dot lies.
+
+        The drawing's scale is the drawn length of the arrow t over the offset's length along
+        the floor. From chassis_link's ring, the dot has to lie at the point's place in
+        chassis_link, which stands in this module.
+        """
+        with mock.patch.object(figures, 'POINT_IN_IMU', ANOTHER_POINT_IN_IMU):
             root = svg_root(figures.point_figure())
-        point, = circle_middles(root, 'dot')
-        self.assertLess(math.dist(one_arrow(root, 'from-imu').tip, point), SAME_PLACE)
-        texts = texts_of(root)
+        chassis, _ = circle_middles(root, 'ring', 'z')
+        dot, = circle_middles(root, 'dot')
+        offset = imu_sim_robot_figures.IMU_POSITION
+        scale = drawn_length(one_arrow(root, 'offset')) / math.hypot(offset.x, offset.y)
+        # Forward is up the page and left is the page's left
+        expected = Point(chassis.x - scale * ANOTHER_POINT_IN_CHASSIS.y,
+                         chassis.y - scale * ANOTHER_POINT_IN_CHASSIS.x)
+        self.assertLess(math.dist(dot, expected), 2 * SAME_PLACE)
+
+    def test_both_arrows_to_another_point_end_on_its_dot(self) -> None:
+        """Draw the figure with P at (1, 4, 0) cm in imu_link and compare the arrows' tips."""
+        with mock.patch.object(figures, 'POINT_IN_IMU', ANOTHER_POINT_IN_IMU):
+            root = svg_root(figures.point_figure())
+        dot, = circle_middles(root, 'dot')
+        for css_class in ('from-imu', 'vector'):
+            self.assertLess(math.dist(one_arrow(root, css_class).tip, dot), SAME_PLACE,
+                            css_class)
+
+    def test_numbers_follow_another_point(self) -> None:
+        """Draw the figure with P at (1, 4, 0) cm in imu_link and read its lines."""
+        with mock.patch.object(figures, 'POINT_IN_IMU', ANOTHER_POINT_IN_IMU):
+            texts = texts_of(svg_root(figures.point_figure()))
         self.assertIn('pimu = (1, 4, 0) cm, in imu_link', texts)
+        self.assertIn('R pimu = (4, −1, 0) cm: the same arrow, in chassis_link', texts)
         self.assertIn('pchassis = R pimu + t = (−0.01, 1.34, 1.3) cm', texts)
 
     def test_three_arrows_differ_in_color_and_each_name_has_its_arrows_color(self) -> None:
