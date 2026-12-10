@@ -765,8 +765,8 @@ def ends_of(pieces: Sequence[Segment]) -> List[Point]:
             for end in (Point(piece.x1, piece.y1), Point(piece.x2, piece.y2))]
 
 
-def places_around(center: Point, pieces: Sequence[Segment]) -> List[Point]:
-    """Return the ends of a path's pieces as seen from a center, in order."""
+def relative_endpoints(center: Point, pieces: Sequence[Segment]) -> List[Point]:
+    """Return both ends of each piece of a path as seen from a center, in order."""
     return [Point(end.x - center.x, end.y - center.y) for end in ends_of(pieces)]
 
 
@@ -786,19 +786,57 @@ def in_motor_axes(heading: Point) -> Vector:
 
 
 def dot(first: Vector, second: Vector) -> float:
-    """Return the dot product of two vectors."""
+    """Return the dot product of two vectors in the motor's axes.
+
+    board_drawings has a dot product for its own Vector3, whose axes are a ROS frame's: x
+    forward, y to the left, z up. The motor's axes here are x to the right, y up and z out of
+    the page.
+    """
     return first.x * second.x + first.y * second.y + first.z * second.z
+
+
+class Stretch(NamedTuple):
+    """A straight stretch on a drawing: its two ends."""
+
+    start: Point
+    end: Point
+
+
+def stretch_of(piece: Segment) -> Stretch:
+    """Return a straight piece of a path as a stretch between its two ends."""
+    return Stretch(Point(piece.x1, piece.y1), Point(piece.x2, piece.y2))
+
+
+def signed_turn(start: Point, middle: Point, end: Point) -> float:
+    """Return a value with the sign of the turn that a way from start by middle to end takes.
+
+    The value is positive for a turn to the right as seen along the way, which is clockwise on
+    the drawing, where y grows downward. It is negative for a turn to the left, and 0 for three
+    points on one line.
+    """
+    return ((middle.x - start.x) * (end.y - start.y)
+            - (middle.y - start.y) * (end.x - start.x))
+
+
+def cross_each_other(first: Stretch, second: Stretch) -> bool:
+    """Return whether two stretches cross: each has its ends on both sides of the other."""
+    return (signed_turn(first.start, first.end, second.start)
+            * signed_turn(first.start, first.end, second.end) < 0
+            and signed_turn(second.start, second.end, first.start)
+            * signed_turn(second.start, second.end, first.end) < 0)
 
 
 def marked_current(conductor: Circle, crosses_drawn: Sequence[Sequence[Segment]],
                    dots_drawn: Sequence[Circle]) -> Vector:
     """Return the direction of the current that the mark in a conductor shows.
 
-    A cross marks a current into the page, and a dot marks one out of it. Raise a ValueError for
-    a conductor that holds both or neither.
+    A cross marks a current into the page, and a dot marks one out of it. A cross is two strokes
+    inside the conductor that cross each other. Their angles and their middle are for the tests
+    of the cross to check. Raise a ValueError for a conductor that holds both marks or neither.
     """
-    has_cross = any(conductor.holds(piece.x1, piece.y1) and conductor.holds(piece.x2, piece.y2)
-                    for mark in crosses_drawn for piece in mark)
+    strokes = [stretch_of(piece) for mark in crosses_drawn for piece in mark
+               if conductor.holds(piece.x1, piece.y1) and conductor.holds(piece.x2, piece.y2)]
+    has_cross = len(strokes) == 2 and cross_each_other(*strokes)
     has_dot = any(conductor.holds(mark.x, mark.y) for mark in dots_drawn)
     if has_cross == has_dot:
         raise ValueError(f'expected a cross or a dot in {conductor}')
@@ -816,8 +854,12 @@ def field_direction(heads: Sequence[List[Segment]]) -> Vector:
     return directions[0]
 
 
-def force_on(conductor: Circle, force_arrows: Sequence[List[Segment]]) -> Vector:
-    """Return the direction of the force arrow that starts on a conductor, in the motor's axes."""
+def force_direction_at(conductor: Circle, force_arrows: Sequence[List[Segment]]) -> Vector:
+    """Return the direction of the force arrow's line that starts on a conductor.
+
+    The direction is a vector of length 1 in the motor's axes. The arrow's head is a shape of
+    its own, which this function doesn't read.
+    """
     middle = Point(conductor.x, conductor.y)
     (line,) = only(arrow for arrow in force_arrows
                    if abs(distance(Point(arrow[0].x1, arrow[0].y1), middle)
@@ -825,20 +867,23 @@ def force_on(conductor: Circle, force_arrows: Sequence[List[Segment]]) -> Vector
     return in_motor_axes(Point(line.x2 - line.x1, line.y2 - line.y1))
 
 
-def lies_on(point: Point, lines: Sequence[Sequence[Segment]]) -> bool:
-    """Return whether a point lies on one of the level pieces of lines."""
+def lies_on_horizontal_segment(point: Point, lines: Sequence[Sequence[Segment]]) -> bool:
+    """Return whether a point lies on a horizontal piece of one of lines."""
     return any(abs(piece.y1 - point.y) < SAME_POINT and abs(piece.y2 - point.y) < SAME_POINT
                and min(piece.x1, piece.x2) <= point.x <= max(piece.x1, piece.x2)
                for line in lines for piece in line)
 
 
-def nearest_distance(point: Point, pieces: Sequence[Segment]) -> float:
-    """Return the distance from a point to the nearest end of a path's pieces."""
+def nearest_vertex_distance(point: Point, pieces: Sequence[Segment]) -> float:
+    """Return the distance from a point to the nearest end of a path's pieces.
+
+    A point between two ends of a piece can lie nearer than both.
+    """
     return min(distance(point, end) for end in ends_of(pieces))
 
 
-def holds(corners: Sequence[Point], point: Point) -> bool:
-    """Return whether a point lies inside the shape with corners.
+def polygon_contains(corners: Sequence[Point], point: Point) -> bool:
+    """Return whether a point lies inside the polygon with corners.
 
     A level line from the point to the right crosses the shape's edges an odd number of times.
     """
@@ -850,20 +895,9 @@ def holds(corners: Sequence[Point], point: Point) -> bool:
     return inside
 
 
-def turn(start: Point, middle: Point, end: Point) -> float:
-    """Return a positive value for a turn one way at middle, a negative one for the other."""
-    return ((middle.x - start.x) * (end.y - start.y)
-            - (middle.y - start.y) * (end.x - start.x))
-
-
-def cross_each_other(first: Tuple[Point, Point], second: Tuple[Point, Point]) -> bool:
-    """Return whether two stretches cross: each has its ends on both sides of the other."""
-    return (turn(*first, second[0]) * turn(*first, second[1]) < 0
-            and turn(*second, first[0]) * turn(*second, first[1]) < 0)
-
-
-def distance_to_stretch(point: Point, start: Point, end: Point) -> float:
+def distance_to_stretch(point: Point, stretch: Stretch) -> float:
     """Return the distance from a point to the nearest point of a straight stretch."""
+    start, end = stretch
     along = Point(end.x - start.x, end.y - start.y)
     length_squared = along.x ** 2 + along.y ** 2
     share = 0.0
@@ -914,9 +948,9 @@ def drawn_segments(moment: DrawnMoment) -> Dict[str, DrawnSegment]:
     for outline in moment.paths['segment']:
         corners = points_of(outline)[:-1]
         letter = only(label for label in moment.labels
-                      if holds(corners, Point(label.x, label.y)))
+                      if polygon_contains(corners, Point(label.x, label.y)))
         link = only(points_of(link) for link in moment.paths['link']
-                    if holds(corners, points_of(link)[0]))
+                    if polygon_contains(corners, points_of(link)[0]))
         segments[letter.text] = DrawnSegment(corners, letter, link)
     return segments
 
@@ -945,7 +979,7 @@ def segment_gaps(shaft: Point, outlines: Sequence[Sequence[Point]], radius: floa
     segment's outline.
     """
     steps = round(360 / GAP_STEP)
-    covered = [any(holds(corners, point_at(shaft, radius, step * GAP_STEP))
+    covered = [any(polygon_contains(corners, point_at(shaft, radius, step * GAP_STEP))
                    for corners in outlines) for step in range(steps)]
     if all(covered) or not any(covered):
         return [] if all(covered) else [360.0]
@@ -1100,7 +1134,7 @@ class TestDrawnCommutator(unittest.TestCase):
             for link in moment.paths['link']:
                 start, end = points_of(link)
                 starts_in.append(only(number for number, corners in enumerate(outlines)
-                                      if holds(corners, start)))
+                                      if polygon_contains(corners, start)))
                 self.assertTrue(any(circle.holds(end.x, end.y)
                                     for circle in moment.circles['conductor']),
                                 (layout_class, index))
@@ -1129,7 +1163,7 @@ class TestDrawnCommutator(unittest.TestCase):
             touched = nearer_the_shaft(moment.shaft, brush_tip(moment.shaft, plus_brush),
                                        INTO_SEGMENT)
             letters = [letter for letter, segment in drawn_segments(moment).items()
-                       if holds(segment.corners, touched)]
+                       if polygon_contains(segment.corners, touched)]
             self.assertEqual(letters, [FED_SIDES[index]], (layout_class, index))
 
     def test_each_segment_is_one_closed_piece_and_two_gaps_part_the_segments(self) -> None:
@@ -1212,7 +1246,8 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertGreater(alignment(arrowhead_heading(head), to_south), ALIGNED,
                                    (layout_class, index))
                 tip = Point(head[0].x2, head[0].y2)
-                self.assertTrue(lies_on(tip, moment.paths['field']), (layout_class, index, tip))
+                self.assertTrue(lies_on_horizontal_segment(tip, moment.paths['field']),
+                                (layout_class, index, tip))
 
     def test_each_force_arrow_points_along_its_sides_current_crossed_with_the_field(
             self) -> None:
@@ -1224,7 +1259,7 @@ class TestDrawnCommutator(unittest.TestCase):
             for conductor in conductors:
                 current = marked_current(conductor, moment.paths['into-page'],
                                          moment.circles['out-of-page'])
-                force = force_on(conductor, moment.paths['force'])
+                force = force_direction_at(conductor, moment.paths['force'])
                 self.assertGreater(dot(force, cross(current, field)), ALIGNED,
                                    (layout_class, index, conductor))
 
@@ -1237,8 +1272,8 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertEqual(len(start.paths[css_class]), len(later.paths[css_class]),
                                  (layout.css_class, css_class))
                 for first, second in zip(start.paths[css_class], later.paths[css_class]):
-                    self.assert_same_places(places_around(start.shaft, first),
-                                            places_around(later.shaft, second),
+                    self.assert_same_places(relative_endpoints(start.shaft, first),
+                                            relative_endpoints(later.shaft, second),
                                             (layout.css_class, css_class))
             texts = FIXED_TEXTS + tuple(f'{part}: {motion}'
                                         for part, motion in PART_MOTIONS.items())
@@ -1373,7 +1408,8 @@ class TestDrawnCommutator(unittest.TestCase):
                             < max(corner.x for corner in corners) + NAME_REACH,
                             (layout_class, index))
             place = Point(name.x, name.y)
-            self.assertLess(nearest_distance(place, n_magnet), nearest_distance(place, s_magnet))
+            self.assertLess(nearest_vertex_distance(place, n_magnet),
+                            nearest_vertex_distance(place, s_magnet))
 
     def test_the_brushes_name_stands_beside_the_brush_at_the_plus_sign(self) -> None:
         """Check the name's place against the right edge and the two ends of the + brush."""
@@ -1411,21 +1447,22 @@ class TestDrawnCommutator(unittest.TestCase):
             # A gap between the segments has that radius too. Only a segment has copper just
             # inside it
             inside = nearer_the_shaft(moment.shaft, tip, INTO_SEGMENT)
-            self.assertTrue(any(holds(segment.corners, inside) for segment in segments),
-                            (layout_class, index, tip))
+            self.assertTrue(any(polygon_contains(segment.corners, inside)
+                                for segment in segments), (layout_class, index, tip))
 
     def test_no_line_from_a_name_crosses_or_grazes_an_arrowhead_of_the_field(self) -> None:
         """Check each name's line against the sides and the corners of every field arrowhead."""
         for layout_class, index, moment in drawn_panels():
             for start, end in name_lines(moment).values():
+                line = Stretch(start, end)
                 for head in moment.paths['field-head']:
                     corners = [Point(head[0].x1, head[0].y1), Point(head[0].x2, head[0].y2),
                                Point(head[1].x2, head[1].y2)]
                     for side in zip(corners, corners[1:] + corners[:1]):
-                        self.assertFalse(cross_each_other((start, end), side),
+                        self.assertFalse(cross_each_other(line, Stretch(*side)),
                                          (layout_class, index, start))
                     for corner in corners:
-                        self.assertGreaterEqual(distance_to_stretch(corner, start, end),
+                        self.assertGreaterEqual(distance_to_stretch(corner, line),
                                                 LINE_CLEARANCE, (layout_class, index, start))
 
     def test_the_currents_highlight_shows_on_each_segment_from_its_brush_to_its_link(
@@ -1457,7 +1494,7 @@ class TestDrawnCommutator(unittest.TestCase):
                                  < SAME_POINT]
                 self.assertGreater(len(on_the_middle), 2, (layout_class, index))
                 used.append(only(letter for letter, segment in segments.items()
-                                 if all(holds(segment.corners, place)
+                                 if all(polygon_contains(segment.corners, place)
                                         for place in on_the_middle)))
                 link_start = segments[used[-1]].link[0]
                 self.assertLess(min(distance(link_start, place) for place in on_the_middle),
@@ -1466,9 +1503,8 @@ class TestDrawnCommutator(unittest.TestCase):
                     letter = Point(segment.letter.x, segment.letter.y)
                     for piece in highlight:
                         self.assertGreaterEqual(
-                            distance_to_stretch(letter, Point(piece.x1, piece.y1),
-                                                Point(piece.x2, piece.y2)),
-                            LETTER_CLEARANCE, (layout_class, index, segment.letter.text))
+                            distance_to_stretch(letter, stretch_of(piece)), LETTER_CLEARANCE,
+                            (layout_class, index, segment.letter.text))
             self.assertEqual(sorted(used), sorted(FED_SIDES), (layout_class, index))
 
 
@@ -1497,8 +1533,8 @@ def lies_behind(near_end: Sequence[Point], depth_shift: Point, point: Point) -> 
     """
     back = Point(point.x - depth_shift.x, point.y - depth_shift.y)
     edges = zip(near_end, list(near_end[1:]) + [near_end[0]])
-    return (holds(near_end, point) or holds(near_end, back)
-            or any(cross_each_other((point, back), edge) for edge in edges))
+    return (polygon_contains(near_end, point) or polygon_contains(near_end, back)
+            or any(cross_each_other(Stretch(point, back), Stretch(*edge)) for edge in edges))
 
 
 def runs_clockwise(corners: Sequence[Point]) -> bool:
@@ -1511,8 +1547,8 @@ def runs_clockwise(corners: Sequence[Point]) -> bool:
                for start, end in zip(corners, list(corners[1:]) + [corners[0]])) > 0
 
 
-def around(point: Point, margin: float) -> List[Point]:
-    """Return a point and the four points a margin to its left, right, top and bottom."""
+def sample_neighbours(point: Point, margin: float) -> List[Point]:
+    """Return a sample point and the four points a margin to its left, right, top and bottom."""
     return [point] + [Point(point.x + across * margin, point.y + down * margin)
                       for across, down in ((-1, 0), (1, 0), (0, -1), (0, 1))]
 
@@ -1651,7 +1687,8 @@ class TestDrawnWireForce(unittest.TestCase):
                 self.assertGreater(alignment(arrowhead_heading(head), to_south), ALIGNED,
                                    figure.layout_class)
                 tip = Point(head[0].x2, head[0].y2)
-                self.assertTrue(lies_on(tip, figure.paths('field')), (figure.layout_class, tip))
+                self.assertTrue(lies_on_horizontal_segment(tip, figure.paths('field')),
+                                (figure.layout_class, tip))
 
     def test_the_fields_line_through_the_wire_stops_at_the_wires_circle(self) -> None:
         """Check where the two stretches of the line at the wire's height end and start."""
@@ -1670,7 +1707,7 @@ class TestDrawnWireForce(unittest.TestCase):
             current = marked_current(figure.near_end, figure.paths('into-page'),
                                      drawn_circles(figure.drawing, 'out-of-page'))
             field = field_direction(figure.paths('field-head'))
-            force = force_on(figure.near_end, figure.paths('force'))
+            force = force_direction_at(figure.near_end, figure.paths('force'))
             self.assertGreater(dot(force, cross(current, field)), ALIGNED, figure.layout_class)
             head = only(figure.paths('force-head'))
             self.assertGreater(dot(in_motor_axes(arrowhead_heading(head)), force), ALIGNED,
@@ -1720,9 +1757,9 @@ class TestDrawnWireForce(unittest.TestCase):
                 counted = {True: 0, False: 0}
                 for sample in sample_points(shapes, SAMPLE_STEP):
                     behind = {lies_behind(near_end, depth_shift, point)
-                              for point in around(sample, SAMPLE_MARGIN)}
-                    covered = {any(holds(shape, point) for shape in shapes)
-                               for point in around(sample, SAMPLE_MARGIN)}
+                              for point in sample_neighbours(sample, SAMPLE_MARGIN)}
+                    covered = {any(polygon_contains(shape, point) for shape in shapes)
+                               for point in sample_neighbours(sample, SAMPLE_MARGIN)}
                     # A sample beside an edge gives both answers, and doesn't count
                     if len(behind) == 1 and len(covered) == 1:
                         self.assertEqual(covered, behind, (layout.css_class, sample))
