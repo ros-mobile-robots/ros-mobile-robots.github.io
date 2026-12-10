@@ -183,6 +183,7 @@ A motor that still turns produces a voltage between L and R, its [back EMF](#the
 With ideal switches, that voltage drives no current, so the bridge neither drives nor brakes the motor.
 Friction and the load slow the motor down: it coasts to a stop.
 AN905 says of this mode that [the ends of the motor winding are left floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4): no switch holds L or R at +V or at 0 V.
+In a real bridge, a current that still flows in the winding runs on for a moment through the [diodes across the switches](#diodes-and-capacitors-across-the-switches).
 
 </div>
 
@@ -250,13 +251,35 @@ Three of these names need a word:
 - **Short brake:** Both outputs are low. Both lower switches are closed and connect L and R to ground, so the ground rail joins the motor's two terminals. That is a short circuit across the motor, which gives the mode its name.
 - **Fast motor stop:** The L298's datasheet gives this name to every setting with Ven high and C equal to D. Both low closes Q2 and Q4, the Brake drawn above. Both high closes Q1 and Q3, the brake through the supply rail.
 
-### Diodes across the switches
+### Diodes and capacitors across the switches
 
 The drawings above show ideal switches.
-A real bridge also has a diode across each switch, D1 to D4 in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
-A diode lets current flow mainly in one direction.
-If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
-The diodes give the current a path and protect the switches.
+In [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4), the switches are MOSFETs, transistors that a control voltage switches on and off.
+Each of them has two more parts in parallel with it, which means between the same two points of the circuit: a diode, D1 to D4, and a capacitor, C1 to C4.
+
+A diode lets a current pass in one direction only.
+Its symbol is a triangle that points in that direction, with a bar across its tip.
+Each of the four diodes points up, toward +V.
+The supply pushes its current the other way, from +V down toward ground, and no current from the supply passes a diode.
+A diode doesn't block its switch either: the current through a closed switch takes the switch, beside the diode.
+
+A diode conducts only after the switches open while the winding still carries a current.
+The winding is a coil, and a coil has [inductance](https://en.wikipedia.org/wiki/Inductance): it keeps its current flowing for a moment.
+The drawing shows that moment after Forward.
+All four switches are open, and the current still runs through the motor from L to R.
+Trace it from ground up through D2 to L, through the motor, and from R up through D3 into +V.
+
+--8<-- "includes/actuation-h-bridge-diodes.html"
+
+Without the diodes, that current would have no path.
+AN905 says that the diodes [protect the MOSFETs from current spikes](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that the motor generates when the MOSFETs switch off.
+It adds that separate diodes are only needed if the diodes inside the MOSFETs are not sufficient.
+The TB6612's datasheet draws a diode current in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4): during the dead time, the current comes up from ground through the diode across a lower switch.
+The L298's datasheet draws the four diodes outside the chip, around the motor, in its [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6).
+
+A capacitor takes up charge when the voltage across it rises and gives the charge back when that voltage falls, which smooths fast changes of the voltage.
+The four capacitors are optional.
+AN905 gives them [a value in the range of 10 pF](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4), which is very small, and one purpose: they reduce the radio interference from the sparks at the commutator.
 
 ## PWM and the duty cycle
 

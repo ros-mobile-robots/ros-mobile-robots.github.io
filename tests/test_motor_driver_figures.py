@@ -56,13 +56,14 @@ COMMONS_PHOTOS = (
                  'https://commons.wikimedia.org/wiki/File:Brushed_dc_motor_assembly.jpg'),
     CommonsPhoto('small-dc-motor-rotor.jpg', 'Small DC Motor Rotor', 'Jjmontero9',
                  'https://commons.wikimedia.org/wiki/File:Small_DC_Motor_Rotor.JPG'))
-# The includes of the H-bridge: its parts, and one for each mode of AN905's Table 1
+# The includes of the H-bridge: its parts, one for each mode of AN905's Table 1, and its diodes
 PARTS_INCLUDE = 'actuation-h-bridge.html'
 MODE_INCLUDES = {'Forward': 'actuation-h-bridge-forward.html',
                  'Reverse': 'actuation-h-bridge-reverse.html',
                  'Coast': 'actuation-h-bridge-coast.html',
                  'Brake': 'actuation-h-bridge-brake.html'}
-BRIDGE_INCLUDES = (PARTS_INCLUDE,) + tuple(MODE_INCLUDES.values())
+DIODES_INCLUDE = 'actuation-h-bridge-diodes.html'
+BRIDGE_INCLUDES = (PARTS_INCLUDE,) + tuple(MODE_INCLUDES.values()) + (DIODES_INCLUDE,)
 # The includes that the script has to write, each with the accessible name of its drawings.
 # The names stand here on their own, so that a script that renames one fails a test
 DRAWING_TITLES = {
@@ -73,6 +74,7 @@ DRAWING_TITLES = {
     MODE_INCLUDES['Reverse']: 'The H-bridge in Reverse: Q2 and Q3 closed',
     MODE_INCLUDES['Coast']: 'The H-bridge in Coast: all open',
     MODE_INCLUDES['Brake']: 'The H-bridge in Brake: Q2 and Q4 closed',
+    DIODES_INCLUDE: 'The H-bridge with its diodes, just after Forward: all switches open',
     'actuation-pwm.html': 'Motor voltage at three PWM duty cycles'}
 # An include of the H-bridge holds one drawing for every width. Each other include holds a
 # narrow and a wide layout of its drawing
@@ -100,6 +102,9 @@ SWITCH_PLACES = {('left', 'upper'): 'Q1', ('left', 'lower'): 'Q2',
 TERMINAL_LETTERS = {'left': 'L', 'right': 'R'}
 # The terminal that the current enters the motor at in each drive mode, and the one it leaves at
 CURRENT_THROUGH_THE_MOTOR = {'Forward': ('L', 'R'), 'Reverse': ('R', 'L')}
+# The diodes that carry the winding's current just after Forward: up from ground into L, and
+# from R up into the supply. A diode has the number of its switch, as in AN905's Figure 8
+DIODES_AFTER_FORWARD = ['D2', 'D3']
 # A row of the page's table of the chips: the mode, then each chip's name for it and its inputs
 CHIP_ROW = re.compile(r'^\| (?P<mode>Forward|Reverse|Coast|Brake) \| (?P<tb6612>[^|:]+): '
                       r'(?P<tb6612_inputs>[^|]+) \| (?P<l298>[^|:]+): (?P<l298_inputs>[^|]+) \|$',
@@ -358,6 +363,47 @@ def passes(path: Sequence[Segment], place: Circle) -> int:
     """Return the number of the first piece of a path that ends at a place, or -1 for none."""
     return next((number for number, piece in enumerate(path)
                  if place.holds(piece.x2, piece.y2)), -1)
+
+
+class DrawnDiode(NamedTuple):
+    """A drawn diode: the corners of its triangle, its bar and the wire of its branch."""
+
+    triangle: List[Point]
+    bar: Segment
+    branch: List[Segment]
+
+    @property
+    def tip(self) -> Point:
+        """Return the corner of the triangle that lies opposite its level base."""
+        return only(corner for corner in self.triangle
+                    if sum(other.y == corner.y for other in self.triangle) == 1)
+
+    @property
+    def base_y(self) -> float:
+        """Return the y of the triangle's level base."""
+        return only({corner.y for corner in self.triangle if corner != self.tip})
+
+
+def drawn_diodes(drawing: ElementTree.Element) -> Dict[str, DrawnDiode]:
+    """Return the diodes that a drawing shows, each by the name on the label beside it.
+
+    A diode's bar is the bar nearest to its triangle. Its branch is the wire with an upright
+    piece through the triangle.
+    """
+    labels = drawn_labels(drawing)
+    bars = [only(bar) for bar in drawn_paths(drawing, 'diode-bar')]
+    diodes = {}
+    for outline in drawn_paths(drawing, 'diode'):
+        triangle = points_of(outline)[:-1]
+        middle = middle_of(triangle)
+        bar = min(bars, key=lambda bar: math.hypot((bar.x1 + bar.x2) / 2 - middle.x,
+                                                   bar.y1 - middle.y))
+        branch = only(wire for wire in drawn_paths(drawing, 'wire')
+                      if any(piece.x1 == piece.x2 == middle.x
+                             and min(piece.y1, piece.y2) < middle.y < max(piece.y1, piece.y2)
+                             for piece in wire))
+        diodes[name_beside(middle, labels, r'D\d')] = DrawnDiode(triangle, bar, branch)
+    return diodes
 
 
 def runs_between(path: Sequence[Segment], upper: Circle, lower: Circle) -> bool:
@@ -2010,6 +2056,24 @@ class TestModes(unittest.TestCase):
             one_switch_closed = figures.Mode(f'Only {closed}', frozenset({closed}))
             self.assertIs(figures.current_of(one_switch_closed), figures.Current.NONE, closed)
 
+    def test_after_a_drive_mode_the_diodes_of_its_two_open_switches_carry_the_current(
+            self) -> None:
+        """Compare the diodes after each mode with those that AN905's Figure 8 gives the way."""
+        # After Forward the current still runs from L to R: up from ground through D2, and on
+        # through D3 into the supply. After Reverse it runs from R to L: through D4 and D1
+        self.assertEqual({mode.name: set(figures.diodes_after(mode)) for mode in figures.MODES},
+                         {'Forward': {'Q2', 'Q3'}, 'Reverse': {'Q1', 'Q4'}, 'Coast': set(),
+                          'Brake': set()})
+        for mode in figures.MODES[:len(DRIVE_MODES)]:
+            from_ground, to_supply = figures.diode_pair_after(mode)
+            self.assertIs(from_ground.rail, figures.Rail.GROUND, mode.name)
+            self.assertIs(to_supply.rail, figures.Rail.SUPPLY, mode.name)
+            # The current enters the motor at the terminal that the mode had at the supply
+            self.assertIs(figures.terminal_rail(mode, from_ground.side), figures.Rail.SUPPLY,
+                          mode.name)
+            self.assertIs(figures.terminal_rail(mode, to_supply.side), figures.Rail.GROUND,
+                          mode.name)
+
 
 class TestDrawnBridge(unittest.TestCase):
     """The drawing of each mode shows the circuit of that mode, with the motor's terminals.
@@ -2258,6 +2322,81 @@ class TestDrawnBridgeParts(unittest.TestCase):
         for expected in ('all four switches open', 'dashed box', 'half-bridge', 'terminals',
                          *TERMINAL_LETTERS.values()):
             self.assertRegex(caption, rf'\b{expected}\b')
+
+
+class TestDrawnBridgeDiodes(unittest.TestCase):
+    """The drawing with the diodes shows the winding's current just after Forward."""
+
+    def setUp(self) -> None:
+        self.drawing = only(include_drawings(DIODES_INCLUDE))
+        self.bridge = drawn_bridge(self.drawing)
+        self.diodes = drawn_diodes(self.drawing)
+
+    def test_all_four_switches_are_open_and_the_top_line_says_after_which_mode(self) -> None:
+        """Read the closed levers and the line of text at the drawing's top."""
+        self.assertEqual(self.bridge.closed, set())
+        self.assertEqual(self.bridge.top_line, 'all open, just after Forward')
+
+    def test_one_diode_stands_across_each_switch_with_the_switchs_number(self) -> None:
+        """Check where each diode's branch joins the half-bridge, against its switch's contacts."""
+        self.assertEqual(sorted(self.diodes), [f'D{name[1:]}' for name in sorted(SWITCH_NAMES)])
+        for name, diode in self.diodes.items():
+            upper, lower = self.bridge.contacts_of(f'Q{name[1:]}')
+            start = Point(diode.branch[0].x1, diode.branch[0].y1)
+            end = Point(diode.branch[-1].x2, diode.branch[-1].y2)
+            # Both ends lie on the switch's half-bridge: one between the switch and the part
+            # above it, the other between the switch and the part below it
+            self.assertEqual((start.x, end.x), (upper.x, upper.x), name)
+            others = [part.y for part in self.bridge.contacts + [self.bridge.motor]
+                      if part not in (upper, lower)
+                      and (part.x == upper.x or part is self.bridge.motor)]
+            others += [rail.y1 for rail in self.bridge.rails]
+            above = max(y for y in others if y < upper.y)
+            below = min(y for y in others if y > lower.y)
+            self.assertTrue(above < start.y < upper.y, (name, start))
+            self.assertTrue(lower.y < end.y < below, (name, end))
+            # The triangle and its bar stand on the branch, beside the switch
+            self.assertTrue(upper.y < diode.tip.y < diode.base_y < lower.y, name)
+
+    def test_every_diode_points_up_toward_the_supply_rail_with_its_bar_at_its_tip(self) -> None:
+        """Compare each triangle's tip with its base and its bar, and with the supply rail."""
+        supply_rail = self.bridge.rails[0]
+        for name, diode in self.diodes.items():
+            self.assertLess(diode.tip.y, diode.base_y, name)
+            self.assertGreater(diode.tip.y, supply_rail.y1, name)
+            self.assertEqual((diode.bar.y1, diode.bar.y2), (diode.tip.y, diode.tip.y), name)
+            self.assertTrue(diode.bar.x1 < diode.tip.x < diode.bar.x2, name)
+
+    def test_the_current_runs_from_ground_through_d2_the_motor_and_d3_to_the_supply(
+            self) -> None:
+        """Follow the highlighted path: its two ends, the diodes, the motor and the switches."""
+        upper_rail, lower_rail = self.bridge.rails
+        path = only(self.bridge.highlighted_paths)
+        self.assertEqual((path[0].y1, path[-1].y2), (lower_rail.y1, upper_rail.y1))
+        through = [name for name, diode in sorted(self.diodes.items())
+                   if any(piece.x1 == piece.x2 == diode.tip.x
+                          and min(piece.y1, piece.y2) < diode.tip.y < max(piece.y1, piece.y2)
+                          for piece in path)]
+        self.assertEqual(through, DIODES_AFTER_FORWARD)
+        self.assertTrue(crosses(path, self.bridge.motor))
+        # No switch carries the current: all of them are open
+        for name in self.bridge.levers:
+            self.assertFalse(runs_between(path, *self.bridge.contacts_of(name)), name)
+
+    def test_the_current_still_passes_the_motor_from_l_to_r_as_in_forward(self) -> None:
+        """Compare the order of L and R on the path, and the arrowhead, with Forward's drawing."""
+        enters_at, leaves_at = CURRENT_THROUGH_THE_MOTOR['Forward']
+        path = only(self.bridge.highlighted_paths)
+        first = passes(path, self.bridge.terminals[enters_at])
+        second = passes(path, self.bridge.terminals[leaves_at])
+        self.assertTrue(0 <= first < second, (first, second))
+        self.assertEqual(self.bridge.arrowheads, mode_bridges()['Forward'].arrowheads)
+
+    def test_the_caption_names_the_two_diodes_that_carry_the_current(self) -> None:
+        """Read the diodes' names from the caption of the drawing."""
+        include = (ROOT / 'includes' / DIODES_INCLUDE).read_text(encoding='utf-8')
+        caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
+        self.assertEqual(re.findall(r'D\d', caption), DIODES_AFTER_FORWARD)
 
 
 class TestPwm(unittest.TestCase):
@@ -2547,6 +2686,12 @@ class TestPage(unittest.TestCase):
             enabled = levels['Ven'] == 'high'
             outputs = (levels['C'], levels['D']) if enabled else (None, None)
             self.assertEqual(switches_closed_by(outputs), closed, mode)
+
+    def test_the_page_traces_the_current_through_the_diodes_of_the_drawing(self) -> None:
+        """Read the diodes in the page's sentence before the drawing with the diodes."""
+        before = self.page.split(f'--8<-- "includes/{DIODES_INCLUDE}"', 1)[0]
+        trace = [line for line in before.splitlines() if line.startswith('Trace it')][-1]
+        self.assertEqual(re.findall(r'D\d', trace), DIODES_AFTER_FORWARD)
 
     def test_the_page_shows_the_dg01d_e_photo_and_then_the_commons_photos(self) -> None:
         sources = re.findall(r'<img src="([^"]+)"', self.page)

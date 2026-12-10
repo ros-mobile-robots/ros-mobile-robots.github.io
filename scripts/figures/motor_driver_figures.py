@@ -1,6 +1,6 @@
 """Generate the figures of the page DC Motors and Motor Drivers, docs/theory/actuation.md.
 
-The script writes eight includes, inline SVG that follows the site's light and dark colors. An
+The script writes nine includes, inline SVG that follows the site's light and dark colors. An
 include of the motor or of PWM holds a narrow layout for phones and a wide one, 1.5 times as
 wide, for wider screens. CSS shows one of them, by the width of the page's text column. An
 include of the H-bridge holds one drawing for every width, which the page sets beside its text
@@ -22,6 +22,9 @@ or between two paragraphs:
   H-bridge in one mode each, with the switches that are closed and the path of the current.
   The modes and their switches are those of AN905's Table 1. The path of the current follows
   from the closed switches.
+- includes/actuation-h-bridge-diodes.html: the H-bridge with the diode across each switch, D1
+  to D4 as in AN905's Figure 8, just after Forward. All four switches are open, and the
+  winding's current runs on through two of the diodes.
 - includes/actuation-pwm.html: the ideal voltage across a motor for three duty cycles of
   pulse-width modulation (PWM), with the average voltage of each. The duty cycles are those of
   three commands of Remo's firmware, and the supply is the nominal voltage of Remo's eight NiMH
@@ -1031,6 +1034,37 @@ def only_switch(switches: Iterable[Switch]) -> Switch:
     return found[0]
 
 
+FORWARD, REVERSE, COAST, BRAKE = MODES
+
+
+class DiodePair(NamedTuple):
+    """The two switches whose diodes carry the winding's current after a drive mode."""
+
+    from_ground: Switch  # its diode leads the current up from ground to its terminal
+    to_supply: Switch  # its diode leads the current from its terminal up to the supply rail
+
+
+def diodes_after(mode: Mode) -> FrozenSet[str]:
+    """Return the switches whose diodes carry the winding's current once a mode's switches open.
+
+    A real switch has a diode across it that lets a current pass toward the supply rail only.
+    The winding keeps its current flowing for a moment in the direction it had. That current
+    finds its way through the diodes of the two switches that the mode left open: up from ground
+    into the terminal that the mode had at the supply, and from the other terminal up into the
+    supply. A mode without a current from the supply leaves none to carry on this way.
+    """
+    if current_of(mode) not in (Current.LEFT_TO_RIGHT, Current.RIGHT_TO_LEFT):
+        return frozenset()
+    return frozenset(switch.name for switch in SWITCHES) - mode.closed
+
+
+def diode_pair_after(mode: Mode) -> DiodePair:
+    """Return the two switches of diodes_after() for a drive mode, by what their diodes do."""
+    carrying = [switch for switch in SWITCHES if switch.name in diodes_after(mode)]
+    return DiodePair(only_switch(switch for switch in carrying if switch.rail is Rail.GROUND),
+                     only_switch(switch for switch in carrying if switch.rail is Rail.SUPPLY))
+
+
 def toward_motor(side: Side) -> int:
     """Return 1 if the motor lies to the right of a side's half-bridge, and -1 if to its left."""
     return 1 if side is Side.LEFT else -1
@@ -1059,6 +1093,10 @@ NAME_GAP = 8  # from a half-bridge to the names of its switches and of its termi
 BOX_OUTWARD = 34  # from a half-bridge to the edge of its box on the side of its names
 BOX_INWARD = 20  # and to the box's edge on the motor's side
 BOX_RISE = 8  # of a half-bridge's box above the supply rail, and its drop below ground
+DIODE_INSET = 24  # from a half-bridge toward the motor to the branch of its switches' diodes
+DIODE_JOIN_GAP = 6  # from a switch's contact to where its diode's branch joins the half-bridge
+DIODE_LENGTH = 9  # of a diode's triangle, from its base to its tip
+DIODE_HALF_WIDTH = 5
 ONE = 'ac-one'  # the class of a figure with one drawing for every width
 ONE_WIDTH_REM = 18  # the largest width of such a figure
 
@@ -1084,6 +1122,8 @@ BRIDGE_RULES = COMMON_RULES + (
     ('.ac-fig .motor', f'fill:{BG};stroke:{FG};stroke-width:1.6'),
     ('.ac-fig .terminal', f'fill:{FG}'),
     ('.ac-fig .half-bridge', f'fill:none;stroke:{FG_LIGHT};stroke-width:1;stroke-dasharray:4 3'),
+    ('.ac-fig .diode', f'fill:{BG};stroke:{FG};stroke-width:1.4;stroke-linejoin:round'),
+    ('.ac-fig .diode-bar', f'fill:none;stroke:{FG};stroke-width:1.6'),
     CURRENT_RULE,
     CURRENT_HEAD_RULE,
 )
@@ -1277,6 +1317,92 @@ def bridge_parts_include() -> str:
         bridge_parts_figure(),
         'The H-bridge with all four switches open. Each dashed box holds one half-bridge. The '
         f"solid dots {left} and {right} are the motor's terminals.")
+
+
+# The branch with the diodes of a side's two switches, beside their half-bridge
+DIODE_X = {side: HALF_BRIDGE_X[side] + toward_motor(side) * DIODE_INSET for side in Side}
+
+
+def diode_joins(switch: Switch) -> Span:
+    """Return the two y where the branch of a switch's diode joins the half-bridge."""
+    upper_y = SWITCH_Y[switch.rail]
+    return Span(upper_y - DIODE_JOIN_GAP, upper_y + SWITCH_LENGTH + DIODE_JOIN_GAP)
+
+
+def diode_name(switch: Switch) -> str:
+    """Return the name of the diode across a switch: D1 across Q1, as in AN905's Figure 8."""
+    return f'D{switch.name[1:]}'
+
+
+def draw_diode(drawing: Drawing, switch: Switch) -> None:
+    """Add the diode across a switch, on a branch beside the half-bridge, with its name.
+
+    The diode's triangle points up, toward the supply rail, which is the only way it lets a
+    current pass. The bar at its tip stands for the way it blocks.
+    """
+    half_bridge_x = HALF_BRIDGE_X[switch.side]
+    x = DIODE_X[switch.side]
+    joins = diode_joins(switch)
+    drawing.line(f'M{half_bridge_x:g},{joins.start:g} H{x:g} V{joins.end:g} H{half_bridge_x:g}',
+                 'wire')
+    tip_y = (joins.start + joins.end - DIODE_LENGTH) / 2
+    base_y = tip_y + DIODE_LENGTH
+    drawing.line(f'M{x - DIODE_HALF_WIDTH:g},{base_y:g} L{x:g},{tip_y:g} '
+                 f'L{x + DIODE_HALF_WIDTH:g},{base_y:g} Z', 'diode')
+    drawing.line(f'M{x - DIODE_HALF_WIDTH:g},{tip_y:g} H{x + DIODE_HALF_WIDTH:g}', 'diode-bar')
+    drawing.text(x + toward_motor(switch.side) * NAME_GAP, base_y, diode_name(switch), 'note',
+                 'start' if switch.side is Side.LEFT else 'end')
+
+
+def diode_current_path(mode: Mode) -> str:
+    """Return the SVG path of the winding's current through two diodes after a drive mode.
+
+    The path leads from ground up through the diode of the lower switch that the mode left
+    open, to that switch's terminal, through the motor, and from the other terminal up through
+    the diode of the upper switch that the mode left open, to the supply rail.
+    """
+    from_ground, to_supply = diode_pair_after(mode)
+    start_x, end_x = HALF_BRIDGE_X[from_ground.side], HALF_BRIDGE_X[to_supply.side]
+    lower, upper = diode_joins(from_ground), diode_joins(to_supply)
+    return (f'M{start_x:g},{RAIL_Y[Rail.GROUND]:g} V{lower.end:g} '
+            f'H{DIODE_X[from_ground.side]:g} V{lower.start:g} H{start_x:g} '
+            f'V{MOTOR_Y:g} H{end_x:g} V{upper.end:g} '
+            f'H{DIODE_X[to_supply.side]:g} V{upper.start:g} H{end_x:g} V{RAIL_Y[Rail.SUPPLY]:g}')
+
+
+def bridge_diodes_figure(mode: Mode) -> str:
+    """Return the SVG element of the bridge with its diodes, just after a drive mode.
+
+    All four switches are open, and the winding's current runs on through two diodes.
+    """
+    drawing = Drawing()
+    drawing.text(MOTOR_X, TOP_LINE_Y, f'all open, just after {mode.name}', 'note', 'middle')
+    drawing.line(diode_current_path(mode), 'current')
+    drawing.line(arrowhead_path(current_of(mode)), 'current-head')
+    for switch in SWITCHES:
+        draw_diode(drawing, switch)
+    draw_bridge(drawing, frozenset())
+    from_ground, to_supply = diode_pair_after(mode)
+    return svg_element(
+        'ac-bridge-diodes', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT),
+        f'The H-bridge with its diodes, just after {mode.name}: all switches open',
+        drawing.elements,
+        description=(f'A diode stands across each switch, {diode_name(SWITCHES[0])} to '
+                     f'{diode_name(SWITCHES[-1])}, and points up, toward +V. The highlighted '
+                     f'current runs from GND up through {diode_name(from_ground)} to the terminal '
+                     f'{TERMINAL_NAMES[from_ground.side]}, through the motor to the terminal '
+                     f'{TERMINAL_NAMES[to_supply.side]} and up through {diode_name(to_supply)} '
+                     'to +V.'),
+        markers=())
+
+
+def bridge_diodes_include() -> str:
+    """Return the include of the bridge with its diodes, just after Forward."""
+    from_ground, to_supply = diode_pair_after(FORWARD)
+    return one_drawing_include(
+        bridge_diodes_figure(FORWARD),
+        f"All four switches have just opened after {FORWARD.name}. The winding's current runs "
+        f'on through {diode_name(from_ground)} and {diode_name(to_supply)}.')
 
 
 # --- PWM ----------------------------------------------------------------------------------------
@@ -1504,12 +1630,13 @@ def pwm_include() -> str:
 
 
 def main() -> None:
-    """Write the eight includes."""
+    """Write the nine includes."""
     write_include('includes/actuation-wire-force.html', wire_force_include())
     write_include('includes/actuation-commutator.html', commutator_include())
     write_include('includes/actuation-h-bridge.html', bridge_parts_include())
     for mode in MODES:
         write_include(bridge_mode_include_path(mode), bridge_mode_include(mode))
+    write_include('includes/actuation-h-bridge-diodes.html', bridge_diodes_include())
     write_include('includes/actuation-pwm.html', pwm_include())
 
 
