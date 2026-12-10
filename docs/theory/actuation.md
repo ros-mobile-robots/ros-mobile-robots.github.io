@@ -38,8 +38,17 @@ Two brushes, fixed contacts in the motor's end cap, press on the commutator.
 As the shaft turns, each brush slides from one segment to the next, so the current reaches the windings in a changing order.
 AN905 calls this switching [commutation](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=1).
 
-The figure shows how the brushes and the commutator keep the torque in one direction.
-It looks along the shaft of a motor with a single winding, from the commutator's end.
+A magnetic field pushes a wire that carries a current across the field.
+This [force on a current-carrying wire](https://en.wikipedia.org/wiki/Lorentz_force#Force_on_a_current-carrying_wire) points at a right angle to the current and to the field.
+The [right-hand rule](https://en.wikipedia.org/wiki/Right-hand_rule#Electromagnetism) gives the force's direction: hold the index finger of your right hand along the current and the middle finger along the field, and the thumb points along the force.
+A current's direction is, by convention, the one from the positive terminal to the negative terminal.
+The figure below shows one wire between the motor's two magnets, whose field runs from the north pole N to the south pole S.
+Trace the current along the wire, the field from N to S, and the force on the wire.
+
+--8<-- "includes/actuation-wire-force.html"
+
+The next figure shows how the brushes and the commutator keep the torque in one direction.
+It looks along the shaft of a motor with a single winding, from the commutator's end, so each of the winding's two sides shows as the end of such a wire.
 First tell the parts that stay in place from the parts that turn with the shaft.
 Then follow the current from the + lead through the + brush into the commutator segment that the brush touches, through the winding, and out through the other segment to the − brush.
 Last, follow side a of the winding from the first view to the second, half a turn later.

@@ -1,9 +1,12 @@
 """Generate the figures of the page DC Motors and Motor Drivers, docs/theory/actuation.md.
 
-The script writes three includes, inline SVG that follows the site's light and dark colors. Each
+The script writes four includes, inline SVG that follows the site's light and dark colors. Each
 holds a narrow layout for phones and a wide one, 1.5 times as wide, for wider screens. CSS shows
 one of them, by the width of the page's text column:
 
+- includes/actuation-wire-force.html: one wire between the motor's two magnets, with the three
+  directions of the right-hand rule: the wire's current, the magnets' field and the force on
+  the wire, each with the finger that points along it.
 - includes/actuation-commutator.html: a motor with a single winding, seen along its shaft, at
   the start and half a turn later. The magnets and the brushes stay in place, and the rotor
   turns with the winding and the commutator. The brushes and the commutator feed the side of
@@ -22,9 +25,9 @@ one of them, by the width of the page's text column:
 Each include starts with its own style element. The theme shows a section of this page over a
 link to it on another page, and the figure in that preview needs its styles there too.
 
-The page's table of the modes names the same switches as MODES, and the page's text repeats the
-numbers of the PWM figure, so change them together. tests/test_motor_driver_figures.py checks
-both.
+The page's text gives the right-hand rule with the fingers of the wire's figure, its table of the
+modes names the same switches as MODES, and its text repeats the numbers of the PWM figure, so
+change them together. tests/test_motor_driver_figures.py checks all three.
 
 Run from the repository root after changing a figure:
 
@@ -42,6 +45,7 @@ from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import convex_hull
 from board_drawings import Drawing
 from board_drawings import escape
 from board_drawings import Point
@@ -115,11 +119,13 @@ def write_include(path: str, include: str) -> None:
 
 # --- The motor seen along its shaft -------------------------------------------------------------
 
-# The figure of the commutator looks along the shaft of a brushed DC motor, from the commutator's
-# end. Angles are in degrees, counterclockwise from the direction of the magnets' field, which
-# runs from the N magnet on the left to the S magnet on the right. A wire along the shaft shows
-# as a circle, its conductor, with a cross for a current that runs into the page, away from the
-# viewer, and a dot for one that comes out of it.
+# Two figures look along the shaft of a brushed DC motor, from the commutator's end: the force on
+# a single wire, and the commutator. Angles are in degrees, counterclockwise from the direction of
+# the magnets' field, which runs from the N magnet on the left to the S magnet on the right. A
+# wire along the shaft shows as a circle, its conductor, with a cross for a current that runs into
+# the page, away from the viewer, and a dot for one that comes out of it. Both figures draw the
+# magnets, the field's lines, a conductor and the arrow of the force on it with the functions of
+# this part, so that each of them looks the same in both.
 
 
 class Heading(NamedTuple):
@@ -176,6 +182,16 @@ MOTOR_VIEW_RULES = (
 )
 
 
+def force_up(current_into_page: bool) -> bool:
+    """Return whether the field pushes a wire along the shaft up, from the wire's current.
+
+    The force is the cross product of the current's direction and the field. For the field along
+    +x, a current out of the page, along +z, gives a force along z × x = +y, which is up, and a
+    current into the page gives one down.
+    """
+    return not current_into_page
+
+
 def point_around(center: Point, radius: float, angle: float) -> Point:
     """Return the point at a radius from a center and an angle, counterclockwise."""
     return Point(center.x + radius * math.cos(math.radians(angle)),
@@ -211,15 +227,24 @@ def arrowhead(tip: Point, heading: Heading) -> List[Point]:
                   base.y - heading.dx * ARROWHEAD_HALF_WIDTH)]
 
 
-def draw_magnets(drawing: Drawing, center: Point) -> None:
-    """Add the two magnets as pieces of a ring left and right of a center, with their poles."""
-    for middle, pole in ((N_MAGNET_ANGLE, 'N'), (S_MAGNET_ANGLE, 'S')):
-        start, end = middle - MAGNET_HALF_SPAN, middle + MAGNET_HALF_SPAN
-        outline = (arc_points(center, MAGNET_OUTER_RADIUS, start, end)
-                   + arc_points(center, MAGNET_INNER_RADIUS, end, start))
-        drawing.line(path_through(outline, closed=True), 'magnet')
+def magnet_outline(center: Point, middle: float) -> List[Point]:
+    """Return the corners of a magnet, a piece of a ring around a center, about an angle."""
+    start, end = middle - MAGNET_HALF_SPAN, middle + MAGNET_HALF_SPAN
+    return (arc_points(center, MAGNET_OUTER_RADIUS, start, end)
+            + arc_points(center, MAGNET_INNER_RADIUS, end, start))
+
+
+def draw_magnets(drawing: Drawing, center: Point, s_pole_shift: float = 0) -> None:
+    """Add the two magnets as pieces of a ring left and right of a center, with their poles.
+
+    s_pole_shift moves the letter of the S magnet to the right, past what a figure draws behind
+    that magnet.
+    """
+    for middle, pole, pole_shift in ((N_MAGNET_ANGLE, 'N', 0),
+                                     (S_MAGNET_ANGLE, 'S', s_pole_shift)):
+        drawing.line(path_through(magnet_outline(center, middle), closed=True), 'magnet')
         label = point_around(center, POLE_LABEL_RADIUS, middle)
-        drawing.text(label.x, label.y + 5, pole, 'pole', 'middle')
+        drawing.text(label.x + pole_shift, label.y + 5, pole, 'pole', 'middle')
 
 
 def magnet_face_reach(height: float) -> float:
@@ -279,6 +304,209 @@ def draw_force(drawing: Drawing, middle: Point, up: bool) -> None:
     tip = Point(middle.x, start.y + heading.dy * FORCE_LENGTH)
     drawing.line(path_through([start, tip]), 'force')
     drawing.line(path_through(arrowhead(tip, heading), closed=True), 'force-head')
+
+
+# --- The force on a wire ------------------------------------------------------------------------
+
+# One wire between the magnets, with its near end toward the viewer, where the commutator figure
+# shows a side of the winding. The wire runs away from the viewer, and so does its current. The
+# magnets reach MAGNET_DEPTH away from the viewer. On the drawing, a point farther away lies up
+# and to the right of a nearer one, by DEPTH_SHIFT for each unit of depth. The three directions
+# of the right-hand rule carry the name of their finger.
+
+
+class Direction(NamedTuple):
+    """A direction of the right-hand rule: its name and the finger that points along it."""
+
+    name: str
+    finger: str
+
+
+CURRENT = Direction('current', 'index finger')
+FIELD = Direction('field', 'middle finger')
+FORCE = Direction('force', 'thumb')
+# The wire's current runs away from the viewer. draw_wire_body() points the current's arrowhead
+# that way, and the wire's near end shows the same direction as a current into the page
+WIRE_CURRENT_INTO_PAGE = True
+DEPTH_SHIFT = Point(0.25, -0.45)  # on the drawing, of a point one unit farther from the viewer
+MAGNET_DEPTH = 80
+WIRE_LENGTH = 150
+WIRE_SHIFT = -18  # of the wire from the middle between the magnets, to the right
+WIRE_CURRENT_START = 20  # the depths between which the current's highlight runs along the wire
+WIRE_CURRENT_END = 142
+WIRE_CURRENT_HEAD_DEPTH = 122  # of the tip of the current's arrowhead
+WIRE_FIGURE_HEIGHT = 186
+WIRE_CENTER_DROP = 112  # from the drawing's top to the middle between the magnets
+WIRE_CENTER_SHIFT = -10  # of the middle between the magnets from the drawing's middle
+LABEL_LINE_HEIGHT = 13  # from a direction's name to the name of its finger, baseline to baseline
+CURRENT_LABEL_RISE = 12  # from the wire's far end to the baseline of its finger's name
+FORCE_LABEL_SHIFT = Point(9, 17)  # of the start of the word force, from the wire's near end
+FIELD_LABEL_DROP = 52  # from the middle between the magnets to the baseline of the word field
+WIRE_FORCE_RULES = COMMON_RULES + MOTOR_VIEW_RULES + (
+    ('.ac-fig .wire-body', f'fill:{BG};stroke:{FG};stroke-width:1.4;stroke-linejoin:round'),
+    # The sides of a magnet overlap on the drawing, and a fill that lets the page show through
+    # would get darker where they do. So the sides have a gray of their own for each color
+    # scheme, and the line around them is twice as wide as it shows: the fill covers its inner
+    # half and all of the lines between the sides
+    ('.ac-fig .magnet-side-edge', f'fill:none;stroke:{FG};stroke-width:2.4;'
+                                  'stroke-linejoin:round'),
+    ('.ac-fig .magnet-side', 'fill:#c2c2c2'),
+    ('[data-md-color-scheme=slate] .ac-fig .magnet-side', 'fill:#50535c'),
+    ('.ac-fig .magnet-crease', f'fill:none;stroke:{FG};stroke-width:1'),
+)
+
+
+def receded(point: Point, depth: float) -> Point:
+    """Return where a point lies on the drawing when it is depth farther from the viewer."""
+    return Point(point.x + depth * DEPTH_SHIFT.x, point.y + depth * DEPTH_SHIFT.y)
+
+
+def depth_heading() -> Heading:
+    """Return the direction on the drawing that leads away from the viewer."""
+    length = math.hypot(DEPTH_SHIFT.x, DEPTH_SHIFT.y)
+    return Heading(DEPTH_SHIFT.x / length, DEPTH_SHIFT.y / length)
+
+
+class WireLayout(NamedTuple):
+    """A layout of the figure of one wire: the drawing's width and its class."""
+
+    width: float
+    css_class: str
+
+    @property
+    def center(self) -> Point:
+        """Return the middle between the magnets' near ends."""
+        return Point(self.width / 2 + WIRE_CENTER_SHIFT, WIRE_CENTER_DROP)
+
+    @property
+    def wire(self) -> Point:
+        """Return the middle of the wire's near end."""
+        return Point(self.center.x + WIRE_SHIFT, self.center.y)
+
+
+WIRE_LAYOUTS = (WireLayout(NARROW_WIDTH, NARROW), WireLayout(NARROW_WIDTH * WIDE_STRETCH, WIDE))
+
+
+def doubled_area(points: Sequence[Point]) -> float:
+    """Return twice the area that points enclose, positive if they run clockwise on the drawing."""
+    return sum(start.x * end.y - end.x * start.y
+               for start, end in zip(points, list(points[1:]) + [points[0]]))
+
+
+def far_end_lies_left(start: Point, end: Point) -> bool:
+    """Return whether a body's far end lies to the left of an edge of its near end.
+
+    Left is seen along the edge, from start to end, on the drawing.
+    """
+    return (end.x - start.x) * DEPTH_SHIFT.y - (end.y - start.y) * DEPTH_SHIFT.x <= 0
+
+
+def outline_stretches(outline: Sequence[Point]) -> List[List[Point]]:
+    """Return a closed outline in stretches whose edges have the body's far end on one side.
+
+    The stretches follow each other around the outline, and each starts where the last one ends.
+    The side between such a stretch and the same stretch at the far end doesn't cross itself.
+    """
+    count = len(outline)
+    left = [far_end_lies_left(outline[index], outline[(index + 1) % count])
+            for index in range(count)]
+    first = next(index for index in range(count) if left[index] != left[index - 1])
+    stretches: List[List[Point]] = []
+    for step in range(count):
+        index = (first + step) % count
+        if step == 0 or left[index] != left[index - 1]:
+            stretches.append([outline[index]])
+        stretches[-1].append(outline[(index + 1) % count])
+    return stretches
+
+
+def sides_path(outline: Sequence[Point], depth: float) -> str:
+    """Return the path of all that a body covers on the drawing behind its near end.
+
+    outline is the body's near end, and depth is how far the body reaches from there. The path
+    holds the body's far end and, for each stretch of the outline, the side between the stretch
+    and the same stretch at the far end. All of them run clockwise, so that they fill the area
+    that they cover together.
+    """
+    pieces = [[receded(point, depth) for point in outline]]
+    pieces += [stretch + [receded(point, depth) for point in reversed(stretch)]
+               for stretch in outline_stretches(outline)]
+    clockwise = [piece if doubled_area(piece) > 0 else piece[::-1] for piece in pieces]
+    return ' '.join(path_through(piece, closed=True) for piece in clockwise)
+
+
+def upper_end_angle(middle: float) -> float:
+    """Return the angle of the upper one of the two ends of the magnet about an angle."""
+    return max(middle - MAGNET_HALF_SPAN, middle + MAGNET_HALF_SPAN,
+               key=lambda angle: math.sin(math.radians(angle)))
+
+
+def draw_magnet_sides(drawing: Drawing, center: Point) -> None:
+    """Add what the viewer sees behind each magnet's near end: its sides, to MAGNET_DEPTH.
+
+    The two edges from the corners of a magnet's upper end part the side that looks up from the
+    sides next to it. A ground under the near end hides the sides behind it.
+    """
+    for middle in (N_MAGNET_ANGLE, S_MAGNET_ANGLE):
+        outline = magnet_outline(center, middle)
+        sides = sides_path(outline, MAGNET_DEPTH)
+        drawing.line(sides, 'magnet-side-edge')
+        drawing.line(sides, 'magnet-side')
+        for radius in (MAGNET_INNER_RADIUS, MAGNET_OUTER_RADIUS):
+            corner = point_around(center, radius, upper_end_angle(middle))
+            drawing.line(path_through([corner, receded(corner, MAGNET_DEPTH)]), 'magnet-crease')
+        drawing.line(path_through(outline, closed=True), 'ground')
+
+
+def draw_wire_body(drawing: Drawing, near: Point) -> None:
+    """Add the wire from its near end away from the viewer, with its current's highlight."""
+    far = receded(near, WIRE_LENGTH)
+    outline = convex_hull(arc_points(near, CONDUCTOR_RADIUS, 0, 360)
+                          + arc_points(far, CONDUCTOR_RADIUS, 0, 360))
+    drawing.line(path_through(outline, closed=True), 'wire-body')
+    drawing.line(path_through([receded(near, WIRE_CURRENT_START),
+                               receded(near, WIRE_CURRENT_END)]), 'current')
+    head = arrowhead(receded(near, WIRE_CURRENT_HEAD_DEPTH), depth_heading())
+    drawing.line(path_through(head, closed=True), 'current-head')
+
+
+def draw_direction_label(drawing: Drawing, place: Point, direction: Direction,
+                         anchor: str = 'start') -> None:
+    """Add the name of a direction and, under it, the finger that points along it."""
+    drawing.text(place.x, place.y, direction.name, 'name strong', anchor)
+    drawing.text(place.x, place.y + LABEL_LINE_HEIGHT, direction.finger, 'note', anchor)
+
+
+def wire_force_figure(layout: WireLayout) -> str:
+    """Return the SVG element of one wire between the magnets, in a layout."""
+    drawing = Drawing()
+    center, wire = layout.center, layout.wire
+    draw_magnet_sides(drawing, center)
+    draw_magnets(drawing, center, MAGNET_DEPTH * DEPTH_SHIFT.x)
+    draw_wire_body(drawing, wire)
+    draw_field_lines(drawing, center, Span(WIRE_SHIFT - CONDUCTOR_RADIUS,
+                                           WIRE_SHIFT + CONDUCTOR_RADIUS))
+    draw_conductor(drawing, wire, WIRE_CURRENT_INTO_PAGE)
+    draw_force(drawing, wire, force_up(WIRE_CURRENT_INTO_PAGE))
+    far = receded(wire, WIRE_LENGTH)
+    current_label = Point(far.x, far.y - CONDUCTOR_RADIUS - CURRENT_LABEL_RISE - LABEL_LINE_HEIGHT)
+    draw_direction_label(drawing, current_label, CURRENT, 'middle')
+    draw_direction_label(drawing, shifted(wire, FORCE_LABEL_SHIFT), FORCE)
+    draw_direction_label(drawing, shifted(center, Point(0, FIELD_LABEL_DROP)), FIELD, 'middle')
+    title = 'The force on a wire with a current between two magnets'
+    return svg_element(f'{layout.css_class}-wire-force', f'ac-fig {layout.css_class}',
+                       (layout.width, WIRE_FIGURE_HEIGHT), title, drawing.elements, markers=())
+
+
+def wire_force_include() -> str:
+    """Return the include of the force on one wire."""
+    return figure_include(
+        WIRE_FORCE_RULES, [wire_force_figure(layout) for layout in WIRE_LAYOUTS],
+        "The current runs along the wire away from you, into the page, and the × on the wire's "
+        'near end marks that direction. The field runs along the dotted lines from N to S. With '
+        f'the {CURRENT.finger} along the {CURRENT.name} and the {FIELD.finger} along the '
+        f'{FIELD.name}, the {FORCE.finger} points down, along the {FORCE.name}. A current '
+        'toward you, marked •, turns the force around, so that it points up.')
 
 
 # --- The commutator -----------------------------------------------------------------------------
@@ -374,13 +602,8 @@ def current_into_page(side: WindingSide, moment: Moment) -> bool:
 
 
 def push_up(side: WindingSide, moment: Moment) -> bool:
-    """Return whether the field pushes a side up, from the force on a current in a field.
-
-    The force is the cross product of the current's direction and the field. For the field along
-    +x, a current out of the page, along +z, gives a force along z × x = +y, which is up, and a
-    current into the page gives one down.
-    """
-    return not current_into_page(side, moment)
+    """Return whether the field pushes a side up, from the side's current at a moment."""
+    return force_up(current_into_page(side, moment))
 
 
 # One moment in a panel MOTOR_PANEL_HEIGHT units tall: its title and its line under the title at
@@ -1165,7 +1388,8 @@ def pwm_include() -> str:
 
 
 def main() -> None:
-    """Write the three includes."""
+    """Write the four includes."""
+    write_include('includes/actuation-wire-force.html', wire_force_include())
     write_include('includes/actuation-commutator.html', commutator_include())
     write_include('includes/actuation-h-bridge.html', h_bridge_include())
     write_include('includes/actuation-pwm.html', pwm_include())
