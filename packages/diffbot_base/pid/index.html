@@ -1697,8 +1697,6 @@
       
         
       
-        
-      
     
     
     
@@ -1787,34 +1785,6 @@
     
   
     Motor Driver (Grove I2C)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../theory/actuation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Actuator Notes (draft)
   
 
     
@@ -4051,6 +4021,8 @@
       
         
       
+        
+      
     
     
     
@@ -4223,6 +4195,34 @@
     
   
     Wheel Dynamics in Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../theory/actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DC Motors and Motor Drivers
   
 
     
@@ -5923,7 +5923,7 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 </details>
 </li>
 <li>
-<p><strong><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> duty cycle:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36"><code>AdafruitMotorController::setSpeed()</code></a> sends the direction and the amount 96 to the motor driver, the Adafruit <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> Motor + Stepper FeatherWing. The driver switches the motor's supply voltage on and off many times per second, which is called pulse-width modulation (<abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr>). The duty cycle is the share of each <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> period during which the voltage is on. For the amount 96, the voltage is on for 96 × 16 of the 4096 steps of each <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> period, a duty cycle of 37.5 % (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256"><code>Adafruit_DCMotor::setSpeed()</code></a>). The higher the duty cycle, the faster the motor turns.</p>
+<p><strong><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> duty cycle:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36"><code>AdafruitMotorController::setSpeed()</code></a> sends the direction and the amount 96 to the motor driver, the Adafruit <abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> Motor + Stepper FeatherWing. The driver switches the motor's voltage on and off with pulse-width modulation (<abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr>). For the amount 96, the voltage is on for 1536 of the 4096 counts of each <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> period, so the duty cycle is 37.5 % (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256"><code>Adafruit_DCMotor::setSpeed()</code></a>). <a href="../../../theory/actuation/#pwm-and-the-duty-cycle"><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> and the duty cycle</a> shows the voltage waveform.</p>
 </li>
 <li>
 <p><strong>Rotation:</strong> The motor turns the wheel through its gearbox.</p>
