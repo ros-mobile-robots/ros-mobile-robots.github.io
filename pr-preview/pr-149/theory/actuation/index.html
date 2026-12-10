@@ -4180,6 +4180,89 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The H-bridge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#forward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coast
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#brake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Brake
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-switch-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other switch settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-tb6612-and-the-l298-select-a-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the TB6612 and the L298 select a mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diodes-and-capacitors-across-the-switches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diodes and capacitors across the switches
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5280,6 +5363,89 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The H-bridge">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#forward" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Forward
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reverse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reverse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#coast" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Coast
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#brake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Brake
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#other-switch-settings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Other switch settings
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-tb6612-and-the-l298-select-a-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the TB6612 and the L298 select a mode
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diodes-and-capacitors-across-the-switches" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Diodes and capacitors across the switches
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5860,14 +6026,20 @@ For each motor, the driver has two jobs:</p>
 The TB6612 and the L298 each hold two H-bridges, one for each of two motors.</p>
 <h2 id="the-h-bridge">The H-bridge</h2>
 <p>An H-bridge connects a motor to its supply in either direction.
-It has four switches, named Q1 to Q4 as in <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905's Figure 8</a>, in two half-bridges, one on each side of the motor.
+It has four switches, named Q1 to Q4 as in <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905's Figure 8</a>.
 A closed switch conducts, and an open switch doesn't.
-Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference.
-With both switches of a half-bridge open, the half-bridge stops driving its motor terminal, so the terminal can float: no switch holds it at +V or at 0 V.
-In the Coast panel of the figure below, with ideal switches, neither terminal is held at a fixed voltage relative to ground.
-A voltmeter across the two terminals can still read the <a href="#the-brushed-dc-motor">back EMF</a> of a motor that keeps turning.
-The open circuit gives that voltage no path for a current, so the bridge neither drives nor brakes the motor.
-Drawn as a circuit, the two half-bridges and the motor between them look like the letter H, which gives the circuit its name.</p>
+The supply rail, +V, runs along the top of the circuit.
+Ground, the circuit's 0 V reference, runs along the bottom, and the drawings label it GND.
+Two legs stand between the rails, each with two switches in a row: Q1 above Q2 on the left, and Q3 above Q4 on the right.
+Each leg is a half-bridge.
+The motor M lies across the middle, from the left half-bridge to the right one.
+Drawn this way, the circuit looks like the letter H, which gives it its name.</p>
+<p>The motor has two terminals, one for each of its two leads.
+The drawings mark them as solid dots.
+L is where the left lead meets the left half-bridge, between Q1 and Q2.
+R is where the right lead meets the right half-bridge, between Q3 and Q4.
+The upper switch of a half-bridge connects its terminal to +V when it closes, and the lower switch connects its terminal to ground.
+L and R carry no plus or minus sign, because the bridge can make either of them the positive one.</p>
 <!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
 <style>
 .md-typeset .ac-space{container-type:inline-size;margin:1em 0}
@@ -5880,259 +6052,376 @@ Drawn as a circuit, the two half-bridges and the motor between them look like th
 .ac-fig .name{font-size:12.5px}
 .ac-fig .strong{font-weight:700}
 .ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
 .ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
 .ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
 .ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
 .ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
 .ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
 .ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
 .ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
 .ac-fig .current-head{fill:var(--ac-current)}
 </style>
-<div class="ac-space">
-<figure class="ac-figure">
-<svg class="ac-fig ac-narrow" viewBox="0 0 360 392" role="img" aria-labelledby="ac-narrow-bridge-title"><title id="ac-narrow-bridge-title">Current paths in four H-bridge modes</title>
-<text class="name strong" x="85" y="12" text-anchor="middle">Forward</text>
-<text class="note" x="85" y="25" text-anchor="middle">Q1 and Q4 closed</text>
-<path class="current" d="M34,48 V103 H136 V166"></path>
-<path class="current-head" d="M103,98 L109,103 L103,108 Z"></path>
-<path class="rail" d="M34,48 H136"></path>
-<path class="rail" d="M34,166 H136"></path>
-<text class="note" x="85" y="43" text-anchor="middle">+V</text>
-<text class="note" x="85" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M34,48 V66 M34,82 V124 M34,140 V166"></path>
-<path class="wire" d="M136,48 V66 M136,82 V124 M136,140 V166"></path>
-<path class="wire" d="M34,103 H71 M99,103 H136"></path>
-<path class="switch closed" d="M34,66 L34,82"></path>
-<circle class="contact" cx="34" cy="66" r="2"></circle>
-<circle class="contact" cx="34" cy="82" r="2"></circle>
-<text class="note" x="26" y="78" text-anchor="end">Q1</text>
-<path class="switch" d="M34,124 L43,135"></path>
-<circle class="contact" cx="34" cy="124" r="2"></circle>
-<circle class="contact" cx="34" cy="140" r="2"></circle>
-<text class="note" x="26" y="136" text-anchor="end">Q2</text>
-<path class="switch" d="M136,66 L127,77"></path>
-<circle class="contact" cx="136" cy="66" r="2"></circle>
-<circle class="contact" cx="136" cy="82" r="2"></circle>
-<text class="note" x="144" y="78" text-anchor="start">Q3</text>
-<path class="switch closed" d="M136,124 L136,140"></path>
-<circle class="contact" cx="136" cy="124" r="2"></circle>
-<circle class="contact" cx="136" cy="140" r="2"></circle>
-<text class="note" x="144" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="85" cy="103" r="14"></circle>
-<text class="name" x="85" y="107" text-anchor="middle">M</text>
-<text class="name strong" x="275" y="12" text-anchor="middle">Reverse</text>
-<text class="note" x="275" y="25" text-anchor="middle">Q2 and Q3 closed</text>
-<path class="current" d="M326,48 V103 H224 V166"></path>
-<path class="current-head" d="M257,98 L251,103 L257,108 Z"></path>
-<path class="rail" d="M224,48 H326"></path>
-<path class="rail" d="M224,166 H326"></path>
-<text class="note" x="275" y="43" text-anchor="middle">+V</text>
-<text class="note" x="275" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M224,48 V66 M224,82 V124 M224,140 V166"></path>
-<path class="wire" d="M326,48 V66 M326,82 V124 M326,140 V166"></path>
-<path class="wire" d="M224,103 H261 M289,103 H326"></path>
-<path class="switch" d="M224,66 L233,77"></path>
-<circle class="contact" cx="224" cy="66" r="2"></circle>
-<circle class="contact" cx="224" cy="82" r="2"></circle>
-<text class="note" x="216" y="78" text-anchor="end">Q1</text>
-<path class="switch closed" d="M224,124 L224,140"></path>
-<circle class="contact" cx="224" cy="124" r="2"></circle>
-<circle class="contact" cx="224" cy="140" r="2"></circle>
-<text class="note" x="216" y="136" text-anchor="end">Q2</text>
-<path class="switch closed" d="M326,66 L326,82"></path>
-<circle class="contact" cx="326" cy="66" r="2"></circle>
-<circle class="contact" cx="326" cy="82" r="2"></circle>
-<text class="note" x="334" y="78" text-anchor="start">Q3</text>
-<path class="switch" d="M326,124 L317,135"></path>
-<circle class="contact" cx="326" cy="124" r="2"></circle>
-<circle class="contact" cx="326" cy="140" r="2"></circle>
-<text class="note" x="334" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="275" cy="103" r="14"></circle>
-<text class="name" x="275" y="107" text-anchor="middle">M</text>
-<text class="name strong" x="85" y="218" text-anchor="middle">Coast</text>
-<text class="note" x="85" y="231" text-anchor="middle">all open</text>
-<path class="rail" d="M34,254 H136"></path>
-<path class="rail" d="M34,372 H136"></path>
-<text class="note" x="85" y="249" text-anchor="middle">+V</text>
-<text class="note" x="85" y="385" text-anchor="middle">GND</text>
-<path class="wire" d="M34,254 V272 M34,288 V330 M34,346 V372"></path>
-<path class="wire" d="M136,254 V272 M136,288 V330 M136,346 V372"></path>
-<path class="wire" d="M34,309 H71 M99,309 H136"></path>
-<path class="switch" d="M34,272 L43,283"></path>
-<circle class="contact" cx="34" cy="272" r="2"></circle>
-<circle class="contact" cx="34" cy="288" r="2"></circle>
-<text class="note" x="26" y="284" text-anchor="end">Q1</text>
-<path class="switch" d="M34,330 L43,341"></path>
-<circle class="contact" cx="34" cy="330" r="2"></circle>
-<circle class="contact" cx="34" cy="346" r="2"></circle>
-<text class="note" x="26" y="342" text-anchor="end">Q2</text>
-<path class="switch" d="M136,272 L127,283"></path>
-<circle class="contact" cx="136" cy="272" r="2"></circle>
-<circle class="contact" cx="136" cy="288" r="2"></circle>
-<text class="note" x="144" y="284" text-anchor="start">Q3</text>
-<path class="switch" d="M136,330 L127,341"></path>
-<circle class="contact" cx="136" cy="330" r="2"></circle>
-<circle class="contact" cx="136" cy="346" r="2"></circle>
-<text class="note" x="144" y="342" text-anchor="start">Q4</text>
-<circle class="motor" cx="85" cy="309" r="14"></circle>
-<text class="name" x="85" y="313" text-anchor="middle">M</text>
-<text class="name strong" x="275" y="218" text-anchor="middle">Brake</text>
-<text class="note" x="275" y="231" text-anchor="middle">Q2 and Q4 closed</text>
-<path class="current" d="M224,309 H326 V372 H224 Z"></path>
-<path class="rail" d="M224,254 H326"></path>
-<path class="rail" d="M224,372 H326"></path>
-<text class="note" x="275" y="249" text-anchor="middle">+V</text>
-<text class="note" x="275" y="385" text-anchor="middle">GND</text>
-<path class="wire" d="M224,254 V272 M224,288 V330 M224,346 V372"></path>
-<path class="wire" d="M326,254 V272 M326,288 V330 M326,346 V372"></path>
-<path class="wire" d="M224,309 H261 M289,309 H326"></path>
-<path class="switch" d="M224,272 L233,283"></path>
-<circle class="contact" cx="224" cy="272" r="2"></circle>
-<circle class="contact" cx="224" cy="288" r="2"></circle>
-<text class="note" x="216" y="284" text-anchor="end">Q1</text>
-<path class="switch closed" d="M224,330 L224,346"></path>
-<circle class="contact" cx="224" cy="330" r="2"></circle>
-<circle class="contact" cx="224" cy="346" r="2"></circle>
-<text class="note" x="216" y="342" text-anchor="end">Q2</text>
-<path class="switch" d="M326,272 L317,283"></path>
-<circle class="contact" cx="326" cy="272" r="2"></circle>
-<circle class="contact" cx="326" cy="288" r="2"></circle>
-<text class="note" x="334" y="284" text-anchor="start">Q3</text>
-<path class="switch closed" d="M326,330 L326,346"></path>
-<circle class="contact" cx="326" cy="330" r="2"></circle>
-<circle class="contact" cx="326" cy="346" r="2"></circle>
-<text class="note" x="334" y="342" text-anchor="start">Q4</text>
-<circle class="motor" cx="275" cy="309" r="14"></circle>
-<text class="name" x="275" y="313" text-anchor="middle">M</text>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-parts-title" aria-describedby="ac-bridge-parts-description"><title id="ac-bridge-parts-title">The H-bridge: two half-bridges and the motor between them</title><desc id="ac-bridge-parts-description">The left half-bridge has the switch Q1 above Q2, and the right one has Q3 above Q4. Both run from the supply rail +V at the top to GND at the bottom. The motor M joins the terminal L, between Q1 and Q2, to the terminal R, between Q3 and Q4. All four switches are open.</desc>
+<rect class="half-bridge" x="28" y="32" width="54" height="134" rx="4"></rect>
+<text class="note" x="62" y="12" text-anchor="middle">left half-bridge</text>
+<rect class="half-bridge" x="218" y="32" width="54" height="134" rx="4"></rect>
+<text class="note" x="238" y="12" text-anchor="middle">right half-bridge</text>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch" d="M62,58 L71,69"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch" d="M62,116 L71,127"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch" d="M238,58 L229,69"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch" d="M238,116 L229,127"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
 </svg>
-<svg class="ac-fig ac-wide" viewBox="0 0 540 186" role="img" aria-labelledby="ac-wide-bridge-title"><title id="ac-wide-bridge-title">Current paths in four H-bridge modes</title>
-<text class="name strong" x="60" y="12" text-anchor="middle">Forward</text>
-<text class="note" x="60" y="25" text-anchor="middle">Q1 and Q4 closed</text>
-<path class="current" d="M34,48 V103 H86 V166"></path>
-<path class="current-head" d="M78,98 L84,103 L78,108 Z"></path>
-<path class="rail" d="M34,48 H86"></path>
-<path class="rail" d="M34,166 H86"></path>
-<text class="note" x="60" y="43" text-anchor="middle">+V</text>
-<text class="note" x="60" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M34,48 V66 M34,82 V124 M34,140 V166"></path>
-<path class="wire" d="M86,48 V66 M86,82 V124 M86,140 V166"></path>
-<path class="wire" d="M34,103 H46 M74,103 H86"></path>
-<path class="switch closed" d="M34,66 L34,82"></path>
-<circle class="contact" cx="34" cy="66" r="2"></circle>
-<circle class="contact" cx="34" cy="82" r="2"></circle>
-<text class="note" x="26" y="78" text-anchor="end">Q1</text>
-<path class="switch" d="M34,124 L43,135"></path>
-<circle class="contact" cx="34" cy="124" r="2"></circle>
-<circle class="contact" cx="34" cy="140" r="2"></circle>
-<text class="note" x="26" y="136" text-anchor="end">Q2</text>
-<path class="switch" d="M86,66 L77,77"></path>
-<circle class="contact" cx="86" cy="66" r="2"></circle>
-<circle class="contact" cx="86" cy="82" r="2"></circle>
-<text class="note" x="94" y="78" text-anchor="start">Q3</text>
-<path class="switch closed" d="M86,124 L86,140"></path>
-<circle class="contact" cx="86" cy="124" r="2"></circle>
-<circle class="contact" cx="86" cy="140" r="2"></circle>
-<text class="note" x="94" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="60" cy="103" r="14"></circle>
-<text class="name" x="60" y="107" text-anchor="middle">M</text>
-<text class="name strong" x="200" y="12" text-anchor="middle">Reverse</text>
-<text class="note" x="200" y="25" text-anchor="middle">Q2 and Q3 closed</text>
-<path class="current" d="M226,48 V103 H174 V166"></path>
-<path class="current-head" d="M182,98 L176,103 L182,108 Z"></path>
-<path class="rail" d="M174,48 H226"></path>
-<path class="rail" d="M174,166 H226"></path>
-<text class="note" x="200" y="43" text-anchor="middle">+V</text>
-<text class="note" x="200" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M174,48 V66 M174,82 V124 M174,140 V166"></path>
-<path class="wire" d="M226,48 V66 M226,82 V124 M226,140 V166"></path>
-<path class="wire" d="M174,103 H186 M214,103 H226"></path>
-<path class="switch" d="M174,66 L183,77"></path>
-<circle class="contact" cx="174" cy="66" r="2"></circle>
-<circle class="contact" cx="174" cy="82" r="2"></circle>
-<text class="note" x="166" y="78" text-anchor="end">Q1</text>
-<path class="switch closed" d="M174,124 L174,140"></path>
-<circle class="contact" cx="174" cy="124" r="2"></circle>
-<circle class="contact" cx="174" cy="140" r="2"></circle>
-<text class="note" x="166" y="136" text-anchor="end">Q2</text>
-<path class="switch closed" d="M226,66 L226,82"></path>
-<circle class="contact" cx="226" cy="66" r="2"></circle>
-<circle class="contact" cx="226" cy="82" r="2"></circle>
-<text class="note" x="234" y="78" text-anchor="start">Q3</text>
-<path class="switch" d="M226,124 L217,135"></path>
-<circle class="contact" cx="226" cy="124" r="2"></circle>
-<circle class="contact" cx="226" cy="140" r="2"></circle>
-<text class="note" x="234" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="200" cy="103" r="14"></circle>
-<text class="name" x="200" y="107" text-anchor="middle">M</text>
-<text class="name strong" x="340" y="12" text-anchor="middle">Coast</text>
-<text class="note" x="340" y="25" text-anchor="middle">all open</text>
-<path class="rail" d="M314,48 H366"></path>
-<path class="rail" d="M314,166 H366"></path>
-<text class="note" x="340" y="43" text-anchor="middle">+V</text>
-<text class="note" x="340" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M314,48 V66 M314,82 V124 M314,140 V166"></path>
-<path class="wire" d="M366,48 V66 M366,82 V124 M366,140 V166"></path>
-<path class="wire" d="M314,103 H326 M354,103 H366"></path>
-<path class="switch" d="M314,66 L323,77"></path>
-<circle class="contact" cx="314" cy="66" r="2"></circle>
-<circle class="contact" cx="314" cy="82" r="2"></circle>
-<text class="note" x="306" y="78" text-anchor="end">Q1</text>
-<path class="switch" d="M314,124 L323,135"></path>
-<circle class="contact" cx="314" cy="124" r="2"></circle>
-<circle class="contact" cx="314" cy="140" r="2"></circle>
-<text class="note" x="306" y="136" text-anchor="end">Q2</text>
-<path class="switch" d="M366,66 L357,77"></path>
-<circle class="contact" cx="366" cy="66" r="2"></circle>
-<circle class="contact" cx="366" cy="82" r="2"></circle>
-<text class="note" x="374" y="78" text-anchor="start">Q3</text>
-<path class="switch" d="M366,124 L357,135"></path>
-<circle class="contact" cx="366" cy="124" r="2"></circle>
-<circle class="contact" cx="366" cy="140" r="2"></circle>
-<text class="note" x="374" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="340" cy="103" r="14"></circle>
-<text class="name" x="340" y="107" text-anchor="middle">M</text>
-<text class="name strong" x="480" y="12" text-anchor="middle">Brake</text>
-<text class="note" x="480" y="25" text-anchor="middle">Q2 and Q4 closed</text>
-<path class="current" d="M454,103 H506 V166 H454 Z"></path>
-<path class="rail" d="M454,48 H506"></path>
-<path class="rail" d="M454,166 H506"></path>
-<text class="note" x="480" y="43" text-anchor="middle">+V</text>
-<text class="note" x="480" y="179" text-anchor="middle">GND</text>
-<path class="wire" d="M454,48 V66 M454,82 V124 M454,140 V166"></path>
-<path class="wire" d="M506,48 V66 M506,82 V124 M506,140 V166"></path>
-<path class="wire" d="M454,103 H466 M494,103 H506"></path>
-<path class="switch" d="M454,66 L463,77"></path>
-<circle class="contact" cx="454" cy="66" r="2"></circle>
-<circle class="contact" cx="454" cy="82" r="2"></circle>
-<text class="note" x="446" y="78" text-anchor="end">Q1</text>
-<path class="switch closed" d="M454,124 L454,140"></path>
-<circle class="contact" cx="454" cy="124" r="2"></circle>
-<circle class="contact" cx="454" cy="140" r="2"></circle>
-<text class="note" x="446" y="136" text-anchor="end">Q2</text>
-<path class="switch" d="M506,66 L497,77"></path>
-<circle class="contact" cx="506" cy="66" r="2"></circle>
-<circle class="contact" cx="506" cy="82" r="2"></circle>
-<text class="note" x="514" y="78" text-anchor="start">Q3</text>
-<path class="switch closed" d="M506,124 L506,140"></path>
-<circle class="contact" cx="506" cy="124" r="2"></circle>
-<circle class="contact" cx="506" cy="140" r="2"></circle>
-<text class="note" x="514" y="136" text-anchor="start">Q4</text>
-<circle class="motor" cx="480" cy="103" r="14"></circle>
-<text class="name" x="480" y="107" text-anchor="middle">M</text>
-</svg>
-<figcaption>Trace the highlighted path from +V through the motor M to ground in Forward and Reverse. The arrowheads show that the current passes the motor in opposite directions. In Coast, all four switches are open and no path is closed, so the motor coasts to a stop. In Brake, the two lower switches and the ground rail form a loop with the motor. A spinning motor drives a current around that loop and slows down.</figcaption>
+<figcaption>The H-bridge with all four switches open. Each dashed box holds one half-bridge. The solid dots L and R are the motor's terminals.</figcaption>
 </figure>
-</div>
 
-<p>The table shows one switching pattern for each mode.
-Forward and reverse name opposite voltage polarities.
-Which way a wheel turns depends on how its motor leads are connected.</p>
+<p>AN905's <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">Table 1</a> lists four modes of the bridge, each with the switches that it closes.
+The next four drawings show one mode each, with every part in the same place as above.
+In each drawing, find the closed switches first: the lever of a closed switch touches both of its contacts.
+Then trace the highlighted path, or find the break that leaves the motor disconnected.</p>
+<h3 id="forward">Forward</h3>
+<div class="grid">
+<!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
+<style>
+.md-typeset .ac-space{container-type:inline-size;margin:1em 0}
+.md-typeset figure.ac-figure{margin:0 auto;width:100%;max-width:24rem}
+.ac-fig{width:100%;height:auto;--ac-current:#eb6834;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ac-fig{--ac-current:#ff9a62}
+.ac-fig.ac-wide{display:none}
+@container (min-width:33.5rem){.ac-space .ac-fig.ac-narrow{display:none}.ac-space .ac-fig.ac-wide{display:inline}.md-typeset .ac-space figure.ac-figure{max-width:36rem}}
+.ac-fig text{fill:var(--md-default-fg-color);font-size:11.5px}
+.ac-fig .name{font-size:12.5px}
+.ac-fig .strong{font-weight:700}
+.ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
+.ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
+.ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
+.ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
+.ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
+.ac-fig .current-head{fill:var(--ac-current)}
+</style>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-forward-title" aria-describedby="ac-bridge-forward-description"><title id="ac-bridge-forward-title">The H-bridge in Forward: Q1 and Q4 closed</title><desc id="ac-bridge-forward-description">The highlighted current runs from +V through Q1 to the terminal L, through the motor to the terminal R and through Q4 to GND.</desc>
+<text class="note" x="150" y="12" text-anchor="middle">Q1 and Q4 closed</text>
+<path class="current" d="M62,40 V95 H238 V158"></path>
+<path class="current-head" d="M168,90 L174,95 L168,100 Z"></path>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch closed" d="M62,58 L62,74"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch" d="M62,116 L71,127"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch" d="M238,58 L229,69"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch closed" d="M238,116 L238,132"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
+</svg>
+</figure>
+<div>
+<p>Q1 and Q4 are closed.
+Q1 connects L to +V, and Q4 connects R to ground, which makes L the positive terminal.
+Trace the current from +V through Q1 to L, through the motor from L to R, and through Q4 to ground.
+The supply drives the motor in one direction.
+Which way a wheel then turns depends on how its motor's leads are connected.</p>
+</div>
+</div>
+<h3 id="reverse">Reverse</h3>
+<div class="grid">
+<!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
+<style>
+.md-typeset .ac-space{container-type:inline-size;margin:1em 0}
+.md-typeset figure.ac-figure{margin:0 auto;width:100%;max-width:24rem}
+.ac-fig{width:100%;height:auto;--ac-current:#eb6834;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ac-fig{--ac-current:#ff9a62}
+.ac-fig.ac-wide{display:none}
+@container (min-width:33.5rem){.ac-space .ac-fig.ac-narrow{display:none}.ac-space .ac-fig.ac-wide{display:inline}.md-typeset .ac-space figure.ac-figure{max-width:36rem}}
+.ac-fig text{fill:var(--md-default-fg-color);font-size:11.5px}
+.ac-fig .name{font-size:12.5px}
+.ac-fig .strong{font-weight:700}
+.ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
+.ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
+.ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
+.ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
+.ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
+.ac-fig .current-head{fill:var(--ac-current)}
+</style>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-reverse-title" aria-describedby="ac-bridge-reverse-description"><title id="ac-bridge-reverse-title">The H-bridge in Reverse: Q2 and Q3 closed</title><desc id="ac-bridge-reverse-description">The highlighted current runs from +V through Q3 to the terminal R, through the motor to the terminal L and through Q2 to GND.</desc>
+<text class="note" x="150" y="12" text-anchor="middle">Q2 and Q3 closed</text>
+<path class="current" d="M238,40 V95 H62 V158"></path>
+<path class="current-head" d="M132,90 L126,95 L132,100 Z"></path>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch" d="M62,58 L71,69"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch closed" d="M62,116 L62,132"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch closed" d="M238,58 L238,74"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch" d="M238,116 L229,127"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
+</svg>
+</figure>
+<div>
+<p>Q2 and Q3 are closed.
+Q3 connects R to +V, and Q2 connects L to ground, which makes R the positive terminal.
+Trace the current from +V through Q3 to R, through the motor from R to L, and through Q2 to ground.
+The voltage across the motor and its current are reversed, and the supply drives the motor in the other direction.</p>
+</div>
+</div>
+<h3 id="coast">Coast</h3>
+<div class="grid">
+<!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
+<style>
+.md-typeset .ac-space{container-type:inline-size;margin:1em 0}
+.md-typeset figure.ac-figure{margin:0 auto;width:100%;max-width:24rem}
+.ac-fig{width:100%;height:auto;--ac-current:#eb6834;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ac-fig{--ac-current:#ff9a62}
+.ac-fig.ac-wide{display:none}
+@container (min-width:33.5rem){.ac-space .ac-fig.ac-narrow{display:none}.ac-space .ac-fig.ac-wide{display:inline}.md-typeset .ac-space figure.ac-figure{max-width:36rem}}
+.ac-fig text{fill:var(--md-default-fg-color);font-size:11.5px}
+.ac-fig .name{font-size:12.5px}
+.ac-fig .strong{font-weight:700}
+.ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
+.ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
+.ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
+.ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
+.ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
+.ac-fig .current-head{fill:var(--ac-current)}
+</style>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-coast-title" aria-describedby="ac-bridge-coast-description"><title id="ac-bridge-coast-title">The H-bridge in Coast: all open</title><desc id="ac-bridge-coast-description">All four switches are open. No path is highlighted, because no current has a closed path.</desc>
+<text class="note" x="150" y="12" text-anchor="middle">all open</text>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch" d="M62,58 L71,69"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch" d="M62,116 L71,127"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch" d="M238,58 L229,69"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch" d="M238,116 L229,127"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
+</svg>
+</figure>
+<div>
+<p>All four switches are open.
+No switch connects L or R to +V or to ground, so no current has a closed path.
+AN905 calls the ends of the winding <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">floating</a> in this mode.
+A motor that still turns produces a voltage between L and R, its <a href="#the-brushed-dc-motor">back EMF</a>, but with ideal switches that voltage drives no current.
+The bridge neither drives nor brakes the motor, and friction and the load slow it to a stop.
+In a real bridge, a current that still flows in the winding runs on for a moment through the <a href="#diodes-and-capacitors-across-the-switches">diodes across the switches</a>.</p>
+</div>
+</div>
+<h3 id="brake">Brake</h3>
+<div class="grid">
+<!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
+<style>
+.md-typeset .ac-space{container-type:inline-size;margin:1em 0}
+.md-typeset figure.ac-figure{margin:0 auto;width:100%;max-width:24rem}
+.ac-fig{width:100%;height:auto;--ac-current:#eb6834;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ac-fig{--ac-current:#ff9a62}
+.ac-fig.ac-wide{display:none}
+@container (min-width:33.5rem){.ac-space .ac-fig.ac-narrow{display:none}.ac-space .ac-fig.ac-wide{display:inline}.md-typeset .ac-space figure.ac-figure{max-width:36rem}}
+.ac-fig text{fill:var(--md-default-fg-color);font-size:11.5px}
+.ac-fig .name{font-size:12.5px}
+.ac-fig .strong{font-weight:700}
+.ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
+.ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
+.ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
+.ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
+.ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
+.ac-fig .current-head{fill:var(--ac-current)}
+</style>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-brake-title" aria-describedby="ac-bridge-brake-description"><title id="ac-bridge-brake-title">The H-bridge in Brake: Q2 and Q4 closed</title><desc id="ac-bridge-brake-description">Q2 and Q4 are closed and join the terminals L and R through the ground rail. The highlighted loop runs through the motor, the two closed switches and that rail, without an arrowhead.</desc>
+<text class="note" x="150" y="12" text-anchor="middle">Q2 and Q4 closed</text>
+<path class="current" d="M62,95 H238 V158 H62 Z"></path>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch" d="M62,58 L71,69"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch closed" d="M62,116 L62,132"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch" d="M238,58 L229,69"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch closed" d="M238,116 L238,132"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
+</svg>
+</figure>
+<div>
+<p>Q2 and Q4 are closed.
+They are the low-side switches, the ones next to ground, and they connect L and R to ground.
+The ground rail then joins the motor's two terminals, which is called low-side braking.
+Follow the highlighted loop from L through Q2, along the ground rail, through Q4 to R, and back through the motor.
+A motor that still turns drives a current around this loop with its back EMF.
+The torque of that current opposes the rotation and <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">brings the motor to a rapid halt</a>.
+The loop has no arrowhead, because the current's direction depends on which way the motor turns.</p>
+</div>
+</div>
+<h3 id="other-switch-settings">Other switch settings</h3>
+<ul>
+<li><strong>One closed switch:</strong> One terminal connects to a rail, and the other stays open. With ideal switches no current has a closed loop, and the motor coasts. Neither the TB6612's <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">H-SW control function</a> nor the L298's <a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6">Figure 6</a> has an input setting that closes a single switch.</li>
+<li><strong>Q1 and Q3 closed:</strong> Both terminals connect to +V. The motor brakes as in Brake, with its loop through the supply rail in place of the ground rail.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Shoot-through</p>
+<p>Closing both switches of one half-bridge, Q1 and Q2 or Q3 and Q4, connects +V straight to ground.
+This short circuit is called shoot-through, and <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905 warns</a> that it damages the switches.
+The TB6612 guards against it by itself: its datasheet describes a <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">dead time</a>, a brief interval with both switches of a half-bridge off, each time the chip changes its mode.</p>
+</div>
+<h3 id="how-the-tb6612-and-the-l298-select-a-mode">How the TB6612 and the L298 select a mode</h3>
+<p>Each chip sets its switches from the voltages at a few control inputs.
+Inside the chips, the switches are transistors, electronic parts that a control signal switches on and off.
+High and low are the two voltage levels that a control input reads as 1 and 0.</p>
+<ul>
+<li><strong>TB6612 (Remo):</strong> The chip has two outputs for each motor, OUT1 and OUT2. The drawings put OUT1 at the terminal L and OUT2 at the terminal R. Three inputs set the two outputs: IN1, IN2 and <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr>. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">H-SW control function</a> lists every input setting. With STBY and <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> high, IN1 and IN2 choose one of the four modes. A low <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> input turns both drive modes into Short brake. <a href="#pwm-and-the-duty-cycle"><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> and the duty cycle</a> shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.</li>
+<li><strong>L298 (DiffBot):</strong> The datasheet's <a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6">Figure 6</a> shows one bridge with two inputs, C and D, and an enable input, Ven. C sets the half-bridge at one motor terminal, and D sets the half-bridge at the other. The drawings put C's half-bridge on the left. Ven switches the whole bridge on. With Ven high, a high input connects its terminal to the supply, and a low input connects its terminal to ground. The datasheet's <a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=1">block diagram</a> shows why: a high input switches on the upper transistor of its half-bridge, and a low input the lower one. With Ven low, all four switches are open, whatever C and D are.</li>
+</ul>
+<p>The table gives, for each mode, the name in the chip's datasheet and the input setting that selects the mode.
+The column TB6612 (Remo) takes STBY and <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> as high.
+CW and CCW stand for clockwise and counterclockwise.</p>
 <table>
 <thead>
 <tr>
 <th>Mode</th>
-<th>Closed switches</th>
 <th>TB6612 (Remo)</th>
 <th>L298 (DiffBot)</th>
 </tr>
@@ -6140,53 +6429,135 @@ Which way a wheel turns depends on how its motor leads are connected.</p>
 <tbody>
 <tr>
 <td>Forward</td>
-<td>Q1 and Q4</td>
-<td>Clockwise (CW)</td>
-<td>Forward</td>
+<td>CW: IN1 high, IN2 low</td>
+<td>Forward: Ven high, C high, D low</td>
 </tr>
 <tr>
 <td>Reverse</td>
-<td>Q2 and Q3</td>
-<td>Counterclockwise (CCW)</td>
-<td>Reverse</td>
+<td>CCW: IN1 low, IN2 high</td>
+<td>Reverse: Ven high, C low, D high</td>
 </tr>
 <tr>
 <td>Coast</td>
-<td>none</td>
-<td>Stop</td>
-<td>Free running motor stop</td>
+<td>Stop: IN1 low, IN2 low</td>
+<td>Free running motor stop: Ven low</td>
 </tr>
 <tr>
 <td>Brake</td>
-<td>Q2 and Q4</td>
-<td>Short brake</td>
-<td>Fast motor stop</td>
+<td>Short brake: IN1 high, IN2 high</td>
+<td>Fast motor stop: Ven high, C low, D low</td>
 </tr>
 </tbody>
 </table>
-<p>AN905 lists the same closed switches in its <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">Table 1</a>.
-Q1 and Q3 each connect one motor terminal to +V when closed.
-Q2 and Q4 are the low-side switches.
-In the Brake mode shown here, they close and connect both motor terminals to ground.
-This is low-side braking.</p>
-<p>In the four modes shown, Forward, Reverse and Brake each keep one switch closed per half-bridge.
-Coast leaves both motor terminals undriven on purpose: in AN905's words, <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">the ends of the motor winding are left floating</a>.</p>
-<p>The two columns on the right give each chip's own name for the mode.
-The chips select a mode with their control inputs.
-High and low are the two voltage levels that a control input reads as 1 and 0:</p>
 <ul>
-<li><strong>TB6612:</strong> With its standby input STBY high and its <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> input high, the inputs IN1 and IN2 select the mode. IN1 high and IN2 low select CW. The opposite pair selects CCW. Two low inputs select Stop. Stop turns both outputs off, which the datasheet's <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">H-SW control function</a> calls high impedance. Short brake connects both outputs to ground.</li>
-<li><strong>L298:</strong> A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it, as the datasheet's <a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6">Figure 6</a> shows. The Brake mode in the figure above is the low-side brake.</li>
+<li><strong>Stop:</strong> The TB6612 turns off both outputs, which its datasheet marks "high impedance". Impedance is how strongly a part of a circuit opposes a current, and an output that is off connects its terminal to neither +V nor ground. A spinning motor can still produce a voltage between L and R, while both leads <a href="#coast">float</a>.</li>
+<li><strong>Short brake:</strong> Both outputs are low, which closes the grounded loop of <a href="#brake">Brake</a>, a short circuit across the motor.</li>
+<li><strong>Fast motor stop:</strong> The L298's datasheet gives this name to every setting with Ven high and C equal to D. Both low closes Q2 and Q4, the low-side braking drawn above. Both high closes Q1 and Q3 and brakes through the supply rail.</li>
 </ul>
-<p>Closing both switches in one half-bridge would short +V to ground.
-Those pairs are Q1 and Q2 on the left, and Q3 and Q4 on the right.
-This is called shoot-through, and <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905 warns</a> that such a short damages the switches.
-The TB6612's datasheet describes a <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">brief interval with the switches off</a> during transitions, which prevents shoot-through.</p>
-<p>The figure's four panels show ideal switches.
-A real bridge also has a diode across each switch, D1 to D4 in <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905's Figure 8</a>.
-A diode lets current flow mainly in one direction.
-If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
-The diodes give the current a path and protect the switches.</p>
+<h3 id="diodes-and-capacitors-across-the-switches">Diodes and capacitors across the switches</h3>
+<p>The drawings above show ideal switches.
+In <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">AN905's Figure 8</a>, the switches are MOSFETs, one kind of transistor.
+Each of them has two more parts in parallel with it, which means between the same two points of the circuit: a diode, D1 to D4, and a capacitor, C1 to C4.</p>
+<p>A diode lets a current pass in one direction only.
+Its symbol is a triangle that points in that direction, with a bar across its tip.
+Each of the four diodes points up, toward +V.
+Pointing up, a diode conducts only while the voltage at its lower end is higher than the voltage at its upper end.
+The supply alone never causes such a voltage, because no point of the bridge lies above +V or below ground.
+No current from the supply therefore passes a diode, and an open switch still stops the supply's current, although a diode sits beside it.</p>
+<p>The winding can cause such a voltage.
+The winding is a coil, and a coil has <a href="https://en.wikipedia.org/wiki/Inductance">inductance</a>: it keeps its current flowing for a moment after the switches open.
+The drawing shows that moment after Forward.
+Q1 and Q4 have just opened, and the current still runs through the motor from L to R.
+To keep that current flowing, the winding pulls the voltage at L below ground and pushes the voltage at R above +V, far enough for D2 and D3 to conduct.
+Trace the current from ground up through D2 to L, through the motor, and from R up through D3 into +V.</p>
+<!-- Generated by scripts/figures/motor_driver_figures.py. Change the script and run it. -->
+<style>
+.md-typeset .ac-space{container-type:inline-size;margin:1em 0}
+.md-typeset figure.ac-figure{margin:0 auto;width:100%;max-width:24rem}
+.ac-fig{width:100%;height:auto;--ac-current:#eb6834;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ac-fig{--ac-current:#ff9a62}
+.ac-fig.ac-wide{display:none}
+@container (min-width:33.5rem){.ac-space .ac-fig.ac-narrow{display:none}.ac-space .ac-fig.ac-wide{display:inline}.md-typeset .ac-space figure.ac-figure{max-width:36rem}}
+.ac-fig text{fill:var(--md-default-fg-color);font-size:11.5px}
+.ac-fig .name{font-size:12.5px}
+.ac-fig .strong{font-weight:700}
+.ac-fig .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.md-typeset figure.ac-figure.ac-one{margin:1em auto;max-width:18rem}
+.ac-fig .rail{fill:none;stroke:var(--md-default-fg-color);stroke-width:2}
+.ac-fig .wire{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ac-fig .switch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.6;stroke-linecap:round}
+.ac-fig .switch.closed{stroke:var(--md-default-fg-color);stroke-width:2.2}
+.ac-fig .contact{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.ac-fig .motor{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .terminal{fill:var(--md-default-fg-color)}
+.ac-fig .half-bridge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:4 3}
+.ac-fig .diode{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-linejoin:round}
+.ac-fig .diode-bar{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.ac-fig .current{fill:none;stroke:var(--ac-current);stroke-width:6;opacity:.45;stroke-linejoin:round}
+.ac-fig .current-head{fill:var(--ac-current)}
+</style>
+<figure class="ac-figure ac-one">
+<svg class="ac-fig" viewBox="0 0 300 178" role="img" aria-labelledby="ac-bridge-diodes-title" aria-describedby="ac-bridge-diodes-description"><title id="ac-bridge-diodes-title">The H-bridge with its diodes, just after Forward: all switches open</title><desc id="ac-bridge-diodes-description">A diode stands across each switch, D1 to D4, and points up, toward +V. The highlighted current runs from GND up through D2 to the terminal L, through the motor to the terminal R and up through D3 to +V.</desc>
+<text class="note" x="150" y="12" text-anchor="middle">all open, just after Forward</text>
+<path class="current" d="M62,158 V138 H86 V110 H62 V95 H238 V80 H214 V52 H238 V40"></path>
+<path class="current-head" d="M168,90 L174,95 L168,100 Z"></path>
+<path class="wire" d="M62,52 H86 V80 H62"></path>
+<path class="diode" d="M81,70.5 L86,61.5 L91,70.5 Z"></path>
+<path class="diode-bar" d="M81,61.5 H91"></path>
+<text class="note" x="94" y="70.5" text-anchor="start">D1</text>
+<path class="wire" d="M62,110 H86 V138 H62"></path>
+<path class="diode" d="M81,128.5 L86,119.5 L91,128.5 Z"></path>
+<path class="diode-bar" d="M81,119.5 H91"></path>
+<text class="note" x="94" y="128.5" text-anchor="start">D2</text>
+<path class="wire" d="M238,52 H214 V80 H238"></path>
+<path class="diode" d="M209,70.5 L214,61.5 L219,70.5 Z"></path>
+<path class="diode-bar" d="M209,61.5 H219"></path>
+<text class="note" x="206" y="70.5" text-anchor="end">D3</text>
+<path class="wire" d="M238,110 H214 V138 H238"></path>
+<path class="diode" d="M209,128.5 L214,119.5 L219,128.5 Z"></path>
+<path class="diode-bar" d="M209,119.5 H219"></path>
+<text class="note" x="206" y="128.5" text-anchor="end">D4</text>
+<path class="rail" d="M62,40 H238"></path>
+<path class="rail" d="M62,158 H238"></path>
+<text class="note" x="150" y="35" text-anchor="middle">+V</text>
+<text class="note" x="150" y="171" text-anchor="middle">GND</text>
+<path class="wire" d="M62,40 V58 M62,74 V116 M62,132 V158"></path>
+<path class="wire" d="M238,40 V58 M238,74 V116 M238,132 V158"></path>
+<path class="wire" d="M62,95 H136 M164,95 H238"></path>
+<path class="switch" d="M62,58 L71,69"></path>
+<circle class="contact" cx="62" cy="58" r="2"></circle>
+<circle class="contact" cx="62" cy="74" r="2"></circle>
+<text class="note" x="54" y="70" text-anchor="end">Q1</text>
+<path class="switch" d="M62,116 L71,127"></path>
+<circle class="contact" cx="62" cy="116" r="2"></circle>
+<circle class="contact" cx="62" cy="132" r="2"></circle>
+<text class="note" x="54" y="128" text-anchor="end">Q2</text>
+<path class="switch" d="M238,58 L229,69"></path>
+<circle class="contact" cx="238" cy="58" r="2"></circle>
+<circle class="contact" cx="238" cy="74" r="2"></circle>
+<text class="note" x="246" y="70" text-anchor="start">Q3</text>
+<path class="switch" d="M238,116 L229,127"></path>
+<circle class="contact" cx="238" cy="116" r="2"></circle>
+<circle class="contact" cx="238" cy="132" r="2"></circle>
+<text class="note" x="246" y="128" text-anchor="start">Q4</text>
+<circle class="motor" cx="150" cy="95" r="14"></circle>
+<text class="name" x="150" y="99" text-anchor="middle">M</text>
+<circle class="terminal" cx="62" cy="95" r="3"></circle>
+<text class="name strong" x="54" y="99" text-anchor="end">L</text>
+<circle class="terminal" cx="238" cy="95" r="3"></circle>
+<text class="name strong" x="246" y="99" text-anchor="start">R</text>
+</svg>
+<figcaption>Q1 and Q4 have just opened. All four switches are now open. The winding's current runs on through D2 and D3.</figcaption>
+</figure>
+
+<p>Without the diodes, that current would have no path.
+AN905 says that the diodes <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">protect the MOSFETs from current spikes</a> that the motor generates when the MOSFETs switch off.
+It adds that separate diodes are only needed if the diodes inside the MOSFETs are not sufficient.
+The TB6612's datasheet draws a diode current in its <a href="https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4">H-SW operating description</a>: in the transition shown there, one lower switch stays closed, and during the dead time the current comes up from ground through the diode across the other lower switch.
+The L298's datasheet draws the four diodes outside the chip, around the motor, in its <a href="https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6">Figure 6</a>.</p>
+<p>A capacitor takes up charge when the voltage across it rises and gives the charge back when that voltage falls, which smooths fast changes of the voltage.
+The four capacitors are optional.
+AN905 gives them <a href="https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4">a value in the range of 10 picofarads (pF)</a>, which is very small, and one purpose: they reduce the radio interference from the sparks at the commutator.</p>
 <h2 id="pwm-and-the-duty-cycle"><abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> and the duty cycle</h2>
 <p>To lower the average voltage, a motor driver doesn't make a lower voltage.
 It switches the full supply voltage <span class="arithmatex">\(V_\text{supply}\)</span> on and off many times per second.
