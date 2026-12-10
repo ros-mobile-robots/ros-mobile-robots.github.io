@@ -117,15 +117,17 @@ def listed(items: Sequence[str]) -> str:
 
 
 def figure_include(rules: Sequence[Tuple[str, str]], layouts: Sequence[str],
-                   caption: str) -> str:
+                   caption: str, *, caption_is_html: bool = False) -> str:
     """Return an include: the comment that names this script, the styles and the figure.
 
-    layouts are the SVG elements of the figure's narrow and wide layout. caption is text.
+    layouts are the SVG elements of the figure's narrow and wide layout. caption is text,
+    unless caption_is_html says that it is HTML, such as text with a link in it.
     """
     drawings = '\n'.join(layouts)
+    caption_html = caption if caption_is_html else escape(caption)
     return (f'{GENERATED_COMMENT}{style_element(rules)}\n<div class="{SPACE}">\n'
             f'<figure class="ac-figure">\n{drawings}\n'
-            f'<figcaption>{escape(caption)}</figcaption>\n</figure>\n</div>\n')
+            f'<figcaption>{caption_html}</figcaption>\n</figure>\n</div>\n')
 
 
 def write_include(path: str, include: str) -> None:
@@ -1448,6 +1450,8 @@ REMO_CELLS = 8
 NIMH_NOMINAL_CELL_VOLTAGE = 1.2
 SUPPLY_VOLTAGE = REMO_CELLS * NIMH_NOMINAL_CELL_VOLTAGE
 PERIODS = 3  # that a row shows
+# The place on the page that calculates Remo's PWM period, inside the collapsed box on Remo
+PERIOD_ANCHOR = 'from-the-request-to-the-period'
 
 PLOT_LEFT = 90  # the waveforms start here, after the row's label
 PLOT_RIGHT_MARGIN = 12
@@ -1641,14 +1645,20 @@ def pwm_figure(layout: PwmLayout) -> str:
 def pwm_include() -> str:
     """Return the include of the duty cycles."""
     rows = pulses()
-    return figure_include(
-        PWM_RULES, [pwm_figure(layout) for layout in PWM_LAYOUTS],
+    period = f'about {period_ms():.2f} ms'
+    # The period's length is a link to its calculation. A screen reader announces the link by
+    # its label, which says where it leads
+    period_link = (f'<a href="#{PERIOD_ANCHOR}" aria-label="{escape(period)}: the calculation '
+                   f'of Remo\'s PWM period">{escape(period)}</a>')
+    caption = escape(
         f'Compare one period in each row. With an ideal supply of {volts(SUPPLY_VOLTAGE)} and '
         f'ideal switches, the commands {listed([str(pulse.command) for pulse in rows])} apply '
         f'the voltage for {listed([percent(pulse.duty) for pulse in rows])} of the period. '
         f'The dashed lines show the averages, '
         f'{listed([volts(pulse.average) for pulse in rows])}. '
-        f'The example period lasts about {period_ms():.2f} ms.')
+        'The example period lasts ')
+    return figure_include(PWM_RULES, [pwm_figure(layout) for layout in PWM_LAYOUTS],
+                          f'{caption}{period_link}.', caption_is_html=True)
 
 
 # The two switch states of one PWM period on Remo. The TB6612 brakes whenever its PWM input is

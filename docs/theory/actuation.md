@@ -355,7 +355,7 @@ In each row, compare the wave with its dashed line, the average $V_\text{average
 --8<-- "includes/actuation-pwm.html"
 
 The figure's supply of 9.6 V is the nominal voltage of [Remo's eight NiMH cells](../power-supply.md#remos-nimh-cells).
-Its period of about 0.66 ms is Remo's nominal PWM period, which [the box below](#from-the-request-to-the-period) calculates from the firmware's request.
+Its period is Remo's nominal PWM period, and the link in the caption leads to the calculation.
 The plot shows voltage, not speed.
 A wheel at a duty cycle of 50 % need not turn at half of its full speed, because the speed also [depends on the load](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5).
 

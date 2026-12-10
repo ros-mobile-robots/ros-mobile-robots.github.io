@@ -171,6 +171,8 @@ TB6612_TYPICAL_DROP = 0.5
 L298_DROP_RANGE = (1.8, 3.2)
 # The first line of the page's collapsed box on Remo
 REMO_BOX_START = '??? example "How Remo sets direction, duty cycle and frequency"\n'
+# The place on the page that calculates Remo's PWM period, inside that box
+PERIOD_ANCHOR = 'from-the-request-to-the-period'
 # The nominal voltage of Remo's eight NiMH cells, from the Power Supply page's table
 NOMINAL_PACK_VOLTAGE = 9.6
 # Each row of the PWM figure shows this many periods
@@ -2754,7 +2756,9 @@ class TestDrawnPwm(unittest.TestCase):
                                      layout_class)
 
     def test_the_caption_names_the_rows_commands_duty_cycles_and_averages(self) -> None:
+        """Search the caption's text, without its link's markup, for the rows' numbers."""
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', figures.pwm_include()))
+        caption = re.sub(r'<[^>]+>', '', caption)
         commands = [row.command_label.replace('command ', '') for row in EXPECTED_ROWS]
         averages = [row.average_label.replace('average ', '') for row in EXPECTED_ROWS]
         for expected in (
@@ -2764,6 +2768,23 @@ class TestDrawnPwm(unittest.TestCase):
                 f'the averages, {figures.listed(averages)}.',
                 f'lasts about {PERIOD_AT_THE_HIGHEST_FREQUENCY_MS:.2f} ms'):
             self.assertIn(expected, caption)
+
+    def test_the_captions_period_is_a_link_to_its_calculation_in_remos_box(self) -> None:
+        """Read the link in the committed include's caption, and find its target on the page."""
+        include = (ROOT / 'includes' / 'actuation-pwm.html').read_text(encoding='utf-8')
+        caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
+        link = only(re.finditer(r'<a href="#(?P<target>[^"]+)" aria-label="(?P<label>[^"]+)">'
+                                r'(?P<text>[^<]+)</a>', caption))
+        self.assertEqual(link['text'], f'about {PERIOD_AT_THE_HIGHEST_FREQUENCY_MS:.2f} ms')
+        self.assertEqual(link['target'], PERIOD_ANCHOR)
+        # The label for a screen reader keeps the visible text and says where the link leads
+        self.assertTrue(link['label'].startswith(link['text']), link['label'])
+        self.assertIn('calculation', link['label'])
+        # The target stands once on the page, inside the collapsed box on Remo
+        page = PAGE.read_text(encoding='utf-8')
+        target = f'<a id="{link["target"]}"></a>'
+        self.assertEqual(page.count(target), 1)
+        self.assertIn(target, box_text(page, REMO_BOX_START))
 
     def test_the_supply_voltage_stands_over_the_first_pulse_and_0_v_under_the_first_gap(
             self) -> None:
@@ -3054,7 +3075,7 @@ class TestPage(unittest.TestCase):
                       f'{figures.MAX_COMMAND}', self.page)
 
     def test_the_box_repeats_the_calculation_of_the_frequency_and_the_period(self) -> None:
-        """Search the page for each number and formula of the way from the request to T."""
+        """Search the box on Remo for each number and formula of the way from the request to T."""
         megahertz = figures.OSCILLATOR_HZ / 1_000_000
         hertz = f'{figures.OSCILLATOR_HZ:,}'.replace(',', '{,}')
         counts, request = figures.COUNTS_PER_PERIOD, figures.REQUESTED_FREQUENCY_HZ
@@ -3063,10 +3084,12 @@ class TestPage(unittest.TestCase):
         without_factor = figures.OSCILLATOR_HZ / counts / request - 1
         self.assertEqual(math.floor(without_factor + 0.5), prescaler)
         pulse = figures.pulse_of(figures.COUNTS_COMMAND)
+        box = box_text(self.page, REMO_BOX_START)
         for expected in (
                 f'Remo requests {request} Hz',
                 f'and {request} is its default',
                 f'The chip then runs at about {frequency:.0f} Hz',
+                f'<a id="{PERIOD_ANCHOR}"></a>**From the request to the period:**',
                 f'its internal oscillator of {megahertz:g} MHz',
                 f'A period has {counts} counts',
                 f'f_\\text{{PWM}} = \\frac{{f_\\text{{clock}}}}{{{counts} \\, (p + 1)}}',
@@ -3086,10 +3109,18 @@ class TestPage(unittest.TestCase):
                 f't_\\text{{on}} = D \\, T = \\frac{{\\lvert u \\rvert}}'
                 f'{{{figures.MAX_COMMAND + 1}}} \\, T',
                 f'For $\\lvert u \\rvert = {pulse.command}$, that is about '
-                f'{pulse.duty * period:.2f} ms',
-                f'[about {period:.2f} ms on Remo](#from-the-request-to-the-period)',
-                f"Its period of about {period:.2f} ms is Remo's nominal PWM period"):
-            self.assertIn(expected, self.page)
+                f'{pulse.duty * period:.2f} ms'):
+            self.assertIn(expected, box)
+
+    def test_the_text_links_the_period_where_it_defines_it(self) -> None:
+        """Read the link at the period's definition, before the box, and find its target."""
+        before_box = self.page.split(REMO_BOX_START, 1)[0]
+        definition = only(line for line in before_box.splitlines()
+                          if 'is one period, which lasts the time $T$' in line)
+        link = only(re.finditer(r'\[(?P<text>[^\]]+)\]\(#(?P<target>[^)]+)\)', definition))
+        self.assertEqual(link['text'], f'about {figures.period_ms():.2f} ms on Remo')
+        self.assertEqual(link['target'], PERIOD_ANCHOR)
+        self.assertIn(f'<a id="{PERIOD_ANCHOR}"></a>', box_text(self.page, REMO_BOX_START))
 
     def test_the_section_defines_the_duty_cycle_before_it_shows_the_two_switch_states(
             self) -> None:
