@@ -608,6 +608,15 @@ class DrawnMoment(NamedTuple):
         """Return the one label with a text."""
         return only(label for label in self.labels if label.text == text)
 
+    def side_name(self, name: str) -> Label:
+        """Return the name of a side of the winding, the text above or below a conductor.
+
+        The segment of the side carries the same letter, at another place.
+        """
+        return only(label for label in self.labels if label.text == name
+                    and any(abs(label.x - conductor.x) < SAME_POINT
+                            for conductor in self.circles['conductor']))
+
 
 class DrawnPanel(NamedTuple):
     """One panel of a layout of the commutator figure: the layout's class, the moment's index."""
@@ -625,6 +634,12 @@ def element_anchor(element: ElementTree.Element) -> Point:
         first = path_segments(element.get('d', ''))[0]
         return Point(first.x1, first.y1)
     return Point(float(element.get('x', 0)), float(element.get('y', 0)))
+
+
+def drawn_classes(drawing: ElementTree.Element, panel: figures.MotorPanel) -> List[str]:
+    """Return the class of each path and circle that a panel draws, in the drawing's order."""
+    return [element.get('class', '') for element in drawing.iter()
+            if element.tag in ('path', 'circle') and panel_holds(panel, element_anchor(element))]
 
 
 def panel_holds(panel: figures.MotorPanel, point: Point) -> bool:
@@ -713,13 +728,26 @@ def rule_value(rules: Sequence[Tuple[str, str]], selector: str, name: str) -> st
 PART_MOTIONS = {'magnet': 'fixed', 'brush': 'fixed', 'rotor': 'turns', 'commutator': 'turns'}
 # The classes of the paths of the parts that stay in place, and of the parts that turn
 FIXED_PATH_CLASSES = ('magnet', 'brush', 'lead', 'field', 'field-head')
-TURNING_PATH_CLASSES = ('segment', 'segment dashed', 'link', 'link dashed')
+TURNING_PATH_CLASSES = ('segment', 'link')
 # The texts beside the parts that stay in place: the magnets' poles and the leads' signs
 FIXED_TEXTS = ('N', 'S', '+', '−')
 # The cosine of the angle between two directions from which they count as the same direction
 ALIGNED = 0.999
 # A name stands at most this far from what it names, in the drawing's units
 NAME_REACH = 16
+# A gap between the two segments is at least this wide at the segments' inner edge, where it is
+# narrowest, in the drawing's units
+NARROWEST_GAP = 5
+# The gaps are measured in steps of this many degrees around the shaft
+GAP_STEP = 0.5
+# A segment's letter stands at least this far from the middle line of the current's highlight:
+# half the highlight's width and half a letter, in the drawing's units
+LETTER_CLEARANCE = 8
+# A line from a name to its part passes every corner of a field arrowhead at this distance or
+# more, in the drawing's units
+LINE_CLEARANCE = 3
+# A point this far inside a segment's outer edge lies in the segment, in the drawing's units
+INTO_SEGMENT = 1
 
 
 def ends_of(pieces: Sequence[Segment]) -> List[Point]:
@@ -800,6 +828,111 @@ def nearest_distance(point: Point, pieces: Sequence[Segment]) -> float:
     return min(distance(point, end) for end in ends_of(pieces))
 
 
+def holds(corners: Sequence[Point], point: Point) -> bool:
+    """Return whether a point lies inside the shape with corners.
+
+    A level line from the point to the right crosses the shape's edges an odd number of times.
+    """
+    inside = False
+    for start, end in zip(corners, list(corners[1:]) + [corners[0]]):
+        if (start.y > point.y) != (end.y > point.y):
+            crossing_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y)
+            inside ^= point.x < crossing_x
+    return inside
+
+
+def turn(start: Point, middle: Point, end: Point) -> float:
+    """Return a positive value for a turn one way at middle, a negative one for the other."""
+    return ((middle.x - start.x) * (end.y - start.y)
+            - (middle.y - start.y) * (end.x - start.x))
+
+
+def cross_each_other(first: Tuple[Point, Point], second: Tuple[Point, Point]) -> bool:
+    """Return whether two stretches cross: each has its ends on both sides of the other."""
+    return (turn(*first, second[0]) * turn(*first, second[1]) < 0
+            and turn(*second, first[0]) * turn(*second, first[1]) < 0)
+
+
+def distance_to_stretch(point: Point, start: Point, end: Point) -> float:
+    """Return the distance from a point to the nearest point of a straight stretch."""
+    along = Point(end.x - start.x, end.y - start.y)
+    length_squared = along.x ** 2 + along.y ** 2
+    share = 0.0
+    if length_squared > 0:
+        share = ((point.x - start.x) * along.x + (point.y - start.y) * along.y) / length_squared
+    share = max(0.0, min(1.0, share))
+    return distance(point, Point(start.x + share * along.x, start.y + share * along.y))
+
+
+def point_at(shaft: Point, radius: float, angle: float) -> Point:
+    """Return the point at a radius from the shaft and an angle, counterclockwise from +x."""
+    return Point(shaft.x + radius * math.cos(math.radians(angle)),
+                 shaft.y - radius * math.sin(math.radians(angle)))
+
+
+def nearer_the_shaft(shaft: Point, point: Point, step: float) -> Point:
+    """Return the point that lies a step from a point toward the shaft."""
+    share = step / distance(shaft, point)
+    return Point(point.x + share * (shaft.x - point.x), point.y + share * (shaft.y - point.y))
+
+
+def seen_from(center: Point, points: Sequence[Point]) -> List[Point]:
+    """Return points as seen from a center, in order."""
+    return [Point(point.x - center.x, point.y - center.y) for point in points]
+
+
+def brush_tip(shaft: Point, brush: Sequence[Segment]) -> Point:
+    """Return the middle of a brush's tip, its two corners nearest to the shaft."""
+    corners = sorted(points_of(list(brush))[:-1], key=lambda corner: distance(shaft, corner))
+    return middle_of(corners[:2])
+
+
+class DrawnSegment(NamedTuple):
+    """A drawn segment of the commutator: its corners, the letter on it, its link's two ends."""
+
+    corners: List[Point]
+    letter: Label
+    link: List[Point]
+
+
+def drawn_segments(moment: DrawnMoment) -> Dict[str, DrawnSegment]:
+    """Return the segments that a view draws, each by the letter that stands on it.
+
+    A segment's letter is the text whose anchor lies inside the segment's outline, and its link
+    is the link that starts there. Raise a ValueError for a segment without exactly one of each.
+    """
+    segments = {}
+    for outline in moment.paths['segment']:
+        corners = points_of(outline)[:-1]
+        letter = only(label for label in moment.labels
+                      if holds(corners, Point(label.x, label.y)))
+        link = only(points_of(link) for link in moment.paths['link']
+                    if holds(corners, points_of(link)[0]))
+        segments[letter.text] = DrawnSegment(corners, letter, link)
+    return segments
+
+
+def segment_gaps(shaft: Point, outlines: Sequence[Sequence[Point]], radius: float) -> List[float]:
+    """Return the widths in degrees of the gaps between segments, on a circle around the shaft.
+
+    The circle is sampled every GAP_STEP degrees. A gap is a run of samples that lie in no
+    segment's outline.
+    """
+    steps = round(360 / GAP_STEP)
+    covered = [any(holds(corners, point_at(shaft, radius, step * GAP_STEP))
+                   for corners in outlines) for step in range(steps)]
+    if all(covered) or not any(covered):
+        return [] if all(covered) else [360.0]
+    first = next(step for step in range(steps) if covered[step] and not covered[step - 1])
+    gaps: List[float] = []
+    for step in range(first, first + steps):
+        if not covered[step % steps]:
+            if covered[(step - 1) % steps]:
+                gaps.append(0.0)
+            gaps[-1] += GAP_STEP
+    return gaps
+
+
 class TestDrawnCommutator(unittest.TestCase):
     """Each panel draws the commutator's moment that TestCommutator checks."""
 
@@ -838,13 +971,12 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertGreater(minus.y, lower.y)
 
     def test_each_brush_touches_the_segments_with_a_tip_narrower_than_their_gap(self) -> None:
-        stroke = float(rule_value(figures.COMMUTATOR_RULES, '.ac-fig .segment', 'stroke-width'))
+        """Check each brush's tip at the segments' outer edge, its width and its lead's start."""
         for layout_class, index, moment in drawn_panels():
-            arcs = [points_of(pieces) for pieces in
-                    moment.paths['segment'] + moment.paths['segment dashed']]
-            radius = distance(moment.shaft, arcs[0][0])
-            # The two gaps lie between the end of each arc and the start of the other
-            gap = min(distance(arcs[0][-1], arcs[1][0]), distance(arcs[1][-1], arcs[0][0]))
+            first, second = (points_of(outline)[:-1] for outline in moment.paths['segment'])
+            outer_radius = max(distance(moment.shaft, corner) for corner in first + second)
+            # The gaps are narrowest between the nearest corners of the two segments
+            gap = min(distance(corner, other) for corner in first for other in second)
             lead_starts = sorted((points_of(lead)[0] for lead in moment.paths['lead']),
                                  key=lambda point: point.y)
             brushes = moment.paths['brush']
@@ -854,8 +986,8 @@ class TestDrawnCommutator(unittest.TestCase):
                 corners = sorted(points_of(brush)[:-1],
                                  key=lambda corner: distance(moment.shaft, corner))
                 tip, back_corners = corners[:2], corners[-2:]
-                self.assertAlmostEqual(distance(moment.shaft, middle_of(tip)),
-                                       radius + stroke / 2, delta=SAME_POINT)
+                self.assertAlmostEqual(distance(moment.shaft, middle_of(tip)), outer_radius,
+                                       delta=SAME_POINT)
                 self.assertLess(distance(*tip), gap, (layout_class, index))
                 backs.append(middle_of(back_corners))
             # Each lead starts at the middle of its own brush's back, the upper at the upper
@@ -863,8 +995,10 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertLess(distance(back, start), SAME_POINT, (layout_class, index))
 
     def test_the_side_names_swap_places_after_half_a_turn(self) -> None:
+        """Check on which side of the shaft each side's name stands in both views."""
         for layout_class, index, moment in drawn_panels():
-            fed, other = moment.label(FED_SIDES[index]), moment.label(FED_SIDES[1 - index])
+            fed = moment.side_name(FED_SIDES[index])
+            other = moment.side_name(FED_SIDES[1 - index])
             self.assertLess(fed.x, moment.shaft.x, (layout_class, index))
             self.assertGreater(other.x, moment.shaft.x, (layout_class, index))
 
@@ -933,42 +1067,63 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertLess(distance(out_of_winding[-1], minus_end), SAME_POINT)
 
     def test_each_link_runs_from_its_own_segment_to_a_conductor(self) -> None:
+        """Check that each link starts inside one segment's outline and ends in a conductor."""
         for layout_class, index, moment in drawn_panels():
-            for link_class, segment_class in (('link', 'segment'),
-                                              ('link dashed', 'segment dashed')):
-                start, end = points_of(only(moment.paths[link_class]))
-                arc = points_of(only(moment.paths[segment_class]))
-                self.assertAlmostEqual(distance(moment.shaft, start),
-                                       distance(moment.shaft, arc[0]), delta=SAME_POINT)
-                # The start lies within the arc's span of angles around the shaft
-                angles = [angle_around(moment.shaft, point) for point in arc]
-                middle = angles[len(angles) // 2]
-                span = max(abs(figures.toward(middle, angle) - middle) for angle in angles)
-                start_angle = figures.toward(middle, angle_around(moment.shaft, start))
-                self.assertLessEqual(abs(start_angle - middle), span, (layout_class, index))
+            outlines = [points_of(outline)[:-1] for outline in moment.paths['segment']]
+            starts_in = []
+            for link in moment.paths['link']:
+                start, end = points_of(link)
+                starts_in.append(only(number for number, corners in enumerate(outlines)
+                                      if holds(corners, start)))
                 self.assertTrue(any(circle.holds(end.x, end.y)
-                                    for circle in moment.circles['conductor']))
+                                    for circle in moment.circles['conductor']),
+                                (layout_class, index))
+            # One link for each segment
+            self.assertEqual(sorted(starts_in), list(range(len(outlines))), (layout_class, index))
 
-    def test_as_solid_link_ends_at_a_and_bs_dashed_link_at_b(self) -> None:
+    def test_each_segment_carries_the_letter_of_the_side_that_its_link_ends_at(self) -> None:
+        """Read the letter on each segment and check where the segment's link ends."""
         for layout_class, index, moment in drawn_panels():
-            for link_class, name in (('link', 'a'), ('link dashed', 'b')):
-                label = moment.label(name)
+            segments = drawn_segments(moment)
+            self.assertEqual(sorted(segments), sorted(FED_SIDES), (layout_class, index))
+            for letter, segment in segments.items():
+                name = moment.side_name(letter)
                 conductor = only(circle for circle in moment.circles['conductor']
-                                 if abs(circle.x - label.x) < SAME_POINT)
-                end = points_of(only(moment.paths[link_class]))[-1]
-                self.assertTrue(conductor.holds(end.x, end.y), (layout_class, index, name))
+                                 if abs(circle.x - name.x) < SAME_POINT)
+                end = segment.link[-1]
+                self.assertTrue(conductor.holds(end.x, end.y), (layout_class, index, letter))
 
-    def test_bs_dashed_segment_lies_at_the_minus_brush_and_then_at_the_plus_brush(self) -> None:
+    def test_the_plus_brush_touches_as_segment_at_the_start_and_bs_half_a_turn_later(
+            self) -> None:
+        """Read the letter of the segment that the tip of the brush at the + sign reaches."""
         for layout_class, index, moment in drawn_panels():
-            segment = middle_of(points_of(only(moment.paths['segment dashed'])))
-            under_plus = FED_SIDES[index] == 'b'
-            self.assertEqual(segment.y < moment.shaft.y, under_plus, (layout_class, index))
+            plus = moment.label('+')
+            plus_brush = min(moment.paths['brush'], key=lambda brush: distance(
+                middle_of(ends_of(brush)), Point(plus.x, plus.y)))
+            touched = nearer_the_shaft(moment.shaft, brush_tip(moment.shaft, plus_brush),
+                                       INTO_SEGMENT)
+            letters = [letter for letter, segment in drawn_segments(moment).items()
+                       if holds(segment.corners, touched)]
+            self.assertEqual(letters, [FED_SIDES[index]], (layout_class, index))
 
-    def test_the_dashed_parts_have_a_dash_pattern(self) -> None:
-        pattern = rule_value(figures.COMMUTATOR_RULES, '.ac-fig .dashed', 'stroke-dasharray')
-        lengths = [float(length) for length in pattern.split()]
-        self.assertGreaterEqual(len(lengths), 2, pattern)
-        self.assertTrue(all(length > 0 for length in lengths), pattern)
+    def test_each_segment_is_one_closed_piece_and_two_gaps_part_the_segments(self) -> None:
+        """Check the segments' outlines, their rule's unbroken line and the gaps between them."""
+        self.assertNotIn('dasharray', dict(figures.COMMUTATOR_RULES)['.ac-fig .segment'])
+        for layout_class, index, moment in drawn_panels():
+            outlines = moment.paths['segment']
+            self.assertEqual(len(outlines), len(FED_SIDES), (layout_class, index))
+            for outline in outlines:
+                # A closed outline ends where it starts
+                self.assertLess(distance(Point(outline[-1].x2, outline[-1].y2),
+                                         Point(outline[0].x1, outline[0].y1)), SAME_POINT)
+            corners = [points_of(outline)[:-1] for outline in outlines]
+            reaches = [distance(moment.shaft, corner) for shape in corners for corner in shape]
+            inner_radius = min(reaches)
+            gaps = segment_gaps(moment.shaft, corners, (inner_radius + max(reaches)) / 2)
+            self.assertEqual(len(gaps), len(FED_SIDES), (layout_class, index, gaps))
+            for gap in gaps:
+                width = 2 * inner_radius * math.sin(math.radians(gap / 2))
+                self.assertGreaterEqual(width, NARROWEST_GAP, (layout_class, index, gap))
 
     def test_the_turn_arrow_runs_counterclockwise_into_its_arrowhead(self) -> None:
         for layout_class, index, moment in drawn_panels():
@@ -1064,18 +1219,22 @@ class TestDrawnCommutator(unittest.TestCase):
 
     def test_the_segments_and_the_links_stand_half_a_turn_further_in_the_second_view(
             self) -> None:
+        """Compare each segment's corners and its link's ends in the two views, by its letter."""
         for layout in figures.MOTOR_LAYOUTS:
             start, later = (panel.moment for panel in drawn_panels()
                             if panel.layout_class == layout.css_class)
-            for css_class in TURNING_PATH_CLASSES:
-                # Half a turn takes a place to the place opposite it across the shaft
-                turned = [Point(-place.x, -place.y) for place in
-                          places_around(start.shaft, only(start.paths[css_class]))]
-                self.assert_same_places(turned,
-                                        places_around(later.shaft, only(later.paths[css_class])),
-                                        (layout.css_class, css_class))
+            first_segments, second_segments = drawn_segments(start), drawn_segments(later)
+            for letter in FED_SIDES:
+                for first, second in ((first_segments[letter].corners,
+                                       second_segments[letter].corners),
+                                      (first_segments[letter].link, second_segments[letter].link)):
+                    # Half a turn takes a place to the place opposite it across the shaft
+                    turned = [Point(-place.x, -place.y) for place in seen_from(start.shaft, first)]
+                    self.assert_same_places(turned, seen_from(later.shaft, second),
+                                            (layout.css_class, letter))
 
     def test_the_rotors_disc_holds_the_sides_and_the_commutator_and_no_magnet(self) -> None:
+        """Check the disc's middle and which parts' points lie inside its rim and outside it."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
             self.assertLess(distance(Point(rotor.x, rotor.y), moment.shaft), SAME_POINT)
@@ -1084,9 +1243,10 @@ class TestDrawnCommutator(unittest.TestCase):
                          + conductor.radius)
                 self.assertLess(reach, rotor.radius, (layout_class, index))
             for css_class in TURNING_PATH_CLASSES:
-                for place in ends_of(only(moment.paths[css_class])):
-                    self.assertLess(distance(moment.shaft, place), rotor.radius,
-                                    (layout_class, index, css_class))
+                for turning_part in moment.paths[css_class]:
+                    for place in ends_of(turning_part):
+                        self.assertLess(distance(moment.shaft, place), rotor.radius,
+                                        (layout_class, index, css_class))
             for magnet in moment.paths['magnet']:
                 for corner in ends_of(magnet):
                     self.assertGreater(distance(moment.shaft, corner), rotor.radius,
@@ -1181,11 +1341,12 @@ class TestDrawnCommutator(unittest.TestCase):
                             < max(corner.y for corner in corners), (layout_class, index))
 
     def test_the_turning_parts_names_have_lines_to_the_rotors_rim_and_to_a_segment(self) -> None:
-        stroke = float(rule_value(figures.COMMUTATOR_RULES, '.ac-fig .segment', 'stroke-width'))
+        """Check where the lines from the two names below the rotor start and end."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
-            segment_radius = distance(moment.shaft,
-                                      ends_of(only(moment.paths['segment']))[0])
+            outer_radius = max(distance(moment.shaft, corner)
+                               for outline in moment.paths['segment']
+                               for corner in ends_of(outline))
             names = {part: moment.label(f'{part}: {PART_MOTIONS[part]}')
                      for part in ('rotor', 'commutator')}
             # Each line starts nearer to its own name than to the other name
@@ -1197,11 +1358,69 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertAlmostEqual(distance(moment.shaft, lines['rotor'][-1]), rotor.radius,
                                    delta=SAME_POINT, msg=(layout_class, index))
             self.assertAlmostEqual(distance(moment.shaft, lines['commutator'][-1]),
-                                   segment_radius + stroke / 2, delta=SAME_POINT,
-                                   msg=(layout_class, index))
+                                   outer_radius, delta=SAME_POINT, msg=(layout_class, index))
             for line in lines.values():
                 self.assertGreater(distance(moment.shaft, line[0]), rotor.radius,
                                    (layout_class, index))
+
+    def test_no_line_from_a_name_crosses_or_grazes_an_arrowhead_of_the_field(self) -> None:
+        """Check each name's line against the sides and the corners of every field arrowhead."""
+        for layout_class, index, moment in drawn_panels():
+            lines = [points_of(line) for line in moment.paths['leader']]
+            self.assertEqual(len(lines), len(TURNING_PATH_CLASSES), (layout_class, index))
+            for start, end in lines:
+                for head in moment.paths['field-head']:
+                    corners = [Point(head[0].x1, head[0].y1), Point(head[0].x2, head[0].y2),
+                               Point(head[1].x2, head[1].y2)]
+                    for side in zip(corners, corners[1:] + corners[:1]):
+                        self.assertFalse(cross_each_other((start, end), side),
+                                         (layout_class, index, start))
+                    for corner in corners:
+                        self.assertGreaterEqual(distance_to_stretch(corner, start, end),
+                                                LINE_CLEARANCE, (layout_class, index, start))
+
+    def test_the_currents_highlight_shows_on_each_segment_from_its_brush_to_its_link(
+            self) -> None:
+        """Check the layers' order, the brushes' fill and the highlight's way in each segment."""
+        # A brush lets the highlight under it show through
+        self.assertLess(float(rule_value(figures.COMMUTATOR_RULES, '.ac-fig .brush',
+                                         'fill-opacity')), 1)
+        for layout in figures.MOTOR_LAYOUTS:
+            drawing = ElementTree.fromstring(figures.commutator_figure(layout))
+            for index in range(len(figures.MOMENTS)):
+                # A later element covers an earlier one
+                layers = drawn_classes(drawing, layout.panel(index))
+                last_segment = max(place for place, layer in enumerate(layers)
+                                   if layer == 'segment')
+                first_current = layers.index('current')
+                self.assertLess(last_segment, first_current, (layout.css_class, index))
+                for later_layer in ('link', 'brush'):
+                    self.assertLess(first_current, layers.index(later_layer),
+                                    (layout.css_class, index, later_layer))
+        for layout_class, index, moment in drawn_panels():
+            segments = drawn_segments(moment)
+            middle_radius = distance(moment.shaft, next(iter(segments.values())).link[0])
+            used = []
+            for highlight in moment.paths['current']:
+                # The part of the highlight at the radius where the links start runs in a segment
+                on_the_middle = [place for place in points_of(highlight)
+                                 if abs(distance(moment.shaft, place) - middle_radius)
+                                 < SAME_POINT]
+                self.assertGreater(len(on_the_middle), 2, (layout_class, index))
+                used.append(only(letter for letter, segment in segments.items()
+                                 if all(holds(segment.corners, place)
+                                        for place in on_the_middle)))
+                link_start = segments[used[-1]].link[0]
+                self.assertLess(min(distance(link_start, place) for place in on_the_middle),
+                                SAME_POINT, (layout_class, index))
+                for segment in segments.values():
+                    letter = Point(segment.letter.x, segment.letter.y)
+                    for piece in highlight:
+                        self.assertGreaterEqual(
+                            distance_to_stretch(letter, Point(piece.x1, piece.y1),
+                                                Point(piece.x2, piece.y2)),
+                            LETTER_CLEARANCE, (layout_class, index, segment.letter.text))
+            self.assertEqual(sorted(used), sorted(FED_SIDES), (layout_class, index))
 
 
 # The fingers of the right hand along the three directions, from the bullet "Lorentz force" in
@@ -1218,31 +1437,6 @@ FEWEST_SAMPLES = 40
 def path_shapes(path: str) -> List[List[Point]]:
     """Return the corners of each closed shape of a path, in the path's order."""
     return [points_of(path_segments(f'M{shape}'))[:-1] for shape in path.split('M') if shape]
-
-
-def holds(corners: Sequence[Point], point: Point) -> bool:
-    """Return whether a point lies inside the shape with corners.
-
-    A level line from the point to the right crosses the shape's edges an odd number of times.
-    """
-    inside = False
-    for start, end in zip(corners, list(corners[1:]) + [corners[0]]):
-        if (start.y > point.y) != (end.y > point.y):
-            crossing_x = start.x + (point.y - start.y) * (end.x - start.x) / (end.y - start.y)
-            inside ^= point.x < crossing_x
-    return inside
-
-
-def turn(start: Point, middle: Point, end: Point) -> float:
-    """Return a positive value for a turn one way at middle, a negative one for the other."""
-    return ((middle.x - start.x) * (end.y - start.y)
-            - (middle.y - start.y) * (end.x - start.x))
-
-
-def cross_each_other(first: Tuple[Point, Point], second: Tuple[Point, Point]) -> bool:
-    """Return whether two stretches cross: each has its ends on both sides of the other."""
-    return (turn(*first, second[0]) * turn(*first, second[1]) < 0
-            and turn(*second, first[0]) * turn(*second, first[1]) < 0)
 
 
 def lies_behind(near_end: Sequence[Point], depth_shift: Point, point: Point) -> bool:
