@@ -730,8 +730,11 @@ PART_MOTIONS = {'magnet': 'fixed', 'brush': 'fixed', 'rotor': 'turns', 'commutat
 # The classes of the paths of the parts that stay in place, and of the parts that turn
 FIXED_PATH_CLASSES = ('magnet', 'brush', 'lead', 'field', 'field-head')
 TURNING_PATH_CLASSES = ('segment', 'link')
-# The texts beside the parts that stay in place: the magnets' poles and the leads' signs
-FIXED_TEXTS = ('N', 'S', '+', '−')
+# The texts beside the parts that stay in place: the letters of the two magnets' poles and the
+# signs of the two brushes' leads
+POLE_LETTERS = ('N', 'S')
+BRUSH_SIGNS = ('+', '−')
+FIXED_TEXTS = POLE_LETTERS + BRUSH_SIGNS
 # The cosine of the angle between two directions from which they count as the same direction
 ALIGNED = 0.999
 # A name stands at most this far from what it names, in the drawing's units
@@ -998,7 +1001,7 @@ class TestDrawnCommutator(unittest.TestCase):
             lead_starts = sorted((points_of(lead)[0] for lead in moment.paths['lead']),
                                  key=lambda point: point.y)
             brushes = moment.paths['brush']
-            self.assertEqual(len(brushes), 2, (layout_class, index))
+            self.assertEqual(len(brushes), len(BRUSH_SIGNS), (layout_class, index))
             backs = []
             for brush in brushes:
                 corners = sorted(points_of(brush)[:-1],
@@ -1270,11 +1273,12 @@ class TestDrawnCommutator(unittest.TestCase):
                     self.assertGreater(distance(moment.shaft, corner), rotor.radius,
                                        (layout_class, index))
 
-    def test_each_brush_reaches_from_outside_the_rotors_disc_to_the_segments(self) -> None:
+    def test_each_brush_straddles_the_rim_of_the_rotors_disc(self) -> None:
+        """Count the brushes and check that each has corners inside and outside the disc."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
             brushes = moment.paths['brush']
-            self.assertEqual(len(brushes), len(FIXED_TEXTS) // 2, (layout_class, index))
+            self.assertEqual(len(brushes), len(BRUSH_SIGNS), (layout_class, index))
             for brush in brushes:
                 reaches = sorted(distance(moment.shaft, corner) for corner in ends_of(brush))
                 self.assertLess(reaches[0], rotor.radius, (layout_class, index))
@@ -1341,7 +1345,8 @@ class TestDrawnCommutator(unittest.TestCase):
                     self.assertGreater(label.y, rotor.y + rotor.radius,
                                        (layout_class, index, part))
 
-    def test_the_fixed_parts_names_stand_at_the_n_magnet_and_beside_the_plus_brush(self) -> None:
+    def test_the_magnets_name_stands_above_the_upper_end_of_the_n_magnet(self) -> None:
+        """Check the name's place against the N magnet's corners and against the S magnet."""
         for layout_class, index, moment in drawn_panels():
             name = moment.label(f'magnet: {PART_MOTIONS["magnet"]}')
             n_magnet, s_magnet = sorted(moment.paths['magnet'],
@@ -1355,8 +1360,14 @@ class TestDrawnCommutator(unittest.TestCase):
                             (layout_class, index))
             place = Point(name.x, name.y)
             self.assertLess(nearest_distance(place, n_magnet), nearest_distance(place, s_magnet))
+
+    def test_the_brushes_name_stands_beside_the_brush_at_the_plus_sign(self) -> None:
+        """Check the name's place against the right edge and the two ends of the + brush."""
+        for layout_class, index, moment in drawn_panels():
             name = moment.label(f'brush: {PART_MOTIONS["brush"]}')
-            plus_brush = min(moment.paths['brush'], key=lambda brush: middle_of(ends_of(brush)).y)
+            plus = moment.label('+')
+            plus_brush = min(moment.paths['brush'], key=lambda brush: distance(
+                middle_of(ends_of(brush)), Point(plus.x, plus.y)))
             corners = ends_of(plus_brush)
             right_edge = max(corner.x for corner in corners)
             self.assertTrue(right_edge < name.x < right_edge + NAME_REACH, (layout_class, index))
@@ -1392,9 +1403,7 @@ class TestDrawnCommutator(unittest.TestCase):
     def test_no_line_from_a_name_crosses_or_grazes_an_arrowhead_of_the_field(self) -> None:
         """Check each name's line against the sides and the corners of every field arrowhead."""
         for layout_class, index, moment in drawn_panels():
-            lines = [points_of(line) for line in moment.paths['leader']]
-            self.assertEqual(len(lines), len(TURNING_PATH_CLASSES), (layout_class, index))
-            for start, end in lines:
+            for start, end in name_lines(moment).values():
                 for head in moment.paths['field-head']:
                     corners = [Point(head[0].x1, head[0].y1), Point(head[0].x2, head[0].y2),
                                Point(head[1].x2, head[1].y2)]
