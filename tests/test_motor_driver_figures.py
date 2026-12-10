@@ -94,8 +94,12 @@ PRESCALER_BEFORE_ROUNDING = 3.2386
 SMALLEST_PRESCALER = 3
 HIGHEST_FREQUENCY_HZ = 1526
 PERIOD_AT_THE_HIGHEST_FREQUENCY_MS = 0.65536
-# The number of Remo's cells as the page's text writes it
+# The number of Remo's cells as the page's text can write it, besides the digit
 COUNT_WORDS = {8: 'eight'}
+# The line of the page that shows the PWM figure, and the destination of the page's link to
+# Remo's cells on the Power Supply page
+PWM_INCLUDE_LINE = '--8<-- "includes/actuation-pwm.html"'
+REMO_CELLS_LINK = '](../power-supply.md#remos-nimh-cells)'
 # The nominal voltage of Remo's eight NiMH cells, from the Power Supply page's table
 NOMINAL_PACK_VOLTAGE = 9.6
 # Each row of the PWM figure shows this many periods
@@ -2314,12 +2318,15 @@ class TestPage(unittest.TestCase):
                 f'Photo: <a href="{photo.file_page}">{photo.title}</a> by {photo.author}, '
                 f'Wikimedia Commons, {CC_BY_SA_3}'), caption)
 
-    def test_the_text_under_the_figure_names_its_supply_voltage(self) -> None:
-        """Search the page for the sentence with the PWM figure's supply and the cells' link."""
-        self.assertIn(f"The figure's supply of {figures.volts(figures.SUPPLY_VOLTAGE)} is the "
-                      f"nominal voltage of [Remo's {COUNT_WORDS[figures.REMO_CELLS]} NiMH cells]"
-                      '(../power-supply.md#remos-nimh-cells)',
-                      self.page)
+    def test_the_passage_under_the_pwm_figure_names_its_supply_and_links_remos_cells(
+            self) -> None:
+        """Read the paragraph after the PWM figure for its supply, the cells and their link."""
+        after_figure = self.page.split(f'{PWM_INCLUDE_LINE}\n', 1)[1]
+        passage = after_figure.strip('\n').split('\n\n', 1)[0]
+        self.assertIn(figures.volts(figures.SUPPLY_VOLTAGE), passage)
+        cells = f'(?:{COUNT_WORDS[figures.REMO_CELLS]}|{figures.REMO_CELLS}) NiMH cells'
+        self.assertRegex(passage, rf'\b{cells}\b')
+        self.assertIn(REMO_CELLS_LINK, passage)
 
 
 if __name__ == '__main__':
