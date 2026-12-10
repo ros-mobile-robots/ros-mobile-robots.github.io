@@ -3111,6 +3111,19 @@ class TestPage(unittest.TestCase):
         rule = only(line for line in self.page.splitlines() if '[right-hand rule]' in line)
         self.assertEqual(sorted(fingers_along(rule)), FINGER_DIRECTIONS)
 
+    def test_diffbots_box_links_the_grove_pages_passage_on_the_connection(self) -> None:
+        """Read the collapsed box on DiffBot's driver and the passage that its link names."""
+        box = self.page.split('??? note "How DiffBot\'s driver gets its commands"\n', 1)[1]
+        box = box.split('\n\n', 1)[0]
+        anchor = only(re.findall(r'\]\(\.\./grove_motor_driver\.md#([\w-]+)\)', box))
+        grove = (ROOT / 'docs' / 'grove_motor_driver.md').read_text(encoding='utf-8')
+        heading = only(line for line in grove.splitlines()
+                       if line.startswith('#') and line.lstrip('# ').lower() == anchor)
+        passage = grove.split(f'{heading}\n', 1)[1].split('\n#', 1)[0]
+        # That passage is the home of the fact, and the box only repeats it in a sentence
+        self.assertIn('standard bringup does not start', passage)
+        self.assertIn('standard bringup starts no node', box)
+
     def test_each_modes_passage_shows_its_drawing_and_names_its_closed_switches(self) -> None:
         """Read each mode's passage: its grid, its include and the switches of its first line."""
         section = self.page.split('## The H-bridge\n', 1)[1].split('\n## ', 1)[0]

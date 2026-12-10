@@ -460,9 +460,10 @@ The highest command leaves the input off for the last 16 counts of each period.
     A Teensy [test sketch]({{ pid_src_url }}/diffbot_firmware/test/motor_controller/test_adafruit_motor_controller.cpp#L17-L74) sends positive, negative and zero commands to the FeatherWing.
     It has no assertion about the signals at the motor terminals.
 
-DiffBot's Grove driver is wired to the Raspberry Pi instead, [through the Grove I2C hub](../power-supply.md#diffbot-four-alkaline-cells-and-the-grove-i2c-motor-driver).
-The node for that path, `motor_driver.py` of the `grove_motor_driver` package, is commented out as deprecated in [`minimal.launch`]({{ pid_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L23).
-The launch files at the pinned commit therefore start no node that sends motor commands to DiffBot's driver.
+??? note "How DiffBot's driver gets its commands"
+    DiffBot's Grove driver takes its commands from the Raspberry Pi over I2C, [through the Grove I2C hub](../power-supply.md#diffbot-four-alkaline-cells-and-the-grove-i2c-motor-driver).
+    DiffBot's standard bringup starts no node that sends motor commands to the driver.
+    [Grove - I2C Motor Driver V1.3](../grove_motor_driver.md#connection) has the details.
 
 ## The voltage that the driver loses
 
