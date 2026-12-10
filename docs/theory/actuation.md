@@ -47,6 +47,14 @@ Trace the current along the wire, the field from N to S, and the force on the wi
 
 --8<-- "includes/actuation-wire-force.html"
 
+??? note "Other versions of the rule"
+    The rule exists in several versions, which put the three directions on different fingers.
+
+    - **Thumb on the current:** Texas Instruments' [Motor Control Compendium](https://www.ti.com/download/trng/docs/c2000/TI_MotorControlCompendium_2010.pdf#page=6) points the right thumb along the current, the index finger along the field from N to S, and the middle finger along the force. In German, this version is known as the [Drei-Finger-Regel or UVW rule](https://de.wikipedia.org/wiki/Drei-Finger-Regel#UVW-Regel), for Ursache, Vermittlung, Wirkung: cause, mediation, effect.
+    - **Left hand:** [Fleming's left-hand rule](https://en.wikipedia.org/wiki/Fleming%27s_left-hand_rule_for_motors) points the left thumb along the motion of the wire, the first finger along the field and the second finger along the current.
+
+    Tried on the wire in the figure, with the current into the page and the field to the right, each version gives a force that points down, as the figure shows.
+
 The next figure shows how the brushes and the commutator keep the torque in one direction.
 It looks along the shaft of a motor with a single winding, from the commutator's end.
 The winding is one loop of wire.
