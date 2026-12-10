@@ -294,8 +294,29 @@ It switches the full supply voltage $V_\text{supply}$ on and off many times per 
 This is called pulse-width modulation (PWM).
 
 In this PWM example, which is how Remo's TB6612 runs, the [H-bridge](#the-h-bridge) alternates between Forward and Brake.
-During each drive pulse, Q1 and Q4 are closed.
-Between pulses, Q2 and Q4 are closed for low-side braking.
+<a id="the-two-switch-states-of-a-pwm-period"></a>The two drawings show the two switch states of one PWM period, for a forward command:
+
+<div class="grid" markdown>
+
+--8<-- "includes/actuation-pwm-drive.html"
+
+--8<-- "includes/actuation-pwm-brake.html"
+
+</div>
+
+- **During each drive pulse:** Q1 and Q4 are closed, as in [Forward](#forward). The supply drives a current through the motor from L to R.
+- **Between the pulses:** Q1 opens and Q2 closes, while Q4 stays closed. Q2 and Q4 connect both terminals to ground, which is the low-side braking of [Brake](#brake). The winding keeps its current flowing for a moment, still from L to R. That current returns through Q4, the ground rail and Q2, and none of it comes from the supply.
+
+The second drawing's arrowhead shows the current right after a drive pulse.
+In the real chip, the current takes the diode across Q2 for the short dead time before Q2 closes, as the TB6612's datasheet draws it in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4).
+A reverse command mirrors the two states: Q3 and Q2 are closed during each drive pulse, and between the pulses Q3 opens and Q4 closes.
+
+A driver can also open all four switches between the pulses.
+The winding's current then runs through two diodes back into the supply, as [just after Forward](#diodes-and-capacitors-across-the-switches), and falls quickly.
+Texas Instruments' application report on current recirculation calls that [fast decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=4).
+It calls the loop through the two lower switches [slow decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=5), because the current falls more slowly there.
+Remo brakes between the pulses because of the way its chip and its library work together, which [the box below](#how-remo-sets-direction-duty-cycle-and-frequency) describes.
+
 With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
 Each drive pulse lasts the on-time $t_\text{on}$.
 From the start of one drive pulse to the start of the next is one period, which lasts the time $T$.
@@ -354,7 +375,7 @@ The table gives the three commands of the figure and the highest command:
 | 255 | 4080 | 99.6 % |
 
 ??? example "How Remo sets direction, duty cycle and frequency"
-    Remo's microcontroller (MCU), a Teensy, commands the FeatherWing over I2C.
+    <a id="how-remo-sets-direction-duty-cycle-and-frequency"></a>Remo's microcontroller (MCU), a Teensy, commands the FeatherWing over I2C.
     When the wheel command is valid and a control step is due, `BaseController::write()` passes each wheel's command to [`AdafruitMotorController::setSpeed()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36) as `value`.
     In the excerpt, follow the sign of `value` to the call of `pMotor_->run()`, and its magnitude to the call of `pMotor_->setSpeed()`:
 
@@ -369,7 +390,7 @@ The table gives the three commands of the figure and the highest command:
     - **Direction:** [`Adafruit_DCMotor::run()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L231-L246) sets the TB6612's input IN1 high and IN2 low for `FORWARD`, the chip's mode CW. For `BACKWARD`, it sets IN1 low and IN2 high, CCW. The FeatherWing's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) connects the library's two direction pins to the chip's inputs of the same names.
     - **Zero command:** A zero command calls `run(RELEASE)`, which sets both direction inputs low, then `setSpeed(0)`, which requests zero PWM duty. [Adafruit's library reference](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference) says that `RELEASE` cuts power to the motor and applies no braking. The firmware sends this same command to both motors [when the wheel command expires](../packages/diffbot_base/low-level.md#when-a-command-is-too-old).
     - **Duty cycle:** `Adafruit_DCMotor::setSpeed()` multiplies the magnitude by 16 and sets the TB6612's PWM input high for that many of the 4096 counts of each period.
-    - **Between the drive pulses:** During a nonzero forward or reverse command, each low PWM interval puts the TB6612 in short brake. Both motor terminals [connect to ground](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) until the next drive pulse.
+    - **Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
     - **Frequency:** Adafruit's [guide](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts) names the FeatherWing's PCA9685 chip, which the Teensy controls over I2C. The board's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) shows that the PCA9685's outputs drive the TB6612's direction and PWM inputs. Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. Adafruit's [`Adafruit_MS_PWMServoDriver::setPWMFreq()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57) multiplies that request by 0.9 and calculates a prescaler setting of 3.24. It rounds that value to 3 and writes it to the PCA9685. The chip [divides its clock by the stored value plus 1](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), so each PWM count takes four clock ticks. With the PCA9685's typical 25 MHz clock, the nominal PWM frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the [smallest that the chip's prescaler takes](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), so 1526 Hz is its highest PWM frequency.
 
     These statements come from the code, the library and the datasheets.

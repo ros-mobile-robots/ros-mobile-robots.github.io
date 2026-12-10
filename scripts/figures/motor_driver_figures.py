@@ -1,10 +1,10 @@
 """Generate the figures of the page DC Motors and Motor Drivers, docs/theory/actuation.md.
 
-The script writes nine includes, inline SVG that follows the site's light and dark colors. An
-include of the motor or of PWM holds a narrow layout for phones and a wide one, 1.5 times as
-wide, for wider screens. CSS shows one of them, by the width of the page's text column. An
-include of the H-bridge holds one drawing for every width, which the page sets beside its text
-or between two paragraphs:
+The script writes eleven includes, inline SVG that follows the site's light and dark colors.
+An include of the motor or of PWM's waves holds a narrow layout for phones and a wide one, 1.5
+times as wide, for wider screens. CSS shows one of them, by the width of the page's text
+column. An include of the H-bridge holds one drawing for every width, which the page sets
+beside its text, beside another drawing or between two paragraphs:
 
 - includes/actuation-wire-force.html: one wire between the motor's two magnets, with the three
   directions of the right-hand rule: the wire's current, the magnets' field and the force on
@@ -29,6 +29,10 @@ or between two paragraphs:
   pulse-width modulation (PWM), with the average voltage of each. The duty cycles are those of
   three commands of Remo's firmware, and the supply is the nominal voltage of Remo's eight NiMH
   cells.
+- includes/actuation-pwm-drive.html and -brake.html: the H-bridge in the two switch states of
+  one PWM period of a forward command on Remo. During a drive pulse the switches of Forward
+  are closed, and between two pulses those of Brake, with the winding's current still in the
+  pulse's direction.
 
 Each include starts with its own style element. The theme shows a section of this page over a
 link to it on another page, and the figure in that preview needs its styles there too.
@@ -985,10 +989,11 @@ class Mode(NamedTuple):
 
 
 FORWARD = Mode('Forward', frozenset({'Q1', 'Q4'}))
+BRAKE = Mode('Brake', frozenset({'Q2', 'Q4'}))
 MODES = (FORWARD,
          Mode('Reverse', frozenset({'Q2', 'Q3'})),
          Mode('Coast', frozenset()),
-         Mode('Brake', frozenset({'Q2', 'Q4'})))
+         BRAKE)
 
 
 class Current(Enum):
@@ -1643,8 +1648,64 @@ def pwm_include() -> str:
         f'The example period lasts about {period_ms():.2f} ms.')
 
 
+# The two switch states of one PWM period on Remo. The TB6612 brakes whenever its PWM input is
+# low while IN1 and IN2 select a direction (its datasheet's table "H-SW Control Function"), and
+# Adafruit's library pulses only that input. A forward command therefore alternates between
+# Forward, during each drive pulse, and Brake, between the pulses
+def pwm_drive_figure() -> str:
+    """Return the SVG element of the bridge during a drive pulse of a forward command."""
+    state = f'drive pulse: {closed_switches_label(FORWARD)}'
+    drawing = Drawing()
+    drawing.text(MOTOR_X, TOP_LINE_Y, state, 'note', 'middle')
+    draw_current(drawing, current_of(FORWARD))
+    draw_bridge(drawing, FORWARD.closed)
+    return svg_element(
+        'ac-pwm-drive', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT), f'PWM on Remo, {state}',
+        drawing.elements,
+        description=('The bridge during a drive pulse of a forward command. '
+                     f'{mode_description(FORWARD)}'),
+        markers=())
+
+
+def pwm_brake_figure() -> str:
+    """Return the SVG element of the bridge between two drive pulses of a forward command.
+
+    The loop through the ground rail has an arrowhead here, unlike in the drawing of Brake.
+    Right after a drive pulse, the winding's current still has the pulse's direction through
+    the motor.
+    """
+    state = f'between pulses: {closed_switches_label(BRAKE)}'
+    drive_current = current_of(FORWARD)
+    enters_at, leaves_at = (TERMINAL_NAMES[side] for side in drive_sides(drive_current))
+    drawing = Drawing()
+    drawing.text(MOTOR_X, TOP_LINE_Y, state, 'note', 'middle')
+    drawing.line(current_path(current_of(BRAKE)), 'current')
+    drawing.line(arrowhead_path(drive_current), 'current-head')
+    draw_bridge(drawing, BRAKE.closed)
+    return svg_element(
+        'ac-pwm-brake', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT), f'PWM on Remo, {state}',
+        drawing.elements,
+        description=('The bridge between two drive pulses of a forward command. '
+                     f'{listed(sorted(BRAKE.closed))} are closed and join the terminals '
+                     f'{enters_at} and {leaves_at} through the ground rail. The highlighted loop '
+                     'runs through the motor, the two closed switches and that rail. Its '
+                     f'arrowhead points from {enters_at} to {leaves_at}: right after the drive '
+                     "pulse, the winding's current still runs that way through the motor."),
+        markers=())
+
+
+def pwm_drive_include() -> str:
+    """Return the include of the bridge during a drive pulse."""
+    return one_drawing_include(pwm_drive_figure())
+
+
+def pwm_brake_include() -> str:
+    """Return the include of the bridge between two drive pulses."""
+    return one_drawing_include(pwm_brake_figure())
+
+
 def main() -> None:
-    """Write the nine includes."""
+    """Write the eleven includes."""
     write_include('includes/actuation-wire-force.html', wire_force_include())
     write_include('includes/actuation-commutator.html', commutator_include())
     write_include('includes/actuation-h-bridge.html', bridge_parts_include())
@@ -1652,6 +1713,8 @@ def main() -> None:
         write_include(bridge_mode_include_path(mode), bridge_mode_include(mode))
     write_include('includes/actuation-h-bridge-diodes.html', bridge_diodes_include())
     write_include('includes/actuation-pwm.html', pwm_include())
+    write_include('includes/actuation-pwm-drive.html', pwm_drive_include())
+    write_include('includes/actuation-pwm-brake.html', pwm_brake_include())
 
 
 if __name__ == '__main__':
