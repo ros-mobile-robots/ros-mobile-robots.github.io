@@ -2121,15 +2121,6 @@ def fraction_text(fraction: Fraction) -> str:
     return f'{fraction.numerator}/{fraction.denominator}'
 
 
-class DrawingBox(NamedTuple):
-    """A rectangle in a drawing: its left and top edge, its width and its height, in px."""
-
-    x: float
-    y: float
-    width: float
-    height: float
-
-
 class CorrectionLayout(NamedTuple):
     """One of the two layouts of the figure of the correction."""
 
@@ -2138,7 +2129,7 @@ class CorrectionLayout(NamedTuple):
     width: int
     first_rate: float  # rad/s, at the axis' left end
     last_rate: float  # rad/s, at the axis' right end
-    inset: DrawingBox  # the enlarged part, in the corner over the prediction's low bell
+    inset: Box  # the enlarged part, in the corner over the prediction's low bell
     inset_title: Sequence[str]  # the lines of the inset's title
     legend_columns: int
 
@@ -2151,10 +2142,10 @@ class CorrectionLayout(NamedTuple):
 
 CORRECTION_LAYOUTS = (
     CorrectionLayout('imu-noise-ekf-correction', NARROW_LAYOUT, DRAWING_WIDTH, 0.2, 0.8,
-                     DrawingBox(170, 26, 126, 112), ('inset: the gap to', "the IMU's value"),
+                     Box(170, 26, 126, 112), ('inset: the gap to', "the IMU's value"),
                      legend_columns=1),
     CorrectionLayout('imu-noise-ekf-correction-wide', WIDE_LAYOUT, WIDE_WIDTH, 0.1, 0.9,
-                     DrawingBox(344, 26, 190, 98), ("inset: the gap to the IMU's value",),
+                     Box(344, 26, 190, 98), ("inset: the gap to the IMU's value",),
                      legend_columns=2),
 )
 
