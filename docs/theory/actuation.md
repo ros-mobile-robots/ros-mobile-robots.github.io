@@ -53,7 +53,7 @@ The winding is one loop of wire.
 Its two long sides, a and b, run along the shaft and are joined at the far end, so each side shows as the end of such a wire.
 First tell the parts that stay in place from the parts that turn with the shaft.
 Then follow the current from the + lead through the + brush into the commutator segment that the brush touches, through the winding, and out through the other segment to the − brush.
-Last, follow side a of the winding from the first view to the second, half a turn later.
+Last, follow side a of the winding and its segment, marked a, from the first view to the second, half a turn later.
 
 --8<-- "includes/actuation-commutator.html"
 
