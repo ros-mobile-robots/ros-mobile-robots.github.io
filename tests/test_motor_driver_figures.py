@@ -391,6 +391,7 @@ class TestIncludes(unittest.TestCase):
                              f'{include_name} is not what {SCRIPT_NAME} writes')
 
     def test_each_include_starts_with_the_comment_that_names_the_script(self) -> None:
+        """Check the first line of each of the four includes that the script returns."""
         for include in (figures.wire_force_include(), figures.commutator_include(),
                         figures.h_bridge_include(), figures.pwm_include()):
             self.assertTrue(include.startswith(GENERATED_COMMENT), include[:120])
@@ -414,6 +415,7 @@ class TestIncludes(unittest.TestCase):
         self.assertEqual(len(set(title_ids)), len(title_ids), title_ids)
 
     def test_every_class_that_a_layout_draws_has_a_rule_in_its_includes_style(self) -> None:
+        """Look up the classes of each include's elements in the selectors of its own rules."""
         for include_name, rules in (('actuation-wire-force.html', figures.WIRE_FORCE_RULES),
                                     ('actuation-commutator.html', figures.COMMUTATOR_RULES),
                                     ('actuation-h-bridge.html', figures.BRIDGE_RULES),
@@ -429,6 +431,7 @@ class TestIncludes(unittest.TestCase):
 
     def test_no_text_has_the_accent_color(self) -> None:
         # The accent color on the page's light background has too little contrast for small text
+        """Search the rules of the texts and of their classes for the accent color's variable."""
         text_classes = set()
         for include_name in DRAWING_TITLES:
             for drawing in include_drawings(include_name):
@@ -448,6 +451,7 @@ class TestDrawingBounds(unittest.TestCase):
     """Nothing of a generated drawing lies outside the drawing, where it would be cut off."""
 
     def test_every_text_circle_rectangle_and_path_point_lies_inside_its_drawing(self) -> None:
+        """Compare the texts' anchors and the points of the other elements with the view box."""
         drawings = ([figures.wire_force_figure(layout) for layout in figures.WIRE_LAYOUTS]
                     + [figures.commutator_figure(layout) for layout in figures.MOTOR_LAYOUTS]
                     + [figures.h_bridge_figure(layout) for layout in figures.BRIDGE_LAYOUTS]
@@ -523,6 +527,7 @@ class TestForceOnAWire(unittest.TestCase):
     """The field's force on a wire along the shaft is the wire's current crossed with the field."""
 
     def test_the_field_pushes_a_current_into_the_page_down_and_one_out_of_it_up(self) -> None:
+        """Compare the model's force for both directions of the current with the cross product."""
         for into_page, current in ((True, INTO_PAGE), (False, OUT_OF_PAGE)):
             force = cross(current, FIELD)
             self.assertEqual(force.x, 0, into_page)
@@ -1147,6 +1152,7 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertGreaterEqual(width, NARROWEST_GAP, (layout_class, index, gap))
 
     def test_the_turn_arrow_runs_counterclockwise_into_its_arrowhead(self) -> None:
+        """Check the order of the arc's angles and the arrowhead's place and heading at its end."""
         for layout_class, index, moment in drawn_panels():
             points = points_of(only(moment.paths['turn']))
             angles = [angle_around(moment.shaft, point) for point in points]
@@ -1165,6 +1171,7 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertLess(distance(place, other), SAME_POINT, message)
 
     def test_each_fields_line_runs_from_the_n_magnets_face_to_the_s_magnets_face(self) -> None:
+        """Check that each line's pieces are level, lead to the right and end at the two faces."""
         for layout_class, index, moment in drawn_panels():
             # A magnet's face is the part of the magnet that lies nearest to the shaft
             face_radius = min(distance(moment.shaft, corner)
@@ -1183,6 +1190,7 @@ class TestDrawnCommutator(unittest.TestCase):
                                            delta=SAME_POINT, msg=(layout_class, index))
 
     def test_the_fields_line_through_the_sides_stops_at_each_sides_circle(self) -> None:
+        """Check where the two stretches of the line at the height of the shaft end and start."""
         for layout_class, index, moment in drawn_panels():
             left, right = sorted(moment.circles['conductor'])
             through = only(line for line in moment.paths['field']
@@ -1194,6 +1202,7 @@ class TestDrawnCommutator(unittest.TestCase):
                                    msg=(layout_class, index))
 
     def test_the_fields_arrowheads_point_from_the_n_magnet_to_the_s_magnet(self) -> None:
+        """Compare each open arrowhead's heading with the way from N to S, and find its line."""
         for layout_class, index, moment in drawn_panels():
             north, south = moment.label('N'), moment.label('S')
             to_south = Point(south.x - north.x, south.y - north.y)
@@ -1207,6 +1216,7 @@ class TestDrawnCommutator(unittest.TestCase):
 
     def test_each_force_arrow_points_along_its_sides_current_crossed_with_the_field(
             self) -> None:
+        """Read each side's mark, the field's arrowheads and the force's arrow, and cross two."""
         for layout_class, index, moment in drawn_panels():
             field = field_direction(moment.paths['field-head'])
             conductors = moment.circles['conductor']
@@ -1219,6 +1229,7 @@ class TestDrawnCommutator(unittest.TestCase):
                                    (layout_class, index, conductor))
 
     def test_the_parts_that_stay_in_place_stand_at_the_same_places_in_both_views(self) -> None:
+        """Compare the fixed parts' paths and texts of the two views, each seen from its shaft."""
         for layout in figures.MOTOR_LAYOUTS:
             start, later = (panel.moment for panel in drawn_panels()
                             if panel.layout_class == layout.css_class)
@@ -1305,6 +1316,7 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertLess(last_mask, layers.index('brush'), (layout.css_class, index))
 
     def test_the_turn_arrow_runs_between_the_rotors_disc_and_the_magnets(self) -> None:
+        """Compare the distance of the arc's points from the shaft with the disc and the faces."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
             face_radius = min(distance(moment.shaft, corner)
@@ -1317,6 +1329,7 @@ class TestDrawnCommutator(unittest.TestCase):
 
     def test_an_arrowhead_on_each_lead_points_from_the_plus_sign_toward_the_minus_sign(
             self) -> None:
+        """Check each filled arrowhead's place on its lead and its heading from the + to the −."""
         for layout_class, index, moment in drawn_panels():
             plus, minus = moment.label('+'), moment.label('−')
             toward_minus = Point(minus.x - plus.x, minus.y - plus.y)
@@ -1335,6 +1348,7 @@ class TestDrawnCommutator(unittest.TestCase):
 
     def test_each_view_names_the_fixed_parts_above_the_rotor_and_the_turning_parts_below(
             self) -> None:
+        """Find the four names with the word fixed or turns, above or below the rotor's disc."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
             for part, motion in PART_MOTIONS.items():
@@ -1568,6 +1582,7 @@ class TestDrawnWireForce(unittest.TestCase):
 
     def test_the_wire_starts_between_the_n_magnet_on_the_left_and_the_s_magnet_on_the_right(
             self) -> None:
+        """Check the near end's place between the magnets, and the poles' letters outside them."""
         for figure in drawn_wire_figures():
             left, right = sorted(figure.paths('magnet'),
                                  key=lambda magnet: middle_of(points_of(magnet)).x)
@@ -1582,12 +1597,14 @@ class TestDrawnWireForce(unittest.TestCase):
             self.assertGreater(south.x, max(corner.x for corner in sides), figure.layout_class)
 
     def test_the_wires_near_end_has_the_cross_of_a_current_into_the_page(self) -> None:
+        """Read the mark in the circle of the wire's near end."""
         for figure in drawn_wire_figures():
             current = marked_current(figure.near_end, figure.paths('into-page'),
                                      drawn_circles(figure.drawing, 'out-of-page'))
             self.assertEqual(current, INTO_PAGE, figure.layout_class)
 
     def test_the_wire_leads_away_up_and_to_the_right_as_the_magnets_edges_do(self) -> None:
+        """Compare the wire's direction on the drawing with the edges from the magnets' corners."""
         for figure in drawn_wire_figures():
             self.assertGreater(figure.away.x, 0, figure.layout_class)
             self.assertLess(figure.away.y, 0, figure.layout_class)
@@ -1603,6 +1620,7 @@ class TestDrawnWireForce(unittest.TestCase):
 
     def test_the_currents_highlight_and_arrowhead_run_along_the_wire_away_from_the_viewer(
             self) -> None:
+        """Check the highlight's two ends and the arrowhead's tip and heading against the wire."""
         for figure in drawn_wire_figures():
             near = Point(figure.near_end.x, figure.near_end.y)
             highlight = only(only(figure.paths('current')))
@@ -1623,6 +1641,7 @@ class TestDrawnWireForce(unittest.TestCase):
             self.assertLess(distance(start, tip), distance(start, end), figure.layout_class)
 
     def test_the_fields_arrowheads_point_from_the_n_magnet_to_the_s_magnet(self) -> None:
+        """Compare each open arrowhead's heading with the way from N to S, and find its line."""
         for figure in drawn_wire_figures():
             north, south = figure.label('N'), figure.label('S')
             to_south = Point(south.x - north.x, south.y - north.y)
@@ -1635,6 +1654,7 @@ class TestDrawnWireForce(unittest.TestCase):
                 self.assertTrue(lies_on(tip, figure.paths('field')), (figure.layout_class, tip))
 
     def test_the_fields_line_through_the_wire_stops_at_the_wires_circle(self) -> None:
+        """Check where the two stretches of the line at the wire's height end and start."""
         for figure in drawn_wire_figures():
             wire = figure.near_end
             toward_wire, from_wire = only(line for line in figure.paths('field')
@@ -1645,6 +1665,7 @@ class TestDrawnWireForce(unittest.TestCase):
                                    msg=figure.layout_class)
 
     def test_the_force_arrow_points_along_the_current_crossed_with_the_field(self) -> None:
+        """Read the wire's mark, the field's arrowheads and the force's arrow, and cross two."""
         for figure in drawn_wire_figures():
             current = marked_current(figure.near_end, figure.paths('into-page'),
                                      drawn_circles(figure.drawing, 'out-of-page'))
@@ -1657,6 +1678,7 @@ class TestDrawnWireForce(unittest.TestCase):
 
     def test_each_direction_has_its_name_and_under_it_its_finger_of_the_right_hand_rule(
             self) -> None:
+        """Find each direction's name and check the place of its finger's name right below it."""
         for figure in drawn_wire_figures():
             for name, finger in RIGHT_HAND_RULE.items():
                 direction, finger_name = figure.label(name), figure.label(finger)
@@ -1665,6 +1687,7 @@ class TestDrawnWireForce(unittest.TestCase):
                                 (figure.layout_class, name))
 
     def test_each_directions_name_stands_at_what_it_names(self) -> None:
+        """Check the three names' places: at the wire's far end, beside the force, under a line."""
         for figure in drawn_wire_figures():
             near = Point(figure.near_end.x, figure.near_end.y)
             current = figure.label('current')
@@ -1683,6 +1706,7 @@ class TestDrawnWireForce(unittest.TestCase):
             self.assertTrue(lowest[0].x1 < field.x < lowest[-1].x2, figure.layout_class)
 
     def test_each_magnets_sides_cover_what_the_magnet_shows_behind_its_near_end(self) -> None:
+        """Compare the sides' shapes at sample points with the near end moved back by an edge."""
         for layout in figures.WIRE_LAYOUTS:
             drawing = ElementTree.fromstring(figures.wire_force_figure(layout))
             sides = [path_shapes(path.get('d', '')) for path in drawing.iter('path')
@@ -1708,6 +1732,7 @@ class TestDrawnWireForce(unittest.TestCase):
 
     def test_the_shapes_of_a_magnets_sides_all_run_the_same_way_round(self) -> None:
         # Shapes that ran opposite ways would leave a hole where they overlap
+        """Check that the corners of every shape of a magnet's sides run clockwise."""
         for layout in figures.WIRE_LAYOUTS:
             drawing = ElementTree.fromstring(figures.wire_force_figure(layout))
             for path in drawing.iter('path'):
@@ -1738,6 +1763,7 @@ class TestDrawnWireForce(unittest.TestCase):
                                 layout.css_class)
 
     def test_the_caption_names_the_fingers_of_the_right_hand_rule(self) -> None:
+        """Search the wire figure's caption for each finger along its direction."""
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>',
                                   figures.wire_force_include(), re.DOTALL))
         for name, finger in RIGHT_HAND_RULE.items():
@@ -2155,12 +2181,14 @@ class TestPage(unittest.TestCase):
             self.assertIn(f'--8<-- "includes/{include_name}"', self.page)
 
     def test_the_page_shows_the_force_on_a_wire_before_the_commutator(self) -> None:
+        """Compare the places of the two figures' include lines in the page."""
         wire, commutator = (self.page.index(f'--8<-- "includes/{include_name}"')
                             for include_name in ('actuation-wire-force.html',
                                                  'actuation-commutator.html'))
         self.assertLess(wire, commutator)
 
     def test_the_page_gives_the_right_hand_rule_with_the_figures_fingers(self) -> None:
+        """Search the page's line with the right-hand rule for each finger along its direction."""
         rule = only(line for line in self.page.splitlines() if '[right-hand rule]' in line)
         for name, finger in RIGHT_HAND_RULE.items():
             self.assertRegex(rule, rf'the {finger}\b[^.]* along the {name}\b')
@@ -2186,6 +2214,7 @@ class TestPage(unittest.TestCase):
                 f'Wikimedia Commons, {CC_BY_SA_3}'), caption)
 
     def test_the_text_under_the_figure_names_its_supply_voltage(self) -> None:
+        """Search the page for the sentence with the PWM figure's supply and the cells' link."""
         self.assertIn(f"The figure's supply of {figures.volts(figures.SUPPLY_VOLTAGE)} is the "
                       f"nominal voltage of [Remo's {COUNT_WORDS[figures.REMO_CELLS]} NiMH cells]"
                       '(../power-supply.md#remos-nimh-cells)',
