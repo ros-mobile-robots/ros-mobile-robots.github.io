@@ -323,6 +323,7 @@ nav:
     # Hidden until written: Linear Algebra, Programming, Pinhole Camera Model, Recursive State Estimation
     - Preliminaries:
       - Probability: theory/preliminaries/probability.md
+      - Coordinate Frames and Rotation Matrices: theory/preliminaries/coordinate-frames-and-rotation-matrices.md
       - Noise and Covariance: theory/preliminaries/noise-and-covariance.md
       - Quaternions: theory/preliminaries/quaternions.md
     - Modeling and Control:
