@@ -178,11 +178,10 @@ The voltage across the motor and its current are reversed, and the supply drives
 <div markdown>
 
 All four switches are open.
-Neither half-bridge connects its terminal to +V or to ground, and no current has a closed path.
-A motor that still turns produces a voltage between L and R, its [back EMF](#the-brushed-dc-motor).
-With ideal switches, that voltage drives no current, so the bridge neither drives nor brakes the motor.
-Friction and the load slow the motor down: it coasts to a stop.
-AN905 says of this mode that [the ends of the motor winding are left floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4): no switch holds L or R at +V or at 0 V.
+No switch connects L or R to +V or to ground, so no current has a closed path.
+AN905 calls the ends of the winding [floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) in this mode.
+A motor that still turns produces a voltage between L and R, its [back EMF](#the-brushed-dc-motor), but with ideal switches that voltage drives no current.
+The bridge neither drives nor brakes the motor, and friction and the load slow it to a stop.
 In a real bridge, a current that still flows in the winding runs on for a moment through the [diodes across the switches](#diodes-and-capacitors-across-the-switches).
 
 </div>
@@ -212,7 +211,7 @@ Q2 and Q4 are the low-side switches, the ones next to ground, and braking with t
 
 ### Other switch settings
 
-Four switches can be set in more ways than these four modes.
+Four switches allow more settings than these four modes.
 Two of the other settings do no harm:
 
 - **One closed switch:** The motor coasts. A current needs a closed loop, and one closed switch connects only one terminal to a rail. Neither the TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) nor the L298's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) has an input setting that closes a single switch.
@@ -231,8 +230,8 @@ One setting does harm: both switches of one half-bridge closed.
 Each chip sets its switches from the voltages at a few control inputs.
 High and low are the two voltage levels that a control input reads as 1 and 0.
 
-- **TB6612 (Remo):** The chip has two outputs for each motor, OUT1 and OUT2. Take OUT1 as the terminal L and OUT2 as the terminal R. Three inputs set the two outputs: IN1, IN2 and PWM. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) lists every input setting. With STBY and PWM high, IN1 and IN2 choose one of the four modes. A low PWM input turns both drive modes into the brake. [PWM and the duty cycle](#pwm-and-the-duty-cycle) shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.
-- **L298 (DiffBot):** The datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows one bridge with two inputs, C and D, and an enable input, Ven. C sets the half-bridge at one motor terminal, and D sets the half-bridge at the other. Take C's half-bridge as the left one. The datasheet's [block diagram](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=1) shows that a high input switches on the upper transistor of its half-bridge, and a low input the lower one. A high input therefore connects its terminal to the supply, and a low input connects its terminal to ground. Ven switches the whole bridge on. With Ven low, all four switches are open, whatever C and D are.
+- **TB6612 (Remo):** The chip has two outputs for each motor, OUT1 and OUT2. The drawings put OUT1 at the terminal L and OUT2 at the terminal R. Three inputs set the two outputs: IN1, IN2 and PWM. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) lists every input setting. With STBY and PWM high, IN1 and IN2 choose one of the four modes. A low PWM input turns both drive modes into Short brake. [PWM and the duty cycle](#pwm-and-the-duty-cycle) shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.
+- **L298 (DiffBot):** The datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows one bridge with two inputs, C and D, and an enable input, Ven. C sets the half-bridge at one motor terminal, and D sets the half-bridge at the other. The drawings put C's half-bridge on the left. The datasheet's [block diagram](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=1) shows that a high input switches on the upper transistor of its half-bridge, and a low input the lower one. A high input therefore connects its terminal to the supply, and a low input connects its terminal to ground. Ven switches the whole bridge on. With Ven low, all four switches are open, whatever C and D are.
 
 The table gives, for each mode, the name in the chip's datasheet and the input setting that selects the mode.
 The column TB6612 (Remo) takes STBY and PWM as high.
@@ -260,8 +259,8 @@ Each of them has two more parts in parallel with it, which means between the sam
 A diode lets a current pass in one direction only.
 Its symbol is a triangle that points in that direction, with a bar across its tip.
 Each of the four diodes points up, toward +V.
-The supply pushes its current the other way, from +V down toward ground, and no current from the supply passes a diode.
-A diode doesn't block its switch either: the current through a closed switch takes the switch, beside the diode.
+The supply pushes its current the other way, from +V down toward ground, so no current from the supply passes a diode.
+An open switch therefore still stops the supply's current, although a diode sits beside it.
 
 A diode conducts only after the switches open while the winding still carries a current.
 The winding is a coil, and a coil has [inductance](https://en.wikipedia.org/wiki/Inductance): it keeps its current flowing for a moment.
