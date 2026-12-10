@@ -107,7 +107,9 @@ CURRENT_THROUGH_THE_MOTOR = {'Forward': ('L', 'R'), 'Reverse': ('R', 'L')}
 DIODES_AFTER_FORWARD = ['D2', 'D3']
 DIODE_NAMES = {f'D{name[1:]}' for name in SWITCH_NAMES}
 # What a trace on the page can name: a rail, a switch, a diode, a terminal or the motor
-ROUTE_WORD = re.compile(r'\+V|ground|Q\d|D\d|\b[LR]\b|motor')
+ROUTE_WORD = re.compile(r'\+V|ground|\b[QD]\d+\b|\b[LR]\b|motor')
+# The sentences that ask the reader to follow a highlighted path start with one of these words
+TRACE_OPENERS = ('Trace ', 'Follow ')
 # A row of the page's table of the chips: the mode, then each chip's name for it and its inputs
 CHIP_ROW = re.compile(r'^\| (?P<mode>Forward|Reverse|Coast|Brake) \| (?P<tb6612>[^|:]+): '
                       r'(?P<tb6612_inputs>[^|]+) \| (?P<l298>[^|:]+): (?P<l298_inputs>[^|]+) \|$',
@@ -489,12 +491,6 @@ def route_named_in(sentence: str) -> List[str]:
         if route[-2:] != [word, 'motor']:
             route.append(word)
     return route
-
-
-def names_the_motor_and_both_terminals(sentence: str) -> bool:
-    """Return whether a sentence names the motor and both of its terminals, L and R."""
-    return 'motor' in sentence and all(re.search(rf'\b{letter}\b', sentence)
-                                       for letter in TERMINAL_LETTERS.values())
 
 
 def tb6612_mode(in1: str, in2: str, pwm: str, stby: str) -> Optional[str]:
@@ -2224,7 +2220,7 @@ class TestDrawnBridge(unittest.TestCase):
         for mode, bridge in self.bridges.items():
             self.assertIn(mode, bridge.title, mode)
             for text in (bridge.title, bridge.description):
-                self.assertEqual(set(re.findall(r'Q\d', text)), bridge.closed, (mode, text))
+                self.assertEqual(set(re.findall(r'\bQ\d+\b', text)), bridge.closed, (mode, text))
                 # A drawing without a closed lever says that the switches are open
                 if not bridge.closed:
                     self.assertRegex(text, r'\bopen\b', (mode, text))
@@ -2510,8 +2506,8 @@ class TestDrawnBridgeDiodes(unittest.TestCase):
         include = (ROOT / 'includes' / DIODES_INCLUDE).read_text(encoding='utf-8')
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
         opened = only(sentence for sentence in caption.split('. ') if 'just opened' in sentence)
-        self.assertEqual(set(re.findall(r'Q\d', opened)), AN905_TABLE_1['Forward'])
-        self.assertEqual(re.findall(r'D\d', caption), DIODES_AFTER_FORWARD)
+        self.assertEqual(set(re.findall(r'\bQ\d+\b', opened)), AN905_TABLE_1['Forward'])
+        self.assertEqual(re.findall(r'\bD\d+\b', caption), DIODES_AFTER_FORWARD)
 
 
 class TestPwm(unittest.TestCase):
@@ -2769,7 +2765,7 @@ class TestPage(unittest.TestCase):
             include_line, beside = re.split(r'\s*<div markdown>\s*', grid)
             self.assertEqual(include_line, f'--8<-- "includes/{MODE_INCLUDES[mode]}"', mode)
             first_line = beside.splitlines()[0]
-            self.assertEqual(set(re.findall(r'Q\d', first_line)), closed, mode)
+            self.assertEqual(set(re.findall(r'\bQ\d+\b', first_line)), closed, mode)
             self.assertRegex(first_line, r'are closed\.$' if closed
                              else r'^All four switches are open\.$')
 
@@ -2788,7 +2784,7 @@ class TestPage(unittest.TestCase):
         for mode, route in routes.items():
             passage = self.page.split(f'### {mode}\n', 1)[1].split('\n### ', 1)[0]
             trace = only(line for line in passage.splitlines()
-                         if names_the_motor_and_both_terminals(line))
+                         if line.startswith(TRACE_OPENERS))
             self.assertEqual(route_named_in(trace), route, mode)
 
     def test_the_chips_table_gives_each_mode_its_datasheet_names_and_inputs(self) -> None:
@@ -2823,11 +2819,10 @@ class TestPage(unittest.TestCase):
         passage = self.page.split('### Diodes and capacitors across the switches\n', 1)[1]
         before = passage.split(f'--8<-- "includes/{DIODES_INCLUDE}"', 1)[0]
         opened = only(line for line in before.splitlines() if 'just opened' in line)
-        self.assertEqual(set(re.findall(r'Q\d', opened)), AN905_TABLE_1['Forward'])
+        self.assertEqual(set(re.findall(r'\bQ\d+\b', opened)), AN905_TABLE_1['Forward'])
         # From ground up through one diode into the terminal where the current enters the
         # motor, and from the other terminal up through the other diode into the supply
-        trace = only(line for line in before.splitlines()
-                     if 'motor' in line and re.search(r'D\d', line))
+        trace = only(line for line in before.splitlines() if line.startswith(TRACE_OPENERS))
         enters_at, leaves_at = CURRENT_THROUGH_THE_MOTOR['Forward']
         from_ground, to_supply = DIODES_AFTER_FORWARD
         self.assertEqual(route_named_in(trace),
