@@ -221,6 +221,8 @@ $$
 R^\mathsf T \begin{pmatrix} 1 \\ 0 \\ 0 \end{pmatrix} = \begin{pmatrix} 0 \\ 1 \\ 0 \end{pmatrix}
 $$
 
+[Coordinate Frames and Rotation Matrices](coordinate-frames-and-rotation-matrices.md) explains these two products with the same mounting: why $R$ converts from `imu_link` into `chassis_link` while the joint's yaw turns the chassis's axes onto the IMU's, and how the transpose $R^\mathsf T$ goes back.
+
 With $\cos(-90°)$ = 0 and $\sin(-90°)$ = −1, the [standard rotation about z](https://en.wikipedia.org/wiki/Rotation_matrix#Basic_3D_rotations) below gives the same columns. tf2's [`setRotation()`](https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Matrix3x3.h#L148-L160) computes them from the quaternion. The second line puts in Remo's yaw $\psi = -90°$, and the third gives the matrix $R$ read from the mounting figure:
 
 $$
