@@ -1,8 +1,10 @@
 """Generate the figures of the page DC Motors and Motor Drivers, docs/theory/actuation.md.
 
-The script writes four includes, inline SVG that follows the site's light and dark colors. Each
-holds a narrow layout for phones and a wide one, 1.5 times as wide, for wider screens. CSS shows
-one of them, by the width of the page's text column:
+The script writes eight includes, inline SVG that follows the site's light and dark colors. An
+include of the motor or of PWM holds a narrow layout for phones and a wide one, 1.5 times as
+wide, for wider screens. CSS shows one of them, by the width of the page's text column. An
+include of the H-bridge holds one drawing for every width, which the page sets beside its text
+or between two paragraphs:
 
 - includes/actuation-wire-force.html: one wire between the motor's two magnets, with the three
   directions of the right-hand rule: the wire's current, the magnets' field and the force on
@@ -12,11 +14,14 @@ one of them, by the width of the page's text column:
   turns with the winding and the commutator. The brushes and the commutator feed the side of
   the winding next to the N magnet at both moments, so the field's force turns the rotor the
   same way.
-- includes/actuation-h-bridge.html: an H-bridge in four modes, forward, reverse, coast and
-  brake, with the switches that are closed and the path of the current. The modes and their
-  switches are those of Table 1 in Microchip's application note AN905, Brushed DC Motor
-  Fundamentals, which also names the switches Q1 to Q4 in this order. The path of the current
-  follows from the closed switches.
+- includes/actuation-h-bridge.html: an H-bridge with its two half-bridges named and all four
+  switches open. The switches have the names Q1 to Q4 of Figure 8 in Microchip's application
+  note AN905, Brushed DC Motor Fundamentals. The motor's two terminals are the solid dots L
+  and R, which every drawing of the bridge has at the same places.
+- includes/actuation-h-bridge-forward.html, -reverse.html, -coast.html and -brake.html: the
+  H-bridge in one mode each, with the switches that are closed and the path of the current.
+  The modes and their switches are those of AN905's Table 1. The path of the current follows
+  from the closed switches.
 - includes/actuation-pwm.html: the ideal voltage across a motor for three duty cycles of
   pulse-width modulation (PWM), with the average voltage of each. The duty cycles are those of
   three commands of Remo's firmware, and the supply is the nominal voltage of Remo's eight NiMH
@@ -25,9 +30,9 @@ one of them, by the width of the page's text column:
 Each include starts with its own style element. The theme shows a section of this page over a
 link to it on another page, and the figure in that preview needs its styles there too.
 
-The page's text gives the right-hand rule with the fingers of the wire's figure, its table of the
-modes names the same switches as MODES, and its text repeats the numbers of the PWM figure, so
-change them together. tests/test_motor_driver_figures.py checks all three.
+The page's text gives the right-hand rule with the fingers of the wire's figure, its passage on
+each mode of the H-bridge names the same switches as MODES, and its text repeats the numbers of
+the PWM figure, so change them together. tests/test_motor_driver_figures.py checks all three.
 
 Run from the repository root after changing a figure:
 
@@ -91,7 +96,7 @@ WIRE_STYLE = f'fill:none;stroke:{FG_LIGHT};stroke-width:1.4'
 CURRENT_RULE = ('.ac-fig .current', 'fill:none;stroke:var(--ac-current);stroke-width:6;'
                 'opacity:.45;stroke-linejoin:round')
 CURRENT_HEAD_RULE = ('.ac-fig .current-head', 'fill:var(--ac-current)')
-NUMBER_WORDS = {3: 'three', 4: 'four'}
+NUMBER_WORDS = {3: 'three'}
 
 
 def listed(items: Sequence[str]) -> str:
@@ -1018,200 +1023,260 @@ def current_of(mode: Mode) -> Current:
     return CURRENT_BY_TERMINAL_RAILS.get(rails, Current.NONE)
 
 
-# One bridge in a panel PANEL_HEIGHT units tall: the supply rail at the top, ground at the
-# bottom, the two half-bridges at the sides, and the motor between their middles
-PANEL_HEIGHT = 186
-PANEL_GAP = 20  # between two panels
-SUPPLY_RAIL_Y = 48  # from a panel's top
-GROUND_RAIL_Y = 166
-SIDE_INSET = 34  # from a panel's edge to its half-bridge
+def only_switch(switches: Iterable[Switch]) -> Switch:
+    """Return the one switch of switches, and raise a ValueError for none or more than one."""
+    found = list(switches)
+    if len(found) != 1:
+        raise ValueError(f'expected one switch, found {found}')
+    return found[0]
+
+
+def toward_motor(side: Side) -> int:
+    """Return 1 if the motor lies to the right of a side's half-bridge, and -1 if to its left."""
+    return 1 if side is Side.LEFT else -1
+
+
+# One bridge fills a drawing BRIDGE_WIDTH units wide and BRIDGE_HEIGHT units tall: a line of text
+# at the top, the supply rail under it, ground at the bottom, the two half-bridges at the
+# sides, and the motor between their middles. Every drawing of the bridge has its parts at
+# these places, so that the reader finds each part where the last drawing had it
+BRIDGE_WIDTH = 300
+BRIDGE_HEIGHT = 178
+TOP_LINE_Y = 12  # the baseline of the line of text at a drawing's top
+SUPPLY_RAIL_Y = 40  # from the drawing's top
+GROUND_RAIL_Y = 158
+SIDE_INSET = 62  # from the drawing's edge to a half-bridge
 MOTOR_RADIUS = 14
 SWITCH_LENGTH = 16  # along its half-bridge, from its upper to its lower contact
-SUPPLY_SWITCH_Y = 66  # the upper contact of a switch to the supply rail, from a panel's top
-GROUND_SWITCH_Y = 124
+SUPPLY_SWITCH_Y = 58  # the upper contact of a switch to the supply rail, from the top
+GROUND_SWITCH_Y = 116
 ARROW_GAP = 10  # from the motor's circle to the tip of the current's arrowhead
 ARROW_LENGTH = 6
 ARROW_HALF_WIDTH = 5
+TERMINAL_RADIUS = 3  # of the dot where a motor lead meets its half-bridge
+TERMINAL_NAMES = {Side.LEFT: 'L', Side.RIGHT: 'R'}
+NAME_GAP = 8  # from a half-bridge to the names of its switches and of its terminal, outward
+BOX_OUTWARD = 34  # from a half-bridge to the edge of its box on the side of its names
+BOX_INWARD = 20  # and to the box's edge on the motor's side
+BOX_RISE = 8  # of a half-bridge's box above the supply rail, and its drop below ground
+ONE = 'ac-one'  # the class of a figure with one drawing for every width
+ONE_WIDTH_REM = 18  # the largest width of such a figure
 
 
-class Panel(NamedTuple):
-    """The place of one bridge on a drawing: its upper left corner and its width."""
+# The places of the bridge's parts, the same in every drawing
+HALF_BRIDGE_X = {Side.LEFT: SIDE_INSET, Side.RIGHT: BRIDGE_WIDTH - SIDE_INSET}
+RAIL_Y = {Rail.SUPPLY: SUPPLY_RAIL_Y, Rail.GROUND: GROUND_RAIL_Y}
+# The upper contact of a switch, by the rail that the switch connects its terminal to
+SWITCH_Y = {Rail.SUPPLY: SUPPLY_SWITCH_Y, Rail.GROUND: GROUND_SWITCH_Y}
+# The motor lies in the middle between the half-bridges, level with the two terminals
+MOTOR_X = BRIDGE_WIDTH / 2
+MOTOR_Y = (SUPPLY_SWITCH_Y + SWITCH_LENGTH + GROUND_SWITCH_Y) / 2
 
-    left: float
-    top: float
-    width: float
-
-    def half_bridge_x(self, side: Side) -> float:
-        """Return the x of the half-bridge on a side."""
-        if side is Side.LEFT:
-            return self.left + SIDE_INSET
-        return self.left + self.width - SIDE_INSET
-
-    def rail_y(self, rail: Rail) -> float:
-        """Return the y of a rail."""
-        return self.top + (SUPPLY_RAIL_Y if rail is Rail.SUPPLY else GROUND_RAIL_Y)
-
-    def switch_y(self, switch: Switch) -> float:
-        """Return the y of a switch's upper contact."""
-        return self.top + (SUPPLY_SWITCH_Y if switch.rail is Rail.SUPPLY else GROUND_SWITCH_Y)
-
-    @property
-    def motor_x(self) -> float:
-        """Return the x of the motor's center, the middle of the panel."""
-        return self.left + self.width / 2
-
-    @property
-    def motor_y(self) -> float:
-        """Return the y of the motor and of the two motor terminals."""
-        return self.top + (SUPPLY_SWITCH_Y + SWITCH_LENGTH + GROUND_SWITCH_Y) / 2
-
-
-class BridgeLayout(NamedTuple):
-    """A layout of the modes' panels: columns per row, the drawing's width and its class."""
-
-    columns: int
-    width: float
-    css_class: str
-
-    @property
-    def panel_width(self) -> float:
-        """Return the width of one panel, so that a row of panels fills the drawing."""
-        return (self.width - (self.columns - 1) * PANEL_GAP) / self.columns
-
-    @property
-    def rows(self) -> int:
-        """Return the number of rows that the modes' panels take."""
-        return math.ceil(len(MODES) / self.columns)
-
-    def panel(self, index: int) -> Panel:
-        """Return the place of the panel of the mode at index."""
-        row, column = divmod(index, self.columns)
-        return Panel(column * (self.panel_width + PANEL_GAP), row * (PANEL_HEIGHT + PANEL_GAP),
-                     self.panel_width)
-
-
-BRIDGE_LAYOUTS = (BridgeLayout(2, NARROW_WIDTH, NARROW),
-                  BridgeLayout(4, NARROW_WIDTH * WIDE_STRETCH, WIDE))
 BRIDGE_RULES = COMMON_RULES + (
+    # A figure with one drawing has no block that CSS measures around it. It stays narrow enough
+    # for its text to keep about the size of the page's text
+    (f'.md-typeset figure.ac-figure.{ONE}', f'margin:1em auto;max-width:{ONE_WIDTH_REM}rem'),
     ('.ac-fig .rail', f'fill:none;stroke:{FG};stroke-width:2'),
     ('.ac-fig .wire', WIRE_STYLE),
     ('.ac-fig .switch', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.6;stroke-linecap:round'),
     ('.ac-fig .switch.closed', f'stroke:{FG};stroke-width:2.2'),
     ('.ac-fig .contact', f'fill:{BG};stroke:{FG};stroke-width:1.2'),
     ('.ac-fig .motor', f'fill:{BG};stroke:{FG};stroke-width:1.6'),
+    ('.ac-fig .terminal', f'fill:{FG}'),
+    ('.ac-fig .half-bridge', f'fill:none;stroke:{FG_LIGHT};stroke-width:1;stroke-dasharray:4 3'),
     CURRENT_RULE,
     CURRENT_HEAD_RULE,
 )
 
 
-def current_path(panel: Panel, current: Current) -> str:
+def one_drawing_include(drawing: str, caption: Optional[str] = None) -> str:
+    """Return an include of the bridge with one drawing for every width.
+
+    The include has the comment that names this script, the styles and the figure. caption is
+    text. A drawing that stands beside its own text on the page has no caption.
+    """
+    caption_element = f'<figcaption>{escape(caption)}</figcaption>\n' if caption else ''
+    return (f'{GENERATED_COMMENT}{style_element(BRIDGE_RULES)}\n'
+            f'<figure class="ac-figure {ONE}">\n{drawing}\n{caption_element}</figure>\n')
+
+
+def current_path(current: Current) -> str:
     """Return the SVG path of a current through the closed switches and the motor."""
-    left_x = panel.half_bridge_x(Side.LEFT)
-    right_x = panel.half_bridge_x(Side.RIGHT)
+    left_x = HALF_BRIDGE_X[Side.LEFT]
+    right_x = HALF_BRIDGE_X[Side.RIGHT]
     if current in (Current.GROUND_LOOP, Current.SUPPLY_LOOP):
-        rail_y = panel.rail_y(Rail.GROUND if current is Current.GROUND_LOOP else Rail.SUPPLY)
-        return f'M{left_x:g},{panel.motor_y:g} H{right_x:g} V{rail_y:g} H{left_x:g} Z'
+        rail_y = RAIL_Y[Rail.GROUND if current is Current.GROUND_LOOP else Rail.SUPPLY]
+        return f'M{left_x:g},{MOTOR_Y:g} H{right_x:g} V{rail_y:g} H{left_x:g} Z'
     start_x, end_x = (left_x, right_x) if current is Current.LEFT_TO_RIGHT else (right_x, left_x)
-    return (f'M{start_x:g},{panel.rail_y(Rail.SUPPLY):g} V{panel.motor_y:g} H{end_x:g} '
-            f'V{panel.rail_y(Rail.GROUND):g}')
+    return f'M{start_x:g},{RAIL_Y[Rail.SUPPLY]:g} V{MOTOR_Y:g} H{end_x:g} V{RAIL_Y[Rail.GROUND]:g}'
 
 
-def arrowhead_path(panel: Panel, current: Current) -> str:
+def arrowhead_path(current: Current) -> str:
     """Return the SVG path of the arrowhead beside the motor, on the side the current leaves."""
     heading = 1 if current is Current.LEFT_TO_RIGHT else -1
-    tip_x = panel.motor_x + heading * (MOTOR_RADIUS + ARROW_GAP)
+    tip_x = MOTOR_X + heading * (MOTOR_RADIUS + ARROW_GAP)
     base_x = tip_x - heading * ARROW_LENGTH
-    return (f'M{base_x:g},{panel.motor_y - ARROW_HALF_WIDTH:g} L{tip_x:g},{panel.motor_y:g} '
-            f'L{base_x:g},{panel.motor_y + ARROW_HALF_WIDTH:g} Z')
+    return (f'M{base_x:g},{MOTOR_Y - ARROW_HALF_WIDTH:g} L{tip_x:g},{MOTOR_Y:g} '
+            f'L{base_x:g},{MOTOR_Y + ARROW_HALF_WIDTH:g} Z')
 
 
-def draw_current(drawing: Drawing, panel: Panel, current: Current) -> None:
+def draw_current(drawing: Drawing, current: Current) -> None:
     """Add the highlighted path of a current, with an arrowhead if it has one direction."""
     if current is Current.NONE:
         return
-    drawing.line(current_path(panel, current), 'current')
+    drawing.line(current_path(current), 'current')
     if current in (Current.LEFT_TO_RIGHT, Current.RIGHT_TO_LEFT):
-        drawing.line(arrowhead_path(panel, current), 'current-head')
+        drawing.line(arrowhead_path(current), 'current-head')
 
 
-def draw_rails_and_wires(drawing: Drawing, panel: Panel) -> None:
+def draw_rails_and_wires(drawing: Drawing) -> None:
     """Add the two rails with their names, the half-bridges' wires and the motor's wires."""
-    left_x = panel.half_bridge_x(Side.LEFT)
-    right_x = panel.half_bridge_x(Side.RIGHT)
-    supply_y = panel.rail_y(Rail.SUPPLY)
-    ground_y = panel.rail_y(Rail.GROUND)
+    left_x = HALF_BRIDGE_X[Side.LEFT]
+    right_x = HALF_BRIDGE_X[Side.RIGHT]
+    supply_y = RAIL_Y[Rail.SUPPLY]
+    ground_y = RAIL_Y[Rail.GROUND]
     for rail_y in (supply_y, ground_y):
         drawing.line(f'M{left_x:g},{rail_y:g} H{right_x:g}', 'rail')
-    drawing.text(panel.motor_x, supply_y - 5, '+V', 'note', 'middle')
-    drawing.text(panel.motor_x, ground_y + 13, 'GND', 'note', 'middle')
-    supply_switch_y = panel.top + SUPPLY_SWITCH_Y
-    ground_switch_y = panel.top + GROUND_SWITCH_Y
+    drawing.text(MOTOR_X, supply_y - 5, '+V', 'note', 'middle')
+    drawing.text(MOTOR_X, ground_y + 13, 'GND', 'note', 'middle')
     for half_bridge_x in (left_x, right_x):
-        drawing.line(f'M{half_bridge_x:g},{supply_y:g} V{supply_switch_y:g} '
-                     f'M{half_bridge_x:g},{supply_switch_y + SWITCH_LENGTH:g} '
-                     f'V{ground_switch_y:g} '
-                     f'M{half_bridge_x:g},{ground_switch_y + SWITCH_LENGTH:g} V{ground_y:g}',
+        drawing.line(f'M{half_bridge_x:g},{supply_y:g} V{SUPPLY_SWITCH_Y:g} '
+                     f'M{half_bridge_x:g},{SUPPLY_SWITCH_Y + SWITCH_LENGTH:g} '
+                     f'V{GROUND_SWITCH_Y:g} '
+                     f'M{half_bridge_x:g},{GROUND_SWITCH_Y + SWITCH_LENGTH:g} V{ground_y:g}',
                      'wire')
-    drawing.line(f'M{left_x:g},{panel.motor_y:g} H{panel.motor_x - MOTOR_RADIUS:g} '
-                 f'M{panel.motor_x + MOTOR_RADIUS:g},{panel.motor_y:g} H{right_x:g}', 'wire')
+    drawing.line(f'M{left_x:g},{MOTOR_Y:g} H{MOTOR_X - MOTOR_RADIUS:g} '
+                 f'M{MOTOR_X + MOTOR_RADIUS:g},{MOTOR_Y:g} H{right_x:g}', 'wire')
 
 
-def draw_switch(drawing: Drawing, panel: Panel, switch: Switch, closed: bool) -> None:
+def draw_switch(drawing: Drawing, switch: Switch, closed: bool) -> None:
     """Add a switch: two contacts, a lever that touches the lower one when closed, its name."""
-    x = panel.half_bridge_x(switch.side)
-    upper_y = panel.switch_y(switch)
+    x = HALF_BRIDGE_X[switch.side]
+    upper_y = SWITCH_Y[switch.rail]
     lower_y = upper_y + SWITCH_LENGTH
     # An open lever points toward the motor, away from the switch's name
-    toward_motor = 1 if switch.side is Side.LEFT else -1
-    lever_end_x = x if closed else x + toward_motor * 9
+    lever_end_x = x if closed else x + toward_motor(switch.side) * 9
     lever_end_y = lower_y if closed else lower_y - 5
     drawing.line(f'M{x:g},{upper_y:g} L{lever_end_x:g},{lever_end_y:g}',
                  'switch closed' if closed else 'switch')
     for contact_y in (upper_y, lower_y):
         drawing.circle(x, contact_y, 2, 'contact')
-    drawing.text(x - toward_motor * 8, upper_y + SWITCH_LENGTH / 2 + 4, switch.name, 'note',
-                 'end' if switch.side is Side.LEFT else 'start')
+    drawing.text(x - toward_motor(switch.side) * NAME_GAP, upper_y + SWITCH_LENGTH / 2 + 4,
+                 switch.name, 'note', 'end' if switch.side is Side.LEFT else 'start')
+
+
+def draw_terminals(drawing: Drawing) -> None:
+    """Add the motor's two terminals: a solid dot where each lead meets its half-bridge.
+
+    Each dot has its letter beside it, outside the half-bridge, at the same place in every
+    drawing. The letters carry no sign, because the voltage between the terminals changes its
+    direction with the mode.
+    """
+    for side, name in TERMINAL_NAMES.items():
+        x = HALF_BRIDGE_X[side]
+        drawing.circle(x, MOTOR_Y, TERMINAL_RADIUS, 'terminal')
+        drawing.text(x - toward_motor(side) * NAME_GAP, MOTOR_Y + 4, name,
+                     'name strong', 'end' if side is Side.LEFT else 'start')
+
+
+def draw_bridge(drawing: Drawing, closed: FrozenSet[str]) -> None:
+    """Add the bridge's circuit with the named switches closed, the motor and its terminals."""
+    draw_rails_and_wires(drawing)
+    for switch in SWITCHES:
+        draw_switch(drawing, switch, switch.name in closed)
+    drawing.circle(MOTOR_X, MOTOR_Y, MOTOR_RADIUS, 'motor')
+    drawing.text(MOTOR_X, MOTOR_Y + 4, 'M', 'name', 'middle')
+    draw_terminals(drawing)
 
 
 def closed_switches_label(mode: Mode) -> str:
-    """Return the line under a mode's name that says which switches are closed."""
+    """Return the line at the top of a mode's drawing that says which switches are closed."""
     if not mode.closed:
         return 'all open'
     return f'{listed(sorted(mode.closed))} closed'
 
 
-def draw_mode(drawing: Drawing, panel: Panel, mode: Mode) -> None:
-    """Add one bridge in one mode, with the mode's name and its closed switches above it."""
-    drawing.text(panel.motor_x, panel.top + 12, mode.name, 'name strong', 'middle')
-    drawing.text(panel.motor_x, panel.top + 25, closed_switches_label(mode), 'note', 'middle')
-    draw_current(drawing, panel, current_of(mode))
-    draw_rails_and_wires(drawing, panel)
-    for switch in SWITCHES:
-        draw_switch(drawing, panel, switch, switch.name in mode.closed)
-    drawing.circle(panel.motor_x, panel.motor_y, MOTOR_RADIUS, 'motor')
-    drawing.text(panel.motor_x, panel.motor_y + 4, 'M', 'name', 'middle')
+def switch_on(side: Side, rail: Rail) -> Switch:
+    """Return the switch that connects the motor terminal of a side to a rail."""
+    return only_switch(switch for switch in SWITCHES
+                       if switch.side is side and switch.rail is rail)
 
 
-def h_bridge_figure(layout: BridgeLayout) -> str:
-    """Return the SVG element of the modes' panels in a layout's grid."""
+def mode_description(mode: Mode) -> str:
+    """Return the accessible description of a mode's drawing: what a reader traces in it."""
+    current = current_of(mode)
+    left, right = TERMINAL_NAMES[Side.LEFT], TERMINAL_NAMES[Side.RIGHT]
+    if current is Current.NONE:
+        return ('All four switches are open. No path is highlighted, because no current has a '
+                'closed path.')
+    if current in (Current.GROUND_LOOP, Current.SUPPLY_LOOP):
+        rail = 'ground' if current is Current.GROUND_LOOP else 'supply'
+        return (f'{listed(sorted(mode.closed))} are closed and join the terminals {left} and '
+                f'{right} through the {rail} rail. The highlighted loop runs through the motor, '
+                'the two closed switches and that rail, without an arrowhead.')
+    from_side, to_side = ((Side.LEFT, Side.RIGHT) if current is Current.LEFT_TO_RIGHT
+                          else (Side.RIGHT, Side.LEFT))
+    upper, lower = switch_on(from_side, Rail.SUPPLY), switch_on(to_side, Rail.GROUND)
+    return (f'The highlighted current runs from +V through {upper.name} to the terminal '
+            f'{TERMINAL_NAMES[from_side]}, through the motor to the terminal '
+            f'{TERMINAL_NAMES[to_side]} and through {lower.name} to GND.')
+
+
+def bridge_mode_figure(mode: Mode) -> str:
+    """Return the SVG element of the bridge in one mode."""
     drawing = Drawing()
-    for index, mode in enumerate(MODES):
-        draw_mode(drawing, layout.panel(index), mode)
-    height = layout.rows * PANEL_HEIGHT + (layout.rows - 1) * PANEL_GAP
-    title = f'Current paths in {NUMBER_WORDS[len(MODES)]} H-bridge modes'
-    return svg_element(f'{layout.css_class}-bridge', f'ac-fig {layout.css_class}',
-                       (layout.width, height), title, drawing.elements, markers=())
+    drawing.text(MOTOR_X, TOP_LINE_Y, closed_switches_label(mode), 'note', 'middle')
+    draw_current(drawing, current_of(mode))
+    draw_bridge(drawing, mode.closed)
+    return svg_element(f'ac-bridge-{mode.name.lower()}', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT),
+                       f'The H-bridge in {mode.name}: {closed_switches_label(mode)}',
+                       drawing.elements, description=mode_description(mode), markers=())
 
 
-def h_bridge_include() -> str:
-    """Return the include of the H-bridge's modes."""
-    return figure_include(
-        BRIDGE_RULES, [h_bridge_figure(layout) for layout in BRIDGE_LAYOUTS],
-        'Trace the highlighted path from +V through the motor M to ground in Forward and '
-        'Reverse. The arrowheads show that the current passes the motor in opposite '
-        'directions. In Coast, all four switches are open and no path is closed, so the motor '
-        'coasts to a stop. In Brake, the two lower switches and the ground rail form a loop '
-        'with the motor. A spinning motor drives a current around that loop and slows down.')
+def bridge_mode_include(mode: Mode) -> str:
+    """Return the include of the bridge in one mode, which the page's text stands beside."""
+    return one_drawing_include(bridge_mode_figure(mode))
+
+
+def bridge_mode_include_path(mode: Mode) -> str:
+    """Return the path of the include of the bridge in one mode."""
+    return f'includes/actuation-h-bridge-{mode.name.lower()}.html'
+
+
+def draw_half_bridge_boxes(drawing: Drawing) -> None:
+    """Add a dashed box around each half-bridge, with the half-bridge's name above it."""
+    top = RAIL_Y[Rail.SUPPLY] - BOX_RISE
+    height = RAIL_Y[Rail.GROUND] + BOX_RISE - top
+    for side in Side:
+        x = HALF_BRIDGE_X[side]
+        left = x - (BOX_OUTWARD if side is Side.LEFT else BOX_INWARD)
+        drawing.rect(left, top, BOX_OUTWARD + BOX_INWARD, height, 'half-bridge', 4)
+        drawing.text(x, TOP_LINE_Y, f'{side.value} half-bridge', 'note', 'middle')
+
+
+def bridge_parts_figure() -> str:
+    """Return the SVG element of the bridge with its parts named and all switches open."""
+    drawing = Drawing()
+    draw_half_bridge_boxes(drawing)
+    draw_bridge(drawing, frozenset())
+    left, right = TERMINAL_NAMES[Side.LEFT], TERMINAL_NAMES[Side.RIGHT]
+    return svg_element(
+        'ac-bridge-parts', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT),
+        'The H-bridge: two half-bridges and the motor between them', drawing.elements,
+        description=('The left half-bridge has the switch Q1 above Q2, and the right one has Q3 '
+                     'above Q4. Both run from the supply rail +V at the top to GND at the '
+                     f'bottom. The motor M joins the terminal {left}, between Q1 and Q2, to the '
+                     f'terminal {right}, between Q3 and Q4. All four switches are open.'),
+        markers=())
+
+
+def bridge_parts_include() -> str:
+    """Return the include of the bridge with its parts named."""
+    left, right = TERMINAL_NAMES[Side.LEFT], TERMINAL_NAMES[Side.RIGHT]
+    return one_drawing_include(
+        bridge_parts_figure(),
+        'The H-bridge with all four switches open. Each dashed box holds one half-bridge. The '
+        f"solid dots {left} and {right} are the motor's terminals.")
 
 
 # --- PWM ----------------------------------------------------------------------------------------
@@ -1439,10 +1504,12 @@ def pwm_include() -> str:
 
 
 def main() -> None:
-    """Write the four includes."""
+    """Write the eight includes."""
     write_include('includes/actuation-wire-force.html', wire_force_include())
     write_include('includes/actuation-commutator.html', commutator_include())
-    write_include('includes/actuation-h-bridge.html', h_bridge_include())
+    write_include('includes/actuation-h-bridge.html', bridge_parts_include())
+    for mode in MODES:
+        write_include(bridge_mode_include_path(mode), bridge_mode_include(mode))
     write_include('includes/actuation-pwm.html', pwm_include())
 
 

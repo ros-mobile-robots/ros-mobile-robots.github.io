@@ -112,50 +112,147 @@ The TB6612 and the L298 each hold two H-bridges, one for each of two motors.
 ## The H-bridge
 
 An H-bridge connects a motor to its supply in either direction.
-It has four switches, named Q1 to Q4 as in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4), in two half-bridges, one on each side of the motor.
+It has four switches, named Q1 to Q4 as in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
 A closed switch conducts, and an open switch doesn't.
-Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference.
-With both switches of a half-bridge open, the half-bridge stops driving its motor terminal, so the terminal can float: no switch holds it at +V or at 0 V.
-In the Coast panel of the figure below, with ideal switches, neither terminal is held at a fixed voltage relative to ground.
-A voltmeter across the two terminals can still read the [back EMF](#the-brushed-dc-motor) of a motor that keeps turning.
-The open circuit gives that voltage no path for a current, so the bridge neither drives nor brakes the motor.
-Drawn as a circuit, the two half-bridges and the motor between them look like the letter H, which gives the circuit its name.
+The supply rail, +V, runs along the top of the circuit, and ground, the circuit's 0 V reference, runs along the bottom.
+Two legs stand between the rails, each with two switches in a row: Q1 above Q2 on the left, and Q3 above Q4 on the right.
+Each leg is a half-bridge.
+The motor M lies across the middle, from the left half-bridge to the right one.
+Drawn this way, the circuit looks like the letter H, which gives it its name.
+
+The motor has two terminals, one for each of its two leads.
+The drawings mark them as solid dots.
+L is where the left lead meets the left half-bridge, between Q1 and Q2.
+R is where the right lead meets the right half-bridge, between Q3 and Q4.
+The upper switch of a half-bridge connects its terminal to +V when it closes, and the lower switch connects its terminal to ground.
+L and R carry no plus or minus sign, because the bridge can make either of them the positive one.
 
 --8<-- "includes/actuation-h-bridge.html"
 
-The table shows one switching pattern for each mode.
-Forward and reverse name opposite voltage polarities.
-Which way a wheel turns depends on how its motor leads are connected.
+AN905's [Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) lists four modes of the bridge, each with the switches that it closes.
+The next four drawings show one mode each, with every part in the same place as above.
+In each drawing, find the closed switches first: the lever of a closed switch touches both of its contacts.
+Then trace the highlighted path of the current.
 
-| Mode | Closed switches | TB6612 (Remo) | L298 (DiffBot) |
-| --- | --- | --- | --- |
-| Forward | Q1 and Q4 | Clockwise (CW) | Forward |
-| Reverse | Q2 and Q3 | Counterclockwise (CCW) | Reverse |
-| Coast | none | Stop | Free running motor stop |
-| Brake | Q2 and Q4 | Short brake | Fast motor stop |
+### Forward
 
-AN905 lists the same closed switches in its [Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
-Q1 and Q3 each connect one motor terminal to +V when closed.
-Q2 and Q4 are the low-side switches.
-In the Brake mode shown here, they close and connect both motor terminals to ground.
-This is low-side braking.
+<div class="grid" markdown>
 
-In the four modes shown, Forward, Reverse and Brake each keep one switch closed per half-bridge.
-Coast leaves both motor terminals undriven on purpose: in AN905's words, [the ends of the motor winding are left floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+--8<-- "includes/actuation-h-bridge-forward.html"
 
-The two columns on the right give each chip's own name for the mode.
-The chips select a mode with their control inputs.
-High and low are the two voltage levels that a control input reads as 1 and 0:
+<div markdown>
 
-- **TB6612:** With its standby input STBY high and its PWM input high, the inputs IN1 and IN2 select the mode. IN1 high and IN2 low select CW. The opposite pair selects CCW. Two low inputs select Stop. Stop turns both outputs off, which the datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) calls high impedance. Short brake connects both outputs to ground.
-- **L298:** A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it, as the datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows. The Brake mode in the figure above is the low-side brake.
+Q1 and Q4 are closed.
+Q1 connects L to +V, and Q4 connects R to ground, which makes L the positive terminal.
+Trace the current from +V through Q1 to L, through the motor from L to R, and through Q4 to ground.
+The supply drives the motor in one direction.
+Which way a wheel then turns depends on how its motor's leads are connected.
 
-Closing both switches in one half-bridge would short +V to ground.
-Those pairs are Q1 and Q2 on the left, and Q3 and Q4 on the right.
-This is called shoot-through, and [AN905 warns](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that such a short damages the switches.
-The TB6612's datasheet describes a [brief interval with the switches off](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) during transitions, which prevents shoot-through.
+</div>
 
-The figure's four panels show ideal switches.
+</div>
+
+### Reverse
+
+<div class="grid" markdown>
+
+--8<-- "includes/actuation-h-bridge-reverse.html"
+
+<div markdown>
+
+Q2 and Q3 are closed.
+Q3 connects R to +V, and Q2 connects L to ground, which makes R the positive terminal.
+Trace the current from +V through Q3 to R, through the motor from R to L, and through Q2 to ground.
+The voltage across the motor and its current are reversed, and the supply drives the motor in the other direction.
+
+</div>
+
+</div>
+
+### Coast
+
+<div class="grid" markdown>
+
+--8<-- "includes/actuation-h-bridge-coast.html"
+
+<div markdown>
+
+All four switches are open.
+Neither half-bridge connects its terminal to +V or to ground, and no current has a closed path.
+A motor that still turns produces a voltage between L and R, its [back EMF](#the-brushed-dc-motor).
+With ideal switches, that voltage drives no current, so the bridge neither drives nor brakes the motor.
+Friction and the load slow the motor down: it coasts to a stop.
+AN905 says of this mode that [the ends of the motor winding are left floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4): no switch holds L or R at +V or at 0 V.
+
+</div>
+
+</div>
+
+### Brake
+
+<div class="grid" markdown>
+
+--8<-- "includes/actuation-h-bridge-brake.html"
+
+<div markdown>
+
+Q2 and Q4 are closed.
+The two lower switches connect L and R to ground, so the ground rail joins the motor's two terminals.
+Follow the highlighted loop from L through Q2, along the ground rail, through Q4 to R, and back through the motor.
+No current comes from the supply.
+A motor that still turns drives a current around this loop with its back EMF, and the torque of that current opposes the rotation.
+AN905 describes the turning motor as a generator whose shorted leads [bring the motor to a rapid halt](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+The loop has no arrowhead, because the current's direction depends on which way the motor turns.
+Q2 and Q4 are the low-side switches, the ones next to ground, and braking with them is called low-side braking.
+
+</div>
+
+</div>
+
+### Other switch settings
+
+Four switches can be set in more ways than these four modes.
+Two of the other settings do no harm:
+
+- **One closed switch:** The motor coasts. A current needs a closed loop, and one closed switch connects only one terminal to a rail. Neither the TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) nor the L298's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) has an input setting that closes a single switch.
+- **Q1 and Q3 closed:** The motor brakes as in Brake. The loop then closes through the supply rail in place of the ground rail.
+
+One setting does harm: both switches of one half-bridge closed.
+
+!!! warning "Shoot-through"
+
+    Closing both switches of one half-bridge, Q1 and Q2 or Q3 and Q4, connects +V straight to ground.
+    This short circuit is called shoot-through, and [AN905 warns](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that it damages the switches.
+    The TB6612 guards against it by itself: its datasheet describes a [dead time](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4), a brief interval with both switches of a half-bridge off, each time the chip changes its mode.
+
+### How the TB6612 and the L298 select a mode
+
+Each chip sets its switches from the voltages at a few control inputs.
+High and low are the two voltage levels that a control input reads as 1 and 0.
+
+- **TB6612 (Remo):** The chip has two outputs for each motor, OUT1 and OUT2. Take OUT1 as the terminal L and OUT2 as the terminal R. Three inputs set the two outputs: IN1, IN2 and PWM. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) lists every input setting. With STBY and PWM high, IN1 and IN2 choose one of the four modes. A low PWM input turns both drive modes into the brake. [PWM and the duty cycle](#pwm-and-the-duty-cycle) shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.
+- **L298 (DiffBot):** The datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows one bridge with two inputs, C and D, and an enable input, Ven. C sets the half-bridge at one motor terminal, and D sets the half-bridge at the other. Take C's half-bridge as the left one. The datasheet's [block diagram](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=1) shows that a high input switches on the upper transistor of its half-bridge, and a low input the lower one. A high input therefore connects its terminal to the supply, and a low input connects its terminal to ground. Ven switches the whole bridge on. With Ven low, all four switches are open, whatever C and D are.
+
+The table gives, for each mode, the name in the chip's datasheet and the input setting that selects the mode.
+The column TB6612 (Remo) takes STBY and PWM as high.
+CW and CCW stand for clockwise and counterclockwise.
+
+| Mode | TB6612 (Remo) | L298 (DiffBot) |
+| --- | --- | --- |
+| Forward | CW: IN1 high, IN2 low | Forward: Ven high, C high, D low |
+| Reverse | CCW: IN1 low, IN2 high | Reverse: Ven high, C low, D high |
+| Coast | Stop: IN1 low, IN2 low | Free running motor stop: Ven low |
+| Brake | Short brake: IN1 high, IN2 high | Fast motor stop: Ven high, C low, D low |
+
+Three of these names need a word:
+
+- **Stop:** The TB6612's datasheet marks both outputs as off, with the note "high impedance". Impedance is how strongly a part of a circuit opposes a current. An output that is off is connected to neither +V nor ground, so it neither drives a current into the motor nor takes one from it. The motor alone sets the voltage at L and R, as in Coast.
+- **Short brake:** Both outputs are low. Both lower switches are closed and connect L and R to ground, so the ground rail joins the motor's two terminals. That is a short circuit across the motor, which gives the mode its name.
+- **Fast motor stop:** The L298's datasheet gives this name to every setting with Ven high and C equal to D. Both low closes Q2 and Q4, the Brake drawn above. Both high closes Q1 and Q3, the brake through the supply rail.
+
+### Diodes across the switches
+
+The drawings above show ideal switches.
 A real bridge also has a diode across each switch, D1 to D4 in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
 A diode lets current flow mainly in one direction.
 If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
