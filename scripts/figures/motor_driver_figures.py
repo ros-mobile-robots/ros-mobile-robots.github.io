@@ -103,7 +103,9 @@ NUMBER_WORDS = {3: 'three'}
 
 
 def listed(items: Sequence[str]) -> str:
-    """Return the items as one phrase, with commas and an "and" before the last one."""
+    """Return the items as one phrase, with commas and an "and" before the last of several."""
+    if len(items) == 1:
+        return items[0]
     return ', '.join(items[:-1]) + f' and {items[-1]}'
 
 
@@ -982,7 +984,8 @@ class Mode(NamedTuple):
     closed: FrozenSet[str]
 
 
-MODES = (Mode('Forward', frozenset({'Q1', 'Q4'})),
+FORWARD = Mode('Forward', frozenset({'Q1', 'Q4'}))
+MODES = (FORWARD,
          Mode('Reverse', frozenset({'Q2', 'Q3'})),
          Mode('Coast', frozenset()),
          Mode('Brake', frozenset({'Q2', 'Q4'})))
@@ -1034,7 +1037,23 @@ def only_switch(switches: Iterable[Switch]) -> Switch:
     return found[0]
 
 
-FORWARD, REVERSE, COAST, BRAKE = MODES
+def switch_on(side: Side, rail: Rail) -> Switch:
+    """Return the switch that connects the motor terminal of a side to a rail."""
+    return only_switch(switch for switch in SWITCHES
+                       if switch.side is side and switch.rail is rail)
+
+
+def drive_sides(current: Current) -> Tuple[Side, Side]:
+    """Return the side whose terminal a drive current enters the motor at, then the other side.
+
+    A drive current runs from the supply through the motor to ground. Any other current raises
+    a ValueError.
+    """
+    if current is Current.LEFT_TO_RIGHT:
+        return Side.LEFT, Side.RIGHT
+    if current is Current.RIGHT_TO_LEFT:
+        return Side.RIGHT, Side.LEFT
+    raise ValueError(f'{current.name} is no current from the supply through the motor')
 
 
 class DiodePair(NamedTuple):
@@ -1044,25 +1063,18 @@ class DiodePair(NamedTuple):
     to_supply: Switch  # its diode leads the current from its terminal up to the supply rail
 
 
-def diodes_after(mode: Mode) -> FrozenSet[str]:
-    """Return the switches whose diodes carry the winding's current once a mode's switches open.
+def diode_pair_after(mode: Mode) -> DiodePair:
+    """Return the two switches whose diodes carry the winding's current after a drive mode.
 
     A real switch has a diode across it that lets a current pass toward the supply rail only.
-    The winding keeps its current flowing for a moment in the direction it had. That current
-    finds its way through the diodes of the two switches that the mode left open: up from ground
-    into the terminal that the mode had at the supply, and from the other terminal up into the
-    supply. A mode without a current from the supply leaves none to carry on this way.
+    When the two closed switches of Forward or Reverse open, the winding keeps its current
+    flowing for a moment in the direction it had. That current comes up from ground through the
+    diode of the lower switch at the terminal where it enters the motor. From the other
+    terminal it goes up through the diode of the upper switch into the supply. The figure shows
+    this case only: a mode without a drive current raises a ValueError.
     """
-    if current_of(mode) not in (Current.LEFT_TO_RIGHT, Current.RIGHT_TO_LEFT):
-        return frozenset()
-    return frozenset(switch.name for switch in SWITCHES) - mode.closed
-
-
-def diode_pair_after(mode: Mode) -> DiodePair:
-    """Return the two switches of diodes_after() for a drive mode, by what their diodes do."""
-    carrying = [switch for switch in SWITCHES if switch.name in diodes_after(mode)]
-    return DiodePair(only_switch(switch for switch in carrying if switch.rail is Rail.GROUND),
-                     only_switch(switch for switch in carrying if switch.rail is Rail.SUPPLY))
+    enters_at, leaves_at = drive_sides(current_of(mode))
+    return DiodePair(switch_on(enters_at, Rail.GROUND), switch_on(leaves_at, Rail.SUPPLY))
 
 
 def toward_motor(side: Side) -> int:
@@ -1236,30 +1248,27 @@ def closed_switches_label(mode: Mode) -> str:
     return f'{listed(sorted(mode.closed))} closed'
 
 
-def switch_on(side: Side, rail: Rail) -> Switch:
-    """Return the switch that connects the motor terminal of a side to a rail."""
-    return only_switch(switch for switch in SWITCHES
-                       if switch.side is side and switch.rail is rail)
-
-
 def mode_description(mode: Mode) -> str:
     """Return the accessible description of a mode's drawing: what a reader traces in it."""
     current = current_of(mode)
     left, right = TERMINAL_NAMES[Side.LEFT], TERMINAL_NAMES[Side.RIGHT]
     if current is Current.NONE:
-        return ('All four switches are open. No path is highlighted, because no current has a '
-                'closed path.')
+        if mode.closed:
+            verb = 'is' if len(mode.closed) == 1 else 'are'
+            state = f'Only {listed(sorted(mode.closed))} {verb} closed.'
+        else:
+            state = 'All four switches are open.'
+        return f'{state} No path is highlighted, because no current has a closed path.'
     if current in (Current.GROUND_LOOP, Current.SUPPLY_LOOP):
         rail = 'ground' if current is Current.GROUND_LOOP else 'supply'
         return (f'{listed(sorted(mode.closed))} are closed and join the terminals {left} and '
                 f'{right} through the {rail} rail. The highlighted loop runs through the motor, '
                 'the two closed switches and that rail, without an arrowhead.')
-    from_side, to_side = ((Side.LEFT, Side.RIGHT) if current is Current.LEFT_TO_RIGHT
-                          else (Side.RIGHT, Side.LEFT))
-    upper, lower = switch_on(from_side, Rail.SUPPLY), switch_on(to_side, Rail.GROUND)
+    enters_at, leaves_at = drive_sides(current)
+    upper, lower = switch_on(enters_at, Rail.SUPPLY), switch_on(leaves_at, Rail.GROUND)
     return (f'The highlighted current runs from +V through {upper.name} to the terminal '
-            f'{TERMINAL_NAMES[from_side]}, through the motor to the terminal '
-            f'{TERMINAL_NAMES[to_side]} and through {lower.name} to GND.')
+            f'{TERMINAL_NAMES[enters_at]}, through the motor to the terminal '
+            f'{TERMINAL_NAMES[leaves_at]} and through {lower.name} to GND.')
 
 
 def bridge_mode_figure(mode: Mode) -> str:
@@ -1300,13 +1309,17 @@ def bridge_parts_figure() -> str:
     draw_half_bridge_boxes(drawing)
     draw_bridge(drawing, frozenset())
     left, right = TERMINAL_NAMES[Side.LEFT], TERMINAL_NAMES[Side.RIGHT]
+    left_upper, right_upper = (switch_on(side, Rail.SUPPLY).name for side in Side)
+    left_lower, right_lower = (switch_on(side, Rail.GROUND).name for side in Side)
     return svg_element(
         'ac-bridge-parts', 'ac-fig', (BRIDGE_WIDTH, BRIDGE_HEIGHT),
         'The H-bridge: two half-bridges and the motor between them', drawing.elements,
-        description=('The left half-bridge has the switch Q1 above Q2, and the right one has Q3 '
-                     'above Q4. Both run from the supply rail +V at the top to GND at the '
-                     f'bottom. The motor M joins the terminal {left}, between Q1 and Q2, to the '
-                     f'terminal {right}, between Q3 and Q4. All four switches are open.'),
+        description=(f'The left half-bridge has the switch {left_upper} above {left_lower}, and '
+                     f'the right one has {right_upper} above {right_lower}. Both run from the '
+                     'supply rail +V at the top to GND at the bottom. The motor M joins the '
+                     f'terminal {left}, between {left_upper} and {left_lower}, to the terminal '
+                     f'{right}, between {right_upper} and {right_lower}. All four switches are '
+                     'open.'),
         markers=())
 
 

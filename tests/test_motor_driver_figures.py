@@ -2058,21 +2058,29 @@ class TestModes(unittest.TestCase):
 
     def test_after_a_drive_mode_the_diodes_of_its_two_open_switches_carry_the_current(
             self) -> None:
-        """Compare the diodes after each mode with those that AN905's Figure 8 gives the way."""
+        """Compare the diode pair after Forward and after Reverse with AN905's Figure 8."""
         # After Forward the current still runs from L to R: up from ground through D2, and on
         # through D3 into the supply. After Reverse it runs from R to L: through D4 and D1
-        self.assertEqual({mode.name: set(figures.diodes_after(mode)) for mode in figures.MODES},
-                         {'Forward': {'Q2', 'Q3'}, 'Reverse': {'Q1', 'Q4'}, 'Coast': set(),
-                          'Brake': set()})
-        for mode in figures.MODES[:len(DRIVE_MODES)]:
-            from_ground, to_supply = figures.diode_pair_after(mode)
-            self.assertIs(from_ground.rail, figures.Rail.GROUND, mode.name)
-            self.assertIs(to_supply.rail, figures.Rail.SUPPLY, mode.name)
-            # The current enters the motor at the terminal that the mode had at the supply
-            self.assertIs(figures.terminal_rail(mode, from_ground.side), figures.Rail.SUPPLY,
-                          mode.name)
-            self.assertIs(figures.terminal_rail(mode, to_supply.side), figures.Rail.GROUND,
-                          mode.name)
+        pairs = {mode.name: tuple(switch.name for switch in figures.diode_pair_after(mode))
+                 for mode in figures.MODES if mode.name in DRIVE_MODES}
+        self.assertEqual(pairs, {'Forward': ('Q2', 'Q3'), 'Reverse': ('Q4', 'Q1')})
+        for mode in figures.MODES:
+            if mode.name in DRIVE_MODES:
+                self.assertEqual(set(pairs[mode.name]), SWITCH_NAMES - mode.closed, mode.name)
+
+    def test_a_mode_without_a_drive_current_has_no_diode_pair(self) -> None:
+        """Ask for the diode pair after Coast and after Brake, which the figure doesn't show."""
+        for mode in figures.MODES:
+            if mode.name not in DRIVE_MODES:
+                with self.assertRaises(ValueError, msg=mode.name):
+                    figures.diode_pair_after(mode)
+
+    def test_the_label_and_the_description_of_one_closed_switch_name_that_switch(self) -> None:
+        """Check the top line and the description of a mode that closes only Q1."""
+        one_switch_closed = figures.Mode('Only Q1', frozenset({'Q1'}))
+        self.assertEqual(figures.closed_switches_label(one_switch_closed), 'Q1 closed')
+        description = figures.mode_description(one_switch_closed)
+        self.assertRegex(description, r'^Only Q1 is closed\. No path is highlighted')
 
 
 class TestDrawnBridge(unittest.TestCase):
