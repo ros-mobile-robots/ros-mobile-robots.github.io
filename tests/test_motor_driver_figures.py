@@ -105,15 +105,20 @@ CURRENT_THROUGH_THE_MOTOR = {'Forward': ('L', 'R'), 'Reverse': ('R', 'L')}
 # The diodes that carry the winding's current just after Forward: up from ground into L, and
 # from R up into the supply. A diode has the number of its switch, as in AN905's Figure 8
 DIODES_AFTER_FORWARD = ['D2', 'D3']
+DIODE_NAMES = {f'D{name[1:]}' for name in SWITCH_NAMES}
+# What a trace on the page can name: a rail, a switch, a diode, a terminal or the motor
+ROUTE_WORD = re.compile(r'\+V|ground|Q\d|D\d|\b[LR]\b|motor')
 # A row of the page's table of the chips: the mode, then each chip's name for it and its inputs
 CHIP_ROW = re.compile(r'^\| (?P<mode>Forward|Reverse|Coast|Brake) \| (?P<tb6612>[^|:]+): '
                       r'(?P<tb6612_inputs>[^|]+) \| (?P<l298>[^|:]+): (?P<l298_inputs>[^|]+) \|$',
                       re.MULTILINE)
-# The TB6612's modes by its inputs IN1 and IN2, with STBY and PWM high, and the levels of its
+# The TB6612's modes by its inputs IN1, IN2 and PWM, with STBY high, and the levels of its
 # outputs OUT1 and OUT2 in each mode, from the datasheet's table "H-SW Control Function". In
-# Stop, both outputs are off
-TB6612_MODES = {('high', 'low'): 'CW', ('low', 'high'): 'CCW', ('low', 'low'): 'Stop',
-                ('high', 'high'): 'Short brake'}
+# Stop, both outputs are off. With STBY low, the table gives Standby for every other input
+TB6612_CONTROL = {('high', 'high', 'high'): 'Short brake', ('high', 'high', 'low'): 'Short brake',
+                  ('low', 'high', 'high'): 'CCW', ('low', 'high', 'low'): 'Short brake',
+                  ('high', 'low', 'high'): 'CW', ('high', 'low', 'low'): 'Short brake',
+                  ('low', 'low', 'high'): 'Stop'}
 TB6612_OUTPUTS = {'CW': ('high', 'low'), 'CCW': ('low', 'high'), 'Stop': (None, None),
                   'Short brake': ('low', 'low')}
 # The L298's names for the four modes, from Figure 6 of its datasheet
@@ -210,6 +215,28 @@ def only(items: Iterable[Item]) -> Item:
     if len(found) != 1:
         raise ValueError(f'expected one item, found {found}')
     return found[0]
+
+
+def one_for_each_name(named: Iterable[Tuple[str, Item]], names: Iterable[str]) -> Dict[str, Item]:
+    """Return the shapes by their names, and raise a ValueError unless each name has one shape.
+
+    A dictionary keeps only the last of two shapes with one name. A drawing with a second
+    lever, dot or diode beside a name would then read like a correct one.
+    """
+    pairs = list(named)
+    found = sorted(name for name, _ in pairs)
+    if found != sorted(names):
+        raise ValueError(f'expected one shape for each of {sorted(names)}, found {found}')
+    return dict(pairs)
+
+
+def emitted_rule_value(include_name: str, selector: str, name: str) -> str:
+    """Return the value of a property in a selector's rule, from a committed include's style."""
+    include = (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
+    style = only(re.findall(r'<style>(.*?)</style>', include, re.DOTALL))
+    declarations = only(re.findall(rf'^{re.escape(selector)}\{{([^{{}}]*)\}}$', style,
+                                   re.MULTILINE))
+    return only(re.findall(rf'(?:^|;){name}:([^;]+)', declarations))
 
 
 def drawn_paths(drawing: ElementTree.Element, css_class: str) -> List[List[Segment]]:
@@ -309,17 +336,23 @@ def name_beside(place: Point, labels: Sequence[Label], pattern: str) -> str:
 
 
 def drawn_levers(drawing: ElementTree.Element, labels: Sequence[Label]) -> Dict[str, Lever]:
-    """Return the levers that a drawing shows, each by the switch name beside it."""
-    levers = {}
+    """Return the levers that a drawing shows, each by the switch name beside it.
+
+    Raise a ValueError unless each of the four switches has one lever.
+    """
+    levers = []
     for css_class, bold in (('switch', False), ('switch closed', True)):
         for pieces in drawn_paths(drawing, css_class):
             start = Point(pieces[0].x1, pieces[0].y1)
-            levers[name_beside(start, labels, r'Q\d')] = Lever(only(pieces), bold)
-    return levers
+            levers.append((name_beside(start, labels, r'Q\d'), Lever(only(pieces), bold)))
+    return one_for_each_name(levers, SWITCH_NAMES)
 
 
 def drawn_bridge(drawing: ElementTree.Element) -> DrawnBridge:
-    """Return what a drawing of the H-bridge shows."""
+    """Return what a drawing of the H-bridge shows.
+
+    Raise a ValueError unless each switch has one lever and each terminal letter one dot.
+    """
     labels = drawn_labels(drawing)
     return DrawnBridge(
         title=drawing.findtext('title', ''),
@@ -328,8 +361,9 @@ def drawn_bridge(drawing: ElementTree.Element) -> DrawnBridge:
         levers=drawn_levers(drawing, labels),
         contacts=drawn_circles(drawing, 'contact'),
         motor=only(drawn_circles(drawing, 'motor')),
-        terminals={name_beside(Point(dot.x, dot.y), labels, r'[A-Z]'): dot
-                   for dot in drawn_circles(drawing, 'terminal')},
+        terminals=one_for_each_name(((name_beside(Point(dot.x, dot.y), labels, r'[A-Z]'), dot)
+                                     for dot in drawn_circles(drawing, 'terminal')),
+                                    TERMINAL_LETTERS.values()),
         rails=sorted((only(pieces) for pieces in drawn_paths(drawing, 'rail')),
                      key=lambda rail: rail.y1),
         wires=drawn_paths(drawing, 'wire'),
@@ -359,10 +393,10 @@ def box_holds(box: Box, x: float, y: float) -> bool:
     return box.x < x < box.x + box.width and box.y < y < box.y + box.height
 
 
-def passes(path: Sequence[Segment], place: Circle) -> int:
-    """Return the number of the first piece of a path that ends at a place, or -1 for none."""
-    return next((number for number, piece in enumerate(path)
-                 if place.holds(piece.x2, piece.y2)), -1)
+def is_unbroken(path: Sequence[Segment]) -> bool:
+    """Return whether each piece of a path starts where the piece before it ends."""
+    return all((before.x2, before.y2) == (after.x1, after.y1)
+               for before, after in zip(path, path[1:]))
 
 
 class DrawnDiode(NamedTuple):
@@ -388,11 +422,12 @@ def drawn_diodes(drawing: ElementTree.Element) -> Dict[str, DrawnDiode]:
     """Return the diodes that a drawing shows, each by the name on the label beside it.
 
     A diode's bar is the bar nearest to its triangle. Its branch is the wire with an upright
-    piece through the triangle.
+    piece through the triangle. Raise a ValueError unless each of the four switches' diodes
+    has one triangle.
     """
     labels = drawn_labels(drawing)
     bars = [only(bar) for bar in drawn_paths(drawing, 'diode-bar')]
-    diodes = {}
+    diodes = []
     for outline in drawn_paths(drawing, 'diode'):
         triangle = points_of(outline)[:-1]
         middle = middle_of(triangle)
@@ -402,8 +437,8 @@ def drawn_diodes(drawing: ElementTree.Element) -> Dict[str, DrawnDiode]:
                       if any(piece.x1 == piece.x2 == middle.x
                              and min(piece.y1, piece.y2) < middle.y < max(piece.y1, piece.y2)
                              for piece in wire))
-        diodes[name_beside(middle, labels, r'D\d')] = DrawnDiode(triangle, bar, branch)
-    return diodes
+        diodes.append((name_beside(middle, labels, r'D\d'), DrawnDiode(triangle, bar, branch)))
+    return one_for_each_name(diodes, DIODE_NAMES)
 
 
 def runs_between(path: Sequence[Segment], upper: Circle, lower: Circle) -> bool:
@@ -419,6 +454,54 @@ def crosses(path: Sequence[Segment], circle: Circle) -> bool:
                and min(piece.x1, piece.x2) < circle.x - circle.radius
                and max(piece.x1, piece.x2) > circle.x + circle.radius
                for piece in path)
+
+
+def parts_along(path: Sequence[Segment], bridge: DrawnBridge,
+                diodes: Dict[str, DrawnDiode]) -> List[str]:
+    """Return the switches, diodes, terminals and the motor that a path meets, in its order.
+
+    A switch counts where a piece runs from one of its contacts to the other. A diode counts
+    where a piece runs through it from its base to its tip, the way it conducts. The motor
+    counts, as M, where a piece crosses it, and a terminal where a piece ends at its dot.
+    """
+    met = []
+    for piece in path:
+        met += [name for name in sorted(bridge.levers)
+                if runs_between([piece], *bridge.contacts_of(name))]
+        met += [name for name, diode in sorted(diodes.items())
+                if piece.x1 == piece.x2 == diode.tip.x
+                and piece.y1 >= diode.base_y and piece.y2 <= diode.tip.y]
+        if crosses([piece], bridge.motor):
+            met.append('M')
+        met += [letter for letter, dot in sorted(bridge.terminals.items())
+                if dot.holds(piece.x2, piece.y2)]
+    return met
+
+
+def route_named_in(sentence: str) -> List[str]:
+    """Return the rails, switches, diodes, terminals and the motor that a sentence names.
+
+    The names come in the sentence's order. A terminal that the sentence names again right
+    after the motor, as in "to L, through the motor from L to R", counts once.
+    """
+    route: List[str] = []
+    for word in ROUTE_WORD.findall(sentence):
+        if route[-2:] != [word, 'motor']:
+            route.append(word)
+    return route
+
+
+def names_the_motor_and_both_terminals(sentence: str) -> bool:
+    """Return whether a sentence names the motor and both of its terminals, L and R."""
+    return 'motor' in sentence and all(re.search(rf'\b{letter}\b', sentence)
+                                       for letter in TERMINAL_LETTERS.values())
+
+
+def tb6612_mode(in1: str, in2: str, pwm: str, stby: str) -> Optional[str]:
+    """Return the TB6612's mode for four input levels, or None where its table has no row."""
+    if stby == 'low':
+        return 'Standby'
+    return TB6612_CONTROL.get((in1, in2, pwm))
 
 
 class DrawnRow(NamedTuple):
@@ -539,11 +622,23 @@ class TestIncludes(unittest.TestCase):
             self.assertEqual(re.findall(r'<figure class="([^"]*)">', include),
                              ['ac-figure ac-one'], include_name)
             self.assertNotIn('class="ac-space"', include, include_name)
-        # Only a drawing that no text of a mode stands beside has a caption
+
+    def test_only_a_bridge_drawing_without_text_beside_it_has_a_caption(self) -> None:
+        """List the includes of the bridge with a caption: the parts and the diodes."""
         captioned = [include_name for include_name in BRIDGE_INCLUDES if '<figcaption>' in (
             ROOT / 'includes' / include_name).read_text(encoding='utf-8')]
         self.assertEqual(captioned, [include_name for include_name in BRIDGE_INCLUDES
                                      if include_name not in MODE_INCLUDES.values()])
+
+    def test_every_terminal_dot_is_filled_with_the_color_of_the_rails(self) -> None:
+        """Read the terminals' fill from the style that each include of the bridge carries."""
+        for include_name in BRIDGE_INCLUDES:
+            fill = emitted_rule_value(include_name, '.ac-fig .terminal', 'fill')
+            self.assertEqual(fill, emitted_rule_value(include_name, '.ac-fig .rail', 'stroke'),
+                             include_name)
+            # A switch's contact is hollow: it has the color of the page behind it
+            self.assertNotEqual(fill, emitted_rule_value(include_name, '.ac-fig .contact', 'fill'),
+                                include_name)
 
     def test_every_layout_is_an_image_named_by_its_own_title(self) -> None:
         """Check each drawing's role, its title and that no two drawings share a title's ID."""
@@ -2091,11 +2186,8 @@ class TestDrawnBridge(unittest.TestCase):
     """
 
     def setUp(self) -> None:
+        """Read the drawing of each mode from its committed include."""
         self.bridges = mode_bridges()
-
-    def test_the_modes_drawings_are_those_of_table_1_in_its_order(self) -> None:
-        """Compare the modes that have a drawing with the rows of AN905's Table 1."""
-        self.assertEqual(list(self.bridges), list(AN905_TABLE_1))
 
     def test_each_drawing_has_its_switches_at_the_places_of_an905s_figure_8(self) -> None:
         """Read the name beside the switch at each place: left or right, upper or lower."""
@@ -2110,10 +2202,16 @@ class TestDrawnBridge(unittest.TestCase):
             self.assertEqual(bridge.closed, AN905_TABLE_1[mode], mode)
 
     def test_the_closed_levers_and_no_others_have_the_bold_stroke(self) -> None:
-        """Compare the levers with the closed switches' class with the levers that are closed."""
+        """Compare the levers of the closed class with the closed ones, and the stroke widths."""
         for mode, bridge in self.bridges.items():
             bold = {name for name, lever in bridge.levers.items() if lever.bold}
             self.assertEqual(bold, bridge.closed, mode)
+            # In the style that the include carries, the closed class has the wider stroke
+            include_name = MODE_INCLUDES[mode]
+            closed_width = emitted_rule_value(include_name, '.ac-fig .switch.closed',
+                                              'stroke-width')
+            open_width = emitted_rule_value(include_name, '.ac-fig .switch', 'stroke-width')
+            self.assertGreater(float(closed_width), float(open_width), mode)
 
     def test_the_line_at_each_drawings_top_names_the_levers_that_are_closed(self) -> None:
         """Compare the top line of text with the names of the closed levers."""
@@ -2121,15 +2219,15 @@ class TestDrawnBridge(unittest.TestCase):
             expected = f"{' and '.join(sorted(bridge.closed))} closed"
             self.assertEqual(bridge.top_line, expected if bridge.closed else 'all open', mode)
 
-    def test_each_drawings_title_and_description_name_its_mode_and_its_closed_levers(
-            self) -> None:
-        """Search each accessible title for the mode, and title and description for the levers."""
+    def test_each_title_names_its_mode_and_both_texts_say_which_levers_are_closed(self) -> None:
+        """Search each title for the mode, and title and description for the closed levers."""
         for mode, bridge in self.bridges.items():
             self.assertIn(mode, bridge.title, mode)
-            self.assertTrue(bridge.description, mode)
-            for name in bridge.closed:
-                self.assertIn(name, bridge.title, mode)
-                self.assertIn(name, bridge.description, mode)
+            for text in (bridge.title, bridge.description):
+                self.assertEqual(set(re.findall(r'Q\d', text)), bridge.closed, (mode, text))
+                # A drawing without a closed lever says that the switches are open
+                if not bridge.closed:
+                    self.assertRegex(text, r'\bopen\b', (mode, text))
 
     def test_the_highlighted_path_passes_the_motor_and_exactly_the_closed_levers(self) -> None:
         """Find the levers and the motor that the highlighted path of each mode runs through."""
@@ -2142,6 +2240,12 @@ class TestDrawnBridge(unittest.TestCase):
                       if runs_between(path, *bridge.contacts_of(name))}
             self.assertEqual(passed, bridge.closed, mode)
             self.assertTrue(crosses(path, bridge.motor), mode)
+
+    def test_each_highlighted_path_is_one_unbroken_line(self) -> None:
+        """Check that each piece of a highlighted path starts where the piece before ends."""
+        for mode, bridge in self.bridges.items():
+            for path in bridge.highlighted_paths:
+                self.assertTrue(is_unbroken(path), (mode, path))
 
     def test_each_drawing_names_its_upper_rail_v_and_its_lower_rail_gnd(self) -> None:
         """Check the places of the texts +V and GND against the two rails."""
@@ -2163,19 +2267,20 @@ class TestDrawnBridge(unittest.TestCase):
             path = only(bridge.highlighted_paths)
             self.assertEqual((path[0].y1, path[-1].y2), (upper_rail.y1, lower_rail.y1), mode)
 
-    def test_a_drive_modes_current_passes_the_two_terminals_in_the_order_of_the_current(
+    def test_a_drive_modes_current_meets_switch_terminal_motor_terminal_and_switch_in_order(
             self) -> None:
-        """Find where the highlighted path meets L and R, and compare the order with the mode."""
+        """Follow each drive path from the supply rail, and list the parts it meets in order."""
+        side_of = {letter: side for side, letter in TERMINAL_LETTERS.items()}
         for mode, (enters_at, leaves_at) in CURRENT_THROUGH_THE_MOTOR.items():
             bridge = self.bridges[mode]
             path = only(bridge.highlighted_paths)
-            first = passes(path, bridge.terminals[enters_at])
-            second = passes(path, bridge.terminals[leaves_at])
-            self.assertTrue(0 <= first < second, (mode, first, second))
-            # The terminal that the current enters the motor at is the one at the supply
+            # The path starts on the supply rail, above the terminal where it enters the motor
             upper_rail = bridge.rails[0]
             self.assertEqual((path[0].x1, path[0].y1),
                              (bridge.terminals[enters_at].x, upper_rail.y1), mode)
+            self.assertEqual(parts_along(path, bridge, {}),
+                             [SWITCH_PLACES[(side_of[enters_at], 'upper')], enters_at, 'M',
+                              leaves_at, SWITCH_PLACES[(side_of[leaves_at], 'lower')]], mode)
 
     def test_the_brakes_highlighted_path_is_a_closed_loop_through_both_terminals(self) -> None:
         """Check that Brake's path ends where it starts, passes L and R and the ground rail."""
@@ -2294,6 +2399,7 @@ class TestDrawnBridgeParts(unittest.TestCase):
     """The first drawing of the bridge names its two half-bridges, with all switches open."""
 
     def setUp(self) -> None:
+        """Read the drawing of the bridge's parts from its committed include."""
         self.drawing = only(include_drawings(PARTS_INCLUDE))
         self.bridge = drawn_bridge(self.drawing)
 
@@ -2307,8 +2413,9 @@ class TestDrawnBridgeParts(unittest.TestCase):
     def test_a_dashed_box_holds_each_half_bridge_with_its_terminal_and_not_the_motor(
             self) -> None:
         """Check which contacts, terminal and name each box holds, and its dashed outline."""
-        self.assertIn('stroke-dasharray',
-                      dict(figures.BRIDGE_RULES)['.ac-fig .half-bridge'])
+        # The outline's dashes and gaps, from the style that the include carries
+        dashes = emitted_rule_value(PARTS_INCLUDE, '.ac-fig .half-bridge', 'stroke-dasharray')
+        self.assertTrue(all(float(length) > 0 for length in dashes.split()), dashes)
         boxes = drawn_boxes(self.drawing, 'half-bridge')
         self.assertEqual(len(boxes), len(TERMINAL_LETTERS))
         for side, box in zip(('left', 'right'), boxes):
@@ -2336,6 +2443,7 @@ class TestDrawnBridgeDiodes(unittest.TestCase):
     """The drawing with the diodes shows the winding's current just after Forward."""
 
     def setUp(self) -> None:
+        """Read the drawing with the diodes: its bridge, and its diodes by their names."""
         self.drawing = only(include_drawings(DIODES_INCLUDE))
         self.bridge = drawn_bridge(self.drawing)
         self.diodes = drawn_diodes(self.drawing)
@@ -2377,33 +2485,32 @@ class TestDrawnBridgeDiodes(unittest.TestCase):
 
     def test_the_current_runs_from_ground_through_d2_the_motor_and_d3_to_the_supply(
             self) -> None:
-        """Follow the highlighted path: its two ends, the diodes, the motor and the switches."""
+        """Follow the highlighted path piece by piece: no break, its ends, its parts in order."""
         upper_rail, lower_rail = self.bridge.rails
         path = only(self.bridge.highlighted_paths)
-        self.assertEqual((path[0].y1, path[-1].y2), (lower_rail.y1, upper_rail.y1))
-        through = [name for name, diode in sorted(self.diodes.items())
-                   if any(piece.x1 == piece.x2 == diode.tip.x
-                          and min(piece.y1, piece.y2) < diode.tip.y < max(piece.y1, piece.y2)
-                          for piece in path)]
-        self.assertEqual(through, DIODES_AFTER_FORWARD)
-        self.assertTrue(crosses(path, self.bridge.motor))
-        # No switch carries the current: all of them are open
-        for name in self.bridge.levers:
-            self.assertFalse(runs_between(path, *self.bridge.contacts_of(name)), name)
-
-    def test_the_current_still_passes_the_motor_from_l_to_r_as_in_forward(self) -> None:
-        """Compare the order of L and R on the path, and the arrowhead, with Forward's drawing."""
+        self.assertTrue(is_unbroken(path), path)
+        # From the ground rail under the terminal where the current enters the motor, to the
+        # supply rail above the terminal where it leaves
         enters_at, leaves_at = CURRENT_THROUGH_THE_MOTOR['Forward']
-        path = only(self.bridge.highlighted_paths)
-        first = passes(path, self.bridge.terminals[enters_at])
-        second = passes(path, self.bridge.terminals[leaves_at])
-        self.assertTrue(0 <= first < second, (first, second))
+        self.assertEqual((path[0].x1, path[0].y1),
+                         (self.bridge.terminals[enters_at].x, lower_rail.y1))
+        self.assertEqual((path[-1].x2, path[-1].y2),
+                         (self.bridge.terminals[leaves_at].x, upper_rail.y1))
+        # Each diode in its conducting direction, and no switch: all of them are open
+        from_ground, to_supply = DIODES_AFTER_FORWARD
+        self.assertEqual(parts_along(path, self.bridge, self.diodes),
+                         [from_ground, enters_at, 'M', leaves_at, to_supply])
+
+    def test_the_arrowhead_beside_the_motor_is_the_one_of_forward(self) -> None:
+        """Compare the arrowhead of the drawing with the arrowhead of Forward's drawing."""
         self.assertEqual(self.bridge.arrowheads, mode_bridges()['Forward'].arrowheads)
 
-    def test_the_caption_names_the_two_diodes_that_carry_the_current(self) -> None:
-        """Read the diodes' names from the caption of the drawing."""
+    def test_the_caption_names_the_switches_that_opened_and_the_diodes_that_conduct(self) -> None:
+        """Read the switches and the diodes from the caption of the drawing."""
         include = (ROOT / 'includes' / DIODES_INCLUDE).read_text(encoding='utf-8')
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
+        opened = only(sentence for sentence in caption.split('. ') if 'just opened' in sentence)
+        self.assertEqual(set(re.findall(r'Q\d', opened)), AN905_TABLE_1['Forward'])
         self.assertEqual(re.findall(r'D\d', caption), DIODES_AFTER_FORWARD)
 
 
@@ -2657,36 +2764,52 @@ class TestPage(unittest.TestCase):
                          list(AN905_TABLE_1))
         for mode, closed in AN905_TABLE_1.items():
             # The drawing and the text beside it are the two blocks of one grid
-            grid = only(re.findall(r'<div class="grid" markdown>\n(.*?)\n</div>\n\n</div>',
+            grid = only(re.findall(r'<div class="grid" markdown>\s*(.*?)\s*</div>\s*</div>',
                                    passages[mode], re.DOTALL))
-            include_line, beside = grid.strip().split('\n\n<div markdown>\n\n')
+            include_line, beside = re.split(r'\s*<div markdown>\s*', grid)
             self.assertEqual(include_line, f'--8<-- "includes/{MODE_INCLUDES[mode]}"', mode)
             first_line = beside.splitlines()[0]
             self.assertEqual(set(re.findall(r'Q\d', first_line)), closed, mode)
             self.assertRegex(first_line, r'are closed\.$' if closed
                              else r'^All four switches are open\.$')
 
-    def test_a_drive_modes_passage_traces_the_current_through_the_terminals_in_its_order(
-            self) -> None:
-        """Read the terminals in the sentence that traces the current of Forward and Reverse."""
-        for mode, (enters_at, leaves_at) in CURRENT_THROUGH_THE_MOTOR.items():
+    def test_each_passage_with_a_path_traces_it_through_its_parts_in_order(self) -> None:
+        """Read the rails, switches, terminals and the motor that each mode's trace names."""
+        side_of = {letter: side for side, letter in TERMINAL_LETTERS.items()}
+        # A drive current: from +V through the upper switch into one terminal, through the
+        # motor, and from the other terminal through the lower switch to ground
+        routes = {mode: ['+V', SWITCH_PLACES[(side_of[enters_at], 'upper')], enters_at, 'motor',
+                         leaves_at, SWITCH_PLACES[(side_of[leaves_at], 'lower')], 'ground']
+                  for mode, (enters_at, leaves_at) in CURRENT_THROUGH_THE_MOTOR.items()}
+        # Brake's loop: from L through the two lower switches and the ground rail between
+        # them to R, and back through the motor
+        routes['Brake'] = [TERMINAL_LETTERS['left'], SWITCH_PLACES[('left', 'lower')], 'ground',
+                           SWITCH_PLACES[('right', 'lower')], TERMINAL_LETTERS['right'], 'motor']
+        for mode, route in routes.items():
             passage = self.page.split(f'### {mode}\n', 1)[1].split('\n### ', 1)[0]
             trace = only(line for line in passage.splitlines()
-                         if line.startswith('Trace the current'))
-            self.assertIn(f'through the motor from {enters_at} to {leaves_at}', trace, mode)
+                         if names_the_motor_and_both_terminals(line))
+            self.assertEqual(route_named_in(trace), route, mode)
 
     def test_the_chips_table_gives_each_mode_its_datasheet_names_and_inputs(self) -> None:
         """Compare each row's names and inputs with the datasheets and with the mode's switches."""
         rows = {row['mode']: row for row in CHIP_ROW.finditer(self.page)}
         self.assertEqual(list(rows), list(AN905_TABLE_1))
+        # The TB6612's cells leave out STBY and PWM. One sentence gives both for the column
+        condition = only(line for line in self.page.splitlines()
+                         if all(word in line for word in ('TB6612 (Remo)', 'STBY', 'PWM'))
+                         and not line.startswith(('|', '-')))
+        common = dict(zip(re.findall(r'STBY|PWM', condition),
+                          re.findall(r'\b(?:high|low)\b', condition) * 2))
+        self.assertEqual(sorted(common), ['PWM', 'STBY'], condition)
         for mode, row in rows.items():
             closed = AN905_TABLE_1[mode]
             # TB6612, with OUT1 as the left terminal and OUT2 as the right one: an output at
             # high has its upper switch closed, one at low its lower switch, one that is off none
             inputs = dict(re.findall(r'(IN\d) (high|low)', row['tb6612_inputs']))
-            name = TB6612_MODES[(inputs['IN1'], inputs['IN2'])]
+            name = tb6612_mode(inputs['IN1'], inputs['IN2'], common['PWM'], common['STBY'])
             self.assertEqual(row['tb6612'], name, mode)
-            self.assertEqual(switches_closed_by(TB6612_OUTPUTS[name]), closed, mode)
+            self.assertEqual(switches_closed_by(TB6612_OUTPUTS[row['tb6612']]), closed, mode)
             # L298, with C at the left half-bridge and D at the right one: a low enable input
             # opens all four switches
             self.assertEqual(row['l298'], L298_NAMES[mode], mode)
@@ -2695,11 +2818,20 @@ class TestPage(unittest.TestCase):
             outputs = (levels['C'], levels['D']) if enabled else (None, None)
             self.assertEqual(switches_closed_by(outputs), closed, mode)
 
-    def test_the_page_traces_the_current_through_the_diodes_of_the_drawing(self) -> None:
-        """Read the diodes in the page's sentence before the drawing with the diodes."""
-        before = self.page.split(f'--8<-- "includes/{DIODES_INCLUDE}"', 1)[0]
-        trace = [line for line in before.splitlines() if line.startswith('Trace the current')][-1]
-        self.assertEqual(re.findall(r'D\d', trace), DIODES_AFTER_FORWARD)
+    def test_the_page_traces_the_diode_current_through_its_parts_in_order(self) -> None:
+        """Read the switches that opened and the trace's route before the diode drawing."""
+        passage = self.page.split('### Diodes and capacitors across the switches\n', 1)[1]
+        before = passage.split(f'--8<-- "includes/{DIODES_INCLUDE}"', 1)[0]
+        opened = only(line for line in before.splitlines() if 'just opened' in line)
+        self.assertEqual(set(re.findall(r'Q\d', opened)), AN905_TABLE_1['Forward'])
+        # From ground up through one diode into the terminal where the current enters the
+        # motor, and from the other terminal up through the other diode into the supply
+        trace = only(line for line in before.splitlines()
+                     if 'motor' in line and re.search(r'D\d', line))
+        enters_at, leaves_at = CURRENT_THROUGH_THE_MOTOR['Forward']
+        from_ground, to_supply = DIODES_AFTER_FORWARD
+        self.assertEqual(route_named_in(trace),
+                         ['ground', from_ground, enters_at, 'motor', leaves_at, to_supply, '+V'])
 
     def test_the_page_shows_the_dg01d_e_photo_and_then_the_commons_photos(self) -> None:
         sources = re.findall(r'<img src="([^"]+)"', self.page)
