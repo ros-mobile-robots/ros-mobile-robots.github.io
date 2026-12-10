@@ -6,7 +6,7 @@ It adjusts the average voltage with pulse-width modulation (PWM) to control how 
 Remo uses the [Adafruit DC Motor + Stepper FeatherWing](https://www.adafruit.com/product/2927) with TB6612 chips.
 DiffBot uses the [Grove I2C Motor Driver V1.3](../grove_motor_driver.md) with an L298.
 
-This page follows one motor: why a voltage turns it, how the four switches of an H-bridge reverse that voltage, how PWM sets its average, and how much voltage a driver loses.
+This page follows one motor: why a voltage turns it, how the [four switches of an H-bridge](#the-h-bridge) reverse that voltage, how PWM sets its average, and how much voltage a driver loses.
 The explanations of the motor, the H-bridge and PWM follow Microchip's application note AN905, [*Brushed DC Motor Fundamentals*](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf).
 An application note is a chip maker's guide to using a kind of part.
 Where a statement comes from AN905, the link on its words opens the page of AN905 with that section, figure or table.
@@ -139,6 +139,9 @@ L and R carry no plus or minus sign, because the bridge can make either of them 
 --8<-- "includes/actuation-h-bridge.html"
 
 AN905's [Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) lists four modes of the bridge, each with the switches that it closes.
+Forward and Reverse swap which motor terminal connects to +V.
+Coast leaves both terminals open.
+In Brake, as drawn here, both connect to ground.
 The next four drawings show one mode each, with every part in the same place as above.
 In each drawing, find the closed switches first: the lever of a closed switch touches both of its contacts.
 Then trace the highlighted path, or find the break that leaves the motor disconnected.
