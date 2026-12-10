@@ -246,7 +246,7 @@ CW and CCW stand for clockwise and counterclockwise.
 
 Three of these names need a word:
 
-- **Stop:** The TB6612's datasheet marks both outputs as off, with the note "high impedance". Impedance is how strongly a part of a circuit opposes a current. An output that is off is connected to neither +V nor ground, so it neither drives a current into the motor nor takes one from it. The motor alone sets the voltage at L and R, as in Coast.
+- **Stop:** The TB6612 turns off both outputs, which its datasheet marks "high impedance". Impedance is how strongly a part of a circuit opposes a current, and an output that is off connects its terminal to neither +V nor ground. A spinning motor can still produce a voltage between L and R, while both leads [float](#coast).
 - **Short brake:** Both outputs are low. Both lower switches are closed and connect L and R to ground, so the ground rail joins the motor's two terminals. That is a short circuit across the motor, which gives the mode its name.
 - **Fast motor stop:** The L298's datasheet gives this name to every setting with Ven high and C equal to D. Both low closes Q2 and Q4, the Brake drawn above. Both high closes Q1 and Q3, the brake through the supply rail.
 
@@ -259,21 +259,23 @@ Each of them has two more parts in parallel with it, which means between the sam
 A diode lets a current pass in one direction only.
 Its symbol is a triangle that points in that direction, with a bar across its tip.
 Each of the four diodes points up, toward +V.
-The supply pushes its current the other way, from +V down toward ground, so no current from the supply passes a diode.
-An open switch therefore still stops the supply's current, although a diode sits beside it.
+Pointing up, a diode conducts only while the voltage at its lower end is higher than the voltage at its upper end.
+The supply alone never causes such a voltage, because no point of the bridge lies above +V or below ground.
+No current from the supply therefore passes a diode, and an open switch still stops the supply's current, although a diode sits beside it.
 
-A diode conducts only after the switches open while the winding still carries a current.
-The winding is a coil, and a coil has [inductance](https://en.wikipedia.org/wiki/Inductance): it keeps its current flowing for a moment.
+The winding can cause such a voltage.
+The winding is a coil, and a coil has [inductance](https://en.wikipedia.org/wiki/Inductance): it keeps its current flowing for a moment after the switches open.
 The drawing shows that moment after Forward.
-All four switches are open, and the current still runs through the motor from L to R.
-Trace it from ground up through D2 to L, through the motor, and from R up through D3 into +V.
+Q1 and Q4 have just opened, and the current still runs through the motor from L to R.
+To keep that current flowing, the winding pulls the voltage at L below ground and pushes the voltage at R above +V, far enough for D2 and D3 to conduct.
+Trace the current from ground up through D2 to L, through the motor, and from R up through D3 into +V.
 
 --8<-- "includes/actuation-h-bridge-diodes.html"
 
 Without the diodes, that current would have no path.
 AN905 says that the diodes [protect the MOSFETs from current spikes](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that the motor generates when the MOSFETs switch off.
 It adds that separate diodes are only needed if the diodes inside the MOSFETs are not sufficient.
-The TB6612's datasheet draws a diode current in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4): during the dead time, the current comes up from ground through the diode across a lower switch.
+The TB6612's datasheet draws a diode current in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4): in the transition shown there, one lower switch stays closed, and during the dead time the current comes up from ground through the diode across the other lower switch.
 The L298's datasheet draws the four diodes outside the chip, around the motor, in its [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6).
 
 A capacitor takes up charge when the voltage across it rises and gives the charge back when that voltage falls, which smooths fast changes of the voltage.

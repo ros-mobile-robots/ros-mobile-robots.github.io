@@ -2690,7 +2690,7 @@ class TestPage(unittest.TestCase):
     def test_the_page_traces_the_current_through_the_diodes_of_the_drawing(self) -> None:
         """Read the diodes in the page's sentence before the drawing with the diodes."""
         before = self.page.split(f'--8<-- "includes/{DIODES_INCLUDE}"', 1)[0]
-        trace = [line for line in before.splitlines() if line.startswith('Trace it')][-1]
+        trace = [line for line in before.splitlines() if line.startswith('Trace the current')][-1]
         self.assertEqual(re.findall(r'D\d', trace), DIODES_AFTER_FORWARD)
 
     def test_the_page_shows_the_dg01d_e_photo_and_then_the_commons_photos(self) -> None:

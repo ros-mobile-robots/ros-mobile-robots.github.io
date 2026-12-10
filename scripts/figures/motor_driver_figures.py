@@ -1401,8 +1401,9 @@ def bridge_diodes_include() -> str:
     from_ground, to_supply = diode_pair_after(FORWARD)
     return one_drawing_include(
         bridge_diodes_figure(FORWARD),
-        f"All four switches have just opened after {FORWARD.name}. The winding's current runs "
-        f'on through {diode_name(from_ground)} and {diode_name(to_supply)}.')
+        f'{listed(sorted(FORWARD.closed))} have just opened. All four switches are now open. '
+        f"The winding's current runs on through {diode_name(from_ground)} and "
+        f'{diode_name(to_supply)}.')
 
 
 # --- PWM ----------------------------------------------------------------------------------------
