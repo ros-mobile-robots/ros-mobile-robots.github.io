@@ -448,9 +448,14 @@ class TestIncludes(unittest.TestCase):
 
 
 class TestDrawingBounds(unittest.TestCase):
-    """Nothing of a generated drawing lies outside the drawing, where it would be cut off."""
+    """No text's anchor and no shape of a generated drawing lies outside the drawing.
 
-    def test_every_text_circle_rectangle_and_path_point_lies_inside_its_drawing(self) -> None:
+    How far a text reaches from its anchor depends on its font. The render check in a browser
+    measures that.
+    """
+
+    def test_every_text_anchor_circle_rectangle_and_path_point_lies_inside_its_drawing(
+            self) -> None:
         """Compare the texts' anchors and the points of the other elements with the view box."""
         drawings = ([figures.wire_force_figure(layout) for layout in figures.WIRE_LAYOUTS]
                     + [figures.commutator_figure(layout) for layout in figures.MOTOR_LAYOUTS]
@@ -742,6 +747,13 @@ BRUSH_SIGNS = ('+', '−')
 FIXED_TEXTS = POLE_LETTERS + BRUSH_SIGNS
 # The cosine of the angle between two directions from which they count as the same direction
 ALIGNED = 0.999
+# The cosine from which the turn arrow's head counts as pointing along its arc. The head points
+# along the arc's tangent at its end. The test compares it with the arc's last chord, which
+# leaves that tangent by half of the angle between two points of the arc
+ALONG_THE_ARC = 0.95
+# Each view along the shaft draws this many lines of the field: one through the wires, one above
+# them and one below them
+FIELD_LINE_COUNT = 3
 # A name stands at most this far from what it names, in the drawing's units
 NAME_REACH = 16
 # A gap between the two segments is at least this wide at the segments' inner edge, where it is
@@ -1206,7 +1218,7 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertLess(distance(Point(head[0].x2, head[0].y2), points[-1]), SAME_POINT)
             heading = arrowhead_heading(head)
             tangent = Point(points[-1].x - points[-2].x, points[-1].y - points[-2].y)
-            self.assertGreater(alignment(heading, tangent), 0.95, (layout_class, index))
+            self.assertGreater(alignment(heading, tangent), ALONG_THE_ARC, (layout_class, index))
 
     def assert_same_places(self, first: Sequence[Point], second: Sequence[Point],
                            message: Tuple[str, str]) -> None:
@@ -1222,7 +1234,7 @@ class TestDrawnCommutator(unittest.TestCase):
             face_radius = min(distance(moment.shaft, corner)
                               for magnet in moment.paths['magnet'] for corner in ends_of(magnet))
             lines = moment.paths['field']
-            self.assertEqual(len(lines), len(figures.FIELD_LINE_HEIGHTS), (layout_class, index))
+            self.assertEqual(len(lines), FIELD_LINE_COUNT, (layout_class, index))
             for line in lines:
                 for piece in line:
                     self.assertEqual(piece.y1, piece.y2, (layout_class, index))
@@ -1757,19 +1769,27 @@ class TestDrawnWireForce(unittest.TestCase):
                 self.assertTrue(direction.y < finger_name.y < direction.y + NAME_REACH,
                                 (figure.layout_class, name))
 
-    def test_each_directions_name_stands_at_what_it_names(self) -> None:
-        """Check the three names' places: at the wire's far end, beside the force, under a line."""
+    def test_the_currents_name_stands_above_the_wires_far_end(self) -> None:
+        """Compare the name's distances from the wire's two ends, and check that it is higher."""
         for figure in drawn_wire_figures():
             near = Point(figure.near_end.x, figure.near_end.y)
             current = figure.label('current')
             self.assertLess(distance(Point(current.x, current.y), figure.far_end),
                             distance(Point(current.x, current.y), near), figure.layout_class)
             self.assertLess(current.y, figure.far_end.y, figure.layout_class)
+
+    def test_the_forces_name_stands_beside_the_force_arrow(self) -> None:
+        """Check the name's place right of the force arrow's line, between the line's ends."""
+        for figure in drawn_wire_figures():
             (arrow,) = only(figure.paths('force'))
             force = figure.label('force')
             self.assertTrue(arrow.x1 < force.x < arrow.x1 + NAME_REACH, figure.layout_class)
             self.assertTrue(min(arrow.y1, arrow.y2) < force.y < max(arrow.y1, arrow.y2),
                             figure.layout_class)
+
+    def test_the_fields_name_stands_under_the_lowest_line_of_the_field(self) -> None:
+        """Check the name's place below the lowest line of the field, between the line's ends."""
+        for figure in drawn_wire_figures():
             lowest = max(figure.paths('field'), key=lambda line: line[0].y1)
             field = figure.label('field')
             self.assertTrue(lowest[0].y1 < field.y < lowest[0].y1 + NAME_REACH,
@@ -1801,9 +1821,10 @@ class TestDrawnWireForce(unittest.TestCase):
                 self.assertGreater(min(counted.values()), FEWEST_SAMPLES,
                                    (layout.css_class, counted))
 
-    def test_the_shapes_of_a_magnets_sides_all_run_the_same_way_round(self) -> None:
-        # Shapes that ran opposite ways would leave a hole where they overlap
+    def test_the_shapes_of_a_magnets_sides_all_run_clockwise(self) -> None:
         """Check that the corners of every shape of a magnet's sides run clockwise."""
+        # Shapes that ran opposite ways would leave a hole where they overlap. The script lets
+        # all of them run clockwise
         for layout in figures.WIRE_LAYOUTS:
             drawing = ElementTree.fromstring(figures.wire_force_figure(layout))
             for path in drawing.iter('path'):
