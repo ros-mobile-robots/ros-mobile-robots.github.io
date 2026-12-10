@@ -85,8 +85,8 @@ COMMON_RULES = (
     ('.ac-fig .strong', 'font-weight:700'),
     ('.ac-fig .note', f'font-size:11px;fill:{FG_LIGHT}'),
 )
-# The style of a thin line and the highlight of a current, in the H-bridge and in the views of
-# the motor along its shaft, and the rule of a current's arrowhead in those views
+# The style of a thin line, and the rules of a current's highlight and of its arrowhead, in the
+# H-bridge and in the views of the motor along its shaft
 WIRE_STYLE = f'fill:none;stroke:{FG_LIGHT};stroke-width:1.4'
 CURRENT_RULE = ('.ac-fig .current', 'fill:none;stroke:var(--ac-current);stroke-width:6;'
                 'opacity:.45;stroke-linejoin:round')
@@ -1081,7 +1081,7 @@ BRIDGE_RULES = COMMON_RULES + (
     ('.ac-fig .contact', f'fill:{BG};stroke:{FG};stroke-width:1.2'),
     ('.ac-fig .motor', f'fill:{BG};stroke:{FG};stroke-width:1.6'),
     CURRENT_RULE,
-    ('.ac-fig .current-head', 'fill:var(--ac-current)'),
+    CURRENT_HEAD_RULE,
 )
 
 
