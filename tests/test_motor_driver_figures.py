@@ -986,6 +986,8 @@ def name_lines(moment: DrawnMoment) -> Dict[str, List[Point]]:
     for line in moment.paths['leader']:
         start = points_of(line)[0]
         part = min(names, key=lambda name: distance(start, Point(names[name].x, names[name].y)))
+        if part in lines:
+            raise ValueError(f'two lines start at the name of the {part}')
         lines[part] = points_of(line)
     if sorted(lines) != sorted(names):
         raise ValueError(f'expected one line for each of {sorted(names)}, found {sorted(lines)}')
@@ -2323,10 +2325,13 @@ class TestPage(unittest.TestCase):
         """Read the paragraph after the PWM figure for its supply, the cells and their link."""
         after_figure = self.page.split(f'{PWM_INCLUDE_LINE}\n', 1)[1]
         passage = after_figure.strip('\n').split('\n\n', 1)[0]
-        self.assertIn(figures.volts(figures.SUPPLY_VOLTAGE), passage)
+        voltages = [float(value.replace('\N{MINUS SIGN}', '-'))
+                    for value in re.findall(r'(?<![\d.])([-\N{MINUS SIGN}]?\d+(?:\.\d+)?) V\b',
+                                            passage)]
+        self.assertEqual(voltages, [figures.SUPPLY_VOLTAGE])
         cells = f'(?:{COUNT_WORDS[figures.REMO_CELLS]}|{figures.REMO_CELLS}) NiMH cells'
-        self.assertRegex(passage, rf'\b{cells}\b')
-        self.assertIn(REMO_CELLS_LINK, passage)
+        cells_links = re.findall(rf'\[[^\]]*\b{cells}\b[^\]]*(\]\([^)]*\))', passage)
+        self.assertEqual(cells_links, [REMO_CELLS_LINK])
 
 
 if __name__ == '__main__':
