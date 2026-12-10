@@ -912,6 +912,23 @@ def drawn_segments(moment: DrawnMoment) -> Dict[str, DrawnSegment]:
     return segments
 
 
+def name_lines(moment: DrawnMoment) -> Dict[str, List[Point]]:
+    """Return the two ends of the line from the name of each turning part, by the part.
+
+    A line belongs to the name that its start lies nearest to.
+    """
+    names = {part: moment.label(f'{part}: {motion}')
+             for part, motion in PART_MOTIONS.items() if motion == 'turns'}
+    lines = {}
+    for line in moment.paths['leader']:
+        start = points_of(line)[0]
+        part = min(names, key=lambda name: distance(start, Point(names[name].x, names[name].y)))
+        lines[part] = points_of(line)
+    if sorted(lines) != sorted(names):
+        raise ValueError(f'expected one line for each of {sorted(names)}, found {sorted(lines)}')
+    return lines
+
+
 def segment_gaps(shaft: Point, outlines: Sequence[Sequence[Point]], radius: float) -> List[float]:
     """Return the widths in degrees of the gaps between segments, on a circle around the shaft.
 
@@ -1340,28 +1357,31 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertTrue(min(corner.y for corner in corners) < name.y
                             < max(corner.y for corner in corners), (layout_class, index))
 
-    def test_the_turning_parts_names_have_lines_to_the_rotors_rim_and_to_a_segment(self) -> None:
-        """Check where the lines from the two names below the rotor start and end."""
+    def test_the_line_from_the_rotors_name_ends_on_the_rotors_rim(self) -> None:
+        """Check where the line from the name of the rotor starts and ends."""
         for layout_class, index, moment in drawn_panels():
             rotor = only(moment.circles['rotor'])
+            start, tip = name_lines(moment)['rotor']
+            self.assertGreater(distance(moment.shaft, start), rotor.radius, (layout_class, index))
+            self.assertAlmostEqual(distance(moment.shaft, tip), rotor.radius, delta=SAME_POINT,
+                                   msg=(layout_class, index))
+
+    def test_the_line_from_the_commutators_name_ends_on_a_segments_outer_edge(self) -> None:
+        """Check the line's tip against the segments' outer radius and a segment's outline."""
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            segments = drawn_segments(moment).values()
             outer_radius = max(distance(moment.shaft, corner)
-                               for outline in moment.paths['segment']
-                               for corner in ends_of(outline))
-            names = {part: moment.label(f'{part}: {PART_MOTIONS[part]}')
-                     for part in ('rotor', 'commutator')}
-            # Each line starts nearer to its own name than to the other name
-            lines = {part: only(points_of(line) for line in moment.paths['leader']
-                                if min(names, key=lambda other: distance(
-                                    points_of(line)[0], Point(names[other].x, names[other].y)))
-                                == part)
-                     for part in names}
-            self.assertAlmostEqual(distance(moment.shaft, lines['rotor'][-1]), rotor.radius,
-                                   delta=SAME_POINT, msg=(layout_class, index))
-            self.assertAlmostEqual(distance(moment.shaft, lines['commutator'][-1]),
-                                   outer_radius, delta=SAME_POINT, msg=(layout_class, index))
-            for line in lines.values():
-                self.assertGreater(distance(moment.shaft, line[0]), rotor.radius,
-                                   (layout_class, index))
+                               for segment in segments for corner in segment.corners)
+            start, tip = name_lines(moment)['commutator']
+            self.assertGreater(distance(moment.shaft, start), rotor.radius, (layout_class, index))
+            self.assertAlmostEqual(distance(moment.shaft, tip), outer_radius, delta=SAME_POINT,
+                                   msg=(layout_class, index))
+            # A gap between the segments has that radius too. Only a segment has copper just
+            # inside it
+            inside = nearer_the_shaft(moment.shaft, tip, INTO_SEGMENT)
+            self.assertTrue(any(holds(segment.corners, inside) for segment in segments),
+                            (layout_class, index, tip))
 
     def test_no_line_from_a_name_crosses_or_grazes_an_arrowhead_of_the_field(self) -> None:
         """Check each name's line against the sides and the corners of every field arrowhead."""
