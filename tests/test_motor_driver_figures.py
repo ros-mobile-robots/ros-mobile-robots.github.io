@@ -165,6 +165,10 @@ COUNT_WORDS = {4: 'four', 8: 'eight'}
 # Remo's cells on the Power Supply page
 PWM_INCLUDE_LINE = '--8<-- "includes/actuation-pwm.html"'
 REMO_CELLS_LINK = '](../power-supply.md#remos-nimh-cells)'
+# The total voltage drop of the two switches at 1 A, in V: the TB6612's typical value, from
+# Toshiba's electrical characteristics, and the L298's minimum and maximum, from ST's
+TB6612_TYPICAL_DROP = 0.5
+L298_DROP_RANGE = (1.8, 3.2)
 # The nominal voltage of Remo's eight NiMH cells, from the Power Supply page's table
 NOMINAL_PACK_VOLTAGE = 9.6
 # Each row of the PWM figure shows this many periods
@@ -515,6 +519,11 @@ def tb6612_mode(in1: str, in2: str, pwm: str, stby: str) -> Optional[str]:
     if stby == 'low':
         return 'Standby'
     return TB6612_CONTROL.get((in1, in2, pwm))
+
+
+def table_cells(row: str) -> List[str]:
+    """Return the cells of a row of a Markdown table."""
+    return [cell.strip() for cell in row.strip().strip('|').split('|')]
 
 
 class DrawnRow(NamedTuple):
@@ -3233,6 +3242,19 @@ class TestPage(unittest.TestCase):
         cells = f'(?:{COUNT_WORDS[figures.REMO_CELLS]}|{figures.REMO_CELLS}) NiMH cells'
         cells_links = re.findall(rf'\[[^\]]*\b{cells}\b[^\]]*(\]\([^)]*\))', passage)
         self.assertEqual(cells_links, [REMO_CELLS_LINK])
+
+    def test_the_voltage_drop_table_has_both_chips_values_in_one_row(self) -> None:
+        """Read the table's row of the total drops, and the comparison under the table."""
+        section = self.page.split('## The voltage that the driver loses\n', 1)[1]
+        rows = [table_cells(line) for line in section.splitlines() if line.startswith('|')]
+        self.assertEqual(rows[0][1:], ['TB6612 (Remo)', 'L298 (DiffBot)'])
+        tb6612, l298 = only(row for row in rows if row[0].startswith('Total drop'))[1:]
+        self.assertEqual(tb6612, f'{TB6612_TYPICAL_DROP:g} V typical')
+        minimum, maximum = L298_DROP_RANGE
+        self.assertEqual(l298, f'{minimum:g} V minimum, {maximum:g} V maximum')
+        self.assertIn("Even the L298's minimum is more than three times the TB6612's typical "
+                      'value', section)
+        self.assertGreater(minimum, 3 * TB6612_TYPICAL_DROP)
 
 
 if __name__ == '__main__':

@@ -469,10 +469,16 @@ The highest command leaves the input off for the last 16 counts of each period.
 
 The figures above show ideal switches.
 The real switches are transistors inside the driver chip, and a transistor needs some voltage across it while it carries current.
-During a drive pulse, the current passes through two switches, so the motor gets the supply voltage minus the two switches' voltage drops:
+During a drive pulse, the current passes through two switches, so the motor gets the supply voltage minus the two switches' voltage drops.
+The table gives that total drop at a current of 1 A, from each chip's datasheet:
 
-- **L298 (DiffBot):** At 1 A, ST lists a total drop of 1.8 V minimum and 3.2 V maximum for the two transistors, under the test conditions of its [electrical characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3): a motor supply of 42 V, a logic supply of 5 V and a junction temperature of 25 °C. The L298 uses bipolar output transistors.
-- **TB6612 (Remo):** At 1 A, Toshiba's [electrical characteristics](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5) list a typical total drop of 0.5 V for the two switches, with both supplies at 5 V. The TB6612 uses MOSFETs.
+| From the datasheet | TB6612 (Remo) | L298 (DiffBot) |
+| --- | --- | --- |
+| Total drop of the two switches at 1 A | 0.5 V typical | 1.8 V minimum, 3.2 V maximum |
+| Test conditions | Both supplies at 5 V | Motor supply of 42 V, logic supply of 5 V, junction temperature of 25 °C |
+| Output transistors | MOSFETs | Bipolar transistors |
+| Source | Toshiba's [electrical characteristics](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5) | ST's [electrical characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3) |
 
+Even the L298's minimum is more than three times the TB6612's typical value.
 These values are for the chips alone, at the datasheets' test current.
 [Power Supply](../power-supply.md) follows the voltage from each robot's batteries through its driver board to the motors.
