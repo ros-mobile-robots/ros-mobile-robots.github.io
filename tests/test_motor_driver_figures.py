@@ -128,6 +128,16 @@ def include_drawings(include_name: str) -> List[ElementTree.Element]:
             for drawing in re.findall(r'<svg .*?</svg>', include, re.DOTALL)]
 
 
+def styled_classes(include_name: str) -> Set[str]:
+    """Return the classes in the selectors of the style element of a committed include."""
+    include = (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
+    style = only(re.findall(r'<style>(.*?)</style>', include, re.DOTALL))
+    # Without the declarations, between the innermost braces, the selectors are left. Those of
+    # the layouts' classes stand inside the container query's braces
+    selectors = re.sub(r'\{[^{}]*\}', '{}', style)
+    return set(re.findall(r'\.([A-Za-z][\w-]*)', selectors))
+
+
 class Circle(NamedTuple):
     """A drawn circle: its center and its radius."""
 
@@ -415,15 +425,9 @@ class TestIncludes(unittest.TestCase):
         self.assertEqual(len(set(title_ids)), len(title_ids), title_ids)
 
     def test_every_class_that_a_layout_draws_has_a_rule_in_its_includes_style(self) -> None:
-        """Look up the classes of each include's elements in the selectors of its own rules."""
-        for include_name, rules in (('actuation-wire-force.html', figures.WIRE_FORCE_RULES),
-                                    ('actuation-commutator.html', figures.COMMUTATOR_RULES),
-                                    ('actuation-h-bridge.html', figures.BRIDGE_RULES),
-                                    ('actuation-pwm.html', figures.PWM_RULES)):
-            # The layouts' classes appear in the selectors inside the container query's rule
-            styled = set()
-            for selector, declarations in rules:
-                styled.update(re.findall(r'\.([A-Za-z][\w-]*)', f'{selector} {declarations}'))
+        """Look up the classes of each include's elements in the selectors of its own style."""
+        for include_name in DRAWING_TITLES:
+            styled = styled_classes(include_name)
             for drawing in include_drawings(include_name):
                 for element in drawing.iter():
                     for css_class in element.get('class', '').split():
