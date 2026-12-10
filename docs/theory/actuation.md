@@ -319,7 +319,7 @@ Remo brakes between the pulses because of the way its chip and its library work 
 
 With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
 Each drive pulse lasts the on-time $t_\text{on}$.
-From the start of one drive pulse to the start of the next is one period, which lasts the time $T$.
+From the start of one drive pulse to the start of the next is one period, which lasts the time $T$, [about 0.66 ms on Remo](#from-the-request-to-the-period).
 The duty cycle $D$ is the share of the period that the drive pulse takes:
 
 $$
@@ -356,6 +356,7 @@ In each row, compare the wave with its dashed line, the average $V_\text{average
 --8<-- "includes/actuation-pwm.html"
 
 The figure's supply of 9.6 V is the nominal voltage of [Remo's eight NiMH cells](../power-supply.md#remos-nimh-cells).
+Its period of about 0.66 ms is Remo's nominal PWM period, which [the box below](#from-the-request-to-the-period) calculates from the firmware's request.
 The plot shows voltage, not speed.
 A wheel at a duty cycle of 50 % need not turn at half of its full speed, because the speed also [depends on the load](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5).
 
@@ -413,7 +414,45 @@ The highest command leaves the input off for the last 16 counts of each period.
     - **Zero command:** A zero command calls `run(RELEASE)`, which sets both direction inputs low, then `setSpeed(0)`, which requests zero PWM duty. [Adafruit's library reference](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference) says that `RELEASE` cuts power to the motor and applies no braking. The firmware sends this same command to both motors [when the wheel command expires](../packages/diffbot_base/low-level.md#when-a-command-is-too-old).
     - **Duty cycle:** `Adafruit_DCMotor::setSpeed()` multiplies the magnitude by 16. The product is the count at which the PCA9685 switches the TB6612's PWM input low in each period, after it set the input high at count 0. [One PWM period in counts](#one-pwm-period-in-counts) explains the 16.
     - **Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
-    - **Frequency:** Adafruit's [guide](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts) names the FeatherWing's PCA9685 chip, which the Teensy controls over I2C. The board's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) shows that the PCA9685's outputs drive the TB6612's direction and PWM inputs. Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. Adafruit's [`Adafruit_MS_PWMServoDriver::setPWMFreq()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57) multiplies that request by 0.9 and calculates a prescaler setting of 3.24. It rounds that value to 3 and writes it to the PCA9685. The chip [divides its clock by the stored value plus 1](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), so each PWM count takes four clock ticks. With the PCA9685's typical 25 MHz clock, the nominal PWM frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the [smallest that the chip's prescaler takes](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), so 1526 Hz is its highest PWM frequency.
+    - **Frequency:** Adafruit's [guide](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts) names the FeatherWing's PCA9685 chip, which the Teensy controls over I2C. The board's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) shows that the PCA9685's outputs drive the TB6612's direction and PWM inputs. Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. The chip then runs at about 1526 Hz, as the calculation below shows.
+
+    <a id="from-the-request-to-the-period"></a>**From the request to the period:** the PCA9685 takes its counts from a clock, typically its internal oscillator of 25 MHz.
+    Its prescaler stores a whole number $p$, and each count lasts $p + 1$ ticks of the clock.
+    A period has 4096 counts, so the chip's [PWM frequency](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25) is
+
+    $$
+    f_\text{PWM} = \frac{f_\text{clock}}{4096 \, (p + 1)}
+    $$
+
+    Adafruit's [`Adafruit_MS_PWMServoDriver::setPWMFreq()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57) solves this formula for $p$.
+    Before that, it multiplies the requested frequency by 0.9, which its comment calls a correction for overshoot in the frequency setting.
+    It rounds the result to the nearest whole number and writes it to the chip:
+
+    $$
+    \begin{aligned}
+    p &= \operatorname{round}\left(\frac{25{,}000{,}000\ \text{Hz}}{4096 \cdot 0.9 \cdot 1600\ \text{Hz}} - 1\right) \\
+    &= \operatorname{round}(3.24) = 3
+    \end{aligned}
+    $$
+
+    With $p = 3$, each count takes four clock ticks, and the nominal PWM frequency and period are
+
+    $$
+    \begin{aligned}
+    f_\text{PWM} &= \frac{25{,}000{,}000\ \text{Hz}}{4096 \cdot (3 + 1)} \approx 1526\ \text{Hz} \\
+    T &= \frac{1}{f_\text{PWM}} \approx 0.66\ \text{ms}
+    \end{aligned}
+    $$
+
+    The value 3 is the [smallest that the chip's prescaler takes](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), so 1526 Hz is its highest PWM frequency.
+    The factor 0.9 changes nothing here: without it, the value before rounding would be 2.81, which also rounds to 3.
+    A command's on-time is its duty cycle times the period:
+
+    $$
+    t_\text{on} = D \, T = \frac{\lvert u \rvert}{256} \, T
+    $$
+
+    For $\lvert u \rvert = 128$, that is about 0.33 ms.
 
     These statements come from the code, the library and the datasheets.
     The frequency is a calculation: the frequency of the PCA9685's clock on Remo isn't measured.

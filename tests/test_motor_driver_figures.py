@@ -160,7 +160,7 @@ SMALLEST_PRESCALER = 3
 HIGHEST_FREQUENCY_HZ = 1526
 PERIOD_AT_THE_HIGHEST_FREQUENCY_MS = 0.65536
 # The number of Remo's cells as the page's text can write it, besides the digit
-COUNT_WORDS = {8: 'eight'}
+COUNT_WORDS = {4: 'four', 8: 'eight'}
 # The line of the page that shows the PWM figure, and the destination of the page's link to
 # Remo's cells on the Power Supply page
 PWM_INCLUDE_LINE = '--8<-- "includes/actuation-pwm.html"'
@@ -3011,19 +3011,42 @@ class TestPage(unittest.TestCase):
         self.assertIn(f'a signed motor command $u$ from −{figures.MAX_COMMAND} to '
                       f'{figures.MAX_COMMAND}', self.page)
 
-    def test_the_frequency_bullet_repeats_the_calculation(self) -> None:
+    def test_the_box_repeats_the_calculation_of_the_frequency_and_the_period(self) -> None:
+        """Search the page for each number and formula of the way from the request to T."""
         megahertz = figures.OSCILLATOR_HZ / 1_000_000
+        hertz = f'{figures.OSCILLATOR_HZ:,}'.replace(',', '{,}')
+        counts, request = figures.COUNTS_PER_PERIOD, figures.REQUESTED_FREQUENCY_HZ
+        factor, prescaler = figures.LIBRARY_FREQUENCY_FACTOR, figures.prescaler()
+        frequency, period = figures.frequency_hz(), figures.period_ms()
+        without_factor = figures.OSCILLATOR_HZ / counts / request - 1
+        self.assertEqual(math.floor(without_factor + 0.5), prescaler)
+        pulse = figures.pulse_of(figures.COUNTS_COMMAND)
         for expected in (
-                f'Remo requests {figures.REQUESTED_FREQUENCY_HZ} Hz',
-                f'and {figures.REQUESTED_FREQUENCY_HZ} is its default',
-                f'multiplies that request by {figures.LIBRARY_FREQUENCY_FACTOR:g}',
-                f'calculates a prescaler setting of {figures.prescaler_before_rounding():.2f}',
-                f'It rounds that value to {figures.prescaler()} and writes it to the PCA9685',
-                f"the PCA9685's typical {megahertz:g} MHz clock",
-                f'{figures.OSCILLATOR_HZ:,} Hz / ({figures.COUNTS_PER_PERIOD} × '
-                f'({figures.prescaler()} + 1)), about {figures.frequency_hz():.0f} Hz',
-                f'One period lasts about {figures.period_ms():.2f} ms',
-                f'so {figures.frequency_hz():.0f} Hz is its highest PWM frequency'):
+                f'Remo requests {request} Hz',
+                f'and {request} is its default',
+                f'The chip then runs at about {frequency:.0f} Hz',
+                f'its internal oscillator of {megahertz:g} MHz',
+                f'A period has {counts} counts',
+                f'f_\\text{{PWM}} = \\frac{{f_\\text{{clock}}}}{{{counts} \\, (p + 1)}}',
+                f'multiplies the requested frequency by {factor:g}',
+                f'\\frac{{{hertz}\\ \\text{{Hz}}}}{{{counts} \\cdot {factor:g} \\cdot '
+                f'{request}\\ \\text{{Hz}}}} - 1\\right) \\\\',
+                f'&= \\operatorname{{round}}({figures.prescaler_before_rounding():.2f}) = '
+                f'{prescaler}',
+                f'With $p = {prescaler}$, each count takes {COUNT_WORDS[prescaler + 1]} clock '
+                'ticks',
+                f'f_\\text{{PWM}} &= \\frac{{{hertz}\\ \\text{{Hz}}}}{{{counts} \\cdot '
+                f'({prescaler} + 1)}} \\approx {frequency:.0f}\\ \\text{{Hz}} \\\\',
+                f'T &= \\frac{{1}}{{f_\\text{{PWM}}}} \\approx {period:.2f}\\ \\text{{ms}}',
+                f"The value {prescaler} is the [smallest that the chip's prescaler takes]",
+                f'so {frequency:.0f} Hz is its highest PWM frequency',
+                f'would be {without_factor:.2f}, which also rounds to {prescaler}',
+                f't_\\text{{on}} = D \\, T = \\frac{{\\lvert u \\rvert}}'
+                f'{{{figures.MAX_COMMAND + 1}}} \\, T',
+                f'For $\\lvert u \\rvert = {pulse.command}$, that is about '
+                f'{pulse.duty * period:.2f} ms',
+                f'[about {period:.2f} ms on Remo](#from-the-request-to-the-period)',
+                f"Its period of about {period:.2f} ms is Remo's nominal PWM period"):
             self.assertIn(expected, self.page)
 
     def test_the_page_shows_every_figure_that_the_script_writes(self) -> None:
