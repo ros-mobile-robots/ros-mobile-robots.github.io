@@ -570,11 +570,12 @@ class TestCommutator(unittest.TestCase):
             self.assertEqual(on_plus, fed, rotation)
             self.assertEqual(on_minus, sorted(names - set(fed)) if fed else [], rotation)
 
-    def test_the_push_up_is_that_of_the_current_crossed_with_the_field(self) -> None:
+    def test_the_force_on_each_side_is_that_of_its_current_crossed_with_the_field(self) -> None:
+        """Compare the model's force on each side at both moments with the cross product."""
         for moment in figures.MOMENTS:
             for side in figures.WINDING_SIDES:
                 force = cross(current_direction(side, moment), FIELD)
-                self.assertEqual(figures.push_up(side, moment), force.y > 0,
+                self.assertEqual(figures.side_force_up(side, moment), force.y > 0,
                                  (moment.title, side.name))
 
     def test_both_sides_turn_the_rotor_counterclockwise_whenever_a_brush_feeds_them(
@@ -1279,20 +1280,25 @@ class TestDrawnCommutator(unittest.TestCase):
                 self.assertLess(reaches[0], rotor.radius, (layout_class, index))
                 self.assertGreater(reaches[-1], rotor.radius, (layout_class, index))
 
-    def test_a_ground_under_each_brush_hides_the_rotor_and_the_fields_line_behind_it(
+    def test_a_mask_under_each_brush_hides_the_rotor_and_the_fields_line_behind_it(
             self) -> None:
+        """Compare the masks' shapes with the brushes' and check the layers' order in each view."""
         for layout in figures.MOTOR_LAYOUTS:
             drawing = ElementTree.fromstring(figures.commutator_figure(layout))
             paths = [(path.get('class'), path.get('d')) for path in drawing.iter('path')]
             brushes = [shape for css_class, shape in paths if css_class == 'brush']
-            grounds = [shape for css_class, shape in paths if css_class == 'ground']
-            self.assertEqual(sorted(grounds), sorted(brushes), layout.css_class)
-            # A panel draws its parts in this order, and a later part covers an earlier one
-            order = [element.get('class') for element in drawing.iter()
-                     if element.get('class') in ('rotor', 'field', 'ground', 'current', 'brush')]
-            first_view = order[:len(order) // len(figures.MOMENTS)]
-            self.assertEqual(sorted(set(first_view), key=first_view.index),
-                             ['rotor', 'field', 'ground', 'current', 'brush'], layout.css_class)
+            masks = [shape for css_class, shape in paths if css_class == 'mask']
+            self.assertEqual(sorted(masks), sorted(brushes), layout.css_class)
+            for index in range(len(figures.MOMENTS)):
+                # A later element covers an earlier one
+                layers = drawn_classes(drawing, layout.panel(index))
+                first_mask = layers.index('mask')
+                for hidden in ('rotor', 'field'):
+                    last_hidden = max(place for place, layer in enumerate(layers)
+                                      if layer == hidden)
+                    self.assertLess(last_hidden, first_mask, (layout.css_class, index, hidden))
+                last_mask = max(place for place, layer in enumerate(layers) if layer == 'mask')
+                self.assertLess(last_mask, layers.index('brush'), (layout.css_class, index))
 
     def test_the_turn_arrow_runs_between_the_rotors_disc_and_the_magnets(self) -> None:
         for layout_class, index, moment in drawn_panels():
@@ -1701,18 +1707,26 @@ class TestDrawnWireForce(unittest.TestCase):
                     self.assertTrue(all(runs_clockwise(shape) for shape in shapes),
                                     layout.css_class)
 
-    def test_a_ground_under_each_magnets_near_end_hides_the_sides_behind_it(self) -> None:
+    def test_a_mask_under_each_magnets_near_end_hides_the_sides_behind_it(self) -> None:
+        """Check for each magnet its mask's shape and its place between the sides and the end."""
         for layout in figures.WIRE_LAYOUTS:
             drawing = ElementTree.fromstring(figures.wire_force_figure(layout))
-            paths = [(path.get('class'), path.get('d')) for path in drawing.iter('path')]
+            paths = [(path.get('class'), path.get('d', '')) for path in drawing.iter('path')]
             magnets = [shape for css_class, shape in paths if css_class == 'magnet']
-            grounds = [shape for css_class, shape in paths if css_class == 'ground']
-            self.assertEqual(sorted(grounds), sorted(magnets), layout.css_class)
-            order = [css_class for css_class, shape in paths
-                     if css_class in ('magnet-side', 'ground', 'magnet')]
-            self.assertEqual(sorted(set(order), key=lambda css_class: max(
-                place for place, drawn in enumerate(order) if drawn == css_class)),
-                ['magnet-side', 'ground', 'magnet'], layout.css_class)
+            self.assertEqual(len(magnets), len(drawn_paths(drawing, 'magnet-side')),
+                             layout.css_class)
+            for magnet in magnets:
+                # The sides of a magnet start at the corners of its near end
+                corner = path_shapes(magnet)[0][0]
+                sides = only(place for place, (css_class, shape) in enumerate(paths)
+                             if css_class == 'magnet-side'
+                             and any(distance(corner, other) < SAME_POINT
+                                     for part in path_shapes(shape) for other in part))
+                # A later element covers an earlier one. The mask has the near end's shape
+                mask = only(place for place, drawn in enumerate(paths)
+                            if drawn == ('mask', magnet))
+                self.assertTrue(sides < mask < paths.index(('magnet', magnet)),
+                                layout.css_class)
 
     def test_the_caption_names_the_fingers_of_the_right_hand_rule(self) -> None:
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>',

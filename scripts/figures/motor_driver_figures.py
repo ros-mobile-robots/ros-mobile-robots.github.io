@@ -10,7 +10,7 @@ one of them, by the width of the page's text column:
 - includes/actuation-commutator.html: a motor with a single winding, seen along its shaft, at
   the start and half a turn later. The magnets and the brushes stay in place, and the rotor
   turns with the winding and the commutator. The brushes and the commutator feed the side of
-  the winding next to the N magnet at both moments, so the field's push turns the rotor the
+  the winding next to the N magnet at both moments, so the field's force turns the rotor the
   same way.
 - includes/actuation-h-bridge.html: an H-bridge in four modes, forward, reverse, coast and
   brake, with the switches that are closed and the path of the current. The modes and their
@@ -165,13 +165,13 @@ ARC_STEP = 5  # the most degrees between two points of a drawn arc
 FIXED_PART_STYLE = f'fill:{FG_LIGHT};fill-opacity:.25;stroke:{FG};stroke-width:1.2'
 # The rules of what a view along the shaft draws. Each meaning has a line of its own: the field
 # a dotted line with an open arrowhead, a current the highlight of the H-bridge's current with a
-# filled arrowhead, a force a solid arrow. A ground has the page's color. It hides what lies
+# filled arrowhead, a force a solid arrow. A mask has the page's color. It hides what lies
 # behind a part whose fill lets the page show through
 MOTOR_VIEW_RULES = (
     CURRENT_RULE,
     CURRENT_HEAD_RULE,
     ('.ac-fig .magnet', FIXED_PART_STYLE),
-    ('.ac-fig .ground', f'fill:{BG}'),
+    ('.ac-fig .mask', f'fill:{BG}'),
     ('.ac-fig .pole', 'font-size:14px;font-weight:700'),
     ('.ac-fig .field', f'fill:none;stroke:{FG};stroke-width:1.5;stroke-dasharray:0.1 3.6;'
                        'stroke-linecap:round'),
@@ -187,7 +187,7 @@ MOTOR_VIEW_RULES = (
 
 
 def force_up(current_into_page: bool) -> bool:
-    """Return whether the field pushes a wire along the shaft up, from the wire's current.
+    """Return whether the force on a wire along the shaft points up, from the wire's current.
 
     The force is the cross product of the current's direction and the field. For the field along
     +x, a current out of the page, along +z, gives a force along z × x = +y, which is up, and a
@@ -457,7 +457,7 @@ def draw_magnet_sides(drawing: Drawing, center: Point) -> None:
     """Add what the viewer sees behind each magnet's near end: its sides, to MAGNET_DEPTH.
 
     The two edges from the corners of a magnet's upper end part the side that looks up from the
-    sides next to it. A ground under the near end hides the sides behind it.
+    sides next to it. A mask under the near end hides the sides behind it.
     """
     for middle in (N_MAGNET_ANGLE, S_MAGNET_ANGLE):
         outline = magnet_outline(center, middle)
@@ -467,7 +467,7 @@ def draw_magnet_sides(drawing: Drawing, center: Point) -> None:
         for radius in (MAGNET_INNER_RADIUS, MAGNET_OUTER_RADIUS):
             corner = point_around(center, radius, upper_end_angle(middle))
             drawing.line(path_through([corner, receded(corner, MAGNET_DEPTH)]), 'magnet-crease')
-        drawing.line(path_through(outline, closed=True), 'ground')
+        drawing.line(path_through(outline, closed=True), 'mask')
 
 
 def draw_wire_body(drawing: Drawing, near: Point) -> None:
@@ -615,8 +615,8 @@ def current_into_page(side: WindingSide, moment: Moment) -> bool:
     return side == fed_side(moment)
 
 
-def push_up(side: WindingSide, moment: Moment) -> bool:
-    """Return whether the field pushes a side up, from the side's current at a moment."""
+def side_force_up(side: WindingSide, moment: Moment) -> bool:
+    """Return whether the force on a side points up, from the side's current at a moment."""
     return force_up(current_into_page(side, moment))
 
 
@@ -815,10 +815,10 @@ def brush_outline(shaft: Point, brush_angle: float) -> List[Point]:
             for across, out in corners]
 
 
-def draw_brush_grounds(drawing: Drawing, shaft: Point) -> None:
-    """Add the ground under each brush, which hides the rotor and the field's line behind it."""
+def draw_brush_masks(drawing: Drawing, shaft: Point) -> None:
+    """Add the mask under each brush, which hides the rotor and the field's line behind it."""
     for brush_angle in (PLUS_BRUSH_ANGLE, MINUS_BRUSH_ANGLE):
-        drawing.line(path_through(brush_outline(shaft, brush_angle), closed=True), 'ground')
+        drawing.line(path_through(brush_outline(shaft, brush_angle), closed=True), 'mask')
 
 
 def draw_brushes(drawing: Drawing, shaft: Point) -> None:
@@ -841,7 +841,7 @@ def draw_side(drawing: Drawing, shaft: Point, side: WindingSide, moment: Moment)
     """
     middle = point_around(shaft, SIDE_RADIUS, side_angle(side, moment))
     draw_conductor(drawing, middle, current_into_page(side, moment))
-    up = push_up(side, moment)
+    up = side_force_up(side, moment)
     draw_force(drawing, middle, up)
     label_y = middle.y + SIDE_LABEL_BELOW if up else middle.y - SIDE_LABEL_ABOVE
     drawing.text(middle.x, label_y, side.name, 'name strong', 'middle')
@@ -885,7 +885,7 @@ def draw_moment(drawing: Drawing, panel: MotorPanel, moment: Moment) -> None:
     drawing.circle(shaft.x, shaft.y, ROTOR_RADIUS, 'rotor')
     draw_field_lines(drawing, shaft, Span(-SIDE_RADIUS - CONDUCTOR_RADIUS,
                                           SIDE_RADIUS + CONDUCTOR_RADIUS))
-    draw_brush_grounds(drawing, shaft)
+    draw_brush_masks(drawing, shaft)
     draw_segments(drawing, shaft, moment)
     draw_winding_current(drawing, shaft, moment)
     draw_links(drawing, shaft, moment)
