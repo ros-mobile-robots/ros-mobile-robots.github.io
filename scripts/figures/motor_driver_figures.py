@@ -1,6 +1,6 @@
 """Generate the figures of the page DC Motors and Motor Drivers, docs/theory/actuation.md.
 
-The script writes eleven includes, inline SVG that follows the site's light and dark colors.
+The script writes twelve includes, inline SVG that follows the site's light and dark colors.
 An include of the motor or of PWM's waves holds a narrow layout for phones and a wide one, 1.5
 times as wide, for wider screens. CSS shows one of them, by the width of the page's text
 column. An include of the H-bridge holds one drawing for every width, which the page sets
@@ -33,6 +33,9 @@ beside its text, beside another drawing or between two paragraphs:
   one PWM period of a forward command on Remo. During a drive pulse the switches of Forward
   are closed, and between two pulses those of Brake, with the winding's current still in the
   pulse's direction.
+- includes/actuation-pwm-counts.html: one PWM period in the 4096 counts of the PCA9685's
+  counter, with the pulse of one command, and the end of that pulse enlarged, where one step
+  of the command is 16 counts.
 
 Each include starts with its own style element. The theme shows a section of this page over a
 link to it on another page, and the figure in that preview needs its styles there too.
@@ -1704,8 +1707,161 @@ def pwm_brake_include() -> str:
     return one_drawing_include(pwm_brake_figure())
 
 
+# One PWM period in counts of the PCA9685's counter, with the pulse of one command, and the end
+# of that pulse enlarged. The chip's 12-bit counter runs from 0 to COUNTS_PER_PERIOD - 1 in each
+# period (its datasheet, section 7.3.3). Adafruit's library switches the output on at count 0
+# and off at the command times COUNTS_PER_STEP (Adafruit_MotorShield::setPWM())
+COUNTS_COMMAND = 128
+COUNTS_LEFT = 46  # a count axis starts here, after its name
+COUNTS_RIGHT_MARGIN = 16
+COUNTS_WAVE_TOP = 44  # the high level of the period's wave
+COUNT_AXIS_DROP = 14  # from the low level of a wave to the count axis under it
+AXIS_NAME_GAP = 8  # from a count axis's start to the end of its name
+TICK_LENGTH = 5
+COUNT_TICK_LENGTH = 3  # of the tick of a single count, in the enlarged row
+TICK_LABEL_DROP = 16  # from a count axis to the baseline of its numbers
+AXIS_QUARTERS = 4  # the period's axis has a number at each quarter of the period
+ZOOM_MARK_HALF_WIDTH = 6  # of the dashed box around the pulse's end
+ZOOM_MARK_MARGIN = 4  # of that box above the wave's high level and below its low level
+ZOOM_REACH = 24  # the enlarged row shows this many counts to each side: a step and a half
+ZOOM_NOTE_Y = 140  # the baseline of the line that says what the lower row enlarges
+ZOOM_FRAME_TOP = 148
+ZOOM_WAVE_TOP = 174
+ZOOM_FRAME_MARGIN = 6  # of the frame below the enlarged wave's low level
+STEP_BRACKET_DROP = 24  # from the enlarged wave's high level to the bracket of one step
+STEP_LABEL_RISE = 5  # from that bracket to the baseline of its label
+COUNTS_HEIGHT = 258
+COUNTS_RULES = COMMON_RULES + (
+    ('.ac-fig .wave', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.ac-fig .edge', f'fill:none;stroke:{FG};stroke-width:1.4;stroke-dasharray:4 3'),
+    ('.ac-fig .axis', f'fill:none;stroke:{FG_LIGHT};stroke-width:1'),
+    ('.ac-fig .dimension', f'fill:none;stroke:{FG_LIGHT};stroke-width:1'),
+    ('.ac-fig .zoom', f'fill:none;stroke:{FG_LIGHT};stroke-width:1;stroke-dasharray:3 3'),
+)
+
+
+class CountAxis(NamedTuple):
+    """A count axis: the counts at its two ends, and the x of those ends."""
+
+    first: int
+    last: int
+    left: float
+    right: float
+
+    def x(self, count: float) -> float:
+        """Return the x of a count."""
+        share = (count - self.first) / (self.last - self.first)
+        return self.left + share * (self.right - self.left)
+
+
+def period_axis(layout: PwmLayout) -> CountAxis:
+    """Return the axis of one whole period, from count 0 to the start of the next period."""
+    return CountAxis(0, COUNTS_PER_PERIOD, COUNTS_LEFT, layout.width - COUNTS_RIGHT_MARGIN)
+
+
+def zoom_axis(layout: PwmLayout, pulse: Pulse) -> CountAxis:
+    """Return the axis of the enlarged row: ZOOM_REACH counts to each side of a pulse's end."""
+    return CountAxis(pulse.counts - ZOOM_REACH, pulse.counts + ZOOM_REACH, COUNTS_LEFT,
+                     layout.width - COUNTS_RIGHT_MARGIN)
+
+
+def draw_count_axis(drawing: Drawing, axis: CountAxis, y: float, numbered: Sequence[int],
+                    count_ticks: bool = False) -> None:
+    """Add a count axis at y, with a tick and a number at each numbered count.
+
+    With count_ticks, every single count of the axis has a short tick too.
+    """
+    drawing.line(f'M{axis.left:g},{y:g} H{axis.right:g}', 'axis')
+    if count_ticks:
+        drawing.line(' '.join(f'M{axis.x(count):g},{y:g} V{y + COUNT_TICK_LENGTH:g}'
+                              for count in range(axis.first, axis.last + 1)), 'axis')
+    for count in numbered:
+        drawing.line(f'M{axis.x(count):g},{y:g} V{y + TICK_LENGTH:g}', 'axis')
+        drawing.text(axis.x(count), y + TICK_LABEL_DROP, str(count), 'note', 'middle')
+    drawing.text(axis.left - AXIS_NAME_GAP, y + TICK_LABEL_DROP, 'count', 'note', 'end')
+
+
+def draw_period_in_counts(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> None:
+    """Add one period over its count axis: on from count 0 to the count of a pulse's end.
+
+    A dashed box marks the pulse's end, which the lower row enlarges.
+    """
+    high_y, low_y = COUNTS_WAVE_TOP, COUNTS_WAVE_TOP + WAVE_HEIGHT
+    off_x = axis.x(pulse.counts)
+    drawing.line(f'M{axis.left:g},{low_y:g} V{high_y:g} H{off_x:g} V{low_y:g} H{axis.right:g}',
+                 'wave')
+    drawing.text((axis.left + off_x) / 2, high_y - LEVEL_LABEL_GAP,
+                 f'on for {pulse.counts} counts', 'note', 'middle')
+    drawing.rect(off_x - ZOOM_MARK_HALF_WIDTH, high_y - ZOOM_MARK_MARGIN,
+                 2 * ZOOM_MARK_HALF_WIDTH, WAVE_HEIGHT + 2 * ZOOM_MARK_MARGIN, 'zoom', 2)
+    quarter = COUNTS_PER_PERIOD // AXIS_QUARTERS
+    draw_count_axis(drawing, axis, low_y + COUNT_AXIS_DROP,
+                    [index * quarter for index in range(AXIS_QUARTERS + 1)])
+
+
+def draw_pulse_end_enlarged(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> None:
+    """Add the enlarged end of a pulse, with the ends for one step less and one step more.
+
+    The pulse's own end is the solid edge. The dashed edges are the ends for the commands one
+    below and one above, and a bracket spans the counts of one step.
+    """
+    high_y, low_y = ZOOM_WAVE_TOP, ZOOM_WAVE_TOP + WAVE_HEIGHT
+    off_x = axis.x(pulse.counts)
+    drawing.text(axis.left, ZOOM_NOTE_Y, 'the dashed box, enlarged', 'note')
+    drawing.rect(axis.left, ZOOM_FRAME_TOP, axis.right - axis.left,
+                 low_y + ZOOM_FRAME_MARGIN - ZOOM_FRAME_TOP, 'zoom', 2)
+    drawing.line(f'M{axis.left:g},{high_y:g} H{off_x:g} V{low_y:g} H{axis.right:g}', 'wave')
+    drawing.text(off_x, high_y - LEVEL_LABEL_GAP, f'command {pulse.command}', 'note strong',
+                 'middle')
+    for step in (-1, 1):
+        neighbor = pulse_of(pulse.command + step)
+        drawing.line(f'M{axis.x(neighbor.counts):g},{high_y:g} V{low_y:g}', 'edge')
+        drawing.text(axis.x(neighbor.counts), high_y - LEVEL_LABEL_GAP,
+                     f'command {neighbor.command}', 'note', 'middle')
+    step_end_x = axis.x(pulse.counts + COUNTS_PER_STEP)
+    bracket_y = high_y + STEP_BRACKET_DROP
+    drawing.line(f'M{off_x:g},{bracket_y:g} H{step_end_x:g} M{off_x:g},{bracket_y - 3:g} '
+                 f'V{bracket_y + 3:g} M{step_end_x:g},{bracket_y - 3:g} V{bracket_y + 3:g}',
+                 'dimension')
+    drawing.text((off_x + step_end_x) / 2, bracket_y - STEP_LABEL_RISE,
+                 f'{COUNTS_PER_STEP} counts', 'note', 'middle')
+    draw_count_axis(drawing, axis, low_y + ZOOM_FRAME_MARGIN + COUNT_AXIS_DROP,
+                    [pulse.counts + step * COUNTS_PER_STEP for step in (-1, 0, 1)],
+                    count_ticks=True)
+
+
+def pwm_counts_figure(layout: PwmLayout) -> str:
+    """Return the SVG element of one period in counts and its pulse's end, in a layout."""
+    pulse = pulse_of(COUNTS_COMMAND)
+    drawing = Drawing()
+    drawing.text(4, AXES_LABEL_Y, f'one PWM period: {COUNTS_PER_PERIOD} counts', 'note')
+    draw_period_in_counts(drawing, period_axis(layout), pulse)
+    draw_pulse_end_enlarged(drawing, zoom_axis(layout, pulse), pulse)
+    return svg_element(
+        f'{layout.css_class}-counts', f'ac-fig {layout.css_class}',
+        (layout.width, COUNTS_HEIGHT),
+        f'One PWM period in counts, with the pulse of the command {pulse.command}',
+        drawing.elements,
+        description=(f'The upper row shows one period of {COUNTS_PER_PERIOD} counts. The PWM '
+                     f'input is on from count 0 to count {pulse.counts} and off for the rest of '
+                     'the period. The lower row enlarges the end of the pulse. The pulses of '
+                     f'the commands {pulse.command - 1} and {pulse.command + 1} end '
+                     f'{COUNTS_PER_STEP} counts earlier and {COUNTS_PER_STEP} counts later.'),
+        markers=())
+
+
+def pwm_counts_include() -> str:
+    """Return the include of one period in counts."""
+    pulse = pulse_of(COUNTS_COMMAND)
+    return figure_include(
+        COUNTS_RULES, [pwm_counts_figure(layout) for layout in PWM_LAYOUTS],
+        f'At the command {pulse.command}, the PWM input is on from count 0 to count '
+        f'{pulse.counts} of the {COUNTS_PER_PERIOD} counts of a period. The lower row enlarges '
+        f"the pulse's end: each step of the command moves it by {COUNTS_PER_STEP} counts.")
+
+
 def main() -> None:
-    """Write the eleven includes."""
+    """Write the twelve includes."""
     write_include('includes/actuation-wire-force.html', wire_force_include())
     write_include('includes/actuation-commutator.html', commutator_include())
     write_include('includes/actuation-h-bridge.html', bridge_parts_include())
@@ -1715,6 +1871,7 @@ def main() -> None:
     write_include('includes/actuation-pwm.html', pwm_include())
     write_include('includes/actuation-pwm-drive.html', pwm_drive_include())
     write_include('includes/actuation-pwm-brake.html', pwm_brake_include())
+    write_include('includes/actuation-pwm-counts.html', pwm_counts_include())
 
 
 if __name__ == '__main__':

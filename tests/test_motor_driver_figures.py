@@ -69,6 +69,8 @@ BRIDGE_INCLUDES = (PARTS_INCLUDE,) + tuple(MODE_INCLUDES.values()) + (DIODES_INC
 PWM_STATE_INCLUDES = {'drive pulse': 'actuation-pwm-drive.html',
                       'between pulses': 'actuation-pwm-brake.html'}
 ONE_DRAWING_INCLUDES = BRIDGE_INCLUDES + tuple(PWM_STATE_INCLUDES.values())
+# The include of the figure with one PWM period in counts
+COUNTS_INCLUDE = 'actuation-pwm-counts.html'
 # The includes that the script has to write, each with the accessible name of its drawings.
 # The names stand here on their own, so that a script that renames one fails a test
 DRAWING_TITLES = {
@@ -82,6 +84,7 @@ DRAWING_TITLES = {
     DIODES_INCLUDE: 'The H-bridge with its diodes, just after Forward: all switches open',
     PWM_STATE_INCLUDES['drive pulse']: 'PWM on Remo, drive pulse: Q1 and Q4 closed',
     PWM_STATE_INCLUDES['between pulses']: 'PWM on Remo, between pulses: Q2 and Q4 closed',
+    COUNTS_INCLUDE: 'One PWM period in counts, with the pulse of the command 128',
     'actuation-pwm.html': 'Motor voltage at three PWM duty cycles'}
 # An include of the H-bridge holds one drawing for every width. Each other include holds a
 # narrow and a wide layout of its drawing
@@ -142,6 +145,13 @@ NOMINAL_ROW = re.compile(r'^\| Nominal \| (?P<cell>[\d.]+) V \| (?P<pack>[\d.]+)
 # What the firmware and Adafruit's library 1.1.4 give, calculated by hand from their code
 HIGHEST_COMMAND = 255
 COUNTS_OF_THE_HIGHEST_COMMAND = 4080
+# The counts figure: its command, the counts of one step of the command and of one period, from
+# Adafruit's library and the PCA9685's datasheet, and the counts that its lower row shows to
+# each side of the pulse's end, a step and a half
+COUNTS_FIGURE_COMMAND = 128
+COUNTS_OF_ONE_STEP = 16
+COUNTS_OF_ONE_PERIOD = 4096
+ENLARGED_COUNTS_EACH_SIDE = 24
 LIBRARY_FREQUENCY_HZ = 1440
 PRESCALER_BEFORE_ROUNDING = 3.2386
 # The smallest prescaler of the PCA9685 and its highest PWM frequency with the 25 MHz clock, from
@@ -567,6 +577,46 @@ def drawn_rows(drawing: ElementTree.Element) -> List[DrawnRow]:
     average_lines = [only(pieces) for pieces in drawn_paths(drawing, 'average')]
     waves = sorted(drawn_paths(drawing, 'wave'), key=lambda wave: wave[0].y1)
     return [drawn_row(wave, labels, average_lines) for wave in waves]
+
+
+class DrawnCountRow(NamedTuple):
+    """One row of the counts figure: its wave, and its axis with the x of each number's tick."""
+
+    wave: List[Segment]
+    axis: Segment
+    numbers: Dict[int, float]  # the x of each numbered tick, by its number
+    count_ticks: List[float]  # the x of the short ticks of single counts, from left to right
+
+    @property
+    def falling_edge_x(self) -> float:
+        """Return the x where the wave goes from its upper level down to its lower one."""
+        return only(piece.x1 for piece in self.wave
+                    if piece.x1 == piece.x2 and piece.y2 > piece.y1)
+
+
+def drawn_count_rows(drawing: ElementTree.Element) -> List[DrawnCountRow]:
+    """Return the two rows of a drawing of the counts figure, the upper one first.
+
+    A row's axis is the level line of the axis class under its wave. A numbered tick is an
+    upright piece on that line with a number under it. The ticks of single counts are the
+    pieces of the one path that draws them all.
+    """
+    labels = drawn_labels(drawing)
+    lines = drawn_paths(drawing, 'axis')
+    axes = sorted((only(line) for line in lines if len(line) == 1 and line[0].y1 == line[0].y2),
+                  key=lambda axis: axis.y1)
+    waves = sorted(drawn_paths(drawing, 'wave'), key=lambda wave: wave[0].y1)
+    rows = []
+    for wave, axis in zip(waves, axes):
+        ticks = [only(line) for line in lines if len(line) == 1 and line[0].x1 == line[0].x2
+                 and line[0].y1 == axis.y1]
+        numbers = {int(label.text): label.x for label in labels if label.text.isdigit()
+                   and axis.y1 < label.y < axis.y1 + BELOW_WAVE_REACH
+                   and any(tick.x1 == label.x for tick in ticks)}
+        count_ticks = [piece.x1 for line in lines if len(line) > 1 for piece in line
+                       if piece.y1 == axis.y1]
+        rows.append(DrawnCountRow(wave, axis, numbers, count_ticks))
+    return rows
 
 
 def switches_on_a_path(path: str) -> Set[str]:
@@ -2531,6 +2581,15 @@ class TestPwm(unittest.TestCase):
         self.assertEqual(figures.pulse_of(figures.MAX_COMMAND).counts,
                          COUNTS_OF_THE_HIGHEST_COMMAND)
 
+    def test_the_counts_figure_shows_a_command_of_the_voltage_figure(self) -> None:
+        """Compare the counts figure's command and its counts with the library's numbers."""
+        self.assertEqual(figures.COUNTS_COMMAND, COUNTS_FIGURE_COMMAND)
+        self.assertIn(figures.COUNTS_COMMAND, figures.COMMANDS)
+        self.assertEqual((figures.COUNTS_PER_STEP, figures.COUNTS_PER_PERIOD),
+                         (COUNTS_OF_ONE_STEP, COUNTS_OF_ONE_PERIOD))
+        self.assertEqual(figures.pulse_of(figures.COUNTS_COMMAND).counts,
+                         COUNTS_OF_ONE_STEP * COUNTS_FIGURE_COMMAND)
+
     def test_a_reverse_command_has_the_duty_cycle_of_its_magnitude(self) -> None:
         forward_command = 128
         self.assertEqual(figures.pulse_of(-forward_command).duty,
@@ -2764,6 +2823,149 @@ class TestDrawnPwmStates(unittest.TestCase):
                          {SWITCH_PLACES[('right', 'lower')]})
 
 
+class TestDrawnPwmCounts(unittest.TestCase):
+    """The counts figure shows one PWM period in counts and the end of one command's pulse.
+
+    The tests read both layouts of the committed include. Its numbers come from Adafruit's
+    library and the PCA9685's datasheet: 16 counts for each step of the command, and 4096
+    counts in a period.
+    """
+
+    def setUp(self) -> None:
+        """Read the rows of both layouts from the committed include."""
+        self.drawings = include_drawings(COUNTS_INCLUDE)
+        self.rows = [(drawing.get('class'), drawn_count_rows(drawing))
+                     for drawing in self.drawings]
+        self.pulse_end = COUNTS_OF_ONE_STEP * COUNTS_FIGURE_COMMAND
+
+    def test_the_upper_axis_counts_one_period_in_quarters(self) -> None:
+        """Compare the numbers at the upper axis's ticks, and their places, with one period."""
+        quarter = COUNTS_OF_ONE_PERIOD // 4
+        for layout_class, (period, _) in self.rows:
+            self.assertEqual(sorted(period.numbers), [index * quarter for index in range(5)],
+                             layout_class)
+            self.assertEqual((period.numbers[0], period.numbers[COUNTS_OF_ONE_PERIOD]),
+                             (period.axis.x1, period.axis.x2), layout_class)
+            width = period.axis.x2 - period.axis.x1
+            for count, x in period.numbers.items():
+                self.assertAlmostEqual(x, period.axis.x1 + count / COUNTS_OF_ONE_PERIOD * width,
+                                       COORDINATE_PLACES, (layout_class, count))
+
+    def test_the_upper_wave_is_on_from_count_0_to_16_times_the_command(self) -> None:
+        """Compare the wave's rise, its upper level and its fall with the ticks of the axis."""
+        for layout_class, (period, _) in self.rows:
+            rise, high, fall, low = period.wave
+            self.assertEqual((rise.x1, rise.x2), (period.numbers[0], period.numbers[0]),
+                             layout_class)
+            self.assertLess(rise.y2, rise.y1, layout_class)
+            self.assertEqual((high.y1, high.y2), (rise.y2, rise.y2), layout_class)
+            self.assertEqual(fall.x1, period.numbers[self.pulse_end], layout_class)
+            self.assertEqual(period.falling_edge_x, fall.x1, layout_class)
+            self.assertEqual((low.y1, low.x2), (rise.y1, period.numbers[COUNTS_OF_ONE_PERIOD]),
+                             layout_class)
+
+    def test_the_text_over_the_pulse_gives_its_counts(self) -> None:
+        """Find the line of text over the upper wave's pulse."""
+        for drawing, (layout_class, (period, _)) in zip(self.drawings, self.rows):
+            over = only(label for label in drawn_labels(drawing)
+                        if label.text.startswith('on for '))
+            self.assertEqual(over.text, f'on for {self.pulse_end} counts', layout_class)
+            self.assertTrue(period.numbers[0] < over.x < period.falling_edge_x, layout_class)
+            self.assertLess(over.y, min(piece.y1 for piece in period.wave), layout_class)
+
+    def test_the_lower_row_shows_a_step_and_a_half_to_each_side_of_the_pulses_end(self) -> None:
+        """Compare the lower wave's fall and its axis's numbers and ticks with the counts."""
+        reach = ENLARGED_COUNTS_EACH_SIDE
+        for layout_class, (_, enlarged) in self.rows:
+            self.assertEqual(sorted(enlarged.numbers),
+                             [self.pulse_end + step * COUNTS_OF_ONE_STEP for step in (-1, 0, 1)],
+                             layout_class)
+            self.assertEqual(enlarged.falling_edge_x, enlarged.numbers[self.pulse_end],
+                             layout_class)
+            # One short tick for each count, from the axis's start to its end
+            self.assertEqual(len(enlarged.count_ticks), 2 * reach + 1, layout_class)
+            self.assertEqual((enlarged.count_ticks[0], enlarged.count_ticks[-1]),
+                             (enlarged.axis.x1, enlarged.axis.x2), layout_class)
+            for count, x in enlarged.numbers.items():
+                index = count - (self.pulse_end - reach)
+                self.assertAlmostEqual(enlarged.count_ticks[index], x, COORDINATE_PLACES,
+                                       (layout_class, count))
+
+    def test_sixteen_counts_lie_between_the_ends_of_two_neighboring_commands(self) -> None:
+        """Count the single counts' ticks between two numbered ticks of the lower axis."""
+        for layout_class, (_, enlarged) in self.rows:
+            numbered = sorted(enlarged.numbers.values())
+            for left, right in zip(numbered, numbered[1:]):
+                between = [x for x in enlarged.count_ticks
+                           if left - 1e-6 <= x <= right + 1e-6]
+                self.assertEqual(len(between) - 1, COUNTS_OF_ONE_STEP, layout_class)
+
+    def test_each_end_in_the_lower_row_has_the_command_that_gives_it(self) -> None:
+        """Read the command over the solid edge and over the two dashed edges."""
+        for drawing, (layout_class, (_, enlarged)) in zip(self.drawings, self.rows):
+            labels = drawn_labels(drawing)
+            dashed = sorted(only(edge).x1 for edge in drawn_paths(drawing, 'edge'))
+            solid = enlarged.falling_edge_x
+            self.assertEqual(sorted(dashed + [solid]), sorted(enlarged.numbers.values()),
+                             layout_class)
+            for count, x in enlarged.numbers.items():
+                command = only(label for label in labels
+                               if label.text.startswith('command ') and label.x == x)
+                self.assertEqual(command.text, f'command {count // COUNTS_OF_ONE_STEP}',
+                                 (layout_class, count))
+                # The figure's own command is the bold one, at the solid edge
+                self.assertEqual('strong' in command.css_class.split(), x == solid,
+                                 (layout_class, count))
+
+    def test_the_bracket_spans_one_step_and_names_its_counts(self) -> None:
+        """Compare the bracket's two ends with the solid edge and the next dashed edge."""
+        for drawing, (layout_class, (_, enlarged)) in zip(self.drawings, self.rows):
+            level = only(piece for piece in only(drawn_paths(drawing, 'dimension'))
+                         if piece.y1 == piece.y2)
+            self.assertEqual((level.x1, level.x2),
+                             (enlarged.numbers[self.pulse_end],
+                              enlarged.numbers[self.pulse_end + COUNTS_OF_ONE_STEP]),
+                             layout_class)
+            name = only(label for label in drawn_labels(drawing)
+                        if label.text == f'{COUNTS_OF_ONE_STEP} counts')
+            self.assertAlmostEqual(name.x, (level.x1 + level.x2) / 2, COORDINATE_PLACES,
+                                   layout_class)
+            self.assertLess(name.y, level.y1, layout_class)
+
+    def test_a_dashed_box_marks_the_pulses_end_and_a_dashed_frame_holds_its_enlargement(
+            self) -> None:
+        """Check what the two dashed rectangles hold, and their dash pattern in the style."""
+        dashes = emitted_rule_value(COUNTS_INCLUDE, '.ac-fig .zoom', 'stroke-dasharray')
+        self.assertTrue(all(float(length) > 0 for length in dashes.split()), dashes)
+        for drawing, (layout_class, (period, enlarged)) in zip(self.drawings, self.rows):
+            mark, frame = sorted(drawn_boxes(drawing, 'zoom'), key=lambda box: box.y)
+            # The small box holds the upper wave's falling edge and nothing else of the wave
+            fall = only(piece for piece in period.wave if piece.x1 == period.falling_edge_x
+                        and piece.x1 == piece.x2)
+            self.assertTrue(box_holds(mark, fall.x1, fall.y1) and
+                            box_holds(mark, fall.x2, fall.y2), layout_class)
+            self.assertFalse(box_holds(mark, period.numbers[0], fall.y1), layout_class)
+            # The frame spans the lower axis and holds the lower wave's two levels
+            self.assertEqual((frame.x, frame.x + frame.width),
+                             (enlarged.axis.x1, enlarged.axis.x2), layout_class)
+            for piece in enlarged.wave:
+                self.assertTrue(frame.y < piece.y1 < frame.y + frame.height, layout_class)
+            note = only(label for label in drawn_labels(drawing)
+                        if label.text == 'the dashed box, enlarged')
+            self.assertTrue(mark.y + mark.height < note.y < frame.y, layout_class)
+
+    def test_the_top_line_and_the_caption_give_the_figures_counts(self) -> None:
+        """Read the numbers in the drawing's top line and in the include's caption."""
+        for drawing in self.drawings:
+            top = min(drawn_labels(drawing), key=lambda label: label.y)
+            self.assertEqual(top.text, f'one PWM period: {COUNTS_OF_ONE_PERIOD} counts')
+        include = (ROOT / 'includes' / COUNTS_INCLUDE).read_text(encoding='utf-8')
+        caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
+        self.assertEqual([int(number) for number in re.findall(r'\d+', caption)],
+                         [COUNTS_FIGURE_COMMAND, 0, self.pulse_end, COUNTS_OF_ONE_PERIOD,
+                          COUNTS_OF_ONE_STEP])
+
+
 class TestPage(unittest.TestCase):
     """The page's text repeats the numbers that the script calculates."""
 
@@ -2777,13 +2979,33 @@ class TestPage(unittest.TestCase):
                     for pulse in figures.pulses() + (figures.pulse_of(figures.MAX_COMMAND),)]
         self.assertEqual(rows, expected)
 
-    def test_the_duty_formula_has_the_librarys_counts(self) -> None:
-        self.assertIn(f'D = \\frac{{{figures.COUNTS_PER_STEP} \\cdot \\lvert u \\rvert}}'
-                      f'{{{figures.COUNTS_PER_PERIOD}}}', self.page)
-        self.assertIn(f'It divides each PWM period into {figures.COUNTS_PER_PERIOD} '
-                      'equal time slots', self.page)
-        self.assertIn(f'switches the voltage on for {figures.COUNTS_PER_STEP} more counts',
-                      self.page)
+    def test_the_counts_passage_derives_the_factor_and_the_duty_formula(self) -> None:
+        """Search the page for the counter's values, the factor and the worked example."""
+        step, period = figures.COUNTS_PER_STEP, figures.COUNTS_PER_PERIOD
+        values = figures.MAX_COMMAND + 1
+        pulse = figures.pulse_of(figures.COUNTS_COMMAND)
+        highest = figures.pulse_of(figures.MAX_COMMAND)
+        self.assertEqual((2 ** 12, 2 ** figures.PWM_BITS, period // values),
+                         (period, values, step))
+        self.assertEqual(pulse.duty, 0.5)
+        for expected in (
+                f'[counts from 0 to {period - 1}]',
+                f'$2^{{12}} = {period}$ values',
+                f'on at count 0 and off at count ${step} \\cdot \\lvert u \\rvert$',
+                f'from 0 to {figures.MAX_COMMAND}, which has $2^{figures.PWM_BITS} = {values}$ '
+                f'values, and ${period} / {values} = {step}$',
+                f'each step keeps the input on for {step} more counts',
+                f'For $\\lvert u \\rvert = {pulse.command}$, the input is on for '
+                f'${step} \\cdot {pulse.command} = {pulse.counts}$ of the {period} counts, half '
+                'of the period',
+                f'D = \\frac{{{step} \\cdot \\lvert u \\rvert}}{{{period}}} = '
+                f'\\frac{{\\lvert u \\rvert}}{{{values}}}',
+                f'for the command {pulse.command}',
+                f'adds the commands {pulse.command - 1} and {pulse.command + 1}',
+                f'off for the last {period - highest.counts} counts of each period',
+                f'only for a value above {period - 1}, and `setSpeed()` passes {highest.counts} '
+                'at most'):
+            self.assertIn(expected, self.page)
 
     def test_the_command_range_is_that_of_the_highest_command(self) -> None:
         self.assertIn(f'a signed motor command $u$ from −{figures.MAX_COMMAND} to '
