@@ -3713,6 +3713,8 @@
       
         
       
+        
+      
     
     
     
@@ -3776,6 +3778,34 @@
     
   
     Probability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
   
 
     
@@ -6986,6 +7016,7 @@ R \begin{pmatrix} 0 \\ 1 \\ 0 \end{pmatrix} = \begin{pmatrix} 1 \\ 0 \\ 0 \end{p
 <div class="arithmatex">\[
 R^\mathsf T \begin{pmatrix} 1 \\ 0 \\ 0 \end{pmatrix} = \begin{pmatrix} 0 \\ 1 \\ 0 \end{pmatrix}
 \]</div>
+<p><a href="../coordinate-frames-and-rotation-matrices/">Coordinate Frames and Rotation Matrices</a> explains these two products with the same mounting: why <span class="arithmatex">\(R\)</span> converts from <code>imu_link</code> into <code>chassis_link</code> while the joint's yaw turns the chassis's axes onto the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s, and how the transpose <span class="arithmatex">\(R^\mathsf T\)</span> goes back.</p>
 <p>With <span class="arithmatex">\(\cos(-90°)\)</span> = 0 and <span class="arithmatex">\(\sin(-90°)\)</span> = −1, the <a href="https://en.wikipedia.org/wiki/Rotation_matrix#Basic_3D_rotations">standard rotation about z</a> below gives the same columns. tf2's <a href="https://github.com/ros/geometry2/blob/0.7.10/tf2/include/tf2/LinearMath/Matrix3x3.h#L148-L160"><code>setRotation()</code></a> computes them from the quaternion. The second line puts in Remo's yaw <span class="arithmatex">\(\psi = -90°\)</span>, and the third gives the matrix <span class="arithmatex">\(R\)</span> read from the mounting figure:</p>
 <div class="arithmatex">\[
 \begin{aligned}
