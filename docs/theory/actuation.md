@@ -167,7 +167,7 @@ To lower the average voltage, a motor driver doesn't make a lower voltage.
 It switches the full supply voltage $V_\text{supply}$ on and off many times per second.
 This is called pulse-width modulation (PWM).
 
-In this PWM example, the [H-bridge](#the-h-bridge) alternates between Forward and Brake.
+In this PWM example, which is how Remo's TB6612 runs, the [H-bridge](#the-h-bridge) alternates between Forward and Brake.
 During each drive pulse, Q1 and Q4 are closed.
 Between pulses, Q2 and Q4 are closed for low-side braking.
 With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
