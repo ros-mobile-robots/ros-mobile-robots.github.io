@@ -9,7 +9,7 @@ DiffBot uses the [Grove I2C Motor Driver V1.3](../grove_motor_driver.md) with an
 This page follows one motor: why a voltage turns it, how the four switches of an H-bridge reverse that voltage, how PWM sets its average, and how much voltage a driver loses.
 The explanations of the motor, the H-bridge and PWM follow Microchip's application note AN905, [*Brushed DC Motor Fundamentals*](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf).
 An application note is a chip maker's guide to using a kind of part.
-The page cites it as AN905, with the section, figure or table that a statement comes from.
+Where a statement comes from AN905, the link on its words leads to that section, figure or table.
 The values come from the parts' datasheets, from Adafruit's library and from Remo's firmware.
 None of them is a measurement on a robot.
 
@@ -69,9 +69,9 @@ It sets the speed by adjusting the average voltage across the motor.
 ## The H-bridge
 
 An H-bridge connects a motor to its supply in either direction.
-It has four switches, named Q1 to Q4 as in AN905's Figure 8, in two half-bridges, one on each side of the motor.
+It has four switches, named Q1 to Q4 as in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4), in two half-bridges, one on each side of the motor.
 A closed switch conducts, and an open switch doesn't.
-Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference ([AN905, Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
+Each half-bridge can connect its motor terminal to the supply rail, +V, or to ground, the circuit's 0 V reference.
 With both switches of a half-bridge open, the half-bridge stops driving its motor terminal, so the terminal can float: no switch holds it at +V or at 0 V.
 In the Coast panel of the figure below, with ideal switches, neither terminal is held at a fixed voltage relative to ground.
 A voltmeter across the two terminals can still read the [back EMF](#the-brushed-dc-motor) of a motor that keeps turning.
@@ -98,22 +98,22 @@ In the Brake mode shown here, they close and connect both motor terminals to gro
 This is low-side braking.
 
 In the four modes shown, Forward, Reverse and Brake each keep one switch closed per half-bridge.
-Coast leaves both motor terminals undriven on purpose ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
+Coast leaves both motor terminals undriven on purpose: in AN905's words, [the ends of the motor winding are left floating](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
 
 The two columns on the right give each chip's own name for the mode.
 The chips select a mode with their control inputs.
 High and low are the two voltage levels that a control input reads as 1 and 0:
 
-- **TB6612:** With its standby input STBY high and its PWM input high, the inputs IN1 and IN2 select the mode. IN1 high and IN2 low select CW. The opposite pair selects CCW. Two low inputs select Stop. Stop turns both outputs off, which the datasheet calls high impedance. Short brake connects both outputs to ground ([TB6612FNG datasheet, H-SW Control Function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
-- **L298:** A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it ([L298 datasheet, Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6)). The figure shows the low-side brake.
+- **TB6612:** With its standby input STBY high and its PWM input high, the inputs IN1 and IN2 select the mode. IN1 high and IN2 low select CW. The opposite pair selects CCW. Two low inputs select Stop. Stop turns both outputs off, which the datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) calls high impedance. Short brake connects both outputs to ground.
+- **L298:** A low enable input lets the motor coast. With enable high, opposite levels at the inputs C and D drive the motor, and equal levels brake it, as the datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows. The figure shows the low-side brake.
 
 Closing both switches in one half-bridge would short +V to ground.
 Those pairs are Q1 and Q2 on the left, and Q3 and Q4 on the right.
-This is called shoot-through, and it can destroy the switches ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
-The TB6612 inserts a brief interval with the switches off during transitions to prevent shoot-through ([TB6612FNG datasheet, H-SW Operating Description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
+This is called shoot-through, and [AN905 warns](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that such a short damages the switches.
+The TB6612's datasheet describes a [brief interval with the switches off](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) during transitions, which prevents shoot-through.
 
 The figure's four panels show ideal switches.
-A real bridge also has a diode across each switch, D1 to D4 in [AN905, Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+A real bridge also has a diode across each switch, D1 to D4 in [AN905's Figure 8](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
 A diode lets current flow mainly in one direction.
 If the winding still carries current when the switches turn off, that current can flow through a diode and hold the terminal's voltage near a supply rail.
 The diodes give the current a path and protect the switches.
@@ -136,14 +136,14 @@ $$
 D = \frac{t_\text{on}}{T}
 $$
 
-The average terminal voltage $V_\text{average}$ is the duty cycle times the supply voltage ([AN905, Equation 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)):
+The average terminal voltage $V_\text{average}$ is the duty cycle times the supply voltage, as in [AN905's Equation 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5):
 
 $$
 V_\text{average} = D \, V_\text{supply}
 $$
 
 The winding's inductance opposes changes in its current.
-The current can therefore keep flowing through the braking path between the voltage pulses ([AN905, Speed Control](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)).
+The current can therefore [keep flowing through the braking path](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5) between the voltage pulses.
 
 The figure draws the motor voltage $V_\text{motor}(t)$ against the time $t$, for three duty cycles. With ideal switches and a period that starts at $t = 0$, the voltage is
 
@@ -162,13 +162,13 @@ In each row, compare the wave with its dashed line, the average $V_\text{average
 
 --8<-- "includes/actuation-pwm.html"
 
-The figure's supply of 9.6 V is the nominal voltage of Remo's eight NiMH cells ([Remo's NiMH cells](../power-supply.md#remos-nimh-cells) on the Power Supply page).
+The figure's supply of 9.6 V is the nominal voltage of [Remo's eight NiMH cells](../power-supply.md#remos-nimh-cells).
 The plot shows voltage, not speed.
-A wheel at a duty cycle of 50 % need not turn at half of its full speed, because the speed also depends on the load ([AN905, Feedback Mechanisms](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)).
+A wheel at a duty cycle of 50 % need not turn at half of its full speed, because the speed also [depends on the load](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5).
 
 On Remo's driver board, a PCA9685 chip makes the PWM signal.
 It divides each PWM period into 4096 equal time slots, its counts.
-For each step of the magnitude $\lvert u \rvert$, Adafruit's library switches the voltage on for 16 more counts ([`Adafruit_DCMotor::setSpeed()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256), version 1.1.4):
+For each step of the magnitude $\lvert u \rvert$, [`Adafruit_DCMotor::setSpeed()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256) of Adafruit's library, version 1.1.4, switches the voltage on for 16 more counts:
 
 $$
 D = \frac{16 \cdot \lvert u \rvert}{4096}
@@ -184,7 +184,7 @@ The table gives the three commands of the figure and the highest command:
 | 255 | 4080 | 99.6 % |
 
 ??? example "How Remo sets direction, duty cycle and frequency"
-    Remo's microcontroller (MCU), a Teensy, commands the FeatherWing over I2C, a two-wire bus between chips.
+    Remo's microcontroller (MCU), a Teensy, commands the FeatherWing over I2C.
     When the wheel command is valid and a control step is due, `BaseController::write()` passes each wheel's command to [`AdafruitMotorController::setSpeed()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36) as `value`.
     In the excerpt, follow the sign of `value` to the call of `pMotor_->run()`, and its magnitude to the call of `pMotor_->setSpeed()`:
 
@@ -199,8 +199,8 @@ The table gives the three commands of the figure and the highest command:
     - **Direction:** [`Adafruit_DCMotor::run()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L231-L246) sets the TB6612's input IN1 high and IN2 low for `FORWARD`, the chip's mode CW. For `BACKWARD`, it sets IN1 low and IN2 high, CCW. The FeatherWing's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) connects the library's two direction pins to the chip's inputs of the same names.
     - **Zero command:** A zero command calls `run(RELEASE)`, which sets both direction inputs low, then `setSpeed(0)`, which requests zero PWM duty. [Adafruit's library reference](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference) says that `RELEASE` cuts power to the motor and applies no braking. The firmware sends this same command to both motors [when the wheel command expires](../packages/diffbot_base/low-level.md#when-a-command-is-too-old).
     - **Duty cycle:** `Adafruit_DCMotor::setSpeed()` multiplies the magnitude by 16 and sets the TB6612's PWM input high for that many of the 4096 counts of each period.
-    - **Between the drive pulses:** During a nonzero forward or reverse command, each low PWM interval puts the TB6612 in short brake. Both motor terminals connect to ground until the next drive pulse ([TB6612FNG datasheet, H-SW Control Function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4)).
-    - **Frequency:** A PCA9685 chip on the FeatherWing generates the direction and PWM signals ([Adafruit's guide, Pinouts](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts)). Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. Adafruit's library multiplies that request by 0.9 and calculates a prescaler setting of 3.24. It rounds that value to 3 and writes it to the PCA9685. The chip divides its clock by the stored value plus 1, so each PWM count takes four clock ticks ([`Adafruit_MS_PWMServoDriver::setPWMFreq()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57)). With the PCA9685's typical 25 MHz clock, the nominal PWM frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the smallest that the chip's prescaler takes, so 1526 Hz is its highest PWM frequency ([PCA9685 datasheet, section 7.3.5](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25)).
+    - **Between the drive pulses:** During a nonzero forward or reverse command, each low PWM interval puts the TB6612 in short brake. Both motor terminals [connect to ground](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) until the next drive pulse.
+    - **Frequency:** A PCA9685 chip on the FeatherWing [generates the direction and PWM signals](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts). Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. Adafruit's library multiplies that request by 0.9 and calculates a prescaler setting of 3.24. It rounds that value to 3 and writes it to the PCA9685. The chip divides its clock by the stored value plus 1, so each PWM count takes four clock ticks. [`Adafruit_MS_PWMServoDriver::setPWMFreq()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/utility/Adafruit_MS_PWMServoDriver.cpp#L38-L57) does this calculation. With the PCA9685's typical 25 MHz clock, the nominal PWM frequency is 25,000,000 Hz / (4096 × (3 + 1)), about 1526 Hz. One period lasts about 0.66 ms at that frequency. The value 3 is the smallest that the chip's prescaler takes, so 1526 Hz is its highest PWM frequency, as [section 7.3.5 of the PCA9685 datasheet](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25) gives.
 
     These statements come from the code, the library and the datasheets.
     The frequency is a calculation: the frequency of the PCA9685's clock on Remo isn't measured.
@@ -218,8 +218,8 @@ The figures above show ideal switches.
 The real switches are transistors inside the driver chip, and a transistor needs some voltage across it while it carries current.
 During a drive pulse, the current passes through two switches, so the motor gets the supply voltage minus the two switches' voltage drops:
 
-- **L298 (DiffBot):** At 1 A, ST lists a total drop of 1.8 V minimum and 3.2 V maximum for the two transistors, under its test conditions: a motor supply of 42 V, a logic supply of 5 V and a junction temperature of 25 °C ([L298 datasheet, Electrical Characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3)). The L298 uses bipolar output transistors.
-- **TB6612 (Remo):** At 1 A, Toshiba lists a typical total drop of 0.5 V for the two switches, with both supplies at 5 V ([TB6612FNG datasheet, Electrical Characteristics](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5)). The TB6612 uses MOSFETs.
+- **L298 (DiffBot):** At 1 A, ST lists a total drop of 1.8 V minimum and 3.2 V maximum for the two transistors, under the test conditions of its [electrical characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3): a motor supply of 42 V, a logic supply of 5 V and a junction temperature of 25 °C. The L298 uses bipolar output transistors.
+- **TB6612 (Remo):** At 1 A, Toshiba's [electrical characteristics](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5) list a typical total drop of 0.5 V for the two switches, with both supplies at 5 V. The TB6612 uses MOSFETs.
 
 These values are for the chips alone, at the datasheets' test current.
 [Power Supply](../power-supply.md) follows the voltage from each robot's batteries through its driver board to the motors.

@@ -1311,7 +1311,8 @@ class TestPage(unittest.TestCase):
 
     def test_the_text_under_the_figure_names_its_supply_voltage(self) -> None:
         self.assertIn(f"The figure's supply of {figures.volts(figures.SUPPLY_VOLTAGE)} is the "
-                      f"nominal voltage of Remo's {COUNT_WORDS[figures.REMO_CELLS]} NiMH cells",
+                      f"nominal voltage of [Remo's {COUNT_WORDS[figures.REMO_CELLS]} NiMH cells]"
+                      '(../power-supply.md#remos-nimh-cells)',
                       self.page)
 
 
