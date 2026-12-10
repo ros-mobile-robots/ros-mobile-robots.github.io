@@ -1796,8 +1796,8 @@ def draw_count_axis(drawing: Drawing, axis: CountAxis, y: float, numbered: Seque
 def draw_period_in_counts(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> None:
     """Add one period over its count axis: on from count 0 to the count of a pulse's end.
 
-    A small dashed box marks the pulse's end. The box is a marker, not to scale: the lower row
-    is a close-up of more counts than the box spans. The axis ends at the period's length,
+    A small dashed box marks the falling edge. The lower row shows the 24 counts on either side
+    of that edge. The axis ends at the period's length,
     where the chip's counter reads 0 again, and a line under that number says so.
     """
     high_y, low_y = COUNTS_WAVE_TOP, COUNTS_WAVE_TOP + WAVE_HEIGHT
