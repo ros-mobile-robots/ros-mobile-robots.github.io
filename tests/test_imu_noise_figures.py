@@ -212,6 +212,8 @@ VARIANCE_UNIT = '(rad/s)²'
 SUPERSCRIPT_TO_DIGITS = str.maketrans('⁻⁰¹²³⁴⁵⁶⁷⁸⁹', '-0123456789')
 # The figure from the report to the EKF: its layouts' classes with their widths in SVG units
 LAYOUT_WIDTHS = {'lv-layout-narrow': 300, 'lv-layout-wide': 540}
+# Whether each layout shows in a wide block of the page (Look.wide), in both color schemes
+LAYOUT_IN_A_WIDE_BLOCK = {'lv-layout-narrow': False, 'lv-layout-wide': True}
 LONGEST_NAME_WORDS = 12  # of a drawing's accessible name
 # A position or a length as the drawings write it
 SVG_NUMBER = r'-?\d+(?:\.\d+)?'
@@ -489,34 +491,39 @@ def report_to_ekf_text() -> str:
     return (ROOT / 'includes' / REPORT_TO_EKF_INCLUDE).read_text(encoding='utf-8')
 
 
-def layout_styles(include_text: str, css_class: str, layout: str) -> List[Dict[str, str]]:
-    """Return the drawn styles of a layout's elements of a class, one for each look they show in.
+def layout_styles(include_text: str, css_class: str,
+                  layout: str) -> Dict[Look, List[Dict[str, str]]]:
+    """Return the drawn styles of a layout's elements of a class, by look.
 
     layout is the class of the layout's drawing, a key of LAYOUT_WIDTHS. The styles come from
-    the include's cascade (drawn_styles()). A ReadError says that the layout has no element of
-    the class, or that one of them shows in no look.
+    the include's cascade (drawn_styles()). Each element has to show in both color schemes of
+    the block in which its layout shows, and in no other look. A ReadError says that the
+    layout has no element of the class, or that one of them shows in other looks.
     """
+    expected = [look for look in LOOKS if look.wide == LAYOUT_IN_A_WIDE_BLOCK[layout]]
     elements = [element for element in elements_in(include_text)
                 if css_class in element.attributes.get('class', '').split()
                 and any(layout in tag.classes.split() for tag in element.enclosing)]
     if not elements:
         raise ReadError(f'the layout {layout} has no element of the class {css_class}')
-    styles: List[Dict[str, str]] = []
+    styles: Dict[Look, List[Dict[str, str]]] = {look: [] for look in expected}
     for element in elements:
         by_look = drawn_styles(include_text, element)
-        if not by_look:
-            raise ReadError(f'a .{css_class} of the layout {layout} shows in no look')
-        styles.extend(by_look.values())
+        if sorted(by_look) != sorted(expected):
+            raise ReadError(f'a .{css_class} of the layout {layout} shows in {sorted(by_look)}')
+        for look, style in by_look.items():
+            styles[look].append(style)
     return styles
 
 
 def line_is_dashed(include_text: str, css_class: str, layout: str) -> bool:
     """Return whether a layout draws the lines of a class dashed.
 
-    Every line of the class has to show its stroke in every look, and all of them dashed or all
-    of them solid. A ReadError says that one doesn't.
+    Every line of the class has to show its stroke in both color schemes, and all of them
+    dashed or all of them solid. A ReadError says that one doesn't.
     """
-    styles = layout_styles(include_text, css_class, layout)
+    styles = [style for of_the_look in layout_styles(include_text, css_class, layout).values()
+              for style in of_the_look]
     if not all(stroke_shows(style) for style in styles):
         raise ReadError(f'a .{css_class} of the layout {layout} shows no stroke')
     dashed = {bool(dash_pattern(style)) for style in styles}
@@ -3164,11 +3171,14 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_each_layouts_marked_cell_has_a_thicker_edge_than_the_other_cells(self) -> None:
         """Compare the stroke widths that the rules give the two classes of cells in a layout."""
         for layout in LAYOUT_WIDTHS:
-            marked_widths, plain_widths = (
-                [css_length(style['stroke-width'])
-                 for style in layout_styles(report_to_ekf_text(), css_class, layout)]
-                for css_class in (MARKED_CELL_CLASS, 'cell'))
-            self.assertGreater(min(marked_widths), max(plain_widths), layout)
+            marked, plain = (layout_styles(report_to_ekf_text(), css_class, layout)
+                             for css_class in (MARKED_CELL_CLASS, 'cell'))
+            for look, marked_styles in marked.items():
+                self.assertTrue(all(stroke_shows(style) for style in marked_styles), look)
+                marked_widths, plain_widths = (
+                    [css_length(style['stroke-width']) for style in styles]
+                    for styles in (marked_styles, plain[look]))
+                self.assertGreater(min(marked_widths), max(plain_widths), look)
 
     def test_each_layout_has_exactly_the_four_connections_with_their_lines_and_labels(
             self) -> None:
@@ -3220,6 +3230,15 @@ class TestReportToEkfFigure(unittest.TestCase):
                    '</div></div>')
         found = probe_strokes(include, 'rect', MEASURED_INTERVAL_CLASS)
         self.assertEqual({entry.split(' in ')[0] for entry in found}, {'lv-fig two'})
+
+    def test_comparison_lines_hidden_in_the_dark_scheme_only_are_found(self) -> None:
+        """Hide the lines in the dark scheme with display:none, and expect no dash to be read."""
+        rule = (f'[data-md-color-scheme=slate] .lv-noise .lv-fig '
+                f'path.{COMPARED_LINE_CLASS}{{display:none}}')
+        hidden = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            with self.assertRaises(ReadError, msg=layout):
+                line_is_dashed(hidden, COMPARED_LINE_CLASS, layout)
 
     def test_a_rule_that_hides_the_comparison_lines_of_their_element_is_found(self) -> None:
         """Hide the lines with a rule for path.compared-line, and expect no dash to be read."""
