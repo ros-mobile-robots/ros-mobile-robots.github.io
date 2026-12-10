@@ -1,0 +1,121 @@
+<!-- Written by scripts/figures/coordinate_frames_figures.py -->
+<style>
+.md-typeset figure.imu-figure{margin:1em auto;width:100%;max-width:none}
+.md-typeset .imu-tabs figure.imu-figure{margin:.6em auto 0}
+.imu-figure .imu-panels{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.8rem 1.6rem}
+.imu-figure .imu-panel{flex:1 1 var(--imu-basis,300px);max-width:var(--imu-max,400px)}
+.md-typeset .imu-figure .imu-panel p{margin:.3em 0 0;font-size:.7rem;text-align:left}
+.md-typeset .imu-figure figcaption{max-width:36rem}
+.imu-fig{display:block;width:100%;height:auto;--imu-x:#d32f2f;--imu-y:#2e7d32;--imu-z:#1565c0;--imu-board:#9db9e6;--imu-gravity:#546e7a;--imu-acceleration:#e65100;--imu-reading:#7b1fa2;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .imu-fig{--imu-x:#ff7b72;--imu-y:#6fcf73;--imu-z:#6cb2ff;--imu-board:#3d5a8c;--imu-gravity:#a7b6be;--imu-acceleration:#ffa94d;--imu-reading:#d79bea}
+.imu-fig text{fill:var(--md-default-fg-color);font-size:12px}
+.imu-fig .title{font-size:13px;font-weight:700}
+.imu-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:11.5px}
+.imu-fig .note{font-size:11.5px;fill:var(--md-default-fg-color--light)}
+.imu-fig .strong{font-weight:700}
+.imu-fig .sub{font-size:10px}
+.imu-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3.5px;stroke-linejoin:round}
+.imu-fig .body{fill:var(--md-default-fg-color--lightest);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .wheel{fill:var(--md-default-fg-color--lighter);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .part{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .board{fill:var(--imu-board);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .floor{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.imu-fig .joint{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6;stroke-dasharray:5 3}
+.imu-fig .guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:2 3}
+.imu-fig .lens{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .inset{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .dot{fill:var(--md-default-fg-color)}
+.imu-fig .x{stroke:var(--imu-x);fill:var(--imu-x)}
+.imu-fig .y{stroke:var(--imu-y);fill:var(--imu-y)}
+.imu-fig .z{stroke:var(--imu-z);fill:var(--imu-z)}
+.imu-fig .gravity{stroke:var(--imu-gravity);fill:var(--imu-gravity)}
+.imu-fig .acceleration{stroke:var(--imu-acceleration);fill:var(--imu-acceleration)}
+.imu-fig .reading{stroke:var(--imu-reading);fill:var(--imu-reading)}
+.imu-fig .motion{stroke:var(--md-default-fg-color--light);fill:var(--md-default-fg-color--light)}
+.imu-fig .context{opacity:.62}
+.imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
+.imu-fig .turn{stroke-width:2}
+.imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
+.imu-fig .dashed{stroke-dasharray:4 3}
+.imu-fig .head{stroke:none}
+.imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
+.imu-fig text.x,.imu-fig text.y,.imu-fig text.z,.imu-fig text.gravity,.imu-fig text.acceleration,.imu-fig text.reading{stroke:none;font-weight:700}
+.imu-fig text.halo{stroke:var(--md-default-bg-color)}
+.imu-fig .shaft.vector{stroke:var(--imu-acceleration)}
+.imu-fig .head.vector{fill:var(--imu-acceleration)}
+.imu-fig text.vector{fill:var(--imu-acceleration);font-weight:700}
+.imu-fig .shaft.from-imu{stroke:var(--imu-reading)}
+.imu-fig .head.from-imu{fill:var(--imu-reading)}
+.imu-fig text.from-imu{fill:var(--imu-reading);font-weight:700}
+.imu-fig .shaft.offset{stroke:var(--md-default-fg-color)}
+.imu-fig .head.offset{fill:var(--md-default-fg-color)}
+.imu-fig text.offset{fill:var(--md-default-fg-color);font-weight:700}
+.imu-fig .shaft.yaw{stroke:var(--md-default-fg-color)}
+.imu-fig .head.yaw{fill:var(--md-default-fg-color)}
+.imu-fig text.yaw{fill:var(--md-default-fg-color);font-weight:700}
+.imu-fig .shaft.wide{stroke-width:3}
+</style>
+<figure class="imu-figure" markdown="block" style="--imu-basis:300px;--imu-max:400px">
+<div class="imu-panels">
+<div class="imu-panel">
+<svg class="imu-fig" viewBox="0 0 300 290" role="img" aria-labelledby="frames-yaw-example-title" aria-describedby="frames-yaw-example-description"><title id="frames-yaw-example-title">A child frame with a yaw of +30°</title><desc id="frames-yaw-example-description">A parent frame from above, with its x axis up the page and its y axis to the left. A curved arrow turns counterclockwise from above by 30° from the parent x axis to the dashed child x axis, and a second one from the parent y axis to the dashed child y axis. In the parent frame, the child x axis has the numbers ≈ (0.87, 0.5, 0) and the child y axis ≈ (−0.5, 0.87, 0).</desc>
+<text class="title" x="10" y="18" text-anchor="start">An example: a yaw of +30°</text>
+<polyline class="guide" points="146.00,81.40 196.00,81.40"/>
+<polyline class="guide" points="146.00,81.40 146.00,168.00"/>
+<polyline class="shaft x parent" points="196.00,168.00 196.00,74.40"/>
+<polygon class="head x parent" points="196.00,68.00 199.36,76.00 192.64,76.00"/>
+<polyline class="shaft y parent" points="196.00,168.00 102.40,168.00"/>
+<polygon class="head y parent" points="96.00,168.00 104.00,164.64 104.00,171.36"/>
+<text class="x halo" x="196" y="60" text-anchor="middle">parent x</text>
+<text class="y halo" x="90" y="172" text-anchor="end">parent y</text>
+<polyline class="shaft x dashed child" points="196.00,168.00 149.20,86.94"/>
+<polygon class="head x dashed child" points="146.00,81.40 152.91,86.65 147.09,90.01"/>
+<polyline class="shaft y dashed child" points="196.00,168.00 114.94,214.80"/>
+<polygon class="head y dashed child" points="109.40,218.00 114.65,211.09 118.01,216.91"/>
+<polyline class="shaft turn yaw x-turn" points="196.00,130.00 195.40,130.00 194.81,130.02 194.21,130.04 193.62,130.07 193.02,130.12 192.43,130.17 191.84,130.23 191.25,130.30 190.66,130.38 190.07,130.47 189.48,130.56 188.89,130.67 188.31,130.79 187.73,130.91 187.15,131.05 186.57,131.19 185.99,131.34 185.42,131.50 184.85,131.67 184.28,131.85 183.72,132.04 183.15,132.24 182.59,132.44 182.04,132.66"/>
+<polygon class="head turn yaw x-turn" points="177.00,135.09 182.07,129.44 184.58,134.75"/>
+<polyline class="shaft turn motion y-turn" points="116.00,168.00 116.01,169.45 116.05,170.89 116.12,172.33 116.21,173.78 116.33,175.22 116.47,176.66 116.64,178.09 116.83,179.52 117.06,180.95 117.30,182.37 117.57,183.79 117.87,185.21 118.20,186.62 118.55,188.02 118.92,189.42 119.32,190.80 119.74,192.19 120.19,193.56 120.67,194.93 121.17,196.28 121.69,197.63 122.24,198.97 122.81,200.29 123.40,201.61"/>
+<polygon class="head turn motion y-turn" points="126.72,208.00 119.27,201.68 126.02,198.26"/>
+<circle class="ring z" cx="196" cy="168" r="5.5"/>
+<circle class="head z" cx="196" cy="168" r="2"/>
+<text class="yaw halo" x="179" y="110" text-anchor="middle">+30°</text>
+<text class="note" x="204" y="85.4" text-anchor="start">cos 30° ≈ 0.87</text>
+<text class="note halo" x="142" y="156" text-anchor="end">sin 30° = 0.5</text>
+<text class="x halo" x="144" y="59.4" text-anchor="end">child x</text>
+<text class="note halo" x="144" y="73.4" text-anchor="end">≈ (0.87, 0.5, 0)</text>
+<text class="y halo" x="139.4" y="234" text-anchor="middle">child y</text>
+<text class="note halo" x="139.4" y="248" text-anchor="middle">≈ (−0.5, 0.87, 0)</text>
+<text class="note" x="150" y="280" text-anchor="middle">counterclockwise from above: a positive yaw</text>
+</svg>
+</div>
+<div class="imu-panel">
+<svg class="imu-fig" viewBox="0 0 300 290" role="img" aria-labelledby="frames-yaw-remo-title" aria-describedby="frames-yaw-remo-description"><title id="frames-yaw-remo-title">imu_link on chassis_link, with a yaw of −90°</title><desc id="frames-yaw-remo-description">The axes of chassis_link from above, x up the page and y to the left, and the dashed axes of imu_link at the same origin. A curved arrow turns clockwise from above by 90° from the chassis x axis to the IMU x axis, which points to the right, and a second one from the chassis y axis to the IMU y axis, which points up the page, beside the chassis x axis. In chassis_link, the IMU x axis has the numbers = (0, −1, 0) and the IMU y axis = (1, 0, 0).</desc>
+<text class="title" x="10" y="18" text-anchor="start">Remo’s imu_joint: a yaw of −90°</text>
+<polyline class="shaft x parent" points="134.00,168.00 134.00,74.40"/>
+<polygon class="head x parent" points="134.00,68.00 137.36,76.00 130.64,76.00"/>
+<polyline class="shaft y parent" points="134.00,168.00 40.40,168.00"/>
+<polygon class="head y parent" points="34.00,168.00 42.00,164.64 42.00,171.36"/>
+<text class="x halo" x="134" y="60" text-anchor="middle">chassis x</text>
+<text class="y halo" x="38" y="186" text-anchor="middle">chassis y</text>
+<polyline class="shaft x dashed child" points="134.00,168.00 227.60,168.00"/>
+<polygon class="head x dashed child" points="234.00,168.00 226.00,171.36 226.00,164.64"/>
+<polyline class="shaft y dashed child" points="142.00,168.00 142.00,74.40"/>
+<polygon class="head y dashed child" points="142.00,68.00 145.36,76.00 138.64,76.00"/>
+<polyline class="shaft turn yaw x-turn" points="134.00,130.00 136.25,130.07 138.50,130.27 140.73,130.60 142.93,131.06 145.10,131.66 147.24,132.38 149.33,133.23 151.36,134.20 153.33,135.29 155.24,136.49 157.07,137.80 158.82,139.22 160.48,140.75 162.05,142.36 163.52,144.07 164.89,145.86 166.14,147.73 167.29,149.67 168.32,151.68 169.22,153.74 170.01,155.86 170.66,158.01 171.19,160.20 171.59,162.42"/>
+<polygon class="head turn yaw x-turn" points="172.00,168.00 168.35,161.34 174.20,160.73"/>
+<polyline class="shaft turn motion y-turn" points="54.00,168.00 54.15,163.07 54.61,158.15 55.37,153.28 56.42,148.46 57.78,143.71 59.42,139.06 61.35,134.51 63.55,130.10 66.02,125.82 68.75,121.71 71.73,117.78 74.94,114.03 78.38,110.49 82.04,107.17 85.89,104.09 89.92,101.24 94.12,98.65 98.47,96.32 102.96,94.27 107.56,92.49 112.27,91.01 117.06,89.81 121.91,88.92 126.81,88.32"/>
+<polygon class="head turn motion y-turn" points="134.00,88.00 125.31,92.45 124.74,84.91"/>
+<circle class="ring z" cx="134" cy="168" r="5.5"/>
+<circle class="head z" cx="134" cy="168" r="2"/>
+<text class="yaw halo" x="182" y="136" text-anchor="middle">−90°</text>
+<text class="x halo" x="236" y="188" text-anchor="end">IMU x</text>
+<text class="note halo" x="236" y="202" text-anchor="end">= (0, −1, 0)</text>
+<text class="y halo" x="154" y="86" text-anchor="start">IMU y</text>
+<text class="note halo" x="154" y="100" text-anchor="start">= (1, 0, 0)</text>
+<text class="note" x="150" y="280" text-anchor="middle">clockwise from above: a negative yaw</text>
+</svg>
+</div>
+</div>
+<figcaption markdown="span">A parent frame with solid axes and a child frame with dashed axes, from above, with the parent’s x axis up the page. The curved arrows show the yaw: the inner one turns the parent’s x axis onto the child’s x axis, the outer one the parent’s y axis onto the child’s y axis. The yaw of +30° is an example value, and its rounded components carry ≈. In the +30° panel, the dotted lines show how far the child’s x axis reaches along each parent axis. In the −90° panel, the y axis of the IMU lies on the x axis of the chassis and is drawn beside it.</figcaption>
+</figure>

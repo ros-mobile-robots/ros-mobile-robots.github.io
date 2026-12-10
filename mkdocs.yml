@@ -86,8 +86,10 @@ extra:
   geometry_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/332c95fd10d83aadd52ea32656a917a2efd4b885
   geometry_src_url: https://github.com/ros-mobile-robots/diffbot/blob/332c95fd10d83aadd52ea32656a917a2efd4b885
   # The diffbot commit that the firmware excerpts and links of the feedback loop on PID Controllers
-  # show, and that scripts/figures/pid_figures.py takes its values from. Update all three when that
-  # code changes, and check the excerpts' line ranges and highlighted lines against the new commit
+  # show, and that scripts/figures/pid_figures.py takes its values from. The firmware excerpt and
+  # links on DC Motors and Motor Drivers (theory/actuation.md) show this commit too. Update all three
+  # when that code changes, and check the excerpts' line ranges and highlighted lines on both pages
+  # against the new commit
   pid_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d
   pid_src_url: https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d
   # The diffbot commit that the firmware excerpts on Low-Level Base Controller show. Update both when
@@ -117,9 +119,10 @@ extra:
   ekf_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/ead34027a9507c65d7415f93817177340d60d549
   ekf_src_url: https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549
   # The diffbot commit that the excerpts and the line links of the IMU noise tool and its tests
-  # show, on the BNO055 page and on Tests: IMU Bias and Noise at Rest: the merge commit of
-  # diffbot #178. Update both when that code changes, and check the excerpts' line ranges and
-  # the links' lines on the two pages against the new commit
+  # show, on Measure IMU Bias and Noise at Rest, on the BNO055 page and on Tests: IMU Bias and
+  # Noise at Rest: the merge commit of diffbot #178. Update both when that code changes, and
+  # check the excerpts' line ranges and the links' lines on the three pages against the new
+  # commit
   imu_noise_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/22d4d2854a1c88d6f97453c099708b8c37601741
   imu_noise_src_url: https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741
   # The diffbot commit that the excerpts on the test pages EKF on a Stepped Clock and IMU Sample
@@ -264,12 +267,12 @@ nav:
     - Actuators:
       - Motor and Encoder: DG01D-E-motor-with-encoder.md
       - Motor Driver (Grove I2C): grove_motor_driver.md
-      - Actuator Notes (draft): theory/actuation.md
     - Sensors:
       - LiDAR: laser-range-scanner.md
       - IMU (BNO055):
         # The first page keeps the section's name, so its title in the browser stays the same
         - IMU (BNO055): packages/imu/driver-bno055.md
+        - Measure IMU Bias and Noise at Rest: packages/imu/noise-at-rest.md
         - Tests of the Noise Tool: packages/imu/noise-at-rest-tests.md
       - Cameras:
         - Raspberry Pi Camera: packages/raspicam_node.md
@@ -320,12 +323,16 @@ nav:
     # Hidden until written: Linear Algebra, Programming, Pinhole Camera Model, Recursive State Estimation
     - Preliminaries:
       - Probability: theory/preliminaries/probability.md
+      - Coordinate Frames and Rotation Matrices: theory/preliminaries/coordinate-frames-and-rotation-matrices.md
+      - Noise and Covariance: theory/preliminaries/noise-and-covariance.md
+      - Quaternions: theory/preliminaries/quaternions.md
     - Modeling and Control:
       - Introduction to Control Systems: theory/modeling-control/control-systems-introduction.md
       - Representations and models: theory/modeling-control/robot-representations.md
       - Modeling a Differential Drive Robot: theory/modeling-control/modeling-differential-drive-robot.md
       - Odometry: theory/modeling-control/odometry.md
       - Wheel Dynamics in Simulation: theory/modeling-control/wheel-dynamics-simulation.md
+      - DC Motors and Motor Drivers: theory/actuation.md
       - Motion and Odometry: theory/motion-and-odometry.md
     - Robot Vision:
       - Camera Calibration: theory/robot-vision/camera-calibration.md

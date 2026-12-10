@@ -36,10 +36,48 @@ import imu_sim_test_figures  # noqa: E402
 INCLUDE_NAMES = {
     'imu_sim_figures.py': ['imu-sim-threads.html'],
     'imu_sim_robot_figures.py': ['imu-sim-angular-velocity.html', 'imu-sim-frames.html',
-                                 'imu-sim-specific-force.html'],
+                                 'imu-sim-specific-force.html',
+                                 'quaternions-remo-mounting.html'],
     'imu_sim_test_figures.py': ['imu-sim-test-at-rest.html', 'imu-sim-test-left-turn.html',
                                 'imu-sim-test-reset.html'],
 }
+POSITION_AND_AXES_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'simulation' / 'position-and-axes.md'
+# The joint origins of the IMU on Position and Axes: Remo's in xacro's expanded joint, DiffBot's in
+# the text. Each gives rpy in rad and xyz in m
+REMO_JOINT_ORIGIN = re.compile(r'<origin rpy="([^"]+)" xyz="([^"]+)"/>\n *</joint>')
+DIFFBOT_JOINT_ORIGIN = re.compile(r"In DiffBot's URDF model, the joint's origin is "
+                                  r'`<origin rpy="([^"]+)" xyz="([^"]+)"/>`')
+
+
+class JointOrigin(NamedTuple):
+    """A joint's origin as a URDF model gives it: rpy in rad and xyz in m."""
+
+    rpy: Tuple[float, ...]
+    xyz: Tuple[float, ...]
+
+
+def joint_origin(pattern: 're.Pattern[str]') -> JointOrigin:
+    """Return a joint origin's rpy in rad and xyz in m as Position and Axes writes them.
+
+    pattern finds the origin and has two groups, rpy and xyz. A ValueError says that the page
+    has no such origin, or one without three numbers in each group.
+    """
+    found = pattern.search(POSITION_AND_AXES_PAGE.read_text(encoding='utf-8'))
+    if found is None:
+        raise ValueError(f'Position and Axes has no joint origin such as {pattern.pattern}')
+    rpy, xyz = (tuple(float(value) for value in group.split()) for group in found.groups())
+    if len(rpy) != 3 or len(xyz) != 3:
+        raise ValueError(f'a joint origin without three numbers in rpy and xyz: {found[0]}')
+    return JointOrigin(rpy, xyz)
+
+
+# A 12 px line of text: the width and the height of its ω and its full height, in SVG units
+OMEGA_WIDTH = 10
+OMEGA_HEIGHT = 6
+LINE_HEIGHT = 12
+# How far a tilde rises and falls at least, and how wide it is at least, in SVG units
+VISIBLE_WAVE = 0.7
+VISIBLE_TILDE_WIDTH = 4
 
 
 class RadioInput(NamedTuple):
@@ -176,7 +214,7 @@ class TestFrameAxes(unittest.TestCase):
     SCALE = 1500
     ORIGIN = board_drawings.Point(170, 152)
     DRAWING_WIDTH, DRAWING_HEIGHT = 340, 306
-    FRAME_ORIGIN = imu_sim_robot_figures.Vector3(0.0, 0.0, 0.0)  # m
+    FRAME_ORIGIN = board_drawings.Vector3(0.0, 0.0, 0.0)  # m
     AXIS_LENGTH = 42  # SVG units
     # How far each stroke of a ring's cross reaches from the ring's center, along x and along y
     CROSS_REACH = 3.2
@@ -188,7 +226,7 @@ class TestFrameAxes(unittest.TestCase):
             for direction in imu_sim_robot_figures.IMU_AXES]
         self.assertEqual(along_the_line_of_sight, [False, False, True])
 
-    def frame_drawn(self, view: imu_sim_robot_figures.View) -> ElementTree.Element:
+    def frame_drawn(self, view: board_drawings.View) -> ElementTree.Element:
         """Return the SVG of chassis_link's three axes at the frame's origin, seen in a view."""
         drawing = imu_sim_robot_figures.Figure('frame', self.DRAWING_WIDTH, self.DRAWING_HEIGHT,
                                                'title', 'description')
@@ -281,6 +319,62 @@ class TestDirections(unittest.TestCase):
         self.assertEqual(float(rotation.group(1)), -90.0)
 
 
+class TestReportedAngularVelocity(unittest.TestCase):
+    """The angular velocity figure marks each axis' symbol as a reported value."""
+
+    def test_each_reported_angular_velocity_has_one_tilde_over_its_omega(self) -> None:
+        """Check the symbol and the tilde of each axis, and that the tilde lies over the ω."""
+        root = svg_root(imu_sim_robot_figures.angular_velocity_figure())
+        for axis_name in imu_sim_robot_figures.AXIS_NAMES:
+            with self.subTest(axis=axis_name):
+                symbols = [element for element in root.iter('text')
+                           if ''.join(element.itertext()) == f'ω{axis_name}']
+                self.assertEqual(len(symbols), 1)
+                x, y = float(symbols[0].get('x', '')), float(symbols[0].get('y', ''))
+                tildes = [polyline_points(line)
+                          for line in elements_with_class(root, 'polyline', 'accent')
+                          if axis_name in line.get('class', '').split()]
+                self.assertEqual(len(tildes), 1)
+                for point in tildes[0]:
+                    self.assertTrue(x <= point.x <= x + OMEGA_WIDTH, point)
+                    self.assertTrue(y - LINE_HEIGHT < point.y < y - OMEGA_HEIGHT, point)
+
+    def test_each_reported_angular_velocitys_tilde_rises_and_falls_across_its_width(self) -> None:
+        """Check each tilde's wave, which tells it from a bar or a stroke."""
+        root = svg_root(imu_sim_robot_figures.angular_velocity_figure())
+        tildes = elements_with_class(root, 'polyline', 'accent')
+        self.assertEqual(len(tildes), len(imu_sim_robot_figures.AXIS_NAMES))
+        for tilde in tildes:
+            points = polyline_points(tilde)
+            half = len(points) // 2
+            # SVG's y axis points down, so the rise is toward a smaller y
+            rise = points[0].y - min(point.y for point in points[:half])
+            fall = max(point.y for point in points[half:]) - points[0].y
+            self.assertGreater(points[-1].x - points[0].x, VISIBLE_TILDE_WIDTH)
+            self.assertGreater(rise, VISIBLE_WAVE)
+            self.assertGreater(fall, VISIBLE_WAVE)
+
+
+class TestRotationArrows(unittest.TestCase):
+    """A curved arrow about an axis turns the positive way, by the right-hand rule."""
+
+    def test_each_curved_arrow_turns_positively_about_its_axis(self) -> None:
+        """Check each step of the arrow's positions in 3D, for each of chassis_link's axes."""
+        distance, radius = 0.03, 0.01  # of the curved arrow from the origin and the axis, in m
+        for axis, name in zip(imu_sim_robot_figures.CHASSIS_AXES,
+                              imu_sim_robot_figures.AXIS_NAMES):
+            with self.subTest(axis=name):
+                positions = imu_sim_robot_figures.rotation_arrow_positions(
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, axis, distance, radius, 0.0)
+                center = board_drawings.offset_point(
+                    imu_sim_robot_figures.CHASSIS_ORIGIN, axis, distance)
+                spokes = [board_drawings.offset_point(position, center, -1)
+                          for position in positions]
+                for spoke, next_spoke in zip(spokes, spokes[1:]):
+                    step = board_drawings.cross(spoke, next_spoke)
+                    self.assertGreater(board_drawings.dot(step, axis), 0)
+
+
 class TestTextsFromValues(unittest.TestCase):
     """The drawings' texts take their numbers from the scripts' constants."""
 
@@ -300,14 +394,14 @@ class TestTextsFromValues(unittest.TestCase):
     def test_message_values_in_a_sentence_are_along_imu_links_axes(self) -> None:
         # On Remo, imu_link's y axis points forward and its x axis to the right. So a reading
         # forward is the message's y, and a reading to the left is a negative x
-        forward_left_and_up = imu_sim_robot_figures.Vector3(0.5, 0.2, 9.8)
+        forward_left_and_up = board_drawings.Vector3(0.5, 0.2, 9.8)
         self.assertEqual(
             imu_sim_robot_figures.message_values_in_a_sentence(forward_left_and_up),
             '-0.2, +0.5 and +9.8')
 
     def test_frames_from_above_figure_names_the_distances_of_another_imu_position(self) -> None:
         # In m, in chassis_link's axes
-        behind_left_and_above = imu_sim_robot_figures.Vector3(-0.05, 0.03, 0.02)
+        behind_left_and_above = board_drawings.Vector3(-0.05, 0.03, 0.02)
         with mock.patch.object(imu_sim_robot_figures, 'IMU_POSITION', behind_left_and_above):
             drawing = imu_sim_robot_figures.frames_from_above_figure()
         self.assertIn('5 cm behind and 3 cm left of chassis_link', drawing.description)
@@ -376,6 +470,144 @@ class TestTextsFromValues(unittest.TestCase):
         self.assertEqual(labeled, [True, True, True])
 
 
+class TestJointOrigin(unittest.TestCase):
+    """joint_origin() reads a joint origin of Position and Axes or rejects what it can't read."""
+
+    def test_origin_that_the_page_lacks_is_rejected(self) -> None:
+        """Expect a ValueError for a pattern that finds no origin on the page."""
+        with self.assertRaises(ValueError):
+            joint_origin(re.compile(r'<origin rpy="([^"]+)" xyz="([^"]+)" unknown="1"/>'))
+
+    def test_origin_without_three_numbers_in_a_group_is_rejected(self) -> None:
+        """Expect a ValueError for a pattern whose rpy group holds two numbers."""
+        with self.assertRaises(ValueError):
+            joint_origin(re.compile(r'<origin rpy="(\S+ \S+) \S+" xyz="([^"]+)"/>'))
+
+
+class TestMountingOfTheModels(unittest.TestCase):
+    """The IMU's mounting in both URDF models, as Position and Axes gives the joints' origins.
+
+    The figures of three pages take the yaws from imu_sim_robot_figures.py.
+    """
+
+    def test_remos_joint_on_the_page_has_the_figures_position_and_yaw(self) -> None:
+        """Compare the page's xyz and rpy of Remo's joint with the script's constants."""
+        rpy, xyz = joint_origin(REMO_JOINT_ORIGIN)
+        self.assertEqual(xyz, tuple(imu_sim_robot_figures.IMU_POSITION))
+        self.assertEqual(rpy[:2], (0, 0))
+        self.assertAlmostEqual(rpy[2], imu_sim_robot_figures.IMU_YAW, places=7)
+
+    def test_diffbots_joint_on_the_page_has_the_figures_position_and_yaw(self) -> None:
+        """Compare the page's xyz and rpy of DiffBot's joint with the script's constants."""
+        rpy, xyz = joint_origin(DIFFBOT_JOINT_ORIGIN)
+        self.assertEqual(xyz, tuple(imu_sim_robot_figures.DIFFBOT_IMU_POSITION))
+        self.assertEqual(rpy, (0, 0, imu_sim_robot_figures.DIFFBOT_IMU_YAW))
+
+    def test_remos_drawing_gives_the_offsets_and_the_yaw_of_the_pages_joint(self) -> None:
+        """Check the notes under Remo from above against the joint's xyz and rpy on the page."""
+        rpy, (x, y, z) = joint_origin(REMO_JOINT_ORIGIN)
+        root = svg_root(imu_sim_robot_figures.frames_from_above_figure())
+        texts = [''.join(element.itertext()) for element in root.iter('text')]
+        self.assertIn(f'imu_joint puts imu_link {abs(x) * 100:g} cm back, {y * 100:g} cm left',
+                      texts)
+        self.assertIn(f'and {z * 100:g} cm up, and turns it by '
+                      f'{round(math.degrees(rpy[2]))}° about z'.replace('-', '\u2212'), texts)
+
+
+class TestYawedAxes(unittest.TestCase):
+    """yawed_axes() turns chassis_link's axes by imu_joint's yaw about z, for both robots."""
+
+    def test_zero_yaw_keeps_chassis_links_axes(self) -> None:
+        """Compare the axes for the yaw 0 with chassis_link's axes."""
+        self.assertEqual(imu_sim_robot_figures.yawed_axes(0.0), imu_sim_robot_figures.CHASSIS_AXES)
+
+    def test_x_axis_turns_by_the_yaw_and_the_axes_stay_right_handed(self) -> None:
+        """Check the x axis's angle, the z axis and x cross y for three yaws."""
+        for yaw in (imu_sim_robot_figures.IMU_YAW, imu_sim_robot_figures.DIFFBOT_IMU_YAW, 0.3):
+            x, y, z = imu_sim_robot_figures.yawed_axes(yaw)
+            self.assertAlmostEqual(math.atan2(x.y, x.x), yaw, msg=yaw)
+            self.assertEqual(z, imu_sim_robot_figures.UP, yaw)
+            for found, expected in zip(board_drawings.cross(x, y), z):
+                self.assertAlmostEqual(found, expected, msg=yaw)
+
+
+class TestQuaternionMounting(unittest.TestCase):
+    """The Quaternions page's figure of the mounting: Remo from above and the inset of the yaw.
+
+    The inset draws chassis_link's x direction and a ray parallel to imu_link's x axis at one
+    origin, and the arc of imu_joint's yaw from the first to the second, under the drawing.
+    """
+
+    def test_quaternion_mounting_shows_remos_frames_from_above_and_links_their_page(self) -> None:
+        """Check the written include: the drawing from above, and the caption's link and yaw."""
+        include = run_with_an_ascii_locale('imu_sim_robot_figures.py')[
+            'quaternions-remo-mounting.html'].decode('utf-8')
+        self.assertIn('id="imu-frames-above-title"', include)
+        self.assertIn('position-and-axes.md#the-mounting-on-each-robot', include)
+        self.assertIn('$\\psi$ = −90°', include)
+        self.assertIn('In the inset, the arc starts at `chassis_link`’s x direction', include)
+
+    def test_inset_draws_both_x_directions_parallel_to_the_main_drawings_arrows(self) -> None:
+        """Compare the inset's arrows with chassis_link's x arrow and imu_link's x arrow."""
+        root = svg_root(imu_sim_robot_figures.mounting_figure())
+        inset = mounting_inset_edges(root)
+        shafts = [(polyline_points(shaft), 'ray' in shaft.get('class', '').split())
+                  for shaft in elements_with_class(root, 'polyline', 'x')]
+        main = [points for points, _ in shafts if not inset.top < points[0].y < inset.bottom]
+        in_inset = [(points, dotted) for points, dotted in shafts
+                    if inset.top < points[0].y < inset.bottom]
+        self.assertEqual(len(main), 2)
+        self.assertEqual([dotted for _, dotted in in_inset], [False, True])
+        for (inset_points, _), main_points in zip(in_inset, main):
+            self.assertAlmostEqual(direction_angle(inset_points), direction_angle(main_points),
+                                   delta=1)
+
+    def test_inset_arc_turns_clockwise_by_the_joints_yaw_from_forward_to_the_ray(self) -> None:
+        """Measure the arc's start, its head's tip and the angle between, and read the labels."""
+        root = svg_root(imu_sim_robot_figures.mounting_figure())
+        origin = circle_center(elements_with_class(root, 'circle', 'ring')[-1])
+        arc = polyline_points(elements_with_class(root, 'polyline', 'yaw')[0])
+        head = polygon_points(elements_with_class(root, 'polygon', 'yaw')[0])
+        start = math.degrees(math.atan2(arc[0].y - origin.y, arc[0].x - origin.x))
+        end = math.degrees(math.atan2(head[0].y - origin.y, head[0].x - origin.x))
+        self.assertAlmostEqual(start, -90, delta=1)  # forward, up on the drawing
+        self.assertAlmostEqual(end, 0, delta=1)  # the robot's right, along the ray
+        # On the drawing, whose y axis points down, a growing angle turns clockwise
+        self.assertAlmostEqual(end - start, -math.degrees(imu_sim_robot_figures.IMU_YAW),
+                               delta=1)
+        labels = [''.join(element.itertext()) for element in root.iter('text')]
+        for label in ('IMU mounting yaw', 'chassis +x', 'parallel', 'to IMU +x', '−90°'):
+            self.assertIn(label, labels)
+
+    def test_inset_stands_under_the_drawing_clear_of_its_labels_and_joint(self) -> None:
+        """Compare the inset's edges with the joint's line, the other texts and the height."""
+        root = svg_root(imu_sim_robot_figures.mounting_figure())
+        inset = mounting_inset_edges(root)
+        joint = polyline_points(elements_with_class(root, 'polyline', 'joint')[0])
+        self.assertLess(max(point.y for point in joint), inset.top)
+        outside = [element for element in root.iter('text')
+                   if not inset.top < attribute_number(element, 'y') < inset.bottom]
+        self.assertTrue(outside)
+        for element in outside:
+            self.assertLess(attribute_number(element, 'y') + ROOM_BELOW_A_BASELINE, inset.top,
+                            ''.join(element.itertext()))
+        self.assertLessEqual(inset.bottom, imu_sim_robot_figures.MOUNTING_HEIGHT)
+
+    def test_inset_ray_is_dotted_and_the_joint_dashed(self) -> None:
+        """Read the two rules' dash patterns in the committed include."""
+        include = (ROOT / 'includes' / 'quaternions-remo-mounting.html').read_text(
+            encoding='utf-8')
+        self.assertIn('.imu-fig .ray{stroke-dasharray:.1 4.6}', include)
+        self.assertIn('.imu-fig .joint{fill:none;stroke:var(--md-default-fg-color);'
+                      'stroke-width:1.6;stroke-dasharray:5 3}', include)
+
+    def test_position_and_axes_figure_has_no_inset_of_the_yaw(self) -> None:
+        """Search the frames' include for the inset's title and the ray's rule."""
+        include = (ROOT / 'includes' / 'imu-sim-frames.html').read_text(encoding='utf-8')
+        self.assertNotIn('IMU mounting yaw', include)
+        self.assertNotIn('.imu-fig .ray', include)
+
+
 class Drawn(Protocol):
     """A figure of one of the three scripts: it returns its drawing as an SVG element."""
 
@@ -420,10 +652,54 @@ def circle_center(circle: ElementTree.Element) -> board_drawings.Point:
     return board_drawings.Point(attribute_number(circle, 'cx'), attribute_number(circle, 'cy'))
 
 
+def distance_to_line(point: board_drawings.Point, start: board_drawings.Point,
+                     end: board_drawings.Point) -> float:
+    """Return the distance of a point from the line through start and end."""
+    along = (end.x - start.x, end.y - start.y)
+    offset = (point.x - start.x, point.y - start.y)
+    return abs(along[0] * offset[1] - along[1] * offset[0]) / math.hypot(*along)
+
+
+def inside_triangle(point: board_drawings.Point,
+                    corners: Tuple[board_drawings.Point, board_drawings.Point,
+                                   board_drawings.Point]) -> bool:
+    """Return whether a point lies inside a triangle or on one of its edges."""
+    sides = []
+    for start, end in zip(corners, corners[1:] + corners[:1]):
+        sides.append((end.x - start.x) * (point.y - start.y)
+                     - (end.y - start.y) * (point.x - start.x))
+    return all(side >= 0 for side in sides) or all(side <= 0 for side in sides)
+
+
+def polygon_points(polygon: ElementTree.Element) -> List[board_drawings.Point]:
+    """Return the corners of a polygon element, in their order."""
+    return [board_drawings.Point(*(float(number) for number in pair.split(',')))
+            for pair in polygon.attrib['points'].split()]
+
+
 def polyline_points(polyline: ElementTree.Element) -> List[board_drawings.Point]:
     """Return the points of a polyline element."""
     return [board_drawings.Point(*(float(number) for number in pair.split(',')))
             for pair in polyline.attrib['points'].split()]
+
+
+# A line of text needs this much room below its baseline, for its descenders, in SVG units
+ROOM_BELOW_A_BASELINE = 4
+
+
+def mounting_inset_edges(root: ElementTree.Element) -> Edges:
+    """Return the edges of the one inset of the mounting's drawing."""
+    rectangles = elements_with_class(root, 'rect', 'inset')
+    if len(rectangles) != 1:
+        raise AssertionError(f'{len(rectangles)} insets')
+    x, y, width, height = (attribute_number(rectangles[0], name)
+                           for name in ('x', 'y', 'width', 'height'))
+    return Edges(x, y, x + width, y + height)
+
+
+def direction_angle(points: Sequence[board_drawings.Point]) -> float:
+    """Return the direction of a line from its first to its last point, in degrees."""
+    return math.degrees(math.atan2(points[-1].y - points[0].y, points[-1].x - points[0].x))
 
 
 def sample_markers(drawing: imu_sim_test_figures.Figure) -> List[board_drawings.Point]:
@@ -707,17 +983,39 @@ class TestDiffbotMounting(unittest.TestCase):
         self.assertEqual(len(joints), 1, joints)
         self.assertEqual(polyline_points(joints[0]), [expected_start, expected_end])
 
+    def assert_side_view_axes(self, drawing: imu_sim_robot_figures.Figure, forward: str,
+                              ring: str) -> None:
+        """Assert that the drawing's axis forward points to the right and ring is its one ring."""
+        root = svg_root(drawing)
+        rings = elements_with_class(root, 'circle', 'ring')
+        self.assertEqual([element.attrib['class'] for element in rings], [f'ring {ring}'])
+        shafts = [element for element in elements_with_class(root, 'polyline', forward)
+                  if 'thin' not in element.attrib['class'].split()]
+        self.assertEqual(len(shafts), 1, forward)
+        self.assertAlmostEqual(direction_angle(polyline_points(shafts[0])), 0, places=6)
+
     def test_diffbot_drawing_draws_imu_joint_straight_up_by_the_models_height(self) -> None:
         self.assertEqual(imu_sim_robot_figures.DIFFBOT_IMU_POSITION.z, self.PLACEHOLDER_HEIGHT_M)
         self.assert_joint_endpoints(imu_sim_robot_figures.frames_on_diffbot_figure(),
                                     self.CHASSIS_ORIGIN, self.IMU_ORIGIN)
 
     def test_diffbot_drawing_draws_imu_joint_as_long_as_another_height(self) -> None:
-        other_position = imu_sim_robot_figures.Vector3(0.0, 0.0, self.OTHER_HEIGHT_M)
+        other_position = board_drawings.Vector3(0.0, 0.0, self.OTHER_HEIGHT_M)
         with mock.patch.object(imu_sim_robot_figures, 'DIFFBOT_IMU_POSITION', other_position):
             drawing = imu_sim_robot_figures.frames_on_diffbot_figure()
         self.assert_joint_endpoints(drawing, self.CHASSIS_ORIGIN,
                                     self.IMU_ORIGIN_AT_THE_OTHER_HEIGHT)
+
+    def test_diffbot_drawing_points_imu_links_axes_by_the_models_yaw(self) -> None:
+        """Check the side view of a yaw of 0: x points forward, to the right, and y is a ring."""
+        self.assertEqual(imu_sim_robot_figures.DIFFBOT_IMU_YAW, 0)
+        self.assert_side_view_axes(imu_sim_robot_figures.frames_on_diffbot_figure(), 'x', 'y')
+
+    def test_diffbot_drawing_turns_imu_links_axes_by_another_yaw(self) -> None:
+        """Check the side view of Remo's yaw, a quarter turn clockwise: y forward, x a ring."""
+        with mock.patch.object(imu_sim_robot_figures, 'DIFFBOT_IMU_YAW', -math.pi / 2):
+            drawing = imu_sim_robot_figures.frames_on_diffbot_figure()
+        self.assert_side_view_axes(drawing, 'y', 'x')
 
     def test_diffbot_drawing_names_the_models_height(self) -> None:
         drawing = imu_sim_robot_figures.frames_on_diffbot_figure()
@@ -733,7 +1031,7 @@ class TestTurnReading(unittest.TestCase):
 
     # Remo's IMU lies 0.0761 m behind the axle and 0.0234 m to its left. At 0.5 rad/s, the
     # acceleration is 0.25 1/s² times that offset, toward the axle: forward and to the right
-    EXPECTED_ACCELERATION = imu_sim_robot_figures.Vector3(0.019025, -0.00585, 0.0)  # m/s²
+    EXPECTED_ACCELERATION = board_drawings.Vector3(0.019025, -0.00585, 0.0)  # m/s²
     # imu_link's x axis points to the robot's right and its y axis forward
     EXPECTED_MESSAGE = '(+0.01, +0.02, +9.8)'
     # On the drawing, 900 units per m around (108, 142), front at the top: the IMU and the
