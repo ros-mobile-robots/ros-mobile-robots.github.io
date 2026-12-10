@@ -22,21 +22,21 @@ None of them is a measurement on a robot.
 
 A voltage across the two terminals of a brushed DC motor drives a current through its windings, the motor's coils of wire.
 The windings sit on the rotor, the part that turns with the shaft.
-The stator is the fixed part of the motor around the rotor.
-Current in the windings produces a magnetic field.
-The interaction of that field with the stator's field produces torque, a turning effect, on the shaft.
+The stator is the fixed part around the rotor, and its magnetic field stays still.
+[Permanent-magnet motors](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2) are the most common brushed DC motors.
+Small motors are usually of this type, because magnets cost less than coils on the stator.
+In such a motor, magnets on the inside of the motor's metal case, its can, make the stator's field.
+Other brushed motors make it with [field coils](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2) on the stator.
+Current in the windings produces a magnetic field of its own.
+The interaction of the two fields produces torque, a turning effect, on the shaft.
 The shaft starts turning when that torque overcomes the load and friction.
-Brushes, fixed electrical contacts, press on a rotating switch called a commutator.
-The commutator directs the current through successive windings as the shaft turns ([AN905, Principles of Operation](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=1)).
-Permanent-magnet motors are the most common type of brushed DC motor ([AN905, Permanent Magnet](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2)).
-In such a motor, magnets make the stator field, and reversing the terminal voltage drives the current in the opposite direction.
-The torque reverses as the current reverses.
-At the same load, a higher voltage gives a higher steady speed.
-Load, heat and wear change the speed too ([AN905, Feedback Mechanisms](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5)).
-A turning motor also works as a generator ([AN905, next to Table 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4)).
-As the windings turn through the magnets' field, they generate a voltage called back electromotive force, back EMF.
-It opposes the applied voltage when the supply drives the motor ([counter-electromotive force](https://en.wikipedia.org/wiki/Counter-electromotive_force)).
-The faster the rotor turns, the larger this generated voltage ([AN905, back-EMF measurement](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=6)).
+
+The windings get their current through a rotating switch, the [commutator](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=2).
+It's a copper sleeve on the shaft, divided into segments with [insulating gaps](https://en.wikipedia.org/wiki/Commutator_(electric)) between them.
+The commutator turns with the shaft and the windings, and each segment is joined to the ends of windings.
+Two brushes, fixed contacts in the motor's end cap, press on the commutator.
+As the shaft turns, each brush slides from one segment to the next, so the current reaches the windings in a changing order.
+AN905 calls this switching [commutation](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=1).
 
 The figure shows how the brushes and the commutator keep the torque in one direction.
 It looks along the shaft of a motor with a single winding, from the commutator's end.
@@ -53,8 +53,26 @@ The small motors in the photos have several windings and commutator segments.
 
 <figure>
   <img src="../images/small-dc-motor-rotor.jpg" alt="The rotor of a small brushed DC motor: copper windings around laminated iron, and the commutator's copper segments on the shaft" width="480" height="360" loading="lazy">
-  <figcaption>The rotor of another small motor. Follow the thin wires from the copper windings to the commutator, the copper sleeve on the shaft that slots divide into segments. Photo: <a href="https://commons.wikimedia.org/wiki/File:Small_DC_Motor_Rotor.JPG">Small DC Motor Rotor</a> by Jjmontero9, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></figcaption>
+  <figcaption>The rotor of another small motor. Follow the thin wires from the copper windings to the commutator, the copper sleeve on the shaft that slots divide into segments. The wire is <a href="https://en.wikipedia.org/wiki/Magnet_wire">magnet wire</a>, copper with a thin insulating coat. Turns that touch each other therefore don't connect, and the current follows the wire through every turn. Only the wire's ends connect, each to a segment of the commutator. Photo: <a href="https://commons.wikimedia.org/wiki/File:Small_DC_Motor_Rotor.JPG">Small DC Motor Rotor</a> by Jjmontero9, Wikimedia Commons, <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a></figcaption>
 </figure>
+
+To make the motor turn the other way, a motor driver reverses the voltage across its terminals.
+The current in the windings then flows the other way.
+In a permanent-magnet motor, the magnets' field stays the same, so the torque reverses with the current.
+The motor then turns the other way for as long as the voltage stays reversed.
+At the same load, a higher voltage gives a higher steady speed.
+[Load, heat and wear](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5) change the speed too.
+
+A turning motor also works as a [generator](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4).
+As the windings turn through the magnets' field, they generate a voltage called back electromotive force, back EMF.
+The back EMF [grows with the speed](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=6), and it opposes the applied voltage.
+Only the difference between the two drives the current through the windings' resistance.
+As the motor speeds up, the difference shrinks.
+The [current shrinks with it](https://en.wikipedia.org/wiki/Counter-electromotive_force), and so does the torque.
+The speed stops rising when the torque just carries the load and the friction.
+Without a load, the back EMF [almost balances the applied voltage](http://hyperphysics.phy-astr.gsu.edu/hbase/magnetic/motorac.html#c3), and little current flows.
+The back EMF never reaches the applied voltage, because the friction still takes some torque, and that torque needs a current.
+A stalled motor has no back EMF, so it draws its largest current.
 
 The DG01D-E's [datasheet](https://cdn.sparkfun.com/assets/8/3/b/e/4/DS-16413-DG01D-E_Motor_with_Encoder.pdf) lists a voltage of 3 V to 9 V, a gear ratio of 1:48 and a speed of 90 revolutions per minute (RPM) at 4.5 V.
 It doesn't name the load for that speed.
@@ -62,9 +80,17 @@ The gearbox has a 1:48 reduction, so about 48 turns of the motor shaft give one 
 It lets the wheel turn more slowly than the motor shaft and increases the torque available at the wheel.
 [Motor and Encoder](../DG01D-E-motor-with-encoder.md) explains how the encoder ticks relate to one wheel revolution.
 
-So a motor driver has two jobs.
-It sets the direction by choosing which motor terminal is positive relative to the other.
-It sets the speed by adjusting the average voltage across the motor.
+A motor driver sits between a robot's battery and its motors.
+Its commands come over I2C, a two-wire bus between chips: on Remo from the microcontroller (MCU), a Teensy, and on DiffBot from the Raspberry Pi.
+It switches the battery's voltage onto each motor's two terminals.
+For each motor, the driver has two jobs:
+
+- **Direction:** it chooses which motor terminal is positive relative to the other.
+- **Speed:** it adjusts the average voltage across the motor.
+
+An H-bridge does the first job.
+Switching the H-bridge between driving and braking many times per second, with PWM, does the second.
+The TB6612 and the L298 each hold two H-bridges, one for each of two motors.
 
 ## The H-bridge
 
@@ -210,7 +236,7 @@ The table gives the three commands of the figure and the highest command:
 
 DiffBot's Grove driver is wired to the Raspberry Pi instead, [through the Grove I2C hub](../power-supply.md#diffbot-four-alkaline-cells-and-the-grove-i2c-motor-driver).
 The node for that path, `motor_driver.py` of the `grove_motor_driver` package, is commented out as deprecated in [`minimal.launch`]({{ pid_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L23).
-So the launch files at the pinned commit start no node that sends motor commands to DiffBot's driver.
+The launch files at the pinned commit therefore start no node that sends motor commands to DiffBot's driver.
 
 ## The voltage that the driver loses
 
