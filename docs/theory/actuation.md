@@ -40,7 +40,9 @@ AN905 calls this switching [commutation](https://ww1.microchip.com/downloads/en/
 
 The figure shows how the brushes and the commutator keep the torque in one direction.
 It looks along the shaft of a motor with a single winding, from the commutator's end.
-Follow side a of the winding from the first view to the second, half a turn later.
+First tell the parts that stay in place from the parts that turn with the shaft.
+Then follow the current from the + lead through the + brush into the commutator segment that the brush touches, through the winding, and out through the other segment to the − brush.
+Last, follow side a of the winding from the first view to the second, half a turn later.
 
 --8<-- "includes/actuation-commutator.html"
 

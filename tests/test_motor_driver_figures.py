@@ -695,6 +695,98 @@ def rule_value(rules: Sequence[Tuple[str, str]], selector: str, name: str) -> st
     return only(re.findall(rf'(?:^|;){name}:([^;]+)', declarations))
 
 
+# What the commutator figure says of each part that it names: the part stays in place, or the
+# part turns with the shaft
+PART_MOTIONS = {'magnet': 'fixed', 'brush': 'fixed', 'rotor': 'turns', 'commutator': 'turns'}
+# The classes of the paths of the parts that stay in place, and of the parts that turn
+FIXED_PATH_CLASSES = ('magnet', 'brush', 'lead', 'field', 'field-head')
+TURNING_PATH_CLASSES = ('segment', 'segment dashed', 'link', 'link dashed')
+# The texts beside the parts that stay in place: the magnets' poles and the leads' signs
+FIXED_TEXTS = ('N', 'S', '+', '−')
+# The cosine of the angle between two directions from which they count as the same direction
+ALIGNED = 0.999
+# A name stands at most this far from what it names, in the drawing's units
+NAME_REACH = 16
+
+
+def ends_of(pieces: Sequence[Segment]) -> List[Point]:
+    """Return both ends of each straight piece of a path, in order."""
+    return [end for piece in pieces
+            for end in (Point(piece.x1, piece.y1), Point(piece.x2, piece.y2))]
+
+
+def places_around(center: Point, pieces: Sequence[Segment]) -> List[Point]:
+    """Return the ends of a path's pieces as seen from a center, in order."""
+    return [Point(end.x - center.x, end.y - center.y) for end in ends_of(pieces)]
+
+
+def alignment(first: Point, second: Point) -> float:
+    """Return the cosine of the angle between two directions on a drawing."""
+    return ((first.x * second.x + first.y * second.y)
+            / (math.hypot(*first) * math.hypot(*second)))
+
+
+def in_motor_axes(heading: Point) -> Vector:
+    """Return a direction on a drawing as a vector of length 1 in the motor's axes.
+
+    The drawing's y grows downward, and the motor's y points up.
+    """
+    length = math.hypot(*heading)
+    return Vector(heading.x / length, -heading.y / length, 0)
+
+
+def dot(first: Vector, second: Vector) -> float:
+    """Return the dot product of two vectors."""
+    return first.x * second.x + first.y * second.y + first.z * second.z
+
+
+def marked_current(conductor: Circle, crosses_drawn: Sequence[Sequence[Segment]],
+                   dots_drawn: Sequence[Circle]) -> Vector:
+    """Return the direction of the current that the mark in a conductor shows.
+
+    A cross marks a current into the page, and a dot marks one out of it. Raise a ValueError for
+    a conductor that holds both or neither.
+    """
+    has_cross = any(conductor.holds(piece.x1, piece.y1) and conductor.holds(piece.x2, piece.y2)
+                    for mark in crosses_drawn for piece in mark)
+    has_dot = any(conductor.holds(mark.x, mark.y) for mark in dots_drawn)
+    if has_cross == has_dot:
+        raise ValueError(f'expected a cross or a dot in {conductor}')
+    return INTO_PAGE if has_cross else OUT_OF_PAGE
+
+
+def field_direction(heads: Sequence[List[Segment]]) -> Vector:
+    """Return the direction of the field's open arrowheads, in the motor's axes.
+
+    Raise a ValueError unless all of them point the same way.
+    """
+    directions = [in_motor_axes(arrowhead_heading(head)) for head in heads]
+    if not directions or any(dot(direction, directions[0]) < ALIGNED for direction in directions):
+        raise ValueError(f'expected arrowheads that point one way, found {directions}')
+    return directions[0]
+
+
+def force_on(conductor: Circle, force_arrows: Sequence[List[Segment]]) -> Vector:
+    """Return the direction of the force arrow that starts on a conductor, in the motor's axes."""
+    middle = Point(conductor.x, conductor.y)
+    (line,) = only(arrow for arrow in force_arrows
+                   if abs(distance(Point(arrow[0].x1, arrow[0].y1), middle)
+                          - conductor.radius) < SAME_POINT)
+    return in_motor_axes(Point(line.x2 - line.x1, line.y2 - line.y1))
+
+
+def lies_on(point: Point, lines: Sequence[Sequence[Segment]]) -> bool:
+    """Return whether a point lies on one of the level pieces of lines."""
+    return any(abs(piece.y1 - point.y) < SAME_POINT and abs(piece.y2 - point.y) < SAME_POINT
+               and min(piece.x1, piece.x2) <= point.x <= max(piece.x1, piece.x2)
+               for line in lines for piece in line)
+
+
+def nearest_distance(point: Point, pieces: Sequence[Segment]) -> float:
+    """Return the distance from a point to the nearest end of a path's pieces."""
+    return min(distance(point, end) for end in ends_of(pieces))
+
+
 class TestDrawnCommutator(unittest.TestCase):
     """Each panel draws the commutator's moment that TestCommutator checks."""
 
@@ -874,9 +966,229 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertLess(distance(Point(head[0].x2, head[0].y2), points[-1]), SAME_POINT)
             heading = arrowhead_heading(head)
             tangent = Point(points[-1].x - points[-2].x, points[-1].y - points[-2].y)
-            alignment = ((heading.x * tangent.x + heading.y * tangent.y)
-                         / (math.hypot(*heading) * math.hypot(*tangent)))
-            self.assertGreater(alignment, 0.95, (layout_class, index))
+            self.assertGreater(alignment(heading, tangent), 0.95, (layout_class, index))
+
+    def assert_same_places(self, first: Sequence[Point], second: Sequence[Point],
+                           message: Tuple[str, str]) -> None:
+        """Fail unless two paths have their points at the same places, in the same order."""
+        self.assertEqual(len(first), len(second), message)
+        for place, other in zip(first, second):
+            self.assertLess(distance(place, other), SAME_POINT, message)
+
+    def test_each_fields_line_runs_from_the_n_magnets_face_to_the_s_magnets_face(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            # A magnet's face is the part of the magnet that lies nearest to the shaft
+            face_radius = min(distance(moment.shaft, corner)
+                              for magnet in moment.paths['magnet'] for corner in ends_of(magnet))
+            lines = moment.paths['field']
+            self.assertEqual(len(lines), len(figures.FIELD_LINE_HEIGHTS), (layout_class, index))
+            for line in lines:
+                for piece in line:
+                    self.assertEqual(piece.y1, piece.y2, (layout_class, index))
+                    self.assertLess(piece.x1, piece.x2, (layout_class, index))
+                start, end = Point(line[0].x1, line[0].y1), Point(line[-1].x2, line[-1].y2)
+                self.assertLess(start.x, moment.shaft.x, (layout_class, index))
+                self.assertGreater(end.x, moment.shaft.x, (layout_class, index))
+                for face_point in (start, end):
+                    self.assertAlmostEqual(distance(moment.shaft, face_point), face_radius,
+                                           delta=SAME_POINT, msg=(layout_class, index))
+
+    def test_the_fields_line_through_the_sides_stops_at_each_sides_circle(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            left, right = sorted(moment.circles['conductor'])
+            through = only(line for line in moment.paths['field']
+                           if abs(line[0].y1 - moment.shaft.y) < SAME_POINT)
+            toward_left, from_right = through
+            self.assertAlmostEqual(toward_left.x2, left.x - left.radius, delta=SAME_POINT,
+                                   msg=(layout_class, index))
+            self.assertAlmostEqual(from_right.x1, right.x + right.radius, delta=SAME_POINT,
+                                   msg=(layout_class, index))
+
+    def test_the_fields_arrowheads_point_from_the_n_magnet_to_the_s_magnet(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            north, south = moment.label('N'), moment.label('S')
+            to_south = Point(south.x - north.x, south.y - north.y)
+            heads = moment.paths['field-head']
+            self.assertEqual(len(heads), 2 * len(moment.paths['field']), (layout_class, index))
+            for head in heads:
+                self.assertGreater(alignment(arrowhead_heading(head), to_south), ALIGNED,
+                                   (layout_class, index))
+                tip = Point(head[0].x2, head[0].y2)
+                self.assertTrue(lies_on(tip, moment.paths['field']), (layout_class, index, tip))
+
+    def test_each_force_arrow_points_along_its_sides_current_crossed_with_the_field(
+            self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            field = field_direction(moment.paths['field-head'])
+            conductors = moment.circles['conductor']
+            self.assertEqual(len(conductors), len(FED_SIDES), (layout_class, index))
+            for conductor in conductors:
+                current = marked_current(conductor, moment.paths['into-page'],
+                                         moment.circles['out-of-page'])
+                force = force_on(conductor, moment.paths['force'])
+                self.assertGreater(dot(force, cross(current, field)), ALIGNED,
+                                   (layout_class, index, conductor))
+
+    def test_the_parts_that_stay_in_place_stand_at_the_same_places_in_both_views(self) -> None:
+        for layout in figures.MOTOR_LAYOUTS:
+            start, later = (panel.moment for panel in drawn_panels()
+                            if panel.layout_class == layout.css_class)
+            for css_class in FIXED_PATH_CLASSES:
+                self.assertEqual(len(start.paths[css_class]), len(later.paths[css_class]),
+                                 (layout.css_class, css_class))
+                for first, second in zip(start.paths[css_class], later.paths[css_class]):
+                    self.assert_same_places(places_around(start.shaft, first),
+                                            places_around(later.shaft, second),
+                                            (layout.css_class, css_class))
+            texts = FIXED_TEXTS + tuple(f'{part}: {motion}'
+                                        for part, motion in PART_MOTIONS.items())
+            for text in texts:
+                first_label, second_label = start.label(text), later.label(text)
+                self.assert_same_places(
+                    [Point(first_label.x - start.shaft.x, first_label.y - start.shaft.y)],
+                    [Point(second_label.x - later.shaft.x, second_label.y - later.shaft.y)],
+                    (layout.css_class, text))
+
+    def test_the_segments_and_the_links_stand_half_a_turn_further_in_the_second_view(
+            self) -> None:
+        for layout in figures.MOTOR_LAYOUTS:
+            start, later = (panel.moment for panel in drawn_panels()
+                            if panel.layout_class == layout.css_class)
+            for css_class in TURNING_PATH_CLASSES:
+                # Half a turn takes a place to the place opposite it across the shaft
+                turned = [Point(-place.x, -place.y) for place in
+                          places_around(start.shaft, only(start.paths[css_class]))]
+                self.assert_same_places(turned,
+                                        places_around(later.shaft, only(later.paths[css_class])),
+                                        (layout.css_class, css_class))
+
+    def test_the_rotors_disc_holds_the_sides_and_the_commutator_and_no_magnet(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            self.assertLess(distance(Point(rotor.x, rotor.y), moment.shaft), SAME_POINT)
+            for conductor in moment.circles['conductor']:
+                reach = (distance(moment.shaft, Point(conductor.x, conductor.y))
+                         + conductor.radius)
+                self.assertLess(reach, rotor.radius, (layout_class, index))
+            for css_class in TURNING_PATH_CLASSES:
+                for place in ends_of(only(moment.paths[css_class])):
+                    self.assertLess(distance(moment.shaft, place), rotor.radius,
+                                    (layout_class, index, css_class))
+            for magnet in moment.paths['magnet']:
+                for corner in ends_of(magnet):
+                    self.assertGreater(distance(moment.shaft, corner), rotor.radius,
+                                       (layout_class, index))
+
+    def test_each_brush_reaches_from_outside_the_rotors_disc_to_the_segments(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            brushes = moment.paths['brush']
+            self.assertEqual(len(brushes), len(FIXED_TEXTS) // 2, (layout_class, index))
+            for brush in brushes:
+                reaches = sorted(distance(moment.shaft, corner) for corner in ends_of(brush))
+                self.assertLess(reaches[0], rotor.radius, (layout_class, index))
+                self.assertGreater(reaches[-1], rotor.radius, (layout_class, index))
+
+    def test_a_ground_under_each_brush_hides_the_rotor_and_the_fields_line_behind_it(
+            self) -> None:
+        for layout in figures.MOTOR_LAYOUTS:
+            drawing = ElementTree.fromstring(figures.commutator_figure(layout))
+            paths = [(path.get('class'), path.get('d')) for path in drawing.iter('path')]
+            brushes = [shape for css_class, shape in paths if css_class == 'brush']
+            grounds = [shape for css_class, shape in paths if css_class == 'ground']
+            self.assertEqual(sorted(grounds), sorted(brushes), layout.css_class)
+            # A panel draws its parts in this order, and a later part covers an earlier one
+            order = [element.get('class') for element in drawing.iter()
+                     if element.get('class') in ('rotor', 'field', 'ground', 'current', 'brush')]
+            first_view = order[:len(order) // len(figures.MOMENTS)]
+            self.assertEqual(sorted(set(first_view), key=first_view.index),
+                             ['rotor', 'field', 'ground', 'current', 'brush'], layout.css_class)
+
+    def test_the_turn_arrow_runs_between_the_rotors_disc_and_the_magnets(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            face_radius = min(distance(moment.shaft, corner)
+                              for magnet in moment.paths['magnet'] for corner in ends_of(magnet))
+            for place in ends_of(only(moment.paths['turn'])):
+                self.assertGreater(distance(moment.shaft, place), rotor.radius,
+                                   (layout_class, index))
+                self.assertLess(distance(moment.shaft, place), face_radius,
+                                (layout_class, index))
+
+    def test_an_arrowhead_on_each_lead_points_from_the_plus_sign_toward_the_minus_sign(
+            self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            plus, minus = moment.label('+'), moment.label('−')
+            toward_minus = Point(minus.x - plus.x, minus.y - plus.y)
+            heads = sorted(moment.paths['current-head'], key=lambda head: head[0].y2)
+            leads = sorted((only(lead) for lead in moment.paths['lead']),
+                           key=lambda lead: lead.y1)
+            self.assertEqual(len(heads), len(leads), (layout_class, index))
+            for head, lead in zip(heads, leads):
+                self.assertEqual(len(head), ARROWHEAD_SIDES, (layout_class, index))
+                tip = Point(head[0].x2, head[0].y2)
+                self.assertAlmostEqual(tip.x, lead.x1, delta=SAME_POINT)
+                self.assertTrue(min(lead.y1, lead.y2) < tip.y < max(lead.y1, lead.y2),
+                                (layout_class, index, tip))
+                self.assertGreater(alignment(arrowhead_heading(head), toward_minus), ALIGNED,
+                                   (layout_class, index))
+
+    def test_each_view_names_the_fixed_parts_above_the_rotor_and_the_turning_parts_below(
+            self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            for part, motion in PART_MOTIONS.items():
+                label = moment.label(f'{part}: {motion}')
+                if motion == 'fixed':
+                    self.assertLess(label.y, rotor.y - rotor.radius, (layout_class, index, part))
+                else:
+                    self.assertGreater(label.y, rotor.y + rotor.radius,
+                                       (layout_class, index, part))
+
+    def test_the_fixed_parts_names_stand_at_the_n_magnet_and_beside_the_plus_brush(self) -> None:
+        for layout_class, index, moment in drawn_panels():
+            name = moment.label(f'magnet: {PART_MOTIONS["magnet"]}')
+            n_magnet, s_magnet = sorted(moment.paths['magnet'],
+                                        key=lambda magnet: middle_of(points_of(magnet)).x)
+            # Above the magnet's upper end, where the name's text ends
+            corners = ends_of(n_magnet)
+            top = min(corner.y for corner in corners)
+            self.assertTrue(top - NAME_REACH < name.y < top, (layout_class, index))
+            self.assertTrue(min(corner.x for corner in corners) < name.x
+                            < max(corner.x for corner in corners) + NAME_REACH,
+                            (layout_class, index))
+            place = Point(name.x, name.y)
+            self.assertLess(nearest_distance(place, n_magnet), nearest_distance(place, s_magnet))
+            name = moment.label(f'brush: {PART_MOTIONS["brush"]}')
+            plus_brush = min(moment.paths['brush'], key=lambda brush: middle_of(ends_of(brush)).y)
+            corners = ends_of(plus_brush)
+            right_edge = max(corner.x for corner in corners)
+            self.assertTrue(right_edge < name.x < right_edge + NAME_REACH, (layout_class, index))
+            self.assertTrue(min(corner.y for corner in corners) < name.y
+                            < max(corner.y for corner in corners), (layout_class, index))
+
+    def test_the_turning_parts_names_have_lines_to_the_rotors_rim_and_to_a_segment(self) -> None:
+        stroke = float(rule_value(figures.COMMUTATOR_RULES, '.ac-fig .segment', 'stroke-width'))
+        for layout_class, index, moment in drawn_panels():
+            rotor = only(moment.circles['rotor'])
+            segment_radius = distance(moment.shaft,
+                                      ends_of(only(moment.paths['segment']))[0])
+            names = {part: moment.label(f'{part}: {PART_MOTIONS[part]}')
+                     for part in ('rotor', 'commutator')}
+            # Each line starts nearer to its own name than to the other name
+            lines = {part: only(points_of(line) for line in moment.paths['leader']
+                                if min(names, key=lambda other: distance(
+                                    points_of(line)[0], Point(names[other].x, names[other].y)))
+                                == part)
+                     for part in names}
+            self.assertAlmostEqual(distance(moment.shaft, lines['rotor'][-1]), rotor.radius,
+                                   delta=SAME_POINT, msg=(layout_class, index))
+            self.assertAlmostEqual(distance(moment.shaft, lines['commutator'][-1]),
+                                   segment_radius + stroke / 2, delta=SAME_POINT,
+                                   msg=(layout_class, index))
+            for line in lines.values():
+                self.assertGreater(distance(moment.shaft, line[0]), rotor.radius,
+                                   (layout_class, index))
 
 
 class TestModes(unittest.TestCase):

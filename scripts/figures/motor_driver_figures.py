@@ -5,8 +5,10 @@ holds a narrow layout for phones and a wide one, 1.5 times as wide, for wider sc
 one of them, by the width of the page's text column:
 
 - includes/actuation-commutator.html: a motor with a single winding, seen along its shaft, at
-  the start and half a turn later. The brushes and the commutator feed the side of the winding
-  next to the N magnet at both moments, so the field's push turns the rotor the same way.
+  the start and half a turn later. The magnets and the brushes stay in place, and the rotor
+  turns with the winding and the commutator. The brushes and the commutator feed the side of
+  the winding next to the N magnet at both moments, so the field's push turns the rotor the
+  same way.
 - includes/actuation-h-bridge.html: an H-bridge in four modes, forward, reverse, coast and
   brake, with the switches that are closed and the path of the current. The modes and their
   switches are those of Table 1 in Microchip's application note AN905, Brushed DC Motor
@@ -79,10 +81,12 @@ COMMON_RULES = (
     ('.ac-fig .strong', 'font-weight:700'),
     ('.ac-fig .note', f'font-size:11px;fill:{FG_LIGHT}'),
 )
-# The style of a thin line and the highlight of a current, in the H-bridge and the commutator
+# The style of a thin line and the highlight of a current, in the H-bridge and in the views of
+# the motor along its shaft, and the rule of a current's arrowhead in those views
 WIRE_STYLE = f'fill:none;stroke:{FG_LIGHT};stroke-width:1.4'
 CURRENT_RULE = ('.ac-fig .current', 'fill:none;stroke:var(--ac-current);stroke-width:6;'
                 'opacity:.45;stroke-linejoin:round')
+CURRENT_HEAD_RULE = ('.ac-fig .current-head', 'fill:var(--ac-current)')
 NUMBER_WORDS = {3: 'three', 4: 'four'}
 
 
@@ -109,19 +113,185 @@ def write_include(path: str, include: str) -> None:
         include_file.write(include)
 
 
+# --- The motor seen along its shaft -------------------------------------------------------------
+
+# The figure of the commutator looks along the shaft of a brushed DC motor, from the commutator's
+# end. Angles are in degrees, counterclockwise from the direction of the magnets' field, which
+# runs from the N magnet on the left to the S magnet on the right. A wire along the shaft shows
+# as a circle, its conductor, with a cross for a current that runs into the page, away from the
+# viewer, and a dot for one that comes out of it.
+
+
+class Heading(NamedTuple):
+    """A direction on a drawing as a vector of length 1, with y growing downward."""
+
+    dx: float
+    dy: float
+
+
+class Span(NamedTuple):
+    """A stretch of a level line: how far its two ends lie to the right of a figure's center."""
+
+    start: float
+    end: float
+
+
+N_MAGNET_ANGLE = 180
+S_MAGNET_ANGLE = 0
+FIELD_HEADING = Heading(1, 0)  # from the N magnet to the S magnet
+MAGNET_INNER_RADIUS = 66
+MAGNET_OUTER_RADIUS = 80
+MAGNET_HALF_SPAN = 40  # degrees on each side of a magnet's middle
+POLE_LABEL_RADIUS = 90  # of the middle of a magnet's letter
+FIELD_LINE_HEIGHTS = (38, 0, -38)  # of the field's lines above the center
+CONDUCTOR_RADIUS = 7  # of a conductor, the circle of a wire seen from its end
+MARK_HALF_SIZE = 3.5  # of the cross for a current into the page
+DOT_RADIUS = 2  # for a current out of the page
+FORCE_LENGTH = 18  # from a conductor to the tip of the arrow of the force on its wire
+ARROWHEAD_LENGTH = 6
+ARROWHEAD_HALF_WIDTH = 4
+ARC_STEP = 5  # the most degrees between two points of a drawn arc
+# The look of a part that stays in place, a magnet or a brush
+FIXED_PART_STYLE = f'fill:{FG_LIGHT};fill-opacity:.25;stroke:{FG};stroke-width:1.2'
+# The rules of what a view along the shaft draws. Each meaning has a line of its own: the field
+# a dotted line with an open arrowhead, a current the highlight of the H-bridge's current with a
+# filled arrowhead, a force a solid arrow. A ground has the page's color. It hides what lies
+# behind a part whose fill lets the page show through
+MOTOR_VIEW_RULES = (
+    CURRENT_RULE,
+    CURRENT_HEAD_RULE,
+    ('.ac-fig .magnet', FIXED_PART_STYLE),
+    ('.ac-fig .ground', f'fill:{BG}'),
+    ('.ac-fig .pole', 'font-size:14px;font-weight:700'),
+    ('.ac-fig .field', f'fill:none;stroke:{FG};stroke-width:1.5;stroke-dasharray:0.1 3.6;'
+                       'stroke-linecap:round'),
+    ('.ac-fig .field-head', f'fill:none;stroke:{FG};stroke-width:1.3;stroke-linecap:round;'
+                            'stroke-linejoin:round'),
+    ('.ac-fig .conductor', f'fill:{BG};stroke:{FG};stroke-width:1.4'),
+    ('.ac-fig .into-page', 'fill:none;stroke:var(--ac-current);stroke-width:1.8;'
+                           'stroke-linecap:round'),
+    ('.ac-fig .out-of-page', 'fill:var(--ac-current)'),
+    ('.ac-fig .force', f'fill:none;stroke:{FG};stroke-width:1.6'),
+    ('.ac-fig .force-head', f'fill:{FG}'),
+)
+
+
+def point_around(center: Point, radius: float, angle: float) -> Point:
+    """Return the point at a radius from a center and an angle, counterclockwise."""
+    return Point(center.x + radius * math.cos(math.radians(angle)),
+                 center.y - radius * math.sin(math.radians(angle)))
+
+
+def shifted(point: Point, shift: Point) -> Point:
+    """Return the point shift.x to the right of and shift.y below a point."""
+    return Point(point.x + shift.x, point.y + shift.y)
+
+
+def path_through(points: Sequence[Point], closed: bool = False) -> str:
+    """Return an SVG path of straight pieces through points, closed with Z if closed."""
+    pieces = [f'{"M" if index == 0 else "L"}{point.x:.1f},{point.y:.1f}'
+              for index, point in enumerate(points)]
+    return ' '.join(pieces) + (' Z' if closed else '')
+
+
+def arc_points(center: Point, radius: float, start: float, end: float) -> List[Point]:
+    """Return points on an arc around a center from angle start to end, ARC_STEP or less apart."""
+    steps = max(1, math.ceil(abs(end - start) / ARC_STEP))
+    return [point_around(center, radius, start + (end - start) * step / steps)
+            for step in range(steps + 1)]
+
+
+def arrowhead(tip: Point, heading: Heading) -> List[Point]:
+    """Return the three corners of an arrowhead at tip that points along heading."""
+    base = Point(tip.x - heading.dx * ARROWHEAD_LENGTH, tip.y - heading.dy * ARROWHEAD_LENGTH)
+    return [Point(base.x - heading.dy * ARROWHEAD_HALF_WIDTH,
+                  base.y + heading.dx * ARROWHEAD_HALF_WIDTH),
+            tip,
+            Point(base.x + heading.dy * ARROWHEAD_HALF_WIDTH,
+                  base.y - heading.dx * ARROWHEAD_HALF_WIDTH)]
+
+
+def draw_magnets(drawing: Drawing, center: Point) -> None:
+    """Add the two magnets as pieces of a ring left and right of a center, with their poles."""
+    for middle, pole in ((N_MAGNET_ANGLE, 'N'), (S_MAGNET_ANGLE, 'S')):
+        start, end = middle - MAGNET_HALF_SPAN, middle + MAGNET_HALF_SPAN
+        outline = (arc_points(center, MAGNET_OUTER_RADIUS, start, end)
+                   + arc_points(center, MAGNET_INNER_RADIUS, end, start))
+        drawing.line(path_through(outline, closed=True), 'magnet')
+        label = point_around(center, POLE_LABEL_RADIUS, middle)
+        drawing.text(label.x, label.y + 5, pole, 'pole', 'middle')
+
+
+def magnet_face_reach(height: float) -> float:
+    """Return how far from the center a magnet's inner face lies, at a height above the center."""
+    return math.sqrt(MAGNET_INNER_RADIUS ** 2 - height ** 2)
+
+
+def field_line_stretches(height: float, covered: Span) -> List[Span]:
+    """Return the stretches that a figure shows of the field's line at a height, left to right.
+
+    The line runs from the N magnet's face to the S magnet's. The line through the center leaves
+    out the covered stretch, where the figure's wires lie. Every other line is one stretch.
+    """
+    reach = magnet_face_reach(height)
+    if abs(height) < CONDUCTOR_RADIUS:
+        return [Span(-reach, covered.start), Span(covered.end, reach)]
+    return [Span(-reach, reach)]
+
+
+def draw_field_lines(drawing: Drawing, center: Point, covered: Span) -> None:
+    """Add the field's lines from the N magnet's face to the S magnet's, with their arrowheads.
+
+    A line of two stretches has an arrowhead in the middle of each stretch. A line of one
+    stretch has an arrowhead in the middle of each of its halves.
+    """
+    for height in FIELD_LINE_HEIGHTS:
+        stretches = field_line_stretches(height, covered)
+        y = center.y - height
+        drawing.line(' '.join(f'M{center.x + stretch.start:.1f},{y:.1f} '
+                              f'H{center.x + stretch.end:.1f}' for stretch in stretches), 'field')
+        if len(stretches) == 1:
+            stretches = [Span(stretches[0].start, 0), Span(0, stretches[0].end)]
+        for stretch in stretches:
+            tip = Point(center.x + (stretch.start + stretch.end + ARROWHEAD_LENGTH) / 2, y)
+            drawing.line(path_through(arrowhead(tip, FIELD_HEADING)), 'field-head')
+
+
+def draw_conductor(drawing: Drawing, middle: Point, current_into_page: bool) -> None:
+    """Add a conductor, a wire seen from its end, with its current's mark.
+
+    The mark is a cross for a current into the page, and a dot for one out of the page.
+    """
+    drawing.circle(middle.x, middle.y, CONDUCTOR_RADIUS, 'conductor')
+    if not current_into_page:
+        drawing.circle(middle.x, middle.y, DOT_RADIUS, 'out-of-page')
+        return
+    near, far = middle.x - MARK_HALF_SIZE, middle.x + MARK_HALF_SIZE
+    top, bottom = middle.y - MARK_HALF_SIZE, middle.y + MARK_HALF_SIZE
+    drawing.line(f'M{near:.1f},{top:.1f} L{far:.1f},{bottom:.1f} '
+                 f'M{near:.1f},{bottom:.1f} L{far:.1f},{top:.1f}', 'into-page')
+
+
+def draw_force(drawing: Drawing, middle: Point, up: bool) -> None:
+    """Add the arrow of the field's force on a wire, up or down from the wire's conductor."""
+    heading = Heading(0, -1 if up else 1)
+    start = Point(middle.x, middle.y + heading.dy * CONDUCTOR_RADIUS)
+    tip = Point(middle.x, start.y + heading.dy * FORCE_LENGTH)
+    drawing.line(path_through([start, tip]), 'force')
+    drawing.line(path_through(arrowhead(tip, heading), closed=True), 'force-head')
+
+
 # --- The commutator -----------------------------------------------------------------------------
 
-# A brushed DC motor with a single winding, seen along its shaft from the commutator's end. Angles
-# are in degrees, counterclockwise from the direction of the magnets' field, which runs from the N
-# magnet on the left to the S magnet on the right. The winding's two sides, a and b, lie on
-# opposite sides of the rotor. Each side connects to one of the commutator's two segments, whose
-# middle lies SEGMENT_OFFSET from the side. Two brushes on the stator touch the segments, the +
-# brush at the top and the - brush at the bottom. The model takes a brush to touch the segment
-# under its middle, and the drawn brushes end in tips narrower than the gap between the
-# segments. While a gap passes under the brushes, when the sides pass the top and the bottom,
-# neither side carries a current and the rotor coasts. The current enters the winding through the
-# segment under the + brush, runs along that side away from the viewer, crosses to the other side
-# at the far end and comes back along it.
+# A brushed DC motor with a single winding. The winding's two sides, a and b, lie on opposite
+# sides of the rotor. Each side connects to one of the commutator's two segments, whose middle
+# lies SEGMENT_OFFSET from the side. The rotor, the winding and the segments turn with the shaft.
+# The magnets and the two brushes stay in place, the + brush at the top and the - brush at the
+# bottom. The model takes a brush to touch the segment under its middle, and the drawn brushes
+# end in tips narrower than the gap between the segments. While a gap passes under the brushes,
+# when the sides pass the top and the bottom, neither side carries a current and the rotor
+# coasts. The current enters the winding through the segment under the + brush, runs along that
+# side away from the viewer, crosses to the other side at the far end and comes back along it.
 
 
 class WindingSide(NamedTuple):
@@ -149,8 +319,6 @@ SEGMENT_GAP = 24  # between the two segments, in degrees
 SEGMENT_HALF_SPAN = 90 - SEGMENT_GAP / 2  # from a segment's middle to each of its ends
 PLUS_BRUSH_ANGLE = 90
 MINUS_BRUSH_ANGLE = 270
-N_MAGNET_ANGLE = 180
-S_MAGNET_ANGLE = 0
 
 
 def angle_between(first: float, second: float) -> float:
@@ -215,50 +383,70 @@ def push_up(side: WindingSide, moment: Moment) -> bool:
     return not current_into_page(side, moment)
 
 
-class Heading(NamedTuple):
-    """A direction on a drawing as a vector of length 1, with y growing downward."""
-
-    dx: float
-    dy: float
-
-
 # One moment in a panel MOTOR_PANEL_HEIGHT units tall: its title and its line under the title at
 # the top, then the motor around its shaft, MOTOR_CENTER_DROP below the panel's top
 MOTOR_PANEL_HEIGHT = 250
 MOTOR_PANEL_WIDTH = 260
 MOTOR_PANEL_GAP = 20  # between two panels, across or down
 MOTOR_CENTER_DROP = 140
-MAGNET_INNER_RADIUS = 66
-MAGNET_OUTER_RADIUS = 80
-MAGNET_HALF_SPAN = 40  # degrees on each side of a magnet's middle
-POLE_LABEL_RADIUS = 90  # of the middle of a magnet's letter
-SIDE_RADIUS = 34  # from the shaft to a side of the winding
-CONDUCTOR_RADIUS = 7
-MARK_HALF_SIZE = 3.5  # of the cross for a current into the page
-DOT_RADIUS = 2  # for a current out of the page
+ROTOR_RADIUS = 54  # of the disc that carries the winding and the commutator
+SIDE_RADIUS = 42  # from the shaft to a side of the winding
 SHAFT_RADIUS = 3
-COMMUTATOR_RADIUS = 12  # of the middle of the segments' stroke
-SEGMENT_WIDTH = 5  # of the segments' stroke
+COMMUTATOR_RADIUS = 18  # of the middle of the segments' stroke
+SEGMENT_WIDTH = 6  # of the segments' stroke
 LINK_ANGLE = -30  # from a side to where its link leaves its segment
-BRUSH_WIDTH = 8
-BRUSH_LENGTH = 11  # from its tip to its back, where its lead starts
-BRUSH_TIP_WIDTH = 3  # narrower than the gap between the segments, about 5 units
-BRUSH_TIP_LENGTH = 3  # from the tip to where the brush has its full width
+BRUSH_WIDTH = 13
+BRUSH_LENGTH = 39  # from its tip to its back, outside the rotor, where its lead starts
+BRUSH_TIP_WIDTH = 4  # narrower than the gap between the segments, about 7 units
+BRUSH_TIP_LENGTH = 5  # from the tip to where the brush has its full width
 LEAD_REACH = 86  # from the shaft to the end of a brush's lead
 LEAD_LABEL_GAP = 5  # from the end of a lead to its sign
 SIGN_HEIGHT = 9  # of a lead's sign, from its baseline up
-FORCE_LENGTH = 18  # from a conductor's circle to the tip of its arrow
-ARROWHEAD_LENGTH = 6
-ARROWHEAD_HALF_WIDTH = 4
 SIDE_LABEL_ABOVE = 12  # from a side's middle up to the baseline of its name
 SIDE_LABEL_BELOW = 20  # from a side's middle down to the baseline of its name
-TURN_ARROW_RADIUS = 54
-TURN_ARROW_FROM = 105
-TURN_ARROW_TO = 165
-ARC_STEP = 5  # the most degrees between two points of a drawn arc
-BRUSH_LABEL_SHIFT = Point(8, -30)  # of the start of the word brush, from the shaft
-COMMUTATOR_LABEL_SHIFT = Point(8, 64)  # of the start of the word commutator, from the shaft
-COMMUTATOR_LEADER = (Point(10, 54), Point(10, 18))  # from that word to the commutator, by shift
+TURN_ARROW_RADIUS = 60  # between the rotor and the magnets
+TURN_ARROW_FROM = 103
+TURN_ARROW_TO = 130
+
+
+class Motion(Enum):
+    """What a part of the motor does while the shaft turns, as the figure's texts say it."""
+
+    FIXED = 'fixed'
+    TURNS = 'turns'
+
+
+class PartLabel(NamedTuple):
+    """The name of a part with what the part does, and where the text stands in a panel."""
+
+    part: str
+    motion: Motion
+    shift: Point  # of the text's anchor, from the shaft
+    anchor: str  # the end of the text that stands at the anchor: start or end
+    leader: Tuple[Point, ...]  # the line from the text to the part, by shifts, or no points
+
+    @property
+    def text(self) -> str:
+        """Return the label's text."""
+        return f'{self.part}: {self.motion.value}'
+
+
+def shift_around(radius: float, angle: float) -> Point:
+    """Return the shift from the shaft to the point at a radius and an angle around it."""
+    return point_around(Point(0, 0), radius, angle)
+
+
+# The names of the fixed parts stand above the rotor, next to their parts. The names of the
+# turning parts stand below the rotor, each with a line to its part: to the rotor's rim, and to
+# the outside of the segments
+PART_LABELS = (
+    PartLabel('magnet', Motion.FIXED, Point(-44, -57), 'end', ()),
+    PartLabel('brush', Motion.FIXED, Point(11, -57), 'start', ()),
+    PartLabel('rotor', Motion.TURNS, Point(-9, 68), 'end',
+              (Point(-30, 57), shift_around(ROTOR_RADIUS, 241))),
+    PartLabel('commutator', Motion.TURNS, Point(11, 68), 'start',
+              (Point(36, 57), shift_around(COMMUTATOR_RADIUS + SEGMENT_WIDTH / 2, 310))),
+)
 
 
 class MotorPanel(NamedTuple):
@@ -271,15 +459,6 @@ class MotorPanel(NamedTuple):
     def shaft(self) -> Point:
         """Return the point of the shaft, the middle of the motor."""
         return Point(self.middle_x, self.top + MOTOR_CENTER_DROP)
-
-    def at(self, radius: float, angle: float) -> Point:
-        """Return the point at a radius from the shaft and an angle, counterclockwise."""
-        return Point(self.shaft.x + radius * math.cos(math.radians(angle)),
-                     self.shaft.y - radius * math.sin(math.radians(angle)))
-
-    def shifted(self, shift: Point) -> Point:
-        """Return the point shift.x to the right of and shift.y below the shaft."""
-        return Point(self.shaft.x + shift.x, self.shaft.y + shift.y)
 
 
 class MotorLayout(NamedTuple):
@@ -306,165 +485,120 @@ class MotorLayout(NamedTuple):
 
 MOTOR_LAYOUTS = (MotorLayout(1, NARROW_WIDTH, NARROW),
                  MotorLayout(2, NARROW_WIDTH * WIDE_STRETCH, WIDE))
-COMMUTATOR_RULES = COMMON_RULES + (
-    CURRENT_RULE,
-    ('.ac-fig .magnet', f'fill:{FG_LIGHT};fill-opacity:.25;stroke:{FG};stroke-width:1.2'),
-    ('.ac-fig .pole', 'font-size:14px;font-weight:700'),
+COMMUTATOR_RULES = COMMON_RULES + MOTOR_VIEW_RULES + (
+    ('.ac-fig .brush', FIXED_PART_STYLE),
+    ('.ac-fig .rotor', f'fill:{FG_LIGHT};fill-opacity:.07;stroke:{FG_LIGHT};stroke-width:1.2'),
     ('.ac-fig .lead,.ac-fig .link,.ac-fig .leader', WIRE_STYLE),
     ('.ac-fig .segment', f'fill:none;stroke:{FG};stroke-width:{SEGMENT_WIDTH}'),
     ('.ac-fig .dashed', 'stroke-dasharray:3 2'),
-    ('.ac-fig .brush', f'fill:{FG_LIGHT};stroke:{FG};stroke-width:1'),
     ('.ac-fig .shaft', f'fill:{FG}'),
-    ('.ac-fig .conductor', f'fill:{BG};stroke:{FG};stroke-width:1.4'),
-    ('.ac-fig .into-page', 'fill:none;stroke:var(--ac-current);stroke-width:1.8;'
-                           'stroke-linecap:round'),
-    ('.ac-fig .out-of-page', 'fill:var(--ac-current)'),
-    ('.ac-fig .force', f'fill:none;stroke:{FG};stroke-width:1.6'),
-    ('.ac-fig .force-head', f'fill:{FG}'),
-    ('.ac-fig .turn', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.4'),
+    ('.ac-fig .turn', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.8'),
     ('.ac-fig .turn-head', f'fill:{FG_LIGHT}'),
 )
 
 
-def path_through(points: Sequence[Point], closed: bool = False) -> str:
-    """Return an SVG path of straight pieces through points, closed with Z if closed."""
-    pieces = [f'{"M" if index == 0 else "L"}{point.x:.1f},{point.y:.1f}'
-              for index, point in enumerate(points)]
-    return ' '.join(pieces) + (' Z' if closed else '')
+def brush_back_radius() -> float:
+    """Return how far from the shaft the back of a brush lies, where its lead starts."""
+    return COMMUTATOR_RADIUS + SEGMENT_WIDTH / 2 + BRUSH_LENGTH
 
 
-def arc_points(panel: MotorPanel, radius: float, start: float, end: float) -> List[Point]:
-    """Return points on an arc around the shaft from angle start to end, ARC_STEP or less apart."""
-    steps = max(1, math.ceil(abs(end - start) / ARC_STEP))
-    return [panel.at(radius, start + (end - start) * step / steps) for step in range(steps + 1)]
+def draw_winding_current(drawing: Drawing, shaft: Point, moment: Moment) -> None:
+    """Add the highlighted current from the + lead to the fed side and from the other side on.
 
-
-def arrowhead(tip: Point, heading: Heading) -> List[Point]:
-    """Return the three corners of an arrowhead at tip that points along heading."""
-    base = Point(tip.x - heading.dx * ARROWHEAD_LENGTH, tip.y - heading.dy * ARROWHEAD_LENGTH)
-    return [Point(base.x - heading.dy * ARROWHEAD_HALF_WIDTH,
-                  base.y + heading.dx * ARROWHEAD_HALF_WIDTH),
-            tip,
-            Point(base.x + heading.dy * ARROWHEAD_HALF_WIDTH,
-                  base.y - heading.dx * ARROWHEAD_HALF_WIDTH)]
-
-
-def draw_magnets(drawing: Drawing, panel: MotorPanel) -> None:
-    """Add the two magnets as pieces of a ring left and right of the rotor, with their poles."""
-    for middle, pole in ((N_MAGNET_ANGLE, 'N'), (S_MAGNET_ANGLE, 'S')):
-        start, end = middle - MAGNET_HALF_SPAN, middle + MAGNET_HALF_SPAN
-        outline = (arc_points(panel, MAGNET_OUTER_RADIUS, start, end)
-                   + arc_points(panel, MAGNET_INNER_RADIUS, end, start))
-        drawing.line(path_through(outline, closed=True), 'magnet')
-        label = panel.at(POLE_LABEL_RADIUS, middle)
-        drawing.text(label.x, label.y + 5, pole, 'pole', 'middle')
-
-
-def draw_winding_current(drawing: Drawing, panel: MotorPanel, moment: Moment) -> None:
-    """Add the highlighted current from the + brush to the fed side and from the other side on.
-
-    The current crosses from one side to the other at the far end, behind the drawing.
+    The current crosses from one side to the other at the far end, behind the drawing. An
+    arrowhead in the middle of each lead shows its direction, from + to -.
     """
     fed = fed_side(moment)
     other = only_one(side for side in WINDING_SIDES if side != fed)
     # Each arc runs along a segment the short way, from the brush to the link or back
     fed_link = toward(PLUS_BRUSH_ANGLE, side_angle(fed, moment) + LINK_ANGLE)
     other_link = side_angle(other, moment) + LINK_ANGLE
-    into_winding = ([panel.at(LEAD_REACH, PLUS_BRUSH_ANGLE)]
-                    + arc_points(panel, COMMUTATOR_RADIUS, PLUS_BRUSH_ANGLE, fed_link)
-                    + [panel.at(SIDE_RADIUS, side_angle(fed, moment))])
-    out_of_winding = ([panel.at(SIDE_RADIUS, side_angle(other, moment))]
-                      + arc_points(panel, COMMUTATOR_RADIUS, other_link,
+    into_winding = ([point_around(shaft, LEAD_REACH, PLUS_BRUSH_ANGLE)]
+                    + arc_points(shaft, COMMUTATOR_RADIUS, PLUS_BRUSH_ANGLE, fed_link)
+                    + [point_around(shaft, SIDE_RADIUS, side_angle(fed, moment))])
+    out_of_winding = ([point_around(shaft, SIDE_RADIUS, side_angle(other, moment))]
+                      + arc_points(shaft, COMMUTATOR_RADIUS, other_link,
                                    toward(other_link, MINUS_BRUSH_ANGLE))
-                      + [panel.at(LEAD_REACH, MINUS_BRUSH_ANGLE)])
+                      + [point_around(shaft, LEAD_REACH, MINUS_BRUSH_ANGLE)])
     for points in (into_winding, out_of_winding):
         drawing.line(path_through(points), 'current')
+    # Both arrowheads point down on the drawing: toward the shaft on the + lead above it, and
+    # away from the shaft on the - lead below it
+    middle_radius = (brush_back_radius() + LEAD_REACH) / 2
+    for brush_angle, tip_side in ((PLUS_BRUSH_ANGLE, -1), (MINUS_BRUSH_ANGLE, 1)):
+        tip = point_around(shaft, middle_radius + tip_side * ARROWHEAD_LENGTH / 2, brush_angle)
+        drawing.line(path_through(arrowhead(tip, Heading(0, 1)), closed=True), 'current-head')
 
 
-def draw_commutator(drawing: Drawing, panel: MotorPanel, moment: Moment) -> None:
+def draw_commutator(drawing: Drawing, shaft: Point, moment: Moment) -> None:
     """Add the two segments, each with its link to its side, and the shaft."""
     for side in WINDING_SIDES:
         dashed = ' dashed' if side.dashed else ''
         middle = segment_middle(side, moment)
-        drawing.line(path_through(arc_points(panel, COMMUTATOR_RADIUS,
+        drawing.line(path_through(arc_points(shaft, COMMUTATOR_RADIUS,
                                              middle - SEGMENT_HALF_SPAN,
                                              middle + SEGMENT_HALF_SPAN)), f'segment{dashed}')
-        link_start = panel.at(COMMUTATOR_RADIUS, side_angle(side, moment) + LINK_ANGLE)
-        drawing.line(path_through([link_start, panel.at(SIDE_RADIUS, side_angle(side, moment))]),
-                     f'link{dashed}')
-    drawing.circle(panel.shaft.x, panel.shaft.y, SHAFT_RADIUS, 'shaft')
+        link_start = point_around(shaft, COMMUTATOR_RADIUS, side_angle(side, moment) + LINK_ANGLE)
+        link_end = point_around(shaft, SIDE_RADIUS, side_angle(side, moment))
+        drawing.line(path_through([link_start, link_end]), f'link{dashed}')
+    drawing.circle(shaft.x, shaft.y, SHAFT_RADIUS, 'shaft')
 
 
-def brush_outline(panel: MotorPanel, brush_angle: float) -> List[Point]:
+def brush_outline(shaft: Point, brush_angle: float) -> List[Point]:
     """Return the corners of a brush that touches the segments' outside at brush_angle.
 
     The brush narrows to its tip, so that its contact is narrower than the gap between the
-    segments.
+    segments. Its back lies outside the rotor.
     """
     tip_radius = COMMUTATOR_RADIUS + SEGMENT_WIDTH / 2
     shoulder_radius = tip_radius + BRUSH_TIP_LENGTH
-    back_radius = tip_radius + BRUSH_LENGTH
+    back_radius = brush_back_radius()
     corners = ((BRUSH_TIP_WIDTH / 2, tip_radius), (BRUSH_WIDTH / 2, shoulder_radius),
                (BRUSH_WIDTH / 2, back_radius), (-BRUSH_WIDTH / 2, back_radius),
                (-BRUSH_WIDTH / 2, shoulder_radius), (-BRUSH_TIP_WIDTH / 2, tip_radius))
     # Across the brush along the tangent, out from the shaft along the radius
     radial = Heading(math.cos(math.radians(brush_angle)), -math.sin(math.radians(brush_angle)))
     tangent = Heading(-radial.dy, radial.dx)
-    return [Point(panel.shaft.x + across * tangent.dx + out * radial.dx,
-                  panel.shaft.y + across * tangent.dy + out * radial.dy)
+    return [Point(shaft.x + across * tangent.dx + out * radial.dx,
+                  shaft.y + across * tangent.dy + out * radial.dy)
             for across, out in corners]
 
 
-def draw_brushes(drawing: Drawing, panel: MotorPanel) -> None:
+def draw_brush_grounds(drawing: Drawing, shaft: Point) -> None:
+    """Add the ground under each brush, which hides the rotor and the field's line behind it."""
+    for brush_angle in (PLUS_BRUSH_ANGLE, MINUS_BRUSH_ANGLE):
+        drawing.line(path_through(brush_outline(shaft, brush_angle), closed=True), 'ground')
+
+
+def draw_brushes(drawing: Drawing, shaft: Point) -> None:
     """Add the + brush above the commutator and the - brush below it, each with its lead."""
-    back_radius = COMMUTATOR_RADIUS + SEGMENT_WIDTH / 2 + BRUSH_LENGTH
     for brush_angle, sign in ((PLUS_BRUSH_ANGLE, '+'), (MINUS_BRUSH_ANGLE, '−')):
-        lead_end = panel.at(LEAD_REACH, brush_angle)
-        drawing.line(path_through([panel.at(back_radius, brush_angle), lead_end]), 'lead')
-        drawing.line(path_through(brush_outline(panel, brush_angle), closed=True), 'brush')
+        lead_start = point_around(shaft, brush_back_radius(), brush_angle)
+        lead_end = point_around(shaft, LEAD_REACH, brush_angle)
+        drawing.line(path_through([lead_start, lead_end]), 'lead')
+        drawing.line(path_through(brush_outline(shaft, brush_angle), closed=True), 'brush')
         below = brush_angle == MINUS_BRUSH_ANGLE
         sign_y = (lead_end.y + LEAD_LABEL_GAP + SIGN_HEIGHT if below
                   else lead_end.y - LEAD_LABEL_GAP)
         drawing.text(lead_end.x, sign_y, sign, 'name strong', 'middle')
 
 
-def draw_current_mark(drawing: Drawing, center: Point, into_page: bool) -> None:
-    """Add the mark of a side's current: a cross into the page, a dot out of it."""
-    if not into_page:
-        drawing.circle(center.x, center.y, DOT_RADIUS, 'out-of-page')
-        return
-    near, far = center.x - MARK_HALF_SIZE, center.x + MARK_HALF_SIZE
-    top, bottom = center.y - MARK_HALF_SIZE, center.y + MARK_HALF_SIZE
-    drawing.line(f'M{near:.1f},{top:.1f} L{far:.1f},{bottom:.1f} '
-                 f'M{near:.1f},{bottom:.1f} L{far:.1f},{top:.1f}', 'into-page')
+def draw_side(drawing: Drawing, shaft: Point, side: WindingSide, moment: Moment) -> None:
+    """Add a side of the winding: its conductor, the force on it and its name.
 
-
-def draw_push(drawing: Drawing, center: Point, up: bool) -> None:
-    """Add the arrow of the field's push on a side, up or down from its conductor."""
-    heading = Heading(0, -1 if up else 1)
-    start = Point(center.x, center.y + heading.dy * CONDUCTOR_RADIUS)
-    tip = Point(center.x, start.y + heading.dy * FORCE_LENGTH)
-    drawing.line(path_through([start, tip]), 'force')
-    drawing.line(path_through(arrowhead(tip, heading), closed=True), 'force-head')
-
-
-def draw_side(drawing: Drawing, panel: MotorPanel, side: WindingSide, moment: Moment) -> None:
-    """Add a side of the winding: its conductor, its current's mark, its push and its name.
-
-    The name stands on the other side of the conductor than the push's arrow.
+    The name stands on the other side of the conductor than the force's arrow.
     """
-    center = panel.at(SIDE_RADIUS, side_angle(side, moment))
-    drawing.circle(center.x, center.y, CONDUCTOR_RADIUS, 'conductor')
-    draw_current_mark(drawing, center, current_into_page(side, moment))
+    middle = point_around(shaft, SIDE_RADIUS, side_angle(side, moment))
+    draw_conductor(drawing, middle, current_into_page(side, moment))
     up = push_up(side, moment)
-    draw_push(drawing, center, up)
-    label_y = center.y + SIDE_LABEL_BELOW if up else center.y - SIDE_LABEL_ABOVE
-    drawing.text(center.x, label_y, side.name, 'name strong', 'middle')
+    draw_force(drawing, middle, up)
+    label_y = middle.y + SIDE_LABEL_BELOW if up else middle.y - SIDE_LABEL_ABOVE
+    drawing.text(middle.x, label_y, side.name, 'name strong', 'middle')
 
 
-def draw_turn_arrow(drawing: Drawing, panel: MotorPanel) -> None:
-    """Add the arc whose arrowhead shows the rotor turning counterclockwise."""
-    points = arc_points(panel, TURN_ARROW_RADIUS, TURN_ARROW_FROM, TURN_ARROW_TO)
+def draw_turn_arrow(drawing: Drawing, shaft: Point) -> None:
+    """Add the arc beside the rotor whose arrowhead shows the rotor turning counterclockwise."""
+    points = arc_points(shaft, TURN_ARROW_RADIUS, TURN_ARROW_FROM, TURN_ARROW_TO)
     drawing.line(path_through(points), 'turn')
     end = math.radians(TURN_ARROW_TO)
     # Counterclockwise on the page: the angle grows, and the drawing's y grows downward
@@ -472,13 +606,14 @@ def draw_turn_arrow(drawing: Drawing, panel: MotorPanel) -> None:
     drawing.line(path_through(arrowhead(points[-1], heading), closed=True), 'turn-head')
 
 
-def draw_labels(drawing: Drawing, panel: MotorPanel) -> None:
-    """Add the names of a brush and of the commutator, with a line to the commutator."""
-    brush_label = panel.shifted(BRUSH_LABEL_SHIFT)
-    drawing.text(brush_label.x, brush_label.y, 'brush', 'note')
-    commutator_label = panel.shifted(COMMUTATOR_LABEL_SHIFT)
-    drawing.text(commutator_label.x, commutator_label.y, 'commutator', 'note')
-    drawing.line(path_through([panel.shifted(shift) for shift in COMMUTATOR_LEADER]), 'leader')
+def draw_part_labels(drawing: Drawing, shaft: Point) -> None:
+    """Add each part's name with whether the part is fixed or turns, and the lines to parts."""
+    for label in PART_LABELS:
+        place = shifted(shaft, label.shift)
+        drawing.text(place.x, place.y, label.text, 'note', label.anchor)
+        if label.leader:
+            drawing.line(path_through([shifted(shaft, shift) for shift in label.leader]),
+                         'leader')
 
 
 def fed_side_label(moment: Moment) -> str:
@@ -487,17 +622,22 @@ def fed_side_label(moment: Moment) -> str:
 
 
 def draw_moment(drawing: Drawing, panel: MotorPanel, moment: Moment) -> None:
-    """Add one moment: its title and line, the magnets, the commutator, the brushes and sides."""
+    """Add one moment: its title and line, then the motor from its magnets to its names."""
+    shaft = panel.shaft
     drawing.text(panel.middle_x, panel.top + 12, moment.title, 'name strong', 'middle')
     drawing.text(panel.middle_x, panel.top + 25, fed_side_label(moment), 'note', 'middle')
-    draw_magnets(drawing, panel)
-    draw_winding_current(drawing, panel, moment)
-    draw_commutator(drawing, panel, moment)
-    draw_brushes(drawing, panel)
+    draw_magnets(drawing, shaft)
+    drawing.circle(shaft.x, shaft.y, ROTOR_RADIUS, 'rotor')
+    draw_field_lines(drawing, shaft, Span(-SIDE_RADIUS - CONDUCTOR_RADIUS,
+                                          SIDE_RADIUS + CONDUCTOR_RADIUS))
+    draw_brush_grounds(drawing, shaft)
+    draw_winding_current(drawing, shaft, moment)
+    draw_commutator(drawing, shaft, moment)
+    draw_brushes(drawing, shaft)
     for side in WINDING_SIDES:
-        draw_side(drawing, panel, side, moment)
-    draw_turn_arrow(drawing, panel)
-    draw_labels(drawing, panel)
+        draw_side(drawing, shaft, side, moment)
+    draw_turn_arrow(drawing, shaft)
+    draw_part_labels(drawing, shaft)
 
 
 def commutator_figure(layout: MotorLayout) -> str:
@@ -514,11 +654,14 @@ def commutator_include() -> str:
     """Return the include of the commutator's two moments."""
     return figure_include(
         COMMUTATOR_RULES, [commutator_figure(layout) for layout in MOTOR_LAYOUTS],
-        'The fixed + brush first feeds side a, then side b, whose segment and link are dashed. '
-        'In both views the current goes into the page (×) on the left, crosses the winding at '
-        'the far end and comes out (•) on the right. The field from N to S pushes the left side '
-        'down and the right side up. Both pushes turn the rotor counterclockwise. Between these '
-        'views the moving rotor coasts past the gap between the segments.')
+        'The magnets and the two brushes stay in place. The rotor carries the sides a and b of '
+        "the winding and the commutator's two segments, and turns them with the shaft. So the "
+        "+ brush first touches a's segment and, half a turn later, b's segment, which is "
+        "dashed like b's link. In both views the current runs into the page (×) in the left "
+        'side, crosses the winding at the far end and comes out (•) in the right side. The '
+        'field, the dotted lines from N to S, pushes the left side down and the right side up, '
+        'and both forces turn the rotor counterclockwise. Between these views the moving rotor '
+        'coasts past the gap between the segments.')
 
 
 # --- The H-bridge -------------------------------------------------------------------------------
