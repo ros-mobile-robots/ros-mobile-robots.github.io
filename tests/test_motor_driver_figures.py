@@ -169,6 +169,8 @@ REMO_CELLS_LINK = '](../power-supply.md#remos-nimh-cells)'
 # Toshiba's electrical characteristics, and the L298's minimum and maximum, from ST's
 TB6612_TYPICAL_DROP = 0.5
 L298_DROP_RANGE = (1.8, 3.2)
+# The first line of the page's collapsed box on Remo
+REMO_BOX_START = '??? example "How Remo sets direction, duty cycle and frequency"\n'
 # The nominal voltage of Remo's eight NiMH cells, from the Power Supply page's table
 NOMINAL_PACK_VOLTAGE = 9.6
 # Each row of the PWM figure shows this many periods
@@ -519,6 +521,13 @@ def tb6612_mode(in1: str, in2: str, pwm: str, stby: str) -> Optional[str]:
     if stby == 'low':
         return 'Standby'
     return TB6612_CONTROL.get((in1, in2, pwm))
+
+
+def box_text(page: str, start: str) -> str:
+    """Return the text of a collapsed box of the page: the indented lines after its first line."""
+    lines = page.split(start, 1)[1].splitlines()
+    end = next(index for index, line in enumerate(lines) if line and not line.startswith('    '))
+    return '\n'.join(lines[:end])
 
 
 def table_cells(row: str) -> List[str]:
@@ -3000,7 +3009,9 @@ class TestPage(unittest.TestCase):
         for expected in (
                 f'[counts from 0 to {period - 1}]',
                 f'$2^{{12}} = {period}$ values',
-                f'on at count 0 and off at count ${step} \\cdot \\lvert u \\rvert$',
+                "For a command other than zero, Adafruit's library, version 1.1.4, switches the "
+                f"TB6612's PWM input on at count 0 and off at count ${step} \\cdot \\lvert u "
+                '\\rvert$',
                 f'from 0 to {figures.MAX_COMMAND}, which has $2^{figures.PWM_BITS} = {values}$ '
                 f'values, and ${period} / {values} = {step}$',
                 f'each step keeps the input on for {step} more counts',
@@ -3015,6 +3026,28 @@ class TestPage(unittest.TestCase):
                 f'only for a value above {period - 1}, and `setSpeed()` passes {highest.counts} '
                 'at most'):
             self.assertIn(expected, self.page)
+
+    def test_the_on_and_off_counts_are_those_of_a_nonzero_command_only(self) -> None:
+        """Read which commands the two counts are given for, and what the zero command gets."""
+        box = box_text(self.page, REMO_BOX_START)
+        # Every sentence that gives the count 0 for switching on names the commands it is for
+        edges = [line for line in self.page.splitlines()
+                 if 'on at count 0' in line or 'high at count 0' in line]
+        self.assertEqual(len(edges), 2)
+        for line in edges:
+            sentence = only(sentence for sentence in line.split('. ') if 'at count 0' in sentence)
+            self.assertIn('For a command other than zero', sentence)
+        # The zero command has its own bullet: the library passes the same count twice
+        zero = only(line for line in box.splitlines() if '**Zero command:**' in line)
+        self.assertEqual((0, figures.pulse_of(0).counts), (0, 0))
+        self.assertIn('`setSpeed(0)` passes 0 for both counts', zero)
+        self.assertIn('[should never be the same]', zero)
+        self.assertIn("isn't measured", zero)
+        # A nonzero command switches off later than it switches on
+        self.assertTrue(all(figures.pulse_of(command).counts > 0
+                            for command in range(1, figures.MAX_COMMAND + 1)))
+        # The duty table has no row for zero
+        self.assertNotIn(0, [int(row['command']) for row in DUTY_ROW.finditer(self.page)])
 
     def test_the_command_range_is_that_of_the_highest_command(self) -> None:
         self.assertIn(f'a signed motor command $u$ from −{figures.MAX_COMMAND} to '
