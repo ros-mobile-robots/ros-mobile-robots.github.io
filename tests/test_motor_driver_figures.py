@@ -152,6 +152,9 @@ COUNTS_FIGURE_COMMAND = 128
 COUNTS_OF_ONE_STEP = 16
 COUNTS_OF_ONE_PERIOD = 4096
 ENLARGED_COUNTS_EACH_SIDE = 24
+# The dashed box around the pulse's end in the counts figure is a marker, not a window to
+# scale: it is at most this share of the period's axis wide
+MARKER_WIDEST_SHARE = 1 / 16
 LIBRARY_FREQUENCY_HZ = 1440
 PRESCALER_BEFORE_ROUNDING = 3.2386
 # The smallest prescaler of the PCA9685 and its highest PWM frequency with the 25 MHz clock, from
@@ -2890,6 +2893,21 @@ class TestDrawnPwmCounts(unittest.TestCase):
                 self.assertAlmostEqual(x, period.axis.x1 + count / COUNTS_OF_ONE_PERIOD * width,
                                        COORDINATE_PLACES, (layout_class, count))
 
+    def test_a_line_under_the_upper_axis_says_that_the_counter_restarts_at_its_end(self) -> None:
+        """Find the line on the counter's restart, under the last number of the upper axis."""
+        for drawing, (layout_class, (period, enlarged)) in zip(self.drawings, self.rows):
+            labels = drawn_labels(drawing)
+            note = only(label for label in labels if 'counter reads 0 again' in label.text)
+            self.assertEqual(note.text, f'at {COUNTS_OF_ONE_PERIOD}, the counter reads 0 again',
+                             layout_class)
+            last_number = only(label for label in labels
+                               if label.text == str(COUNTS_OF_ONE_PERIOD)
+                               and label.x == period.numbers[COUNTS_OF_ONE_PERIOD])
+            # Under that number, above the lower row, and ending at the axis's end
+            self.assertTrue(last_number.y < note.y < min(piece.y1 for piece in enlarged.wave),
+                            layout_class)
+            self.assertGreater(note.x, period.numbers[COUNTS_OF_ONE_PERIOD], layout_class)
+
     def test_the_upper_wave_is_on_from_count_0_to_16_times_the_command(self) -> None:
         """Compare the wave's rise, its upper level and its fall with the ticks of the axis."""
         for layout_class, (period, _) in self.rows:
@@ -2971,26 +2989,33 @@ class TestDrawnPwmCounts(unittest.TestCase):
                                    layout_class)
             self.assertLess(name.y, level.y1, layout_class)
 
-    def test_a_dashed_box_marks_the_pulses_end_and_a_dashed_frame_holds_its_enlargement(
+    def test_a_small_dashed_box_marks_the_pulses_end_and_a_frame_holds_the_close_up(
             self) -> None:
-        """Check what the two dashed rectangles hold, and their dash pattern in the style."""
+        """Check the marker's place and size, the frame's content and the close-up's label."""
         dashes = emitted_rule_value(COUNTS_INCLUDE, '.ac-fig .zoom', 'stroke-dasharray')
         self.assertTrue(all(float(length) > 0 for length in dashes.split()), dashes)
         for drawing, (layout_class, (period, enlarged)) in zip(self.drawings, self.rows):
             mark, frame = sorted(drawn_boxes(drawing, 'zoom'), key=lambda box: box.y)
-            # The small box holds the upper wave's falling edge and nothing else of the wave
+            # The marker holds the upper wave's falling edge in its middle. It is a marker, not
+            # a window to scale, so it stays narrow
             fall = only(piece for piece in period.wave if piece.x1 == period.falling_edge_x
                         and piece.x1 == piece.x2)
             self.assertTrue(box_holds(mark, fall.x1, fall.y1) and
                             box_holds(mark, fall.x2, fall.y2), layout_class)
-            self.assertFalse(box_holds(mark, period.numbers[0], fall.y1), layout_class)
+            self.assertAlmostEqual(mark.x + mark.width / 2, fall.x1, COORDINATE_PLACES,
+                                   layout_class)
+            self.assertLessEqual(mark.width,
+                                 MARKER_WIDEST_SHARE * (period.axis.x2 - period.axis.x1),
+                                 layout_class)
             # The frame spans the lower axis and holds the lower wave's two levels
             self.assertEqual((frame.x, frame.x + frame.width),
                              (enlarged.axis.x1, enlarged.axis.x2), layout_class)
             for piece in enlarged.wave:
                 self.assertTrue(frame.y < piece.y1 < frame.y + frame.height, layout_class)
+            # The line over the frame names the count that the close-up shows
             note = only(label for label in drawn_labels(drawing)
-                        if label.text == 'the dashed box, enlarged')
+                        if label.text.startswith('close-up'))
+            self.assertEqual(note.text, f'close-up around count {self.pulse_end}', layout_class)
             self.assertTrue(mark.y + mark.height < note.y < frame.y, layout_class)
 
     def test_the_top_line_and_the_caption_give_the_figures_counts(self) -> None:
@@ -3000,9 +3025,18 @@ class TestDrawnPwmCounts(unittest.TestCase):
             self.assertEqual(top.text, f'one PWM period: {COUNTS_OF_ONE_PERIOD} counts')
         include = (ROOT / 'includes' / COUNTS_INCLUDE).read_text(encoding='utf-8')
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>', include, re.DOTALL))
-        self.assertEqual([int(number) for number in re.findall(r'\d+', caption)],
-                         [COUNTS_FIGURE_COMMAND, 0, self.pulse_end, COUNTS_OF_ONE_PERIOD,
-                          COUNTS_OF_ONE_STEP])
+        on_time, restart, close_up = caption.split('. ')
+        self.assertEqual([int(number) for number in re.findall(r'\d+', on_time)],
+                         [COUNTS_FIGURE_COMMAND, 0, self.pulse_end, COUNTS_OF_ONE_PERIOD])
+        # At the axis's last number, the next period starts and the counter reads 0
+        self.assertEqual([int(number) for number in re.findall(r'\d+', restart)],
+                         [COUNTS_OF_ONE_PERIOD, 0])
+        self.assertIn('the counter reads 0 again', restart)
+        # The box is a marker, and the lower row a close-up around the pulse's end
+        self.assertIn('marks', close_up)
+        self.assertEqual([int(number) for number in re.findall(r'\d+', close_up)],
+                         [self.pulse_end, COUNTS_OF_ONE_STEP])
+        self.assertIn(f'a close-up around count {self.pulse_end}', close_up)
 
 
 class TestPage(unittest.TestCase):

@@ -18,7 +18,7 @@
 </style>
 <div class="ac-space">
 <figure class="ac-figure">
-<svg class="ac-fig ac-narrow" viewBox="0 0 360 258" role="img" aria-labelledby="ac-narrow-counts-title" aria-describedby="ac-narrow-counts-description"><title id="ac-narrow-counts-title">One PWM period in counts, with the pulse of the command 128</title><desc id="ac-narrow-counts-description">The upper row shows one period of 4096 counts. The PWM input is on from count 0 to count 2048 and off for the rest of the period. The lower row enlarges the end of the pulse. The pulses of the commands 127 and 129 end 16 counts earlier and 16 counts later.</desc>
+<svg class="ac-fig ac-narrow" viewBox="0 0 360 268" role="img" aria-labelledby="ac-narrow-counts-title" aria-describedby="ac-narrow-counts-description"><title id="ac-narrow-counts-title">One PWM period in counts, with the pulse of the command 128</title><desc id="ac-narrow-counts-description">The upper row shows one period of 4096 counts. The PWM input is on from count 0 to count 2048 and off for the rest of the period. At 4096, the next period starts and the counter reads 0 again. A dashed box marks the end of the pulse, and the lower row is a close-up around count 2048. The pulses of the commands 127 and 129 end 16 counts earlier and 16 counts later.</desc>
 <text class="note" x="4" y="14" text-anchor="start">one PWM period: 4096 counts</text>
 <path class="wave" d="M46,84 V44 H195 V84 H344"/>
 <text class="note" x="120.5" y="38" text-anchor="middle">on for 2048 counts</text>
@@ -35,27 +35,28 @@
 <path class="axis" d="M344,98 V103"/>
 <text class="note" x="344" y="114" text-anchor="middle">4096</text>
 <text class="note" x="38" y="114" text-anchor="end">count</text>
-<text class="note" x="46" y="140" text-anchor="start">the dashed box, enlarged</text>
-<rect class="zoom" x="46" y="148" width="298" height="72" rx="2"/>
-<path class="wave" d="M46,174 H195 V214 H344"/>
-<text class="note strong" x="195" y="168" text-anchor="middle">command 128</text>
-<path class="edge" d="M95.6667,174 V214"/>
-<text class="note" x="95.6667" y="168" text-anchor="middle">command 127</text>
-<path class="edge" d="M294.333,174 V214"/>
-<text class="note" x="294.333" y="168" text-anchor="middle">command 129</text>
-<path class="dimension" d="M195,198 H294.333 M195,195 V201 M294.333,195 V201"/>
-<text class="note" x="244.667" y="193" text-anchor="middle">16 counts</text>
-<path class="axis" d="M46,234 H344"/>
-<path class="axis" d="M46,234 V237 M52.2083,234 V237 M58.4167,234 V237 M64.625,234 V237 M70.8333,234 V237 M77.0417,234 V237 M83.25,234 V237 M89.4583,234 V237 M95.6667,234 V237 M101.875,234 V237 M108.083,234 V237 M114.292,234 V237 M120.5,234 V237 M126.708,234 V237 M132.917,234 V237 M139.125,234 V237 M145.333,234 V237 M151.542,234 V237 M157.75,234 V237 M163.958,234 V237 M170.167,234 V237 M176.375,234 V237 M182.583,234 V237 M188.792,234 V237 M195,234 V237 M201.208,234 V237 M207.417,234 V237 M213.625,234 V237 M219.833,234 V237 M226.042,234 V237 M232.25,234 V237 M238.458,234 V237 M244.667,234 V237 M250.875,234 V237 M257.083,234 V237 M263.292,234 V237 M269.5,234 V237 M275.708,234 V237 M281.917,234 V237 M288.125,234 V237 M294.333,234 V237 M300.542,234 V237 M306.75,234 V237 M312.958,234 V237 M319.167,234 V237 M325.375,234 V237 M331.583,234 V237 M337.792,234 V237 M344,234 V237"/>
-<path class="axis" d="M95.6667,234 V239"/>
-<text class="note" x="95.6667" y="250" text-anchor="middle">2032</text>
-<path class="axis" d="M195,234 V239"/>
-<text class="note" x="195" y="250" text-anchor="middle">2048</text>
-<path class="axis" d="M294.333,234 V239"/>
-<text class="note" x="294.333" y="250" text-anchor="middle">2064</text>
-<text class="note" x="38" y="250" text-anchor="end">count</text>
+<text class="note" x="356" y="127" text-anchor="end">at 4096, the counter reads 0 again</text>
+<text class="note" x="46" y="150" text-anchor="start">close-up around count 2048</text>
+<rect class="zoom" x="46" y="158" width="298" height="72" rx="2"/>
+<path class="wave" d="M46,184 H195 V224 H344"/>
+<text class="note strong" x="195" y="178" text-anchor="middle">command 128</text>
+<path class="edge" d="M95.6667,184 V224"/>
+<text class="note" x="95.6667" y="178" text-anchor="middle">command 127</text>
+<path class="edge" d="M294.333,184 V224"/>
+<text class="note" x="294.333" y="178" text-anchor="middle">command 129</text>
+<path class="dimension" d="M195,208 H294.333 M195,205 V211 M294.333,205 V211"/>
+<text class="note" x="244.667" y="203" text-anchor="middle">16 counts</text>
+<path class="axis" d="M46,244 H344"/>
+<path class="axis" d="M46,244 V247 M52.2083,244 V247 M58.4167,244 V247 M64.625,244 V247 M70.8333,244 V247 M77.0417,244 V247 M83.25,244 V247 M89.4583,244 V247 M95.6667,244 V247 M101.875,244 V247 M108.083,244 V247 M114.292,244 V247 M120.5,244 V247 M126.708,244 V247 M132.917,244 V247 M139.125,244 V247 M145.333,244 V247 M151.542,244 V247 M157.75,244 V247 M163.958,244 V247 M170.167,244 V247 M176.375,244 V247 M182.583,244 V247 M188.792,244 V247 M195,244 V247 M201.208,244 V247 M207.417,244 V247 M213.625,244 V247 M219.833,244 V247 M226.042,244 V247 M232.25,244 V247 M238.458,244 V247 M244.667,244 V247 M250.875,244 V247 M257.083,244 V247 M263.292,244 V247 M269.5,244 V247 M275.708,244 V247 M281.917,244 V247 M288.125,244 V247 M294.333,244 V247 M300.542,244 V247 M306.75,244 V247 M312.958,244 V247 M319.167,244 V247 M325.375,244 V247 M331.583,244 V247 M337.792,244 V247 M344,244 V247"/>
+<path class="axis" d="M95.6667,244 V249"/>
+<text class="note" x="95.6667" y="260" text-anchor="middle">2032</text>
+<path class="axis" d="M195,244 V249"/>
+<text class="note" x="195" y="260" text-anchor="middle">2048</text>
+<path class="axis" d="M294.333,244 V249"/>
+<text class="note" x="294.333" y="260" text-anchor="middle">2064</text>
+<text class="note" x="38" y="260" text-anchor="end">count</text>
 </svg>
-<svg class="ac-fig ac-wide" viewBox="0 0 540 258" role="img" aria-labelledby="ac-wide-counts-title" aria-describedby="ac-wide-counts-description"><title id="ac-wide-counts-title">One PWM period in counts, with the pulse of the command 128</title><desc id="ac-wide-counts-description">The upper row shows one period of 4096 counts. The PWM input is on from count 0 to count 2048 and off for the rest of the period. The lower row enlarges the end of the pulse. The pulses of the commands 127 and 129 end 16 counts earlier and 16 counts later.</desc>
+<svg class="ac-fig ac-wide" viewBox="0 0 540 268" role="img" aria-labelledby="ac-wide-counts-title" aria-describedby="ac-wide-counts-description"><title id="ac-wide-counts-title">One PWM period in counts, with the pulse of the command 128</title><desc id="ac-wide-counts-description">The upper row shows one period of 4096 counts. The PWM input is on from count 0 to count 2048 and off for the rest of the period. At 4096, the next period starts and the counter reads 0 again. A dashed box marks the end of the pulse, and the lower row is a close-up around count 2048. The pulses of the commands 127 and 129 end 16 counts earlier and 16 counts later.</desc>
 <text class="note" x="4" y="14" text-anchor="start">one PWM period: 4096 counts</text>
 <path class="wave" d="M46,84 V44 H285 V84 H524"/>
 <text class="note" x="165.5" y="38" text-anchor="middle">on for 2048 counts</text>
@@ -72,26 +73,27 @@
 <path class="axis" d="M524,98 V103"/>
 <text class="note" x="524" y="114" text-anchor="middle">4096</text>
 <text class="note" x="38" y="114" text-anchor="end">count</text>
-<text class="note" x="46" y="140" text-anchor="start">the dashed box, enlarged</text>
-<rect class="zoom" x="46" y="148" width="478" height="72" rx="2"/>
-<path class="wave" d="M46,174 H285 V214 H524"/>
-<text class="note strong" x="285" y="168" text-anchor="middle">command 128</text>
-<path class="edge" d="M125.667,174 V214"/>
-<text class="note" x="125.667" y="168" text-anchor="middle">command 127</text>
-<path class="edge" d="M444.333,174 V214"/>
-<text class="note" x="444.333" y="168" text-anchor="middle">command 129</text>
-<path class="dimension" d="M285,198 H444.333 M285,195 V201 M444.333,195 V201"/>
-<text class="note" x="364.667" y="193" text-anchor="middle">16 counts</text>
-<path class="axis" d="M46,234 H524"/>
-<path class="axis" d="M46,234 V237 M55.9583,234 V237 M65.9167,234 V237 M75.875,234 V237 M85.8333,234 V237 M95.7917,234 V237 M105.75,234 V237 M115.708,234 V237 M125.667,234 V237 M135.625,234 V237 M145.583,234 V237 M155.542,234 V237 M165.5,234 V237 M175.458,234 V237 M185.417,234 V237 M195.375,234 V237 M205.333,234 V237 M215.292,234 V237 M225.25,234 V237 M235.208,234 V237 M245.167,234 V237 M255.125,234 V237 M265.083,234 V237 M275.042,234 V237 M285,234 V237 M294.958,234 V237 M304.917,234 V237 M314.875,234 V237 M324.833,234 V237 M334.792,234 V237 M344.75,234 V237 M354.708,234 V237 M364.667,234 V237 M374.625,234 V237 M384.583,234 V237 M394.542,234 V237 M404.5,234 V237 M414.458,234 V237 M424.417,234 V237 M434.375,234 V237 M444.333,234 V237 M454.292,234 V237 M464.25,234 V237 M474.208,234 V237 M484.167,234 V237 M494.125,234 V237 M504.083,234 V237 M514.042,234 V237 M524,234 V237"/>
-<path class="axis" d="M125.667,234 V239"/>
-<text class="note" x="125.667" y="250" text-anchor="middle">2032</text>
-<path class="axis" d="M285,234 V239"/>
-<text class="note" x="285" y="250" text-anchor="middle">2048</text>
-<path class="axis" d="M444.333,234 V239"/>
-<text class="note" x="444.333" y="250" text-anchor="middle">2064</text>
-<text class="note" x="38" y="250" text-anchor="end">count</text>
+<text class="note" x="536" y="127" text-anchor="end">at 4096, the counter reads 0 again</text>
+<text class="note" x="46" y="150" text-anchor="start">close-up around count 2048</text>
+<rect class="zoom" x="46" y="158" width="478" height="72" rx="2"/>
+<path class="wave" d="M46,184 H285 V224 H524"/>
+<text class="note strong" x="285" y="178" text-anchor="middle">command 128</text>
+<path class="edge" d="M125.667,184 V224"/>
+<text class="note" x="125.667" y="178" text-anchor="middle">command 127</text>
+<path class="edge" d="M444.333,184 V224"/>
+<text class="note" x="444.333" y="178" text-anchor="middle">command 129</text>
+<path class="dimension" d="M285,208 H444.333 M285,205 V211 M444.333,205 V211"/>
+<text class="note" x="364.667" y="203" text-anchor="middle">16 counts</text>
+<path class="axis" d="M46,244 H524"/>
+<path class="axis" d="M46,244 V247 M55.9583,244 V247 M65.9167,244 V247 M75.875,244 V247 M85.8333,244 V247 M95.7917,244 V247 M105.75,244 V247 M115.708,244 V247 M125.667,244 V247 M135.625,244 V247 M145.583,244 V247 M155.542,244 V247 M165.5,244 V247 M175.458,244 V247 M185.417,244 V247 M195.375,244 V247 M205.333,244 V247 M215.292,244 V247 M225.25,244 V247 M235.208,244 V247 M245.167,244 V247 M255.125,244 V247 M265.083,244 V247 M275.042,244 V247 M285,244 V247 M294.958,244 V247 M304.917,244 V247 M314.875,244 V247 M324.833,244 V247 M334.792,244 V247 M344.75,244 V247 M354.708,244 V247 M364.667,244 V247 M374.625,244 V247 M384.583,244 V247 M394.542,244 V247 M404.5,244 V247 M414.458,244 V247 M424.417,244 V247 M434.375,244 V247 M444.333,244 V247 M454.292,244 V247 M464.25,244 V247 M474.208,244 V247 M484.167,244 V247 M494.125,244 V247 M504.083,244 V247 M514.042,244 V247 M524,244 V247"/>
+<path class="axis" d="M125.667,244 V249"/>
+<text class="note" x="125.667" y="260" text-anchor="middle">2032</text>
+<path class="axis" d="M285,244 V249"/>
+<text class="note" x="285" y="260" text-anchor="middle">2048</text>
+<path class="axis" d="M444.333,244 V249"/>
+<text class="note" x="444.333" y="260" text-anchor="middle">2064</text>
+<text class="note" x="38" y="260" text-anchor="end">count</text>
 </svg>
-<figcaption>At the command 128, the PWM input is on from count 0 to count 2048 of the 4096 counts of a period. The lower row enlarges the pulse's end: each step of the command moves it by 16 counts.</figcaption>
+<figcaption>At the command 128, the PWM input is on from count 0 to count 2048 of the 4096 counts of a period. At 4096 the next period starts, and the counter reads 0 again. The dashed box marks the pulse's end, and the lower row is a close-up around count 2048: each step of the command moves that end by 16 counts.</figcaption>
 </figure>
 </div>

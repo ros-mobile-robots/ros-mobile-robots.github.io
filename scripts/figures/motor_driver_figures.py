@@ -1731,16 +1731,17 @@ TICK_LENGTH = 5
 COUNT_TICK_LENGTH = 3  # of the tick of a single count, in the enlarged row
 TICK_LABEL_DROP = 16  # from a count axis to the baseline of its numbers
 AXIS_QUARTERS = 4  # the period's axis has a number at each quarter of the period
-ZOOM_MARK_HALF_WIDTH = 6  # of the dashed box around the pulse's end
+ZOOM_MARK_HALF_WIDTH = 6  # of the dashed box that marks the pulse's end, not to scale
 ZOOM_MARK_MARGIN = 4  # of that box above the wave's high level and below its low level
+RESTART_NOTE_DROP = 13  # from the period axis's numbers to the line on the counter's restart
 ZOOM_REACH = 24  # the enlarged row shows this many counts to each side: a step and a half
-ZOOM_NOTE_Y = 140  # the baseline of the line that says what the lower row enlarges
-ZOOM_FRAME_TOP = 148
-ZOOM_WAVE_TOP = 174
+ZOOM_NOTE_Y = 150  # the baseline of the line that says what the lower row shows
+ZOOM_FRAME_TOP = 158
+ZOOM_WAVE_TOP = 184
 ZOOM_FRAME_MARGIN = 6  # of the frame below the enlarged wave's low level
 STEP_BRACKET_DROP = 24  # from the enlarged wave's high level to the bracket of one step
 STEP_LABEL_RISE = 5  # from that bracket to the baseline of its label
-COUNTS_HEIGHT = 258
+COUNTS_HEIGHT = 268
 COUNTS_RULES = COMMON_RULES + (
     ('.ac-fig .wave', f'fill:none;stroke:{FG};stroke-width:1.8'),
     ('.ac-fig .edge', f'fill:none;stroke:{FG};stroke-width:1.4;stroke-dasharray:4 3'),
@@ -1779,7 +1780,8 @@ def draw_count_axis(drawing: Drawing, axis: CountAxis, y: float, numbered: Seque
                     count_ticks: bool = False) -> None:
     """Add a count axis at y, with a tick and a number at each numbered count.
 
-    With count_ticks, every single count of the axis has a short tick too.
+    A number is the count of counts since the period's start. With count_ticks, every single
+    count of the axis has a short tick too.
     """
     drawing.line(f'M{axis.left:g},{y:g} H{axis.right:g}', 'axis')
     if count_ticks:
@@ -1794,7 +1796,9 @@ def draw_count_axis(drawing: Drawing, axis: CountAxis, y: float, numbered: Seque
 def draw_period_in_counts(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> None:
     """Add one period over its count axis: on from count 0 to the count of a pulse's end.
 
-    A dashed box marks the pulse's end, which the lower row enlarges.
+    A small dashed box marks the pulse's end. The box is a marker, not to scale: the lower row
+    is a close-up of more counts than the box spans. The axis ends at the period's length,
+    where the chip's counter reads 0 again, and a line under that number says so.
     """
     high_y, low_y = COUNTS_WAVE_TOP, COUNTS_WAVE_TOP + WAVE_HEIGHT
     off_x = axis.x(pulse.counts)
@@ -1805,19 +1809,22 @@ def draw_period_in_counts(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> No
     drawing.rect(off_x - ZOOM_MARK_HALF_WIDTH, high_y - ZOOM_MARK_MARGIN,
                  2 * ZOOM_MARK_HALF_WIDTH, WAVE_HEIGHT + 2 * ZOOM_MARK_MARGIN, 'zoom', 2)
     quarter = COUNTS_PER_PERIOD // AXIS_QUARTERS
-    draw_count_axis(drawing, axis, low_y + COUNT_AXIS_DROP,
-                    [index * quarter for index in range(AXIS_QUARTERS + 1)])
+    axis_y = low_y + COUNT_AXIS_DROP
+    draw_count_axis(drawing, axis, axis_y, [index * quarter for index in range(AXIS_QUARTERS + 1)])
+    drawing.text(axis.right + COUNTS_RIGHT_MARGIN - 4,
+                 axis_y + TICK_LABEL_DROP + RESTART_NOTE_DROP,
+                 f'at {COUNTS_PER_PERIOD}, the counter reads 0 again', 'note', 'end')
 
 
 def draw_pulse_end_enlarged(drawing: Drawing, axis: CountAxis, pulse: Pulse) -> None:
-    """Add the enlarged end of a pulse, with the ends for one step less and one step more.
+    """Add a close-up of a pulse's end, with the ends for one step less and one step more.
 
     The pulse's own end is the solid edge. The dashed edges are the ends for the commands one
     below and one above, and a bracket spans the counts of one step.
     """
     high_y, low_y = ZOOM_WAVE_TOP, ZOOM_WAVE_TOP + WAVE_HEIGHT
     off_x = axis.x(pulse.counts)
-    drawing.text(axis.left, ZOOM_NOTE_Y, 'the dashed box, enlarged', 'note')
+    drawing.text(axis.left, ZOOM_NOTE_Y, f'close-up around count {pulse.counts}', 'note')
     drawing.rect(axis.left, ZOOM_FRAME_TOP, axis.right - axis.left,
                  low_y + ZOOM_FRAME_MARGIN - ZOOM_FRAME_TOP, 'zoom', 2)
     drawing.line(f'M{axis.left:g},{high_y:g} H{off_x:g} V{low_y:g} H{axis.right:g}', 'wave')
@@ -1854,8 +1861,10 @@ def pwm_counts_figure(layout: PwmLayout) -> str:
         drawing.elements,
         description=(f'The upper row shows one period of {COUNTS_PER_PERIOD} counts. The PWM '
                      f'input is on from count 0 to count {pulse.counts} and off for the rest of '
-                     'the period. The lower row enlarges the end of the pulse. The pulses of '
-                     f'the commands {pulse.command - 1} and {pulse.command + 1} end '
+                     f'the period. At {COUNTS_PER_PERIOD}, the next period starts and the '
+                     'counter reads 0 again. A dashed box marks the end of the pulse, and the '
+                     f'lower row is a close-up around count {pulse.counts}. The pulses of the '
+                     f'commands {pulse.command - 1} and {pulse.command + 1} end '
                      f'{COUNTS_PER_STEP} counts earlier and {COUNTS_PER_STEP} counts later.'),
         markers=())
 
@@ -1866,8 +1875,10 @@ def pwm_counts_include() -> str:
     return figure_include(
         COUNTS_RULES, [pwm_counts_figure(layout) for layout in PWM_LAYOUTS],
         f'At the command {pulse.command}, the PWM input is on from count 0 to count '
-        f'{pulse.counts} of the {COUNTS_PER_PERIOD} counts of a period. The lower row enlarges '
-        f"the pulse's end: each step of the command moves it by {COUNTS_PER_STEP} counts.")
+        f'{pulse.counts} of the {COUNTS_PER_PERIOD} counts of a period. At {COUNTS_PER_PERIOD} '
+        'the next period starts, and the counter reads 0 again. The dashed box marks the '
+        f"pulse's end, and the lower row is a close-up around count {pulse.counts}: each step "
+        f'of the command moves that end by {COUNTS_PER_STEP} counts.')
 
 
 def main() -> None:
