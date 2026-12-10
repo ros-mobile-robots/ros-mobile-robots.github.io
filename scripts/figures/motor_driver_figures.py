@@ -877,14 +877,12 @@ def commutator_include() -> str:
     """Return the include of the commutator's two moments."""
     return figure_include(
         COMMUTATOR_RULES, [commutator_figure(layout) for layout in MOTOR_LAYOUTS],
-        'The magnets and the two brushes stay in place. The rotor carries the sides a and b of '
-        "the winding and the commutator's two segments, and turns them with the shaft. So the "
-        "+ brush first touches a's segment and, half a turn later, b's segment, which is "
+        "The + brush first touches a's segment and, half a turn later, b's segment, which is "
         "dashed like b's link. In both views the current runs into the page (×) in the left "
-        'side, crosses the winding at the far end and comes out (•) in the right side. The '
-        'field, the dotted lines from N to S, pushes the left side down and the right side up, '
-        'and both forces turn the rotor counterclockwise. Between these views the moving rotor '
-        'coasts past the gap between the segments.')
+        "side, crosses at the winding's far end and comes out (•) in the right side. The field "
+        'pushes the left side down and the right side up, so the rotor keeps turning '
+        'counterclockwise. Between the views, the turning rotor coasts past the gap between '
+        'the segments.')
 
 
 # --- The H-bridge -------------------------------------------------------------------------------
