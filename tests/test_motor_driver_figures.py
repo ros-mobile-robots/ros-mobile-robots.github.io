@@ -993,6 +993,25 @@ def segment_gaps(shaft: Point, outlines: Sequence[Sequence[Point]], radius: floa
     return gaps
 
 
+def assert_is_a_cross(test: unittest.TestCase, strokes: Sequence[Segment], conductor: Circle,
+                      message: object) -> None:
+    """Fail unless strokes are the two diagonals of a cross in the middle of a conductor.
+
+    Each diagonal runs at 45 degrees through the conductor's middle, one of them rising and the
+    other falling.
+    """
+    test.assertEqual(len(strokes), 2, message)
+    slopes = []
+    for stroke in strokes:
+        dx, dy = stroke.x2 - stroke.x1, stroke.y2 - stroke.y1
+        test.assertAlmostEqual(abs(dx), abs(dy), delta=SAME_POINT, msg=message)
+        test.assertGreater(abs(dx), 0, message)
+        slopes.append(math.copysign(1, dx * dy))
+        middle = middle_of(points_of([stroke]))
+        test.assertLess(distance(middle, Point(conductor.x, conductor.y)), SAME_POINT, message)
+    test.assertEqual(sorted(slopes), [-1, 1], message)
+
+
 class TestDrawnCommutator(unittest.TestCase):
     """Each panel draws the commutator's moment that TestCommutator checks."""
 
@@ -1063,23 +1082,15 @@ class TestDrawnCommutator(unittest.TestCase):
             self.assertGreater(other.x, moment.shaft.x, (layout_class, index))
 
     def test_a_cross_marks_the_side_next_to_n_and_a_dot_the_side_next_to_s(self) -> None:
+        """Check the cross's two diagonals in the left conductor and the dot in the right one."""
         for layout_class, index, moment in drawn_panels():
             left, right = sorted(moment.circles['conductor'])
             self.assertLess(left.x, moment.shaft.x)
             self.assertGreater(right.x, moment.shaft.x)
-            diagonals = only(moment.paths['into-page'])
-            self.assertEqual(len(diagonals), 2, (layout_class, index))
-            slopes = []
-            for diagonal in diagonals:
-                dx, dy = diagonal.x2 - diagonal.x1, diagonal.y2 - diagonal.y1
-                self.assertAlmostEqual(abs(dx), abs(dy), delta=SAME_POINT)
-                self.assertGreater(abs(dx), 0)
-                slopes.append(math.copysign(1, dx * dy))
-                middle = middle_of(points_of([diagonal]))
-                self.assertLess(distance(middle, Point(left.x, left.y)), SAME_POINT)
-            self.assertEqual(sorted(slopes), [-1, 1], (layout_class, index))
-            dot = only(moment.circles['out-of-page'])
-            self.assertLess(distance(Point(dot.x, dot.y), Point(right.x, right.y)), SAME_POINT)
+            assert_is_a_cross(self, only(moment.paths['into-page']), left, (layout_class, index))
+            dot_mark = only(moment.circles['out-of-page'])
+            self.assertLess(distance(Point(dot_mark.x, dot_mark.y), Point(right.x, right.y)),
+                            SAME_POINT, (layout_class, index))
 
     def test_the_arrows_push_the_side_at_n_down_and_the_side_at_s_up(self) -> None:
         for layout_class, index, moment in drawn_panels():
@@ -1653,11 +1664,14 @@ class TestDrawnWireForce(unittest.TestCase):
             self.assertGreater(south.x, max(corner.x for corner in sides), figure.layout_class)
 
     def test_the_wires_near_end_has_the_cross_of_a_current_into_the_page(self) -> None:
-        """Read the mark in the circle of the wire's near end."""
+        """Check the cross's two diagonals in the circle of the wire's near end, and no dot."""
         for figure in drawn_wire_figures():
-            current = marked_current(figure.near_end, figure.paths('into-page'),
-                                     drawn_circles(figure.drawing, 'out-of-page'))
-            self.assertEqual(current, INTO_PAGE, figure.layout_class)
+            assert_is_a_cross(self, only(figure.paths('into-page')), figure.near_end,
+                              figure.layout_class)
+            dots = drawn_circles(figure.drawing, 'out-of-page')
+            self.assertEqual(dots, [], figure.layout_class)
+            self.assertEqual(marked_current(figure.near_end, figure.paths('into-page'), dots),
+                             INTO_PAGE, figure.layout_class)
 
     def test_the_wire_leads_away_up_and_to_the_right_as_the_magnets_edges_do(self) -> None:
         """Compare the wire's direction on the drawing with the edges from the magnets' corners."""
