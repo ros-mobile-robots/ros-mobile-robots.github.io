@@ -1511,12 +1511,32 @@ class TestDrawnCommutator(unittest.TestCase):
 # The fingers of the right hand along the three directions, from the bullet "Lorentz force" in
 # the section Electromagnetism of Wikipedia's article Right-hand rule
 RIGHT_HAND_RULE = {'current': 'index finger', 'field': 'middle finger', 'force': 'thumb'}
+# The same pairs as a text can give them: each finger with the direction that it points along
+FINGER_DIRECTIONS = sorted((finger, name) for name, finger in RIGHT_HAND_RULE.items())
+# A sentence that swaps two fingers and still has every finger and every direction of the rule
+SWAPPED_FINGERS = ('hold the index finger along the field and the middle finger along the '
+                   'current, and the thumb points along the force')
 # The samples of the test of a magnet's sides lie this far apart, and a sample counts only if
 # the points this far around it give the same answer, in the drawing's units
 SAMPLE_STEP = 3.5
 SAMPLE_MARGIN = 0.25
 # The fewest samples that have to count for each answer, covered and not covered
 FEWEST_SAMPLES = 40
+
+
+def fingers_along(text: str) -> List[Tuple[str, str]]:
+    """Return each finger that a text names, with the direction that the text has it along.
+
+    A finger's direction is the word after the first "along the" between the finger's name and
+    the next finger's name. A finger without one has an empty direction. The pairs come in the
+    text's order.
+    """
+    fingers = '|'.join(re.escape(finger) for finger in RIGHT_HAND_RULE.values())
+    pairs = []
+    for stretch in re.finditer(rf'\b({fingers})\b(.*?)(?=\b(?:{fingers})\b|\Z)', text, re.DOTALL):
+        direction = re.search(r'\balong the (\w+)', stretch[2])
+        pairs.append((stretch[1], direction[1] if direction else ''))
+    return pairs
 
 
 def path_shapes(path: str) -> List[List[Point]]:
@@ -1800,11 +1820,17 @@ class TestDrawnWireForce(unittest.TestCase):
                                 layout.css_class)
 
     def test_the_caption_names_the_fingers_of_the_right_hand_rule(self) -> None:
-        """Search the wire figure's caption for each finger along its direction."""
+        """Read from the wire figure's caption which direction each finger points along."""
         caption = only(re.findall(r'<figcaption>(.*?)</figcaption>',
                                   figures.wire_force_include(), re.DOTALL))
-        for name, finger in RIGHT_HAND_RULE.items():
-            self.assertRegex(caption, rf'the {finger}\b[^.]* along the {name}\b')
+        self.assertEqual(sorted(fingers_along(caption)), FINGER_DIRECTIONS)
+
+    def test_a_finger_along_another_direction_is_not_read_as_the_rules_pair(self) -> None:
+        """Read the pairs of a sentence that swaps two fingers and names the rule's words later."""
+        pairs = fingers_along(SWAPPED_FINGERS)
+        self.assertEqual(pairs, [('index finger', 'field'), ('middle finger', 'current'),
+                                 ('thumb', 'force')])
+        self.assertNotEqual(sorted(pairs), FINGER_DIRECTIONS)
 
 
 class TestModes(unittest.TestCase):
@@ -2225,10 +2251,9 @@ class TestPage(unittest.TestCase):
         self.assertLess(wire, commutator)
 
     def test_the_page_gives_the_right_hand_rule_with_the_figures_fingers(self) -> None:
-        """Search the page's line with the right-hand rule for each finger along its direction."""
+        """Read from the page's line with the rule which direction each finger points along."""
         rule = only(line for line in self.page.splitlines() if '[right-hand rule]' in line)
-        for name, finger in RIGHT_HAND_RULE.items():
-            self.assertRegex(rule, rf'the {finger}\b[^.]* along the {name}\b')
+        self.assertEqual(sorted(fingers_along(rule)), FINGER_DIRECTIONS)
 
     def test_the_page_shows_the_dg01d_e_photo_and_then_the_commons_photos(self) -> None:
         sources = re.findall(r'<img src="([^"]+)"', self.page)
