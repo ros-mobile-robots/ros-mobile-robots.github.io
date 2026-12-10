@@ -222,14 +222,14 @@ The loop has no arrowhead, because the current's direction depends on which way 
 
 ### Other switch settings
 
-- **One closed switch:** One terminal connects to a rail, and the other stays open. With ideal switches no current has a closed loop, and the motor coasts. Neither the TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) nor the L298's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) has an input setting that closes a single switch.
+- **One closed switch:** One terminal connects to a rail, and the other stays open. With ideal switches no current has a closed loop, and the motor coasts. Neither the TB6612's [H-SW control function](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4) nor the L298's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) has an input setting that closes a single switch.
 - **Q1 and Q3 closed:** Both terminals connect to +V. The motor brakes as in Brake, with its loop through the supply rail in place of the ground rail.
 
 !!! warning "Shoot-through"
 
     Closing both switches of one half-bridge, Q1 and Q2 or Q3 and Q4, connects +V straight to ground.
     This short circuit is called shoot-through, and [AN905 warns](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that it damages the switches.
-    The TB6612 guards against it by itself: its datasheet describes a [dead time](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4), a brief interval with both switches of a half-bridge off, each time the chip changes its mode.
+    The TB6612 guards against it by itself: its datasheet describes a [dead time](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4), a brief interval with both switches of a half-bridge off, each time the chip changes its mode.
 
 ### How the TB6612 and the L298 select a mode
 
@@ -237,7 +237,7 @@ Each chip sets its switches from the voltages at a few control inputs.
 Inside the chips, the switches are transistors, electronic parts that a control signal switches on and off.
 High and low are the two voltage levels that a control input reads as 1 and 0.
 
-- **TB6612 (Remo):** The chip has two outputs for each motor, OUT1 and OUT2. The drawings put OUT1 at the terminal L and OUT2 at the terminal R. Three inputs set the two outputs: IN1, IN2 and PWM. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) lists every input setting. With STBY and PWM high, IN1 and IN2 choose one of the four modes. A low PWM input turns both drive modes into Short brake. [PWM and the duty cycle](#pwm-and-the-duty-cycle) shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.
+- **TB6612 (Remo):** The chip has two outputs for each motor, OUT1 and OUT2. The drawings put OUT1 at the terminal L and OUT2 at the terminal R. Three inputs set the two outputs: IN1, IN2 and PWM. A fourth input, the standby input STBY, serves both of the chip's bridges. The datasheet's [H-SW control function](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4) lists every input setting. With STBY and PWM high, IN1 and IN2 choose one of the four modes. A low PWM input turns both drive modes into Short brake. [PWM and the duty cycle](#pwm-and-the-duty-cycle) shows what Remo does with that input. A low STBY input opens all switches, whatever the other inputs are.
 - **L298 (DiffBot):** The datasheet's [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6) shows one bridge with two inputs, C and D, and an enable input, Ven. C sets the half-bridge at one motor terminal, and D sets the half-bridge at the other. The drawings put C's half-bridge on the left. Ven switches the whole bridge on. With Ven high, a high input connects its terminal to the supply, and a low input connects its terminal to ground. The datasheet's [block diagram](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=1) shows why: a high input switches on the upper transistor of its half-bridge, and a low input the lower one. With Ven low, all four switches are open, whatever C and D are.
 
 The table gives, for each mode, the name in the chip's datasheet and the input setting that selects the mode.
@@ -280,7 +280,7 @@ Trace the current from ground up through D2 to L, through the motor, and from R 
 Without the diodes, that current would have no path.
 AN905 says that the diodes [protect the MOSFETs from current spikes](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=4) that the motor generates when the MOSFETs switch off.
 It adds that separate diodes are only needed if the diodes inside the MOSFETs are not sufficient.
-The TB6612's datasheet draws a diode current in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4): in the transition shown there, one lower switch stays closed, and during the dead time the current comes up from ground through the diode across the other lower switch.
+The TB6612's datasheet draws a diode current in its [H-SW operating description](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4): in the transition shown there, one lower switch stays closed, and during the dead time the current comes up from ground through the diode across the other lower switch.
 The L298's datasheet draws the four diodes outside the chip, around the motor, in its [Figure 6](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=6).
 
 A capacitor takes up charge when the voltage across it rises and gives the charge back when that voltage falls, which smooths fast changes of the voltage.
@@ -317,7 +317,7 @@ Follow the current through M in both drawings, then trace how it returns between
 - **Between the pulses:** Q1 opens and Q2 closes, while Q4 stays closed. Q2 and Q4 connect both terminals to ground, which is the low-side braking of [Brake](#brake). The winding keeps its current flowing for a moment, still from L to R. That current returns through Q4, the ground rail and Q2, and none of it comes from the supply.
 
 The second drawing's arrowhead shows the current right after a drive pulse.
-In the real chip, the current takes the diode across Q2 for the short dead time before Q2 closes, as the TB6612's datasheet draws it in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4).
+In the real chip, the current takes the diode across Q2 for the short dead time before Q2 closes, as the TB6612's datasheet draws it in its [H-SW operating description](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4).
 A reverse command mirrors the two states: Q3 and Q2 are closed during each drive pulse, and between the pulses Q3 opens and Q4 closes.
 
 Remo brakes between the pulses because of the way its chip and its library work together: [the reason for the short brake](#between-the-drive-pulses) is in the box on Remo.
@@ -413,7 +413,7 @@ The highest command leaves the input off for the last 16 counts of each period.
     - **Direction:** [`Adafruit_DCMotor::run()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L231-L246) sets the TB6612's input IN1 high and IN2 low for `FORWARD`, the chip's mode CW. For `BACKWARD`, it sets IN1 low and IN2 high, CCW. The FeatherWing's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) connects the library's two direction pins to the chip's inputs of the same names.
     - <a id="the-zero-command"></a>**Zero command:** A zero command calls `run(RELEASE)`, which sets both direction inputs low, then `setSpeed(0)`, which requests zero PWM duty. [Adafruit's library reference](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference) says that `RELEASE` cuts power to the motor and applies no braking. The firmware sends this same command to both motors [when the wheel command expires](../packages/diffbot_base/low-level.md#when-a-command-is-too-old). For the PWM input, `setSpeed(0)` passes 0 for both counts, the one for switching on and the one for switching off. NXP's datasheet says that the two counts [should never be the same](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), and the chip has a bit that [keeps an output always off](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=24), which the library doesn't set here. The two calls show what the firmware requests. How the PWM input and the motor terminals then behave isn't measured.
     - **Duty cycle:** `Adafruit_DCMotor::setSpeed()` multiplies the magnitude by 16. For a command other than zero, the product is the count at which the PCA9685 switches the TB6612's PWM input low in each period, after it set the input high at count 0. [One PWM period in counts](#one-pwm-period-in-counts) explains the 16.
-    - <a id="between-the-drive-pulses"></a>**Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
+    - <a id="between-the-drive-pulses"></a>**Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
     - **Fast and slow decay:** A driver can also open all four switches between the pulses. The winding's current then runs through two diodes back into the supply, as [just after Forward](#diodes-and-capacitors-across-the-switches), and falls quickly. Texas Instruments' application report on current recirculation calls that [fast decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=4). It calls the loop through the two lower switches, the one that Remo's driver uses, [slow decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=5), because the current falls more slowly there.
     - **Frequency:** Adafruit's [guide](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts) names the FeatherWing's PCA9685 chip, which the Teensy controls over I2C. The board's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) shows that the PCA9685's outputs drive the TB6612's direction and PWM inputs. Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. The chip then runs at about 1526 Hz, as the calculation below shows.
 
@@ -475,11 +475,11 @@ The table gives that total drop at a current of 1 A, from each chip's datasheet:
 
 | From the datasheet | TB6612 (Remo) | L298 (DiffBot) |
 | --- | --- | --- |
-| Total drop of the two switches at 1 A | 0.5 V typical | 1.8 V minimum, 3.2 V maximum |
-| Test conditions | Both supplies at 5 V | Motor supply of 42 V, logic supply of 5 V, junction temperature of 25 °C |
+| Total drop of the two switches at 1 A | 0.5 V typical, 0.7 V maximum | 1.8 V minimum, 3.2 V maximum |
+| Test conditions | Both supplies at 5 V, ambient temperature of 25 °C | Motor supply of 42 V, logic supply of 5 V, junction temperature of 25 °C |
 | Output transistors | MOSFETs | Bipolar transistors |
-| Source | Toshiba's [electrical characteristics](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=5) | ST's [electrical characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3) |
+| Source | Toshiba's [electrical characteristics](https://toshiba.semicon-storage.com/info/TB6612FNG_datasheet_en_20141001.pdf?did=10660&prodName=TB6612FNG#page=5) | ST's [electrical characteristics](https://files.seeedstudio.com/wiki/Grove-I2C_Motor_Driver_V1.3/res/L298datasheet.pdf#page=3) |
 
-Even the L298's minimum is more than three times the TB6612's typical value.
+Even the L298's minimum, 1.8 V, is more than twice the TB6612's maximum, 0.7 V, each under its own test conditions.
 These values are for the chips alone, at the datasheets' test current.
 [Power Supply](../power-supply.md) follows the voltage from each robot's batteries through its driver board to the motors.

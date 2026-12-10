@@ -168,9 +168,12 @@ COUNT_WORDS = {4: 'four', 8: 'eight'}
 # Remo's cells on the Power Supply page
 PWM_INCLUDE_LINE = '--8<-- "includes/actuation-pwm.html"'
 REMO_CELLS_LINK = '](../power-supply.md#remos-nimh-cells)'
-# The total voltage drop of the two switches at 1 A, in V: the TB6612's typical value, from
-# Toshiba's electrical characteristics, and the L298's minimum and maximum, from ST's
+# The total voltage drop of the two switches at 1 A, in V: the TB6612's typical value and its
+# maximum, from Toshiba's electrical characteristics, and the L298's minimum and maximum, from
+# ST's. Toshiba's values hold at an ambient temperature of 25 °C, ST's at a junction
+# temperature of 25 °C
 TB6612_TYPICAL_DROP = 0.5
+TB6612_HIGHEST_DROP = 0.7
 L298_DROP_RANGE = (1.8, 3.2)
 # The first line of the page's collapsed box on Remo
 REMO_BOX_START = '??? example "How Remo sets direction, duty cycle and frequency"\n'
@@ -3362,17 +3365,24 @@ class TestPage(unittest.TestCase):
         self.assertEqual(cells_links, [REMO_CELLS_LINK])
 
     def test_the_voltage_drop_table_has_both_chips_values_in_one_row(self) -> None:
-        """Read the table's row of the total drops, and the comparison under the table."""
+        """Read the table's rows of the drops and the conditions, and the comparison under it."""
         section = self.page.split('## The voltage that the driver loses\n', 1)[1]
         rows = [table_cells(line) for line in section.splitlines() if line.startswith('|')]
         self.assertEqual(rows[0][1:], ['TB6612 (Remo)', 'L298 (DiffBot)'])
         tb6612, l298 = only(row for row in rows if row[0].startswith('Total drop'))[1:]
-        self.assertEqual(tb6612, f'{TB6612_TYPICAL_DROP:g} V typical')
+        self.assertEqual(tb6612, f'{TB6612_TYPICAL_DROP:g} V typical, '
+                                 f'{TB6612_HIGHEST_DROP:g} V maximum')
         minimum, maximum = L298_DROP_RANGE
         self.assertEqual(l298, f'{minimum:g} V minimum, {maximum:g} V maximum')
-        self.assertIn("Even the L298's minimum is more than three times the TB6612's typical "
-                      'value', section)
-        self.assertGreater(minimum, 3 * TB6612_TYPICAL_DROP)
+        # Toshiba gives its values at an ambient temperature, ST at a junction temperature
+        tb6612_conditions, l298_conditions = only(row for row in rows
+                                                  if row[0] == 'Test conditions')[1:]
+        self.assertIn('ambient temperature of 25 °C', tb6612_conditions)
+        self.assertIn('junction temperature of 25 °C', l298_conditions)
+        # The comparison uses the two bounds that the datasheets state
+        self.assertIn(f"Even the L298's minimum, {minimum:g} V, is more than twice the "
+                      f"TB6612's maximum, {TB6612_HIGHEST_DROP:g} V", section)
+        self.assertGreater(minimum, 2 * TB6612_HIGHEST_DROP)
 
 
 if __name__ == '__main__':
