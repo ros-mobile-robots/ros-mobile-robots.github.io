@@ -1697,8 +1697,6 @@
       
         
       
-        
-      
     
     
     
@@ -1787,34 +1785,6 @@
     
   
     Motor Driver (Grove I2C)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../../theory/actuation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Actuator Notes (draft)
   
 
     
@@ -1941,6 +1911,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +1973,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -4158,6 +4158,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -4231,6 +4237,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/preliminaries/quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -4247,6 +4337,8 @@
   
     
     
+      
+        
       
         
       
@@ -4432,6 +4524,34 @@
     
   
     Wheel Dynamics in Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../../theory/actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DC Motors and Motor Drivers
   
 
     
@@ -7066,7 +7186,7 @@ OK
     <span class="k">return</span> <span class="n">rospy</span><span class="o">.</span><span class="n">Duration</span><span class="o">.</span><span class="n">from_sec</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><code>make_imu_sample()</code>:</strong> returns a <a href="../../#the-messages-and-their-fields"><code>sensor_msgs/Imu</code></a> message like the firmware's. With the defaults of its three arguments, the sample is valid at the ROS time <code>NOW</code> for a new validator, one that has seen no sample yet. If the last valid sample has the same stamp, <a href="../../#check-5-the-stamp-against-the-last-forwarded-sample">check 5</a> drops the new sample. With the defaults, the sample's stamp <span class="arithmatex">\(t_s\)</span> is <code>NOW</code>, its frame is <code>imu_link</code> and its yaw rate <span class="arithmatex">\(\omega_z\)</span> is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L57"><code>YAW_RATE</code></a>, 0.5 rad/s. The accelerometer's reading on the upward axis, <span class="arithmatex">\(f_z\)</span>, is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L58"><code>GRAVITY</code></a>, 9.81 m/s², as for an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> at rest. <code>orientation_covariance[0]</code> is −1, which marks the orientation as unavailable, as in the firmware's message.</li>
+<li><strong><code>make_imu_sample()</code>:</strong> returns a <a href="../../#the-messages-and-their-fields"><code>sensor_msgs/Imu</code></a> message like the firmware's. With the defaults of its three arguments, the sample is valid at the ROS time <code>NOW</code> for a new validator, one that has seen no sample yet. If the last valid sample has the same stamp, <a href="../../#check-5-the-stamp-against-the-last-forwarded-sample">check 5</a> drops the new sample. With the defaults, the sample's stamp <span class="arithmatex">\(t_s\)</span> is <code>NOW</code>, its frame is <code>imu_link</code> and its yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span> is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L57"><code>YAW_RATE</code></a>, 0.5 rad/s. The accelerometer's reading on the upward axis, <span class="arithmatex">\(\tilde f_z\)</span>, is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L58"><code>GRAVITY</code></a>, 9.81 m/s², as for an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> at rest. <code>orientation_covariance[0]</code> is −1, which marks the orientation as unavailable, as in the firmware's message.</li>
 <li><strong>The variances:</strong> each variance on the diagonal of the angular velocity's covariance <span class="arithmatex">\(\boldsymbol\Sigma_{\boldsymbol\omega}\)</span>, such as <span class="arithmatex">\(\sigma^2_{\omega_z}\)</span>, is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L59"><code>ANGULAR_VELOCITY_VARIANCE</code></a>, 4 · 10⁻⁴ (rad/s)². Each variance on the diagonal of <code>linear_acceleration_covariance</code> is <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L60"><code>LINEAR_ACCELERATION_VARIANCE</code></a>, 10⁻² (m/s²)². Both have the size of the firmware's variances.</li>
 <li><strong>Valid and invalid samples:</strong> the tests override the defaults of <code>stamp</code>, <code>frame_id</code> or <code>yaw_rate</code>, or change a field of the returned message, to build the samples that they need. A later stamp gives the next valid sample, for example. An invalid sample differs from the valid one in one property, so that the sample aims at one check. A sample can fail a later check too, as sample A of <a href="#check-4-the-two-time-limits">the time limits</a> does.</li>
 <li><strong><code>seconds()</code>:</strong> turns a number of seconds into a <code>rospy.Duration</code>, which a test adds to <code>NOW</code> or subtracts from it.</li>
@@ -7230,7 +7350,7 @@ t - \texttt{max\_age} \le t_s \le t + \texttt{max\_future}
 <p>A sample with NaN, +∞ or −∞ as its yaw rate or as its acceleration is rejected as <a href="#dropreason-the-reasons-to-drop-a-sample"><code>NOT_FINITE</code></a>.</p>
 <details class="example">
 <summary>The test</summary>
-<p>Check 2 needs finite values in the angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span>, the field <code>angular_velocity</code>, and in the accelerometer's reading <span class="arithmatex">\(\mathbf f\)</span>, the field <code>linear_acceleration</code>. The excerpt shows the test, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L142-L151"><code>test_imu_validator.py</code>, lines 142–151</a>:</p>
+<p>Check 2 needs finite values in the angular velocity <span class="arithmatex">\(\tilde{\boldsymbol\omega}\)</span>, the field <code>angular_velocity</code>, and in the accelerometer's reading <span class="arithmatex">\(\tilde{\mathbf f}\)</span>, the field <code>linear_acceleration</code>. The excerpt shows the test, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/7d428c282c073ad4b99a76cab834276daadb5a6f/diffbot_control/test/test_imu_validator.py#L142-L151"><code>test_imu_validator.py</code>, lines 142–151</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_imu_validator.py: NaN and infinite values</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">142</span>
 <span class="normal">143</span>
 <span class="normal">144</span>
@@ -7251,7 +7371,7 @@ t - \texttt{max\_age} \le t_s \le t + \texttt{max\_future}
         <span class="bp">self</span><span class="o">.</span><span class="n">assert_rejected</span><span class="p">(</span><span class="n">imu_validator</span><span class="o">.</span><span class="n">DropReason</span><span class="o">.</span><span class="n">NOT_FINITE</span><span class="p">,</span> <span class="n">message</span><span class="p">,</span> <span class="n">NOW</span><span class="p">,</span>
                              <span class="s1">'linear acceleration x = </span><span class="si">{}</span><span class="s1">'</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="n">value</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The loop runs three times, for NaN, +∞ and −∞. Each pass builds two samples. The first has the value as its yaw rate <span class="arithmatex">\(\omega_z\)</span>, <code>angular_velocity.z</code>. The second has the value as <span class="arithmatex">\(f_x\)</span>, <code>linear_acceleration.x</code>. The validator has to reject all six samples with <a href="#dropreason-the-reasons-to-drop-a-sample"><code>DropReason.NOT_FINITE</code></a>.</p>
+<p>The loop runs three times, for NaN, +∞ and −∞. Each pass builds two samples. The first has the value as its yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, <code>angular_velocity.z</code>. The second has the value as <span class="arithmatex">\(\tilde f_x\)</span>, <code>linear_acceleration.x</code>. The validator has to reject all six samples with <a href="#dropreason-the-reasons-to-drop-a-sample"><code>DropReason.NOT_FINITE</code></a>.</p>
 </details>
 <h3 id="check-3-the-variances">Check 3: the variances</h3>
 <p>Three samples, each with one defect in the angular velocity's covariance, are rejected as <a href="#dropreason-the-reasons-to-drop-a-sample"><code>INVALID_ANGULAR_VELOCITY_COVARIANCE</code></a>: an unavailable angular velocity, a zero variance of the yaw rate, and NaN off the diagonal.</p>

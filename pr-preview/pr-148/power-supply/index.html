@@ -1708,8 +1708,6 @@
       
         
       
-        
-      
     
     
     
@@ -1801,34 +1799,6 @@
     
   
     Motor Driver (Grove I2C)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../theory/actuation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Actuator Notes (draft)
   
 
     
@@ -1958,6 +1928,8 @@
       
         
       
+        
+      
     
     
     
@@ -2018,6 +1990,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../packages/imu/noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3893,6 +3893,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3966,6 +3972,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/preliminaries/coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/preliminaries/quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3982,6 +4072,8 @@
   
     
     
+      
+        
       
         
       
@@ -4167,6 +4259,34 @@
     
   
     Wheel Dynamics in Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../theory/actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DC Motors and Motor Drivers
   
 
     
@@ -5479,10 +5599,7 @@ DiffBot's power bank delivers 2.1 A, less than this recommendation. The current 
 If you see such warnings, use a power bank that delivers more current, or a better cable.</p>
 <h2 id="from-the-battery-to-the-motors">From the battery to the motors</h2>
 <p>The motor driver sits between the battery and the motors.
-For each motor, it has an H-bridge: four switches that let the current flow through the motor in either direction.
-The driver uses pulse-width modulation (<abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr>) to change the fraction of each cycle for which it applies voltage to the motor.
-The duty cycle is the share of each period during which the switches are on.
-The higher the duty cycle, the higher the average voltage at the motor.</p>
+The driver's H-bridge selects the motor's direction, and the pulse-width modulation (<abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr>) duty cycle gives the fraction of each period spent applying the drive voltage, as <a href="../theory/actuation/"><abbr title="Direct current. Current that flows in one direction, as from a battery; a DC motor's speed follows its voltage.">DC</abbr> Motors and Motor Drivers</a> explains.</p>
 <p>The highest motor command gives the maximum duty cycle.
 Remo's driver library, for example, turns its highest command, 255, into 4080 of 4096 <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> counts, a duty cycle of 99.6 % (<a href="https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L254-L256"><code>Adafruit_MotorShield.cpp</code></a>).
 At the maximum duty cycle, the voltage at the motor comes close to the battery voltage under load, minus the voltage that is lost on the way through the driver.

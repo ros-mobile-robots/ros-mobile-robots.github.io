@@ -1717,8 +1717,6 @@
       
         
       
-        
-      
     
     
     
@@ -1807,34 +1805,6 @@
     
   
     Motor Driver (Grove I2C)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../theory/actuation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Actuator Notes (draft)
   
 
     
@@ -1961,6 +1931,8 @@
       
         
       
+        
+      
     
     
     
@@ -2021,6 +1993,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3743,6 +3743,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3816,6 +3822,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../theory/preliminaries/coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../theory/preliminaries/noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../theory/preliminaries/quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -3832,6 +3922,8 @@
   
     
     
+      
+        
       
         
       
@@ -4017,6 +4109,34 @@
     
   
     Wheel Dynamics in Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../theory/actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DC Motors and Motor Drivers
   
 
     
@@ -5272,11 +5392,11 @@
 
 
 <h1 id="imu-simulation"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Simulation</h1>
-<p>In the Gazebo simulation, DiffBot and Remo have an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> too. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes on the same topic as the <a href="../driver-bno055/#what-the-firmware-publishes">BNO055 firmware on the real robot</a>, with the same message type, the same frame and no orientation. So the nodes that read the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> run with the same configuration in the simulation as on the robot. The noise and the covariances are the simulation's own, as <a href="#the-simulation-and-the-real-robot">the simulation and the real robot</a> explains.</p>
+<p>In the Gazebo simulation, DiffBot and Remo have an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> too. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes on the same topic as the <a href="../driver-bno055/#what-the-firmware-publishes">BNO055 firmware on the real robot</a>, with the same message type, the same frame and no orientation. So the nodes that read the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> run with the same configuration in the simulation as on the robot. The simulation sets its own noise and <a href="../../../theory/preliminaries/noise-and-covariance/#the-3-3-matrix">covariance matrices</a>, as <a href="#the-simulation-and-the-real-robot">the simulation and the real robot</a> explains.</p>
 <h2 id="one-left-turn-one-message">One left turn, one message</h2>
 <p>Remo turns left on the spot at 0.5 rad/s. Which number of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s message shows the turn? One message of the topic <a href="#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a>, from a run of Remo's simulation, has these three values among its fields:</p>
 <ul>
-<li><strong><a href="#the-angular-velocity"><code>angular_velocity.z</code></a> is 0.4988 rad/s:</strong> this number shows the turn. It is the yaw rate <span class="arithmatex">\(\omega_z\)</span>, how fast the sensor turns about its upward z axis. At rest, the yaw rate is about 0 rad/s. In the turn, the yaw rate is about the turn rate, 0.5 rad/s. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses.</li>
+<li><strong><a href="#the-angular-velocity"><code>angular_velocity.z</code></a> is 0.4988 rad/s:</strong> this number shows the turn. It is the yaw rate <span class="arithmatex">\(\tilde\omega_z\)</span>, how fast the sensor turns about its upward z axis. The tilde marks an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading, as <a href="../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> explains. At rest, the yaw rate is about 0 rad/s. In the turn, the yaw rate is about the turn rate, 0.5 rad/s. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses.</li>
 <li><strong><code>header.frame_id</code> is <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>:</strong> this value explains the sign. The frame names the axes that the message's values are along. <code>imu_link</code> is the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame on the robot, and its z axis points up on both robots. Seen from above, a left turn is counterclockwise, and counterclockwise is the positive direction about an axis that points up at you. <a href="#the-angular-velocity">The angular velocity</a> shows this rule in a figure.</li>
 <li><strong><a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1:</strong> this value explains why the message has no heading. The −1 says that the message has no orientation. A gyroscope measures how fast the sensor turns, not which way the sensor points. To know the heading, something has to add up the yaw rates over time. That is the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s job, together with the wheel odometry, as <a href="../robot_localization/">Localization: Wheel Odometry and <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a> explains.</li>
 </ul>
@@ -5408,7 +5528,7 @@
 <p>The comments at the top are the message's contract for every publisher:</p>
 <ul>
 <li>Angular velocities are in rad/s, accelerations in m/s².</li>
-<li>Each of the three measurements, the orientation <span class="arithmatex">\(\mathbf q\)</span>, the angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> in rad/s and the linear acceleration <span class="arithmatex">\(\mathbf f\)</span> in m/s², comes with a covariance, which says how uncertain the measurement is. A publisher that knows only the variances puts them on the diagonal.</li>
+<li>Each of the three measurements, the orientation <span class="arithmatex">\(\tilde{\mathbf q}\)</span>, the angular velocity <span class="arithmatex">\(\tilde{\boldsymbol\omega}\)</span> in rad/s and the linear acceleration <span class="arithmatex">\(\tilde{\mathbf f}\)</span> in m/s², comes with a covariance, which says how uncertain the measurement is. A publisher that knows only the <a href="../../../theory/preliminaries/noise-and-covariance/#the-variance-and-the-standard-deviation">variances</a> puts them on the diagonal.</li>
 <li>A covariance of all zeros means that the covariance is unknown, not that the value has no uncertainty.</li>
 <li>−1 as a covariance's first element means that the publisher has no estimate for that field.</li>
 </ul>
@@ -5416,10 +5536,10 @@
 <p>The fields in order, and what the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> puts into them:</p>
 <ul>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L15"><code>header</code></a>:</strong> <a href="https://docs.ros.org/en/noetic/api/std_msgs/html/msg/Header.html"><code>header.stamp</code></a> is the message's time. In the simulation, the stamp is the simulation time at which Gazebo ran the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's measurement, the sensor's update time. The motion data that the measurement uses has a time of its own, which can be a little earlier, as <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">two times of a measurement</a> explains. <code>header.frame_id</code> names the frame whose axes the values use, here <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame.</li>
-<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L17"><code>orientation</code></a> and <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>orientation_covariance</code></a>:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation <span class="arithmatex">\(\mathbf q\)</span> and its covariance. The orientation is a <strong>quaternion</strong>: four numbers, x, y, z and w, that together describe a rotation in space. The ROS wiki's <a href="http://wiki.ros.org/tf2/Tutorials/Quaternions">quaternion basics</a> explain them. Like the firmware, the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has no orientation estimate. So the field is marked unavailable: <a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1, and the quaternion's four numbers are 0. Four zeros don't describe a rotation, because a quaternion that does has the length 1. The −1 tells a node that reads the message not to use them.</li>
-<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L20"><code>angular_velocity</code></a>:</strong> <span class="arithmatex">\(\boldsymbol\omega\)</span>, how fast the sensor turns about each of <code>imu_link</code>'s three axes, in rad/s. <a href="#the-angular-velocity">The angular velocity</a> shows the three rotations. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\boldsymbol\omega}\)</span>, the angular velocity with noise.</li>
+<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L17"><code>orientation</code></a> and <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>orientation_covariance</code></a>:</strong> the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s orientation and its covariance. The orientation is a <strong>quaternion</strong>. A <a href="../../../theory/preliminaries/quaternions/#the-length-1-and-the-rotation-that-does-nothing">unit quaternion</a> describes a rotation with four numbers, <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span>, <span class="arithmatex">\(z\)</span> and <span class="arithmatex">\(w\)</span>. Like the firmware, the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> has no orientation estimate. So the field is marked unavailable: <a href="#how-the-message-stores-a-covariance"><code>orientation_covariance[0]</code></a> is −1, and the quaternion's four numbers are 0. Four zeros don't describe a rotation, because a quaternion that does has the length 1. The −1 tells a node that reads the message not to use them.</li>
+<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L20"><code>angular_velocity</code></a>:</strong> <span class="arithmatex">\(\tilde{\boldsymbol\omega}\)</span>, how fast the sensor turns about each of <code>imu_link</code>'s three axes, in rad/s, as the sensor reports it. The tilde marks a reported value. <a href="#the-angular-velocity">The angular velocity</a> shows the three rotations. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\boldsymbol\omega} = \boldsymbol\omega + \mathbf n_\omega\)</span>, the true angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> with noise.</li>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L21"><code>angular_velocity_covariance</code></a>:</strong> <span class="arithmatex">\(\Sigma_\omega\)</span>, in (rad/s)². The noise's standard deviation is <span class="arithmatex">\(\sigma = 0.005\)</span> rad/s on each axis, so each variance is <span class="arithmatex">\(\sigma^2 = 2.5 \cdot 10^{-5}\)</span> (rad/s)².</li>
-<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L23"><code>linear_acceleration</code></a>:</strong> despite its name, what an accelerometer measures: the specific force <span class="arithmatex">\(\mathbf f\)</span>, the acceleration minus gravity, along the same axes, in m/s². <a href="#the-linear-acceleration">The linear acceleration</a> explains it. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\mathbf f}\)</span>, the specific force with noise.</li>
+<li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L23"><code>linear_acceleration</code></a>:</strong> despite its name, what an accelerometer measures: the specific force, the acceleration minus gravity, along the same axes, in m/s². Its reported value is <span class="arithmatex">\(\tilde{\mathbf f}\)</span>. <a href="#the-linear-acceleration">The linear acceleration</a> explains it. The simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes <span class="arithmatex">\(\tilde{\mathbf f} = \mathbf f + \mathbf n_f\)</span>, the true specific force <span class="arithmatex">\(\mathbf f\)</span> with noise.</li>
 <li><strong><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L24"><code>linear_acceleration_covariance</code></a>:</strong> <span class="arithmatex">\(\Sigma_f\)</span>, in (m/s²)², with <span class="arithmatex">\(\sigma = 0.005\)</span> m/s² on each axis.</li>
 </ul>
 <p><a href="#from-the-sensor-to-the-ekf">From the sensor to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> says which part sets each of these values, with links to the setting or the lines of code.</p>
@@ -5462,6 +5582,7 @@
 .imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
 .imu-fig .turn{stroke-width:2}
 .imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
 .imu-fig .dashed{stroke-dasharray:4 3}
 .imu-fig .head{stroke:none}
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
@@ -5471,7 +5592,7 @@
 <figure class="imu-figure" style="--imu-basis:300px;--imu-max:480px">
 <div class="imu-panels">
 <div class="imu-panel">
-<svg class="imu-fig" viewBox="0 0 360 330" role="img" aria-labelledby="imu-angular-velocity-title" aria-describedby="imu-angular-velocity-description"><title id="imu-angular-velocity-title">The angular velocity about imu_link’s three axes</title><desc id="imu-angular-velocity-description">Remo from behind and above. At the IMU board, imu_link’s three axes: x in red to the robot’s right, y in green forward and z in blue up. A curved arrow turns about each axis in the direction that counts as positive: counterclockwise when the axis points at the viewer. The arrow about z is the yaw rate, which is positive in a left turn: a left turn at 0.5 rad/s reads +0.5 rad/s. The EKF fuses this value.</desc>
+<svg class="imu-fig" viewBox="0 0 360 330" role="img" aria-labelledby="imu-angular-velocity-title" aria-describedby="imu-angular-velocity-description"><title id="imu-angular-velocity-title">The angular velocity about imu_link’s three axes</title><desc id="imu-angular-velocity-description">Remo from behind and above. At the IMU board, imu_link’s three axes: x in red to the robot’s right, y in green forward and z in blue up. A curved arrow turns about each axis in the direction that counts as positive: counterclockwise when the axis points at the viewer. The arrow about z is the yaw rate, which is positive in a left turn: a left turn at 0.5 rad/s reads about +0.5 rad/s. The EKF fuses this value.</desc>
 <g class="context">
 <polygon class="wheel" points="72.82,170.34 73.14,163.91 74.11,157.04 75.69,149.91 77.84,142.77 80.48,135.81 83.54,129.25 86.93,123.30 90.54,118.12 94.27,113.89 97.99,110.72 101.60,108.72 104.99,107.94 108.05,108.41 136.20,117.73 138.84,119.44 140.99,122.32 142.57,126.31 143.54,131.26 143.86,137.04 143.54,143.47 142.57,150.34 140.99,157.47 138.84,164.61 136.20,171.57 133.14,178.13 129.75,184.08 126.14,189.26 122.41,193.49 118.69,196.66 115.08,198.66 111.69,199.44 108.63,198.97 80.48,189.65 77.84,187.94 75.69,185.06 74.11,181.07 73.14,176.12"></polygon>
 <polygon class="wheel" points="143.86,137.04 143.54,131.26 142.57,126.31 140.99,122.32 138.84,119.44 136.20,117.73 133.14,117.26 129.75,118.04 126.14,120.04 122.41,123.21 118.69,127.44 115.08,132.62 111.69,138.57 108.63,145.13 105.98,152.09 103.84,159.23 102.26,166.36 101.29,173.23 100.96,179.66 101.29,185.44 102.26,190.39 103.84,194.38 105.98,197.26 108.63,198.97 111.69,199.44 115.08,198.66 118.69,196.66 122.41,193.49 126.14,189.26 129.75,184.08 133.14,178.13 136.20,171.57 138.84,164.61 140.99,157.47 142.57,150.34 143.54,143.47"></polygon>
@@ -5510,27 +5631,30 @@
 <polyline class="shaft turn z" points="135.77,110.23 136.83,107.95 137.19,105.60 136.83,103.25 135.77,100.97 134.03,98.83 131.67,96.90 128.76,95.23 125.39,93.88 121.66,92.88 117.69,92.27 113.59,92.06 109.49,92.27 105.52,92.88 101.79,93.88 98.42,95.23 95.51,96.90 93.15,98.83 91.41,100.97 90.35,103.25 89.99,105.60 90.35,107.95 91.41,110.23 93.15,112.37 95.51,114.30 98.42,115.97 101.79,117.32 105.52,118.32 109.49,118.93"></polyline>
 <polygon class="head turn z" points="113.59,119.13 105.29,121.67 105.97,114.99"></polygon>
 <circle class="dot" cx="113.6" cy="171.3" r="3"></circle>
-<text class="z" x="70" y="28" text-anchor="end">ω<tspan class="sub" dy="3">z</tspan></text>
-<text x="78" y="28" text-anchor="start">yaw rate. Left turn at 0.5 rad/s: +0.5 rad/s.</text>
+<text class="z halo" x="54" y="28" text-anchor="start">ω<tspan class="sub" dy="3">z</tspan></text>
+<polyline class="shaft accent z" points="55.40,18.80 55.82,18.30 56.25,17.88 56.67,17.60 57.10,17.50 57.52,17.60 57.95,17.88 58.38,18.30 58.80,18.80 59.23,19.30 59.65,19.72 60.07,20.00 60.50,20.10 60.92,20.00 61.35,19.72 61.77,19.30 62.20,18.80"></polyline>
+<text x="78" y="28" text-anchor="start">yaw rate. Left turn at 0.5 rad/s: near +0.5 rad/s.</text>
 <text x="78" y="44" text-anchor="start">The EKF fuses this value.</text>
 <text class="y halo" x="186" y="150" text-anchor="start">ω<tspan class="sub" dy="3">y</tspan></text>
+<polyline class="shaft accent y" points="187.40,140.80 187.83,140.30 188.25,139.88 188.68,139.60 189.10,139.50 189.53,139.60 189.95,139.88 190.38,140.30 190.80,140.80 191.22,141.30 191.65,141.72 192.08,142.00 192.50,142.10 192.93,142.00 193.35,141.72 193.78,141.30 194.20,140.80"></polyline>
 <text class="x halo" x="199" y="246" text-anchor="start">ω<tspan class="sub" dy="3">x</tspan></text>
+<polyline class="shaft accent x" points="200.40,236.80 200.83,236.30 201.25,235.88 201.68,235.60 202.10,235.50 202.53,235.60 202.95,235.88 203.38,236.30 203.80,236.80 204.22,237.30 204.65,237.72 205.08,238.00 205.50,238.10 205.93,238.00 206.35,237.72 206.78,237.30 207.20,236.80"></polyline>
 <text class="note" x="180" y="306" text-anchor="middle">Each curved arrow shows the direction that counts</text>
 <text class="note" x="180" y="321" text-anchor="middle">as positive for the angular velocity about its axis</text>
 </svg>
 </div>
 </div>
-<figcaption><code>angular_velocity</code> on Remo: one number per axis of <code>imu_link</code>, in rad/s. Red is x, green is y and blue is z. Point your right thumb along an axis: your fingers curl in the positive direction. On Remo, <code>imu_link</code>’s y axis points forward and its x axis to the robot’s right, because the board is mounted turned by −90° about z, as the <a href="position-and-axes/">figure of Remo’s frames</a> shows.</figcaption>
+<figcaption><code>angular_velocity</code> on Remo: one number per axis of <code>imu_link</code>, in rad/s. Red is x, green is y and blue is z. Point your right thumb along an axis: your fingers curl in the positive direction. On Remo, <code>imu_link</code>’s y axis points forward and its x axis to the robot’s right, because the board is mounted turned by −90° about z, as the <a href="position-and-axes/">figure of Remo’s frames</a> shows. The tilde over an ω marks the value that the sensor reports.</figcaption>
 </figure>
 <p><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L20"><code>angular_velocity</code></a> has one number for each axis of <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>:</p>
 <div class="arithmatex">\[
-\boldsymbol\omega = \begin{pmatrix} \omega_x \\ \omega_y \\ \omega_z \end{pmatrix}
+\tilde{\boldsymbol\omega} = \begin{pmatrix} \tilde\omega_x \\ \tilde\omega_y \\ \tilde\omega_z \end{pmatrix}
 \]</div>
 <ul>
-<li><strong>Each number</strong> is how fast the sensor turns about that axis, in rad/s. <span class="arithmatex">\(\omega_x\)</span> is the message's <code>angular_velocity.x</code>, <span class="arithmatex">\(\omega_y\)</span> its <code>angular_velocity.y</code> and <span class="arithmatex">\(\omega_z\)</span> its <code>angular_velocity.z</code>.</li>
+<li><strong>Each number</strong> is how fast the sensor turns about that axis, in rad/s. <span class="arithmatex">\(\tilde\omega_x\)</span> is the message's <code>angular_velocity.x</code>, <span class="arithmatex">\(\tilde\omega_y\)</span> its <code>angular_velocity.y</code> and <span class="arithmatex">\(\tilde\omega_z\)</span> its <code>angular_velocity.z</code>.</li>
 <li><strong>The sign</strong> follows the right-hand rule, as <a href="https://www.ros.org/reps/rep-0103.html#chirality"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103</a>, ROS's convention for coordinate frames, asks. Point your right thumb along the axis. Your fingers then curl in the positive direction.</li>
-<li><strong>The yaw rate</strong> is <span class="arithmatex">\(\omega_z\)</span>. <code>imu_link</code>'s z axis points up on both robots. So when the robot turns left, counterclockwise seen from above, <span class="arithmatex">\(\omega_z\)</span> is positive. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses.</li>
-<li><strong>On a level floor</strong>, the robot turns only about the upward axis. <span class="arithmatex">\(\omega_x\)</span> and <span class="arithmatex">\(\omega_y\)</span> then stay near 0 rad/s.</li>
+<li><strong>The yaw rate</strong> is <span class="arithmatex">\(\omega_z\)</span>, reported as <span class="arithmatex">\(\tilde\omega_z\)</span>. <code>imu_link</code>'s z axis points up on both robots. So when the robot turns left, counterclockwise seen from above, <span class="arithmatex">\(\omega_z\)</span> is positive. The yaw rate is the one value of the message that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses.</li>
+<li><strong>On a level floor</strong>, the robot turns only about the upward axis. <span class="arithmatex">\(\tilde\omega_x\)</span> and <span class="arithmatex">\(\tilde\omega_y\)</span> then stay near 0 rad/s.</li>
 </ul>
 <p>The figure shows Remo. <code>imu_link</code>'s x axis points to Remo's right and its y axis forward, because the board is mounted turned by −90° about z. <a href="position-and-axes/">Position and Axes</a> shows the mounting on both robots.</p>
 <h3 id="the-linear-acceleration">The linear acceleration</h3>
@@ -5572,6 +5696,7 @@
 .imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
 .imu-fig .turn{stroke-width:2}
 .imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
 .imu-fig .dashed{stroke-dasharray:4 3}
 .imu-fig .head{stroke:none}
 .imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
@@ -5686,7 +5811,7 @@
 <p>The dotted circle is the sensor’s path. <strong>f</strong> points up, at you, and leans toward the center by 0.1°. The arrow of <strong>a</strong> shows only its direction: at the scale of <strong>g</strong>, its 0.02 m/s² would be too short to see.</p>
 </div>
 </div>
-<figcaption><code>linear_acceleration</code> is the specific force <strong>f</strong> = <strong>a</strong> − <strong>g</strong>: the acceleration <strong>a</strong> of the sensor minus gravity <strong>g</strong>, in m/s². The three drawings are a level, noise-free example: the floor is level, the robot moves exactly as named, and the readings have no noise. The last line of each drawing gives the reading along <code>imu_link</code>’s x, y and z axes on Remo, where the y axis points forward. A message of the simulation differs a little, as the text below the figure explains.</figcaption>
+<figcaption>Without errors, <code>linear_acceleration</code> is the specific force <strong>f</strong> = <strong>a</strong> − <strong>g</strong>: the acceleration <strong>a</strong> of the sensor minus gravity <strong>g</strong>, in m/s². The three drawings are a level, noise-free example: the floor is level, the robot moves exactly as named, and the readings have no noise. The last line of each drawing gives the reading along <code>imu_link</code>’s x, y and z axes on Remo, where the y axis points forward. A message of the simulation differs a little, as the text below the figure explains.</figcaption>
 </figure>
 <p><a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L23"><code>linear_acceleration</code></a> isn't the robot's acceleration alone. It's what an accelerometer measures, the <strong>specific force</strong>:</p>
 <div class="arithmatex">\[
@@ -5702,11 +5827,11 @@
 \begin{pmatrix} a_x \\ a_y \\ a_z \end{pmatrix} -
 \begin{pmatrix} g_x \\ g_y \\ g_z \end{pmatrix}
 \]</div>
-<p><span class="arithmatex">\(f_x\)</span> is the message's <code>linear_acceleration.x</code>, <span class="arithmatex">\(f_y\)</span> its <code>linear_acceleration.y</code> and <span class="arithmatex">\(f_z\)</span> its <code>linear_acceleration.z</code>.</p>
-<p>So every reading is the acceleration minus gravity, on all three axes. A real accelerometer doesn't compute this difference. The difference is what the sensor feels. An accelerometer can't feel gravity itself, because gravity pulls on the sensor's housing and on the small mass inside it in the same way. What the sensor feels is the force that holds it up against gravity. The box at the top of <a href="../driver-bno055/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Bosch BNO055</a> explains the mass and its suspension. Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor computes the difference, so that the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor reads as a real one, in the lines of Gazebo's source code that <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">Part 1 of From Measurement to Message</a> shows.</p>
+<p>The message's <code>linear_acceleration.x</code> is <span class="arithmatex">\(\tilde f_x\)</span>, its <code>linear_acceleration.y</code> <span class="arithmatex">\(\tilde f_y\)</span> and its <code>linear_acceleration.z</code> <span class="arithmatex">\(\tilde f_z\)</span>: the three numbers as the sensor reports them.</p>
+<p>So a reading without errors is the acceleration minus gravity, on all three axes. The plugin adds noise to each of the three numbers before it writes the message. A real accelerometer doesn't compute this difference. The difference is what the sensor feels. An accelerometer can't feel gravity itself, because gravity pulls on the sensor's housing and on the small mass inside it in the same way. What the sensor feels is the force that holds it up against gravity. The box at the top of <a href="../driver-bno055/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Bosch BNO055</a> explains the mass and its suspension. Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor computes the difference, so that the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor reads as a real one, in the lines of Gazebo's source code that <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">Part 1 of From Measurement to Message</a> shows.</p>
 <p>The list has four cases. The figure shows the first three:</p>
 <ul>
-<li><strong>At rest</strong>, <span class="arithmatex">\(\mathbf a\)</span> is zero. With <code>imu_link</code>'s z axis up, gravity is <span class="arithmatex">\(\mathbf g = (0, 0, -9.8)\)</span> m/s², so the sensor reads <span class="arithmatex">\(\mathbf f = (0, 0, +9.8)\)</span> m/s². The floor holds the robot up, and the sensor reads that as 9.8 m/s² upward, although the robot doesn't move. At a steady speed in a straight line on a level floor, <span class="arithmatex">\(\mathbf a\)</span> is zero too, and the reading is the same.</li>
+<li><strong>At rest</strong>, <span class="arithmatex">\(\mathbf a\)</span> is zero. With <code>imu_link</code>'s z axis up, gravity is <span class="arithmatex">\(\mathbf g = (0, 0, -9.8)\)</span> m/s², so the specific force is <span class="arithmatex">\(\mathbf f = (0, 0, +9.8)\)</span> m/s². The floor holds the robot up, and the sensor reads that as 9.8 m/s² upward, although the robot doesn't move. At a steady speed in a straight line on a level floor, <span class="arithmatex">\(\mathbf a\)</span> is zero too, and the reading is the same.</li>
 <li><strong>Speeding up forward</strong> with 0.5 m/s², the sensor reads 0.5 m/s² forward and 9.8 m/s² up. On Remo, forward is <code>imu_link</code>'s y axis, so the three numbers of this example are (0, +0.5, +9.8) m/s². The reading leans forward by only 3° from straight up, so the figure shows its tip in a circle, ten times larger. The forward value stays small next to the 9.8: the drive controller's <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_control/config/diffbot_control.yaml#L47-L48"><code>max_acceleration</code></a> setting limits forward acceleration to 0.6 m/s².</li>
 <li><strong>In a turn</strong>, the sensor moves on a circle, and its acceleration points to the circle's center. So the sensor accelerates although the turn rate stays the same. Its size is the turn rate squared times the distance to the center. Remo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sits 8 cm from the midpoint of the wheel axle, which Remo turns about on the spot. At 0.5 rad/s, that gives <span class="arithmatex">\(0.5^2 \cdot 0.08 = 0.02\)</span> m/s², which is tiny next to the 9.8 m/s².</li>
 <li><strong>In free fall</strong>, nothing holds the sensor up. <span class="arithmatex">\(\mathbf a\)</span> equals <span class="arithmatex">\(\mathbf g\)</span>, and the sensor reads 0 m/s² on all three axes.</li>
@@ -5729,11 +5854,11 @@
 \end{pmatrix}
 \]</div>
 <ul>
-<li><strong>On the diagonal</strong> are the variances. For angular velocity about x, the variance <span class="arithmatex">\(\sigma_x^2\)</span> is the square of the standard deviation <span class="arithmatex">\(\sigma_x\)</span>. The standard deviation describes how widely repeated readings scatter around their mean.</li>
+<li><strong>On the diagonal</strong> are the variances. For angular velocity about x, the variance <span class="arithmatex">\(\sigma_x^2\)</span> is the square of the standard deviation <span class="arithmatex">\(\sigma_x\)</span>. The standard deviation describes how widely repeated readings scatter around the expected reading.</li>
 <li><strong>Off the diagonal</strong> are the covariances. <span class="arithmatex">\(\sigma_{xy}\)</span> says whether the errors of the values about x and about y go up and down together. It's 0 when the two errors have nothing to do with each other. <span class="arithmatex">\(\sigma_{xy}\)</span> and <span class="arithmatex">\(\sigma_{yx}\)</span> are always equal.</li>
 </ul>
 <p>The linear acceleration's matrix is built the same way, for its three components along the x, y and z axes. The orientation's matrix has three rows and three columns too, although a quaternion has four numbers. Its rows and columns stand for the rotation's errors about the x, y and z axes, not for three of the quaternion's four numbers. <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18"><code>Imu.msg</code></a> says so in the comment of its line 18: "about x, y, z axes".</p>
-<p>Wikipedia's article on the <a href="https://en.wikipedia.org/wiki/Covariance_matrix">covariance matrix</a> gives the definition.</p>
+<p><a href="../../../theory/preliminaries/noise-and-covariance/#the-3-3-matrix">The 3 × 3 matrix</a> on the Noise and Covariance page explains the matrix, starting from the variance of one value.</p>
 <p>A ROS message has no type for a matrix. <code>Imu.msg</code> declares each covariance as <a href="https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L18-L24"><code>float64[9]</code></a>, an array of nine numbers, with the comment "Row major", in the definition's lines 18, 21 and 24. Row major means row by row: the matrix's first row, then its second, then its third.</p>
 <div class="arithmatex">\[
 [\,
@@ -5767,9 +5892,9 @@
 <h2 id="from-the-sensor-to-the-ekf">From the sensor to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h2>
 <p><a href="#the-parts-and-where-to-read-on">The diagram at the top of this page</a> shows the parts. What each of them adds to the message, or does with the message:</p>
 <ol>
-<li><strong>Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor</strong> measures the angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> and the specific force <span class="arithmatex">\(\mathbf f\)</span> at <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame, at the rate that the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model sets, 50 times per second. Gazebo computes both from the simulated robot's motion. <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">Part 1: Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures</a> shows the lines of Gazebo's source code, and <a href="position-and-axes/">Position and Axes</a> shows where <code>imu_link</code> sits on each robot.</li>
+<li><strong>Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor</strong> measures the true angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> and the true specific force <span class="arithmatex">\(\mathbf f\)</span>, both without noise, at <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame, at the rate that the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model sets, 50 times per second. Gazebo computes both from the simulated robot's motion. <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">Part 1: Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures</a> shows the lines of Gazebo's source code, and <a href="position-and-axes/">Position and Axes</a> shows where <code>imu_link</code> sits on each robot.</li>
 <li><strong>The robots' own <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin</strong> reads the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's latest values when it publishes. The plugin publishes at most 50 times per second, and only while its topic has a subscriber. The plugin makes a <a href="#what-the-simulated-imu-publishes"><code>sensor_msgs/Imu</code></a> message from these values and publishes the message on <a href="measurement-to-message/#the-header-and-publishing"><code>/diffbot/imu/gazebo</code></a>. The plugin adds the noise to both vectors, writes the variance <span class="arithmatex">\(\sigma^2\)</span> into their covariances and sets the stamp and the frame. The noise's <span class="arithmatex">\(\sigma\)</span> of 0.005 rad/s and 0.005 m/s² is the plugin's parameter <a href="measurement-to-message/#reading-the-sensor-and-adding-noise"><code>gaussianNoise</code></a> in the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. <a href="measurement-to-message/#reading-the-sensor-and-adding-noise">Reading the sensor and adding noise</a> shows where the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model sets this parameter and which lines of the plugin use it. The plugin is a copy of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin of ROS's <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_plugins">gazebo_plugins</a> package, because the original can stop the simulation's clock for good while the controllers start. <a href="plugin/">The Robots' Own <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Plugin</a> explains why.</li>
-<li><strong>The adapter</strong>, <a href="measurement-to-message/#part-3-the-adapter"><code>imu_raw_adapter.py</code></a>, gives the simulated message the form of the message that the real robot's firmware publishes. The plugin's message has an orientation <span class="arithmatex">\(\mathbf q\)</span>, and the firmware's message has none. The firmware reads only the BNO055's angular velocity and acceleration, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses only the yaw rate, as <a href="../driver-bno055/#what-the-firmware-publishes">what the firmware publishes</a> explains. So the adapter subscribes to <code>/diffbot/imu/gazebo</code>, marks the orientation unavailable and publishes the message on <code>/diffbot/imu/data_raw</code>. The stamp, the frame, the two vectors and their covariances stay as the plugin set them. The plugin's orientation is not ready to use, because the plugin adds noise to each of the quaternion's four numbers. <a href="measurement-to-message/#part-3-the-adapter">Part 3: the adapter</a> shows the adapter's code.</li>
+<li><strong>The adapter</strong>, <a href="measurement-to-message/#part-3-the-adapter"><code>imu_raw_adapter.py</code></a>, gives the simulated message the form of the message that the real robot's firmware publishes. The plugin's message has an orientation <span class="arithmatex">\(\tilde{\mathbf q}\)</span>, and the firmware's message has none. The firmware reads only the BNO055's angular velocity and acceleration, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses only the yaw rate, as <a href="../driver-bno055/#what-the-firmware-publishes">what the firmware publishes</a> explains. So the adapter subscribes to <code>/diffbot/imu/gazebo</code>, marks the orientation unavailable and publishes the message on <code>/diffbot/imu/data_raw</code>. The stamp, the frame, the two vectors and their covariances stay as the plugin set them. The plugin's orientation is not ready to use, because the plugin adds noise to each of the quaternion's four numbers. <a href="measurement-to-message/#part-3-the-adapter">Part 3: the adapter</a> shows the adapter's code.</li>
 <li><strong>The <a href="../robot_localization/#the-imu-sample-validator"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a></strong> subscribes to <code>/diffbot/imu/data_raw</code> and forwards the samples that pass its checks on <a href="../robot_localization/#the-imu-sample-validator"><code>/diffbot/imu/data_validated</code></a>, which the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> subscribes to. A forwarded sample keeps its stamp, its frame, its measurements and its covariances. Its <code>header.seq</code> is the validator's own count, as for <a href="measurement-to-message/#part-3-the-adapter">the adapter</a>. The validator drops a sample while the ROS time is still zero, when the sample's frame isn't <code>imu_link</code>, when a value or a variance isn't usable, or when the sample's stamp is too old, too far ahead or not newer than the last one. The validator's code is <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/scripts/imu_validator.py"><code>imu_validator.py</code> in <code>diffbot_control</code></a>, at the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s merge commit <code>ead3402</code>. The validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> run only with <a href="../robot_localization/#what-the-launch-files-do-with-ekf"><code>ekf:=true</code></a>, as <a href="../robot_localization/#running-it">running the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> shows.</li>
 <li><strong>The tests</strong>, <a href="tests/#the-test-at-rest"><code>test_imu.py</code></a> and <a href="tests/#the-reset-test"><code>test_imu_reset.py</code></a>, subscribe to <code>/diffbot/imu/data_raw</code> and check the messages in <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>, as <a href="tests/">Tests</a> explains.</li>
 </ol>

@@ -11,7 +11,7 @@
         <link rel="prev" href="../../">
       
       
-        <link rel="next" href="../../modeling-control/control-systems-introduction/">
+        <link rel="next" href="../coordinate-frames-and-rotation-matrices/">
       
       
         
@@ -232,7 +232,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#probability-basics" class="md-skip">
+        <a href="#probability" class="md-skip">
           Skip to content
         </a>
       
@@ -1697,8 +1697,6 @@
       
         
       
-        
-      
     
     
     
@@ -1787,34 +1785,6 @@
     
   
     Motor Driver (Grove I2C)
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../actuation/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Actuator Notes (draft)
   
 
     
@@ -1941,6 +1911,8 @@
       
         
       
+        
+      
     
     
     
@@ -2001,6 +1973,34 @@
     
   
     IMU (BNO055)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../packages/imu/noise-at-rest/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Measure IMU Bias and Noise at Rest
   
 
     
@@ -3709,6 +3709,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -3770,6 +3776,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -3812,6 +3820,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -3820,73 +3830,61 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#probability-basics" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Probability Basics
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Probability Basics">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#random-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Random Variables
+        Random variables
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#probability-density-function" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#probability-density" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Probability Density Function
+        Probability density
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#normal-distribution-and-gaussian-function" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#expected-value-variance-and-standard-deviation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Normal Distribution and Gaussian Function
+        Expected value, variance and standard deviation
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#multivariate-distribution" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#normal-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multivariate Distribution
+        Normal distribution
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#joint-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Joint Distribution
+        Joint distribution
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#independence" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3896,75 +3894,37 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#conditional-probability" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#adding-two-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Conditional Probability
+        Adding two errors
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#theorem-of-total-probability-and-marginal-distribution" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#adding-many-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Theorem of Total Probability and Marginal Distribution
+        Adding many errors
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#bayes-rule" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#multivariate-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bayes Rule
+        Multivariate distribution
       
     </span>
   </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#conditional-independence" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Conditional Independence
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#moments-of-rvs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Moments of RVs
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#entropy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Entropy
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -3988,6 +3948,90 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../coordinate-frames-and-rotation-matrices/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Coordinate Frames and Rotation Matrices
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../noise-and-covariance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Noise and Covariance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../quaternions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quaternions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -4004,6 +4048,8 @@
   
     
     
+      
+        
       
         
       
@@ -4192,6 +4238,34 @@
     
   
     Wheel Dynamics in Simulation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../actuation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DC Motors and Motor Drivers
   
 
     
@@ -5243,6 +5317,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -5251,73 +5327,61 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#probability-basics" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Probability Basics
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Probability Basics">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
   <a href="#random-variables" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Random Variables
+        Random variables
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#probability-density-function" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#probability-density" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Probability Density Function
+        Probability density
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#normal-distribution-and-gaussian-function" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#expected-value-variance-and-standard-deviation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Normal Distribution and Gaussian Function
+        Expected value, variance and standard deviation
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#multivariate-distribution" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#normal-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Multivariate Distribution
+        Normal distribution
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#joint-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Joint Distribution
+        Joint distribution
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
+      
+        <li class="md-nav__item">
   <a href="#independence" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5327,75 +5391,37 @@
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#conditional-probability" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#adding-two-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Conditional Probability
+        Adding two errors
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#theorem-of-total-probability-and-marginal-distribution" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#adding-many-errors" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Theorem of Total Probability and Marginal Distribution
+        Adding many errors
       
     </span>
   </a>
   
 </li>
-        
-          <li class="md-nav__item">
-  <a href="#bayes-rule" class="md-nav__link">
+      
+        <li class="md-nav__item">
+  <a href="#multivariate-distribution" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bayes Rule
+        Multivariate distribution
       
     </span>
   </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#conditional-independence" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Conditional Independence
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#moments-of-rvs" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Moments of RVs
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#entropy" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Entropy
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -5504,27 +5530,249 @@
   
 
 
-  <h1>Probability</h1>
-
-<h2 id="probability-basics">Probability Basics</h2>
-<h3 id="random-variables">Random Variables</h3>
-<h3 id="probability-density-function">Probability Density Function</h3>
-<h3 id="normal-distribution-and-gaussian-function">Normal Distribution and Gaussian Function</h3>
-<h3 id="multivariate-distribution">Multivariate Distribution</h3>
-<h3 id="joint-distribution">Joint Distribution</h3>
-<p>If we have two different RVs representing two different events <span class="arithmatex">\(X\)</span> and <span class="arithmatex">\(Y\)</span>, 
-then we represent the probability of two distinct events <span class="arithmatex">\(x \in \mathcal{X}\)</span> and <span class="arithmatex">\(y \in \mathcal{Y}\)</span> both happening, which we will denote as follows:</p>
+<h1 id="probability">Probability</h1>
+<p>A gyroscope's next reading, the noise in it and a robot's estimated position can't be predicted exactly. Probability describes such values: which values can occur and how often. This page has the terms that the robots' pages use. <a href="../noise-and-covariance/">Noise and Covariance</a> applies them to the readings of an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>.</p>
+<h2 id="random-variables">Random variables</h2>
+<p>A <strong>random variable</strong> is a quantity whose value isn't known before it is measured, such as the noise in the next reading of a gyroscope. A <strong>probability</strong> is a number between 0 and 1: the share of many repeats in which something happens. Which values a random variable takes, and with which probability, is its <strong>distribution</strong>. A variable that takes only some values, such as a die or a sensor that reports whole steps, has a probability for each of them.</p>
+<p>This page writes a random variable with a lowercase letter, such as <span class="arithmatex">\(x\)</span>, as the robots' pages do. Many textbooks write the variable as <span class="arithmatex">\(X\)</span> and a value that it takes as <span class="arithmatex">\(x\)</span>.</p>
+<h2 id="probability-density">Probability density</h2>
+<p>A value such as a noise in rad/s can take any number in a range, so the probability of one exact number is 0. The useful question is how likely the value falls between two numbers. A <strong>probability density</strong> <span class="arithmatex">\(p(x)\)</span> answers it: the area under <span class="arithmatex">\(p(x)\)</span> between two values <span class="arithmatex">\(x_1\)</span> and <span class="arithmatex">\(x_2\)</span> is the probability that the value falls between them. The whole area is 1.</p>
+<h2 id="expected-value-variance-and-standard-deviation">Expected value, variance and standard deviation</h2>
+<p>Three numbers describe a random variable <span class="arithmatex">\(x\)</span>:</p>
+<ul>
+<li><strong>The expected value <span class="arithmatex">\(\mu = \mathrm E[x]\)</span>:</strong> what the mean of many independent repeats tends to. For a variable with a probability for each value, it is the average of the values, each weighted with its probability.</li>
+<li><strong>The variance <span class="arithmatex">\(\sigma^2 = \mathrm E\big[(x - \mu)^2\big]\)</span>:</strong> the expected squared distance of <span class="arithmatex">\(x\)</span> from its expected value, in the square of the unit of <span class="arithmatex">\(x\)</span>.</li>
+<li><strong>The standard deviation <span class="arithmatex">\(\sigma = \sqrt{\sigma^2}\)</span>:</strong> the same spread in the unit of <span class="arithmatex">\(x\)</span>.</li>
+</ul>
+<h2 id="normal-distribution">Normal distribution</h2>
+<p>The best known density is the <strong>normal distribution</strong>, also called the Gaussian distribution. Its curve is the bell curve. Its expected value <span class="arithmatex">\(\mu\)</span>, also called its mean, sets where the bell stands, and its standard deviation <span class="arithmatex">\(\sigma\)</span> sets how wide it is. Its density is:</p>
 <div class="arithmatex">\[
-p(X=x AND Y=y) = p(x,y)
+p(x) = \frac{1}{\sigma\sqrt{2\pi}}\,\exp\left(-\frac{(x - \mu)^2}{2\sigma^2}\right)
 \]</div>
-<p>The function <span class="arithmatex">\(p(x,y)\)</span> is called joint distribution.</p>
-<h3 id="independence">Independence</h3>
-<h3 id="conditional-probability">Conditional Probability</h3>
-<h3 id="theorem-of-total-probability-and-marginal-distribution">Theorem of Total Probability and Marginal Distribution</h3>
-<h3 id="bayes-rule">Bayes Rule</h3>
-<h3 id="conditional-independence">Conditional Independence</h3>
-<h3 id="moments-of-rvs">Moments of RVs</h3>
-<h3 id="entropy">Entropy</h3>
+<p>In the formula, <span class="arithmatex">\(\exp(a)\)</span> means <span class="arithmatex">\(e^a\)</span>. The short form <span class="arithmatex">\(x \sim \mathcal N(\mu, \sigma^2)\)</span> says that <span class="arithmatex">\(x\)</span> is normally distributed with the mean <span class="arithmatex">\(\mu\)</span> and the variance <span class="arithmatex">\(\sigma^2\)</span>. The <a href="https://en.wikipedia.org/wiki/68%E2%80%9395%E2%80%9399.7_rule">68–95–99.7 rule</a> says how much of the area lies near the mean: 68.3 % of the values lie within one standard deviation of the mean, between <span class="arithmatex">\(\mu - \sigma\)</span> and <span class="arithmatex">\(\mu + \sigma\)</span>, 95.4 % within two and 99.7 % within three.</p>
+<p>The figure draws the bell curve. Trace the bracket from <span class="arithmatex">\(\mu - \sigma\)</span> to <span class="arithmatex">\(\mu + \sigma\)</span>: the area above that interval holds about 68.3 % of the total probability. The wider brackets span two and three standard deviations:</p>
+<!-- Written by scripts/figures/math_basics_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-math .lv-fig .noise-band{fill:var(--lv-imu);fill-opacity:.17;stroke:none}
+.lv-math .lv-fig .noise-curve{fill:none;stroke:var(--lv-imu);stroke-width:2}
+.lv-math .lv-fig .band-edge{fill:none;stroke:var(--lv-imu);stroke-width:1}
+.lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
+.lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
+.lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .point{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-math .lv-fig .sign{font-size:17px;font-weight:700}
+.lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-math .lv-fig .axis-head{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-math .lv-fig .unit-circle{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-math .lv-fig .quaternion-radius{fill:none;stroke:var(--lv-estimate);stroke-width:2.2}
+.lv-math .lv-fig .opposite-radius{fill:none;stroke:var(--lv-estimate);stroke-width:1.5;stroke-dasharray:5 3}
+.lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+</style>
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-math">
+<svg class="lv-fig" viewBox="0 0 300 247" role="img" aria-labelledby="math-normal-distribution-title"><title id="math-normal-distribution-title">The bell curve of a normal distribution around its mean μ, with the shares 68.3 %, 95.4 % and 99.7 % of the area within one, two and three standard deviations σ of the mean</title>
+<path class="noise-band" d="M27.0,150 L27.0,148.8 L31.1,148.3 L35.2,147.8 L39.3,147.1 L43.4,146.2 L47.5,145.1 L51.6,143.7 L55.7,142.0 L59.8,140.0 L63.9,137.7 L68.0,134.8 L72.1,131.6 L76.2,127.8 L80.3,123.6 L84.4,118.9 L88.5,113.6 L92.6,108.0 L96.7,101.9 L100.8,95.5 L104.9,88.8 L109.0,82.1 L113.1,75.3 L117.2,68.7 L121.3,62.3 L125.4,56.4 L129.5,51.2 L133.6,46.6 L137.7,42.9 L141.8,40.2 L145.9,38.6 L150.0,38.0 L154.1,38.6 L158.2,40.2 L162.3,42.9 L166.4,46.6 L170.5,51.2 L174.6,56.4 L178.7,62.3 L182.8,68.7 L186.9,75.3 L191.0,82.1 L195.1,88.8 L199.2,95.5 L203.3,101.9 L207.4,108.0 L211.5,113.6 L215.6,118.9 L219.7,123.6 L223.8,127.8 L227.9,131.6 L232.0,134.8 L236.1,137.7 L240.2,140.0 L244.3,142.0 L248.4,143.7 L252.5,145.1 L256.6,146.2 L260.7,147.1 L264.8,147.8 L268.9,148.3 L273.0,148.8 L273.0,150 z"></path>
+<path class="noise-band" d="M68.0,150 L68.0,134.8 L72.1,131.6 L76.2,127.8 L80.3,123.6 L84.4,118.9 L88.5,113.6 L92.6,108.0 L96.7,101.9 L100.8,95.5 L104.9,88.8 L109.0,82.1 L113.1,75.3 L117.2,68.7 L121.3,62.3 L125.4,56.4 L129.5,51.2 L133.6,46.6 L137.7,42.9 L141.8,40.2 L145.9,38.6 L150.0,38.0 L154.1,38.6 L158.2,40.2 L162.3,42.9 L166.4,46.6 L170.5,51.2 L174.6,56.4 L178.7,62.3 L182.8,68.7 L186.9,75.3 L191.0,82.1 L195.1,88.8 L199.2,95.5 L203.3,101.9 L207.4,108.0 L211.5,113.6 L215.6,118.9 L219.7,123.6 L223.8,127.8 L227.9,131.6 L232.0,134.8 L232.0,150 z"></path>
+<path class="noise-band" d="M109.0,150 L109.0,82.1 L113.1,75.3 L117.2,68.7 L121.3,62.3 L125.4,56.4 L129.5,51.2 L133.6,46.6 L137.7,42.9 L141.8,40.2 L145.9,38.6 L150.0,38.0 L154.1,38.6 L158.2,40.2 L162.3,42.9 L166.4,46.6 L170.5,51.2 L174.6,56.4 L178.7,62.3 L182.8,68.7 L186.9,75.3 L191.0,82.1 L191.0,150 z"></path>
+<path class="band-edge" d="M109.0,150 V82.1"></path>
+<path class="band-edge" d="M191.0,150 V82.1"></path>
+<path class="band-edge" d="M68.0,150 V134.8"></path>
+<path class="band-edge" d="M232.0,150 V134.8"></path>
+<path class="band-edge" d="M27.0,150 V148.8"></path>
+<path class="band-edge" d="M273.0,150 V148.8"></path>
+<path class="noise-curve" d="M2.4,150 L2.4,149.8 L6.5,149.8 L10.6,149.7 L14.7,149.5 L18.8,149.3 L22.9,149.1 L27.0,148.8 L31.1,148.3 L35.2,147.8 L39.3,147.1 L43.4,146.2 L47.5,145.1 L51.6,143.7 L55.7,142.0 L59.8,140.0 L63.9,137.7 L68.0,134.8 L72.1,131.6 L76.2,127.8 L80.3,123.6 L84.4,118.9 L88.5,113.6 L92.6,108.0 L96.7,101.9 L100.8,95.5 L104.9,88.8 L109.0,82.1 L113.1,75.3 L117.2,68.7 L121.3,62.3 L125.4,56.4 L129.5,51.2 L133.6,46.6 L137.7,42.9 L141.8,40.2 L145.9,38.6 L150.0,38.0 L154.1,38.6 L158.2,40.2 L162.3,42.9 L166.4,46.6 L170.5,51.2 L174.6,56.4 L178.7,62.3 L182.8,68.7 L186.9,75.3 L191.0,82.1 L195.1,88.8 L199.2,95.5 L203.3,101.9 L207.4,108.0 L211.5,113.6 L215.6,118.9 L219.7,123.6 L223.8,127.8 L227.9,131.6 L232.0,134.8 L236.1,137.7 L240.2,140.0 L244.3,142.0 L248.4,143.7 L252.5,145.1 L256.6,146.2 L260.7,147.1 L264.8,147.8 L268.9,148.3 L273.0,148.8 L277.1,149.1 L281.2,149.3 L285.3,149.5 L289.4,149.7 L293.5,149.8 L297.6,149.8 z"></path>
+<text x="213.3" y="101.0" text-anchor="start"><tspan class="variable">p</tspan><tspan>(</tspan><tspan class="variable">x</tspan><tspan>)</tspan></text>
+<path class="axis" d="M4,150 H296"></path>
+<path class="tick" d="M27.0,150 v4"></path>
+<text x="27.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> − 3</tspan><tspan class="variable">σ</tspan></text>
+<path class="tick" d="M68.0,150 v4"></path>
+<text x="68.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> − 2</tspan><tspan class="variable">σ</tspan></text>
+<path class="tick" d="M109.0,150 v4"></path>
+<text x="109.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> − </tspan><tspan class="variable">σ</tspan></text>
+<path class="tick" d="M150.0,150 v4"></path>
+<text x="150.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan></text>
+<path class="tick" d="M191.0,150 v4"></path>
+<text x="191.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> + </tspan><tspan class="variable">σ</tspan></text>
+<path class="tick" d="M232.0,150 v4"></path>
+<text x="232.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> + 2</tspan><tspan class="variable">σ</tspan></text>
+<path class="tick" d="M273.0,150 v4"></path>
+<text x="273.0" y="168.0" text-anchor="middle"><tspan class="variable">μ</tspan><tspan> + 3</tspan><tspan class="variable">σ</tspan></text>
+<text class="note" x="150.0" y="184.0" text-anchor="middle"><tspan class="variable">x</tspan></text>
+<path class="share-bracket" d="M109.0,196 V201 H125 M175,201 H191.0 V196"></path>
+<text class="strong" x="150.0" y="205.0" text-anchor="middle">68.3 %</text>
+<path class="share-bracket" d="M68.0,214 V219 H125 M175,219 H232.0 V214"></path>
+<text class="strong" x="150.0" y="223.0" text-anchor="middle">95.4 %</text>
+<path class="share-bracket" d="M27.0,232 V237 H125 M175,237 H273.0 V232"></path>
+<text class="strong" x="150.0" y="241.0" text-anchor="middle">99.7 %</text>
+</svg>
+<figcaption>Each bracket under the axis spans one, two or three standard deviations on both sides of the mean. Its number is the share of the area under the curve between the bracket's ends.</figcaption>
+</figure>
+
+<h2 id="joint-distribution">Joint distribution</h2>
+<p>For two random variables <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> that take only some values, the <strong>joint distribution</strong> <span class="arithmatex">\(p(x, y)\)</span> gives the probability of each pair of values.</p>
+<p>The <strong>covariance</strong> of <span class="arithmatex">\(x\)</span> and <span class="arithmatex">\(y\)</span> says whether they tend to deviate from their expected values <span class="arithmatex">\(\mu_x\)</span> and <span class="arithmatex">\(\mu_y\)</span> in the same direction:</p>
+<div class="arithmatex">\[
+\sigma_{xy} = \mathrm E\big[(x - \mu_x)(y - \mu_y)\big]
+\]</div>
+<p><a href="../noise-and-covariance/#the-covariance-of-two-values">The covariance of two values</a> on the Noise and Covariance page shows it with pairs of readings.</p>
+<h2 id="independence">Independence</h2>
+<p>Two random variables are <strong>independent</strong> when one of them says nothing about the other. Then the expected value of their product is the product of their expected values, and their covariance is 0:</p>
+<div class="arithmatex">\[
+\begin{aligned}
+\sigma_{xy} &amp;= \mathrm E\big[(x - \mu_x)(y - \mu_y)\big] \\
+&amp;= \mathrm E[x - \mu_x] \cdot \mathrm E[y - \mu_y] \\
+&amp;= 0 \cdot 0 = 0
+\end{aligned}
+\]</div>
+<p>The covariance 0 doesn't always mean independent. Positive and negative products of deviations can cancel even when one variable determines the other. Take an <span class="arithmatex">\(x\)</span> that is −2, −1, 1 or 2 with the same probability, and <span class="arithmatex">\(y = x^2\)</span>. Then <span class="arithmatex">\(x\)</span> determines <span class="arithmatex">\(y\)</span> completely, and the covariance is still 0. With <span class="arithmatex">\(\mu_x\)</span> = 0 and <span class="arithmatex">\(\mu_y\)</span> = 2.5, the products of the deviations are −3, +1.5, −1.5 and +3, which average 0.</p>
+<h2 id="adding-two-errors">Adding two errors</h2>
+<p>For two independent errors, the variance of their sum is the sum of their variances. Standard deviations don't add up this way. An example shows why. Suppose two errors add to the same yaw-rate estimate. <span class="arithmatex">\(e_1\)</span> is +3 or −3, and <span class="arithmatex">\(e_2\)</span> is +4 or −4, in units of <span class="arithmatex">\(u\)</span> = 0.01 rad/s. Each sign is as likely as the other, so the standard deviations are <span class="arithmatex">\(\sigma_1 = 3\)</span> and <span class="arithmatex">\(\sigma_2 = 4\)</span>. There are four cases:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;"><span class="arithmatex">\(e_1\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(e_2\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(e = e_1 + e_2\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(e^2\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(e_1 e_2\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">+3</td>
+<td style="text-align: right;">+4</td>
+<td style="text-align: right;">+7</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">+12</td>
+</tr>
+<tr>
+<td style="text-align: right;">+3</td>
+<td style="text-align: right;">−4</td>
+<td style="text-align: right;">−1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">−12</td>
+</tr>
+<tr>
+<td style="text-align: right;">−3</td>
+<td style="text-align: right;">+4</td>
+<td style="text-align: right;">+1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">−12</td>
+</tr>
+<tr>
+<td style="text-align: right;">−3</td>
+<td style="text-align: right;">−4</td>
+<td style="text-align: right;">−7</td>
+<td style="text-align: right;">49</td>
+<td style="text-align: right;">+12</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Independent errors:</strong> the sign of one says nothing about the sign of the other, and all four cases are equally likely. The mean of <span class="arithmatex">\(e^2\)</span> is <span class="arithmatex">\((49 + 1 + 1 + 49)/4 = 25 = 3^2 + 4^2\)</span>. The variances add up, and the standard deviation of the sum is 5, not 7: <span class="arithmatex">\(\sigma_e = \sqrt{\sigma_1^2 + \sigma_2^2}\)</span>.</li>
+<li><strong>Errors that depend on each other:</strong> when both always have the same sign, only +7 and −7 occur and <span class="arithmatex">\(\sigma_e = 7\)</span>. When they always have opposite signs, only +1 and −1 occur and <span class="arithmatex">\(\sigma_e = 1\)</span>.</li>
+<li><strong>One formula for all three:</strong> the covariance <span class="arithmatex">\(\sigma_{12}\)</span> says whether two errors tend to have the same sign. For these two, it is the mean of the product <span class="arithmatex">\(e_1 e_2\)</span>: +12, 0 or −12.</li>
+</ul>
+<div class="arithmatex">\[
+\sigma_e^2 = \sigma_1^2 + \sigma_2^2 + 2\sigma_{12}
+\]</div>
+<p>The formula gives 49, 25 or 1. That is why filters such as the extended Kalman filter compute with variances and covariances: they follow a simple rule when errors add up. Standard deviations don't.</p>
+<h2 id="adding-many-errors">Adding many errors</h2>
+<p>Suppose independent errors come from the same distribution with a finite, positive variance. Subtract their sum's expected value and divide by its standard deviation. As the number of errors grows, the distribution of this scaled sum approaches the standard normal distribution <span class="arithmatex">\(\mathcal N(0, 1)\)</span>. This is the <a href="https://en.wikipedia.org/wiki/Central_limit_theorem">central limit theorem</a>. It helps explain why a normal distribution can be a useful model of sensor noise.</p>
+<h2 id="multivariate-distribution">Multivariate distribution</h2>
+<p>Several random variables are <strong>jointly normal</strong> when every weighted sum of them is normally distributed. Then their mean vector <span class="arithmatex">\(\boldsymbol\mu\)</span> and their <a href="../noise-and-covariance/#the-3-3-matrix">covariance matrix</a> <span class="arithmatex">\(\boldsymbol\Sigma\)</span> determine their joint distribution completely. For jointly normal values, the covariance 0 does mean independent, as Wikipedia's <a href="https://en.wikipedia.org/wiki/Covariance#Uncorrelatedness_and_independence">uncorrelatedness and independence</a> explains.</p>
 <h2 id="resources">Resources</h2>
 <ul>
 <li><a href="https://docs.duckietown.org/DT19/preliminaries/out/probability_basics.html">Duckietown Preliminaries</a></li>
@@ -5642,13 +5890,13 @@ p(X=x AND Y=y) = p(x,y)
         
         
           
-          <a href="../../modeling-control/control-systems-introduction/" class="md-footer__link md-footer__link--next" aria-label="Next: Introduction to Control Systems">
+          <a href="../coordinate-frames-and-rotation-matrices/" class="md-footer__link md-footer__link--next" aria-label="Next: Coordinate Frames and Rotation Matrices">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Introduction to Control Systems
+                Coordinate Frames and Rotation Matrices
               </div>
             </div>
             <div class="md-footer__button md-icon">
