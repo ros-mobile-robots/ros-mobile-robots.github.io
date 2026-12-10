@@ -28,18 +28,24 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 FIGURES = ROOT / 'scripts' / 'figures'
-sys.path.insert(0, str(ROOT / 'tests'))
-
-import figure_script_runs  # noqa: E402
-
 SCRIPT = FIGURES / 'imu_noise_figures.py'
 sys.path.insert(0, str(ROOT / 'tests'))
 
+import figure_script_runs  # noqa: E402
+from figure_styles import css_rules_in  # noqa: E402
 from figure_styles import dash_pattern  # noqa: E402
 from figure_styles import drawn_styles  # noqa: E402
+from figure_styles import Element  # noqa: E402
+from figure_styles import elements_in  # noqa: E402
 from figure_styles import elements_with_class  # noqa: E402
+from figure_styles import EnclosingTag  # noqa: E402
+from figure_styles import key_of  # noqa: E402
+from figure_styles import length as css_length  # noqa: E402
 from figure_styles import Look  # noqa: E402
+from figure_styles import LOOKS  # noqa: E402
+from figure_styles import rules_for  # noqa: E402
 from figure_styles import stroke_shows  # noqa: E402
+from figure_styles import winning_declarations  # noqa: E402
 
 TESTS_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'noise-at-rest-tests.md'
 NOISE_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'noise-and-covariance.md'
@@ -204,8 +210,6 @@ STD_DEV_ROW = "Gyroscope's sample std dev"
 VARIANCE_ROW = "Gyroscope's sample variance"
 VARIANCE_UNIT = '(rad/s)²'
 SUPERSCRIPT_TO_DIGITS = str.maketrans('⁻⁰¹²³⁴⁵⁶⁷⁸⁹', '-0123456789')
-# The class of the page's text column, which the theme puts around every include
-PAGE_TEXT_CLASS = 'md-typeset'
 # The figure from the report to the EKF: its layouts' classes with their widths in SVG units
 LAYOUT_WIDTHS = {'lv-layout-narrow': 300, 'lv-layout-wide': 540}
 LONGEST_NAME_WORDS = 12  # of a drawing's accessible name
@@ -216,6 +220,10 @@ SETTING_CARD_TITLE = "The firmware's setting"
 COMPARISON_NOTE_START = 'drawn to scale'
 MEASURED_INTERVAL_CLASS = 'measured-interval'
 SETTING_INTERVAL_CLASS = 'setting-interval'
+COMPARED_LINE_CLASS = 'compared-line'
+# The figure's own classes, each with the element that draws it. No other include styles them
+RESERVED_PARTS = (('rect', MEASURED_INTERVAL_CLASS), ('rect', SETTING_INTERVAL_CLASS),
+                  ('path', COMPARED_LINE_CLASS))
 ZERO_GUIDE_CLASS = 'zero-guide'
 SCALE_NAME = 'deviation in yaw rate (rad/s)'
 AXIS_TICK_COUNT = 3
@@ -476,103 +484,71 @@ def report_to_ekf_caption() -> str:
     return ''.join(caption.itertext())
 
 
-def include_as_xml(include_text: str) -> str:
-    """Return an include's text with its input elements closed, so that it reads as XML.
+def report_to_ekf_text() -> str:
+    """Return the text of the repository's include from the report to the EKF."""
+    return (ROOT / 'includes' / REPORT_TO_EKF_INCLUDE).read_text(encoding='utf-8')
 
-    A set of tabs writes its input elements as HTML: without an end tag, and with checked as an
-    attribute without a value.
+
+def layout_styles(include_text: str, css_class: str, layout: str) -> List[Dict[str, str]]:
+    """Return the drawn styles of a layout's elements of a class, one for each look they show in.
+
+    layout is the class of the layout's drawing, a key of LAYOUT_WIDTHS. The styles come from
+    the include's cascade (drawn_styles()). A ReadError says that the layout has no element of
+    the class, or that one of them shows in no look.
     """
-    def closed(tag: re.Match) -> str:
-        """Return one input element as XML."""
-        return '<input' + re.sub(r'\schecked(?=[\s/]|$)', ' checked=""', tag[1]) + '/>'
-    return re.sub(r'<input\b([^>]*)>', closed, include_text)
+    elements = [element for element in elements_in(include_text)
+                if css_class in element.attributes.get('class', '').split()
+                and any(layout in tag.classes.split() for tag in element.enclosing)]
+    if not elements:
+        raise ReadError(f'the layout {layout} has no element of the class {css_class}')
+    styles: List[Dict[str, str]] = []
+    for element in elements:
+        by_look = drawn_styles(include_text, element)
+        if not by_look:
+            raise ReadError(f'a .{css_class} of the layout {layout} shows in no look')
+        styles.extend(by_look.values())
+    return styles
 
 
-def drawing_ancestors(include_text: str) -> List[List[Set[str]]]:
-    """Return, for each drawing of an include, the classes of the elements around its parts.
+def line_is_dashed(include_text: str, css_class: str, layout: str) -> bool:
+    """Return whether a layout draws the lines of a class dashed.
 
-    From the outside in: the page's text column, then each element from the include's top down
-    to the drawing itself, such as a set of tabs, the block around a figure with two layouts,
-    and the figure.
+    Every line of the class has to show its stroke in every look, and all of them dashed or all
+    of them solid. A ReadError says that one doesn't.
     """
-    root = ElementTree.fromstring(f'<root>{include_as_xml(include_text)}</root>')
-    parents = {child: parent for parent in root.iter() for child in parent}
-    chains: List[List[Set[str]]] = []
-    for drawing in root.iter('svg'):
-        chain: List[Set[str]] = []
-        element = drawing
-        while element is not root:
-            chain.insert(0, set((element.get('class') or '').split()))
-            element = parents[element]
-        chains.append([{PAGE_TEXT_CLASS}] + chain)
-    if not chains:
-        raise ReadError('the include has no figure with a drawing')
-    return chains
+    styles = layout_styles(include_text, css_class, layout)
+    if not all(stroke_shows(style) for style in styles):
+        raise ReadError(f'a .{css_class} of the layout {layout} shows no stroke')
+    dashed = {bool(dash_pattern(style)) for style in styles}
+    if len(dashed) != 1:
+        raise ReadError(f'the lines .{css_class} of the layout {layout} are dashed in some looks')
+    return dashed.pop()
 
 
-def selector_applies(selector: str, css_class: str, ancestors: Sequence[Set[str]]) -> bool:
-    """Return whether a selector matches every part with only css_class below the ancestors.
+def subject_names_class(selector: str, css_class: str) -> bool:
+    """Return whether the last compound of a selector, its subject, names a class."""
+    return re.search(rf'\.{re.escape(css_class)}(?![\w-])', selector.split()[-1]) is not None
 
-    Only a selector of classes counts, such as ".lv-noise .lv-fig .compared-line". Its last
-    part has to name the class and no other one. Each part before it has to name classes of
-    one of the ancestors, in their order from the outside in. A selector with an element's
-    name, an attribute, a pseudo-class or another combinator than a space doesn't count: it
-    could leave out a part of the class, such as a path, and the includes use those for the
-    dark scheme and for other figures.
+
+def probe_strokes(include_text: str, part_name: str, css_class: str) -> List[str]:
+    """Return where a rule of an include for a class gives a probe a stroke.
+
+    The probe is an element with only the class, such as a rect of the class measured-interval,
+    placed in each drawing of the include. The rules whose subject names the class count, in
+    the include's cascade. Each entry names the drawing's classes and the look.
     """
-    parts = selector.split()
-    if not all(re.fullmatch(r'(?:\.[\w-]+)+', part) for part in parts):
-        return False
-    *outer_parts, last_part = (set(part.strip('.').split('.')) for part in parts)
-    if last_part != {css_class}:
-        return False
-    remaining = list(ancestors)
-    for part in outer_parts:
-        while remaining and not part <= remaining[0]:
-            remaining.pop(0)
-        if not remaining:
-            return False
-        remaining.pop(0)
-    return True
-
-
-def css_declarations(include_text: str, css_class: str,
-                     ancestors: Sequence[Set[str]]) -> Dict[str, str]:
-    """Return the CSS properties that an include's rules give a class of one drawing's parts.
-
-    ancestors are the classes around the drawing's parts, one entry of drawing_ancestors().
-    A rule counts when one of its selectors applies there (selector_applies). A later rule's
-    value replaces an earlier one's.
-    """
-    declarations: Dict[str, str] = {}
-    for rule in re.finditer(r'^(?P<selectors>[^@{\n][^{\n]*)\{(?P<declarations>[^}]*)\}$',
-                            include_text, re.MULTILINE):
-        if any(selector_applies(selector.strip(), css_class, ancestors)
-               for selector in rule['selectors'].split(',')):
-            for declaration in filter(None, rule['declarations'].split(';')):
-                name, _, value = declaration.partition(':')
-                declarations[name.strip()] = value.strip()
-    return declarations
-
-
-def layout_declarations(css_class: str, layout: str) -> Dict[str, str]:
-    """Return the CSS properties of a class in one layout of the figure from the report to the EKF.
-
-    layout is the class of the layout's drawing, a key of LAYOUT_WIDTHS.
-    """
-    text = (ROOT / 'includes' / REPORT_TO_EKF_INCLUDE).read_text(encoding='utf-8')
-    of_the_layout = [ancestors for ancestors in drawing_ancestors(text) if layout in ancestors[-1]]
-    if len(of_the_layout) != 1:
-        raise ReadError(f'the include has {len(of_the_layout)} drawings of the layout {layout}')
-    return css_declarations(text, css_class, of_the_layout[0])
-
-
-def line_is_dashed(css_class: str, layout: str) -> bool:
-    """Return whether a layout draws the stroke of a class dashed. The stroke has to show."""
-    declarations = layout_declarations(css_class, layout)
-    if declarations.get('stroke', 'none') == 'none':
-        raise ReadError(f'no rule gives .{css_class} a stroke in the layout {layout}')
-    return declarations.get('stroke-dasharray', 'none') != 'none'
+    rules = css_rules_in(include_text)
+    found = []
+    for drawing in (element for element in elements_in(include_text) if element.name == 'svg'):
+        drawing_classes = drawing.attributes.get('class', '')
+        enclosing = drawing.enclosing + (EnclosingTag('svg', drawing_classes),)
+        probe = key_of(Element(part_name, {'class': css_class}, enclosing))
+        for look in LOOKS:
+            of_the_class = [rule for rule in rules_for(rules, look)
+                            if subject_names_class(rule.selector, css_class)]
+            if 'stroke' in winning_declarations(of_the_class, probe, look.dark):
+                found.append(f'{drawing_classes} in {look}')
+    return found
 
 
 def drawn_boxes(drawing: ElementTree.Element, css_class: str) -> List[DrawnBox]:
@@ -752,7 +728,7 @@ def drawn_connections(drawing: ElementTree.Element, layout: str) -> List[DrawnCo
     """
     parts = connection_parts(drawing)
     return sorted(DrawnConnection(part_at(parts, arrow.start), part_at(parts, arrow.tip),
-                                  line_is_dashed(arrow.line_class, layout),
+                                  line_is_dashed(report_to_ekf_text(), arrow.line_class, layout),
                                   arrow_label(drawing, arrow))
                   for arrow in drawn_line_arrows(drawing))
 
@@ -3188,10 +3164,11 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_each_layouts_marked_cell_has_a_thicker_edge_than_the_other_cells(self) -> None:
         """Compare the stroke widths that the rules give the two classes of cells in a layout."""
         for layout in LAYOUT_WIDTHS:
-            marked_width, plain_width = (
-                float(layout_declarations(css_class, layout)['stroke-width'])
+            marked_widths, plain_widths = (
+                [css_length(style['stroke-width'])
+                 for style in layout_styles(report_to_ekf_text(), css_class, layout)]
                 for css_class in (MARKED_CELL_CLASS, 'cell'))
-            self.assertGreater(marked_width, plain_width, layout)
+            self.assertGreater(min(marked_widths), max(plain_widths), layout)
 
     def test_each_layout_has_exactly_the_four_connections_with_their_lines_and_labels(
             self) -> None:
@@ -3216,19 +3193,41 @@ class TestReportToEkfFigure(unittest.TestCase):
             self) -> None:
         """Check the dash of the two interval classes in the rules of each layout."""
         for layout in LAYOUT_WIDTHS:
-            self.assertTrue(line_is_dashed(SETTING_INTERVAL_CLASS, layout), layout)
-            self.assertFalse(line_is_dashed(MEASURED_INTERVAL_CLASS, layout), layout)
+            self.assertTrue(line_is_dashed(report_to_ekf_text(), SETTING_INTERVAL_CLASS, layout),
+                            layout)
+            self.assertFalse(line_is_dashed(report_to_ekf_text(), MEASURED_INTERVAL_CLASS, layout),
+                             layout)
 
     def test_only_the_report_to_ekf_include_has_the_rules_of_its_intervals_and_dashed_arrows(
             self) -> None:
-        """Look for a stroke of the figure's own classes in each drawing of each include."""
+        """Probe each drawing of each include with an element of each of the figure's classes."""
         for include_name in INCLUDE_NAMES:
             text = (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
-            for css_class in (MEASURED_INTERVAL_CLASS, SETTING_INTERVAL_CLASS, 'compared-line'):
-                for ancestors in drawing_ancestors(text):
-                    self.assertEqual('stroke' in css_declarations(text, css_class, ancestors),
-                                     include_name == REPORT_TO_EKF_INCLUDE,
-                                     f'{css_class} in {include_name}')
+            for part_name, css_class in RESERVED_PARTS:
+                found = probe_strokes(text, part_name, css_class)
+                if include_name == REPORT_TO_EKF_INCLUDE:
+                    self.assertTrue(found, css_class)
+                else:
+                    self.assertEqual(found, [], f'{css_class} in {include_name}')
+
+    def test_a_stroke_rule_that_applies_only_in_a_later_tab_counts(self) -> None:
+        """Probe a made-up include whose rule reaches only the drawing of its second tab."""
+        include = ('<style>\n.later .lv-fig rect.measured-interval{stroke:red}\n</style>\n'
+                   '<div class="tabbed-set"><input checked id="a" name="t" type="radio">'
+                   '<input id="b" name="t" type="radio"><div class="tabbed-content">'
+                   '<div class="tabbed-block first"><svg class="lv-fig one"></svg></div>'
+                   '<div class="tabbed-block later"><svg class="lv-fig two"></svg></div>'
+                   '</div></div>')
+        found = probe_strokes(include, 'rect', MEASURED_INTERVAL_CLASS)
+        self.assertEqual({entry.split(' in ')[0] for entry in found}, {'lv-fig two'})
+
+    def test_a_rule_that_hides_the_comparison_lines_of_their_element_is_found(self) -> None:
+        """Hide the lines with a rule for path.compared-line, and expect no dash to be read."""
+        rule = f'.lv-noise .lv-fig path.{COMPARED_LINE_CLASS}{{stroke:none}}'
+        hidden = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            with self.assertRaises(ReadError, msg=layout):
+                line_is_dashed(hidden, COMPARED_LINE_CLASS, layout)
 
     def test_both_layouts_show_the_same_texts(self) -> None:
         """Compare the sorted lines of text of the two drawings."""
