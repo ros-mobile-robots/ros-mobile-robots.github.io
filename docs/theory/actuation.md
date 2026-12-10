@@ -332,9 +332,11 @@ $$
 V_\text{average} = D \, V_\text{supply}
 $$
 
-The winding's inductance opposes changes in its current.
-At a high enough PWM frequency, the winding [keeps its current nearly steady](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5).
-Between the voltage pulses, that current keeps flowing through the braking path.
+The motor's current doesn't switch on and off with the voltage.
+The winding's inductance opposes changes in its current: the current rises a little during each drive pulse and falls a little between the pulses.
+AN905 says that the winding [acts as a low-pass filter](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5), a part that lets slow changes pass and smooths fast ones.
+A PWM signal of sufficient frequency then gives a stable current in the winding.
+The motor turns nearly as it would with a steady voltage of $V_\text{average}$ across it.
 
 The figure draws the motor voltage $V_\text{motor}(t)$ against the time $t$, for three duty cycles. With ideal switches and a period that starts at $t = 0$, the voltage is
 
