@@ -293,8 +293,17 @@ To lower the average voltage, a motor driver doesn't make a lower voltage.
 It switches the full supply voltage $V_\text{supply}$ on and off many times per second.
 This is called pulse-width modulation (PWM).
 
+Each stretch of time with the voltage on is a drive pulse, and it lasts the on-time $t_\text{on}$.
+From the start of one drive pulse to the start of the next is one period, which lasts the time $T$, [about 0.66 ms on Remo](#from-the-request-to-the-period).
+The duty cycle $D$ is the share of the period that the drive pulse takes:
+
+$$
+D = \frac{t_\text{on}}{T}
+$$
+
 In this PWM example, which is how Remo's TB6612 runs, the [H-bridge](#the-h-bridge) alternates between Forward and Brake.
-<a id="the-two-switch-states-of-a-pwm-period"></a>The two drawings show the two switch states of one PWM period, for a forward command:
+<a id="the-two-switch-states-of-a-pwm-period"></a>The two drawings show the two switch states of one PWM period, for a forward command.
+Follow the current through M in both drawings, then trace how it returns between the pulses:
 
 <div class="grid" markdown>
 
@@ -311,22 +320,12 @@ The second drawing's arrowhead shows the current right after a drive pulse.
 In the real chip, the current takes the diode across Q2 for the short dead time before Q2 closes, as the TB6612's datasheet draws it in its [H-SW operating description](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4).
 A reverse command mirrors the two states: Q3 and Q2 are closed during each drive pulse, and between the pulses Q3 opens and Q4 closes.
 
-A driver can also open all four switches between the pulses.
-The winding's current then runs through two diodes back into the supply, as [just after Forward](#diodes-and-capacitors-across-the-switches), and falls quickly.
-Texas Instruments' application report on current recirculation calls that [fast decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=4).
-It calls the loop through the two lower switches [slow decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=5), because the current falls more slowly there.
-Remo brakes between the pulses because of the way its chip and its library work together, which [the box below](#how-remo-sets-direction-duty-cycle-and-frequency) describes.
+Remo brakes between the pulses because of the way its chip and its library work together: [the reason for the short brake](#between-the-drive-pulses) is in the box on Remo.
 
-With ideal switches, the voltage across the motor is the supply voltage during the drive pulse and 0 V while both terminals are connected to ground.
-Each drive pulse lasts the on-time $t_\text{on}$.
-From the start of one drive pulse to the start of the next is one period, which lasts the time $T$, [about 0.66 ms on Remo](#from-the-request-to-the-period).
-The duty cycle $D$ is the share of the period that the drive pulse takes:
-
-$$
-D = \frac{t_\text{on}}{T}
-$$
-
-The average terminal voltage $V_\text{average}$ is the duty cycle times the supply voltage, as in [AN905's Equation 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5):
+The voltage across the motor is measured here from L to R.
+With ideal switches, that voltage is the supply voltage during each drive pulse of the forward command and 0 V while both terminals are connected to ground.
+A reverse command gives the same pulses with the opposite sign.
+The average terminal voltage $V_\text{average}$ of the forward command is the duty cycle times the supply voltage, as in [AN905's Equation 1](https://ww1.microchip.com/downloads/en/AppNotes/00905B.pdf#page=5):
 
 $$
 V_\text{average} = D \, V_\text{supply}
@@ -338,7 +337,7 @@ AN905 says that the winding [acts as a low-pass filter](https://ww1.microchip.co
 A PWM signal of sufficient frequency then gives a stable current in the winding.
 The motor turns nearly as it would with a steady voltage of $V_\text{average}$ across it.
 
-The figure draws the motor voltage $V_\text{motor}(t)$ against the time $t$, for three duty cycles. With ideal switches and a period that starts at $t = 0$, the voltage is
+The figure draws the motor voltage $V_\text{motor}(t)$ of a forward command, from L to R, against the time $t$, for three duty cycles. With ideal switches and a period that starts at $t = 0$, the voltage is
 
 $$
 V_\text{motor}(t) = \begin{cases} V_\text{supply} & \text{for } 0 \le t < t_\text{on} \\ 0\ \text{V} & \text{for } t_\text{on} \le t < T \end{cases}
@@ -414,7 +413,8 @@ The highest command leaves the input off for the last 16 counts of each period.
     - **Direction:** [`Adafruit_DCMotor::run()`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L231-L246) sets the TB6612's input IN1 high and IN2 low for `FORWARD`, the chip's mode CW. For `BACKWARD`, it sets IN1 low and IN2 high, CCW. The FeatherWing's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) connects the library's two direction pins to the chip's inputs of the same names.
     - <a id="the-zero-command"></a>**Zero command:** A zero command calls `run(RELEASE)`, which sets both direction inputs low, then `setSpeed(0)`, which requests zero PWM duty. [Adafruit's library reference](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/library-reference) says that `RELEASE` cuts power to the motor and applies no braking. The firmware sends this same command to both motors [when the wheel command expires](../packages/diffbot_base/low-level.md#when-a-command-is-too-old). For the PWM input, `setSpeed(0)` passes 0 for both counts, the one for switching on and the one for switching off. NXP's datasheet says that the two counts [should never be the same](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=25), and the chip has a bit that [keeps an output always off](https://cdn-shop.adafruit.com/datasheets/PCA9685.pdf#page=24), which the library doesn't set here. The two calls show what the firmware requests. How the PWM input and the motor terminals then behave isn't measured.
     - **Duty cycle:** `Adafruit_DCMotor::setSpeed()` multiplies the magnitude by 16. For a command other than zero, the product is the count at which the PCA9685 switches the TB6612's PWM input low in each period, after it set the input high at count 0. [One PWM period in counts](#one-pwm-period-in-counts) explains the 16.
-    - **Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
+    - <a id="between-the-drive-pulses"></a>**Between the drive pulses:** `run()` sets the two direction inputs, which then stay as they are, and `setSpeed()` changes only the PWM input. The TB6612's [H-SW control function](https://cdn.sparkfun.com/assets/0/1/b/b/3/TB6612FNG.pdf#page=4) gives Short brake for a low PWM input while IN1 and IN2 select CW or CCW. Both outputs are then low, which closes Q2 and Q4 as in [the second of the two drawings above](#the-two-switch-states-of-a-pwm-period). Each low interval of a forward or reverse command is therefore a short brake. The firmware doesn't ask for it: it follows from this chip and this library.
+    - **Fast and slow decay:** A driver can also open all four switches between the pulses. The winding's current then runs through two diodes back into the supply, as [just after Forward](#diodes-and-capacitors-across-the-switches), and falls quickly. Texas Instruments' application report on current recirculation calls that [fast decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=4). It calls the loop through the two lower switches, the one that Remo's driver uses, [slow decay](https://www.ti.com/lit/an/slva321a/slva321a.pdf#page=5), because the current falls more slowly there.
     - **Frequency:** Adafruit's [guide](https://learn.adafruit.com/adafruit-stepper-dc-motor-featherwing/pinouts) names the FeatherWing's PCA9685 chip, which the Teensy controls over I2C. The board's [schematic](https://github.com/adafruit/Adafruit-DC-Stepper-Motor-FeatherWing-PCB) shows that the PCA9685's outputs drive the TB6612's direction and PWM inputs. Remo requests 1600 Hz: the firmware's [`setup()`](../packages/diffbot_base/low-level.md#connecting-the-firmware-in-maincpp) calls [`AdafruitMotorController::begin()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L49) without an argument, and 1600 is its default. The chip then runs at about 1526 Hz, as the calculation below shows.
 
     <a id="from-the-request-to-the-period"></a>**From the request to the period:** the PCA9685 takes its counts from a clock, typically its internal oscillator of 25 MHz.

@@ -3091,6 +3091,26 @@ class TestPage(unittest.TestCase):
                 f"Its period of about {period:.2f} ms is Remo's nominal PWM period"):
             self.assertIn(expected, self.page)
 
+    def test_the_section_defines_the_duty_cycle_before_it_shows_the_two_switch_states(
+            self) -> None:
+        """Compare the places of the definitions, the drawings and the voltage's equations."""
+        section = self.page.split('## PWM and the duty cycle\n', 1)[1].split('\n## ', 1)[0]
+        places = [section.index(part) for part in (
+            'lasts the on-time $t_\\text{on}$',
+            'is one period, which lasts the time $T$',
+            'D = \\frac{t_\\text{on}}{T}',
+            'Follow the current through M in both drawings',
+            '<div class="grid" markdown>',
+            'The voltage across the motor is measured here from L to R',
+            'A reverse command gives the same pulses with the opposite sign',
+            'V_\\text{average} = D \\, V_\\text{supply}')]
+        self.assertEqual(places, sorted(places))
+        # The two decay schemes stand in the box on Remo, after the reason for the short brake
+        before_box, box = section.split(REMO_BOX_START, 1)
+        self.assertNotIn('decay', before_box)
+        self.assertLess(box.index('**Between the drive pulses:**'),
+                        box.index('**Fast and slow decay:**'))
+
     def test_the_page_shows_every_figure_that_the_script_writes(self) -> None:
         for include_name in DRAWING_TITLES:
             self.assertIn(f'--8<-- "includes/{include_name}"', self.page)
@@ -3132,7 +3152,7 @@ class TestPage(unittest.TestCase):
     def test_the_box_says_why_each_low_pwm_interval_is_a_short_brake(self) -> None:
         """Compare the box's bullet with the TB6612's table and with the second drawing."""
         bullet = only(line for line in self.page.splitlines()
-                      if line.strip().startswith('- **Between the drive pulses:**'))
+                      if '**Between the drive pulses:**' in line)
         # With IN1 and IN2 set for CW or for CCW, a low PWM input gives Short brake
         for in1, in2 in (('high', 'low'), ('low', 'high')):
             self.assertEqual(tb6612_mode(in1, in2, 'low', 'high'), 'Short brake')
