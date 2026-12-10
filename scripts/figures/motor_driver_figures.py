@@ -391,7 +391,7 @@ class WireLayout(NamedTuple):
         return Point(self.width / 2 + WIRE_CENTER_SHIFT, WIRE_CENTER_DROP)
 
     @property
-    def wire(self) -> Point:
+    def near_end(self) -> Point:
         """Return the middle of the wire's near end."""
         return Point(self.center.x + WIRE_SHIFT, self.center.y)
 
@@ -399,8 +399,12 @@ class WireLayout(NamedTuple):
 WIRE_LAYOUTS = (WireLayout(NARROW_WIDTH, NARROW), WireLayout(NARROW_WIDTH * WIDE_STRETCH, WIDE))
 
 
-def doubled_area(points: Sequence[Point]) -> float:
-    """Return twice the area that points enclose, positive if they run clockwise on the drawing."""
+def signed_double_area(points: Sequence[Point]) -> float:
+    """Return twice the area that points enclose, with the sign of the way they run round.
+
+    The value is positive for points that run clockwise on the drawing, and negative for points
+    that run counterclockwise.
+    """
     return sum(start.x * end.y - end.x * start.y
                for start, end in zip(points, list(points[1:]) + [points[0]]))
 
@@ -432,7 +436,7 @@ def outline_stretches(outline: Sequence[Point]) -> List[List[Point]]:
     return stretches
 
 
-def sides_path(outline: Sequence[Point], depth: float) -> str:
+def projected_body_path(outline: Sequence[Point], depth: float) -> str:
     """Return the path of all that a body covers on the drawing behind its near end.
 
     outline is the body's near end, and depth is how far the body reaches from there. The path
@@ -443,7 +447,7 @@ def sides_path(outline: Sequence[Point], depth: float) -> str:
     pieces = [[receded(point, depth) for point in outline]]
     pieces += [stretch + [receded(point, depth) for point in reversed(stretch)]
                for stretch in outline_stretches(outline)]
-    clockwise = [piece if doubled_area(piece) > 0 else piece[::-1] for piece in pieces]
+    clockwise = [piece if signed_double_area(piece) > 0 else piece[::-1] for piece in pieces]
     return ' '.join(path_through(piece, closed=True) for piece in clockwise)
 
 
@@ -461,9 +465,9 @@ def draw_magnet_sides(drawing: Drawing, center: Point) -> None:
     """
     for middle in (N_MAGNET_ANGLE, S_MAGNET_ANGLE):
         outline = magnet_outline(center, middle)
-        sides = sides_path(outline, MAGNET_DEPTH)
-        drawing.line(sides, 'magnet-side-edge')
-        drawing.line(sides, 'magnet-side')
+        body = projected_body_path(outline, MAGNET_DEPTH)
+        drawing.line(body, 'magnet-side-edge')
+        drawing.line(body, 'magnet-side')
         for radius in (MAGNET_INNER_RADIUS, MAGNET_OUTER_RADIUS):
             corner = point_around(center, radius, upper_end_angle(middle))
             drawing.line(path_through([corner, receded(corner, MAGNET_DEPTH)]), 'magnet-crease')
@@ -492,18 +496,19 @@ def draw_direction_label(drawing: Drawing, place: Point, direction: Direction,
 def wire_force_figure(layout: WireLayout) -> str:
     """Return the SVG element of one wire between the magnets, in a layout."""
     drawing = Drawing()
-    center, wire = layout.center, layout.wire
+    center, near_end = layout.center, layout.near_end
     draw_magnet_sides(drawing, center)
     draw_magnets(drawing, center, MAGNET_DEPTH * DEPTH_SHIFT.x)
-    draw_wire_body(drawing, wire)
+    draw_wire_body(drawing, near_end)
     draw_field_lines(drawing, center, Span(WIRE_SHIFT - CONDUCTOR_RADIUS,
                                            WIRE_SHIFT + CONDUCTOR_RADIUS))
-    draw_conductor(drawing, wire, WIRE_CURRENT_INTO_PAGE)
-    draw_force(drawing, wire, force_up(WIRE_CURRENT_INTO_PAGE))
-    far = receded(wire, WIRE_LENGTH)
-    current_label = Point(far.x, far.y - CONDUCTOR_RADIUS - CURRENT_LABEL_RISE - LABEL_LINE_HEIGHT)
+    draw_conductor(drawing, near_end, WIRE_CURRENT_INTO_PAGE)
+    draw_force(drawing, near_end, force_up(WIRE_CURRENT_INTO_PAGE))
+    far_end = receded(near_end, WIRE_LENGTH)
+    current_label = Point(far_end.x, far_end.y - CONDUCTOR_RADIUS - CURRENT_LABEL_RISE
+                          - LABEL_LINE_HEIGHT)
     draw_direction_label(drawing, current_label, CURRENT, 'middle')
-    draw_direction_label(drawing, shifted(wire, FORCE_LABEL_SHIFT), FORCE)
+    draw_direction_label(drawing, shifted(near_end, FORCE_LABEL_SHIFT), FORCE)
     draw_direction_label(drawing, shifted(center, Point(0, FIELD_LABEL_DROP)), FIELD, 'middle')
     title = 'The force on a wire with a current between two magnets'
     return svg_element(f'{layout.css_class}-wire-force', f'ac-fig {layout.css_class}',
@@ -795,6 +800,17 @@ def draw_links(drawing: Drawing, shaft: Point, moment: Moment) -> None:
     drawing.circle(shaft.x, shaft.y, SHAFT_RADIUS, 'shaft')
 
 
+class BrushCorner(NamedTuple):
+    """A corner of a brush before the brush has its place at an angle around the shaft.
+
+    across is how far the corner lies from the brush's middle line, to one side or the other.
+    out is how far it lies from the shaft.
+    """
+
+    across: float
+    out: float
+
+
 def brush_outline(shaft: Point, brush_angle: float) -> List[Point]:
     """Return the corners of a brush that touches the segments' outside at brush_angle.
 
@@ -804,15 +820,18 @@ def brush_outline(shaft: Point, brush_angle: float) -> List[Point]:
     tip_radius = SEGMENT_RADII.end
     shoulder_radius = tip_radius + BRUSH_TIP_LENGTH
     back_radius = brush_back_radius()
-    corners = ((BRUSH_TIP_WIDTH / 2, tip_radius), (BRUSH_WIDTH / 2, shoulder_radius),
-               (BRUSH_WIDTH / 2, back_radius), (-BRUSH_WIDTH / 2, back_radius),
-               (-BRUSH_WIDTH / 2, shoulder_radius), (-BRUSH_TIP_WIDTH / 2, tip_radius))
+    corners = (BrushCorner(BRUSH_TIP_WIDTH / 2, tip_radius),
+               BrushCorner(BRUSH_WIDTH / 2, shoulder_radius),
+               BrushCorner(BRUSH_WIDTH / 2, back_radius),
+               BrushCorner(-BRUSH_WIDTH / 2, back_radius),
+               BrushCorner(-BRUSH_WIDTH / 2, shoulder_radius),
+               BrushCorner(-BRUSH_TIP_WIDTH / 2, tip_radius))
     # Across the brush along the tangent, out from the shaft along the radius
     radial = Heading(math.cos(math.radians(brush_angle)), -math.sin(math.radians(brush_angle)))
     tangent = Heading(-radial.dy, radial.dx)
-    return [Point(shaft.x + across * tangent.dx + out * radial.dx,
-                  shaft.y + across * tangent.dy + out * radial.dy)
-            for across, out in corners]
+    return [Point(shaft.x + corner.across * tangent.dx + corner.out * radial.dx,
+                  shaft.y + corner.across * tangent.dy + corner.out * radial.dy)
+            for corner in corners]
 
 
 def draw_brush_masks(drawing: Drawing, shaft: Point) -> None:
