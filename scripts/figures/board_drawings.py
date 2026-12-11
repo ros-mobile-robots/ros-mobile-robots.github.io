@@ -7,16 +7,16 @@ BNO055 breakout. The parts keep the colors of the real ones in both color scheme
 returns their CSS.
 
 The module also holds what a figure script needs to write SVG: escape(), style_element(),
-svg_subscript(), svg_element() with its arrowhead markers, Point and Box for a position and a
-rectangle in a drawing, and Drawing, which collects the elements of one layout and draws its
-rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML around a
-drawing it has figure_element(), the figure with its panels and its caption, and tab_set(), a set
-of content tabs. hatch_pattern() is the pattern of a hatched area, which shows without its color.
-normal_values() makes the random values of a figure's example, the same in every run.
-point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
-points, such as a body's projected corners. Figures of something in space share Vector3,
-its functions dot(), cross(), normalized(), offset_point() and direction_across(), and View,
-which projects a position onto the drawing.
+svg_subscript(), svg_element() with its arrowhead markers, Point for a position and Box for a
+rectangle with its edges and its middle, and Drawing, which collects the elements of one layout and
+draws its rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML
+around a drawing it has figure_element(), the figure with its panels and its caption, and
+tab_set(), a set of content tabs. hatch_pattern() is the pattern of a hatched area, which shows
+without its color. normal_values() makes the random values of a figure's example, the same in every
+run. point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
+points, such as a body's projected corners. Figures of something in space share Vector3, its
+functions dot(), cross(), normalized(), offset_point() and direction_across(), and View, which
+projects a position onto the drawing.
 """
 
 import math
@@ -66,6 +66,26 @@ class Box(NamedTuple):
     y: float
     width: float
     height: float
+
+    @property
+    def right(self) -> float:
+        """Return the x coordinate of the box's right edge."""
+        return self.x + self.width
+
+    @property
+    def bottom(self) -> float:
+        """Return the y coordinate of the box's lower edge."""
+        return self.y + self.height
+
+    @property
+    def middle_x(self) -> float:
+        """Return the x coordinate of the box's middle."""
+        return self.x + self.width / 2
+
+    @property
+    def middle_y(self) -> float:
+        """Return the y coordinate of the box's middle."""
+        return self.y + self.height / 2
 
 
 def point_beyond(start: Point, end: Point, distance: float) -> Point:
