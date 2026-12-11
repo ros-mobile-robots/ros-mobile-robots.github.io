@@ -38,7 +38,7 @@ Write for a reader who is new to the topic. [AGENTS.md](AGENTS.md#writing-rules)
 - **Why:** explain why, not only what. The reader should understand the robot well enough to change it. Short, plain sentences, one idea per paragraph, few semicolons.
 - **The introduction:** open a page with an introduction in full sentences: what the page is about and why the reader needs the page.
 - **Terms and links:** define a term where the page first uses it, and give every link a text that says what it leads to, never "here" or a bare number. Between two headings, link a code name's destination once, at its first name. A citation next to a claim keeps its link.
-- **Quantities:** give every value its unit, in SI units with a space (`0.5 kg`, `3 s`). Give a quantity its symbol too on a page that has a formula or a figure with that symbol, such as "the yaw rate $\omega_z$ (rad/s)".
+- **Quantities:** give every value its unit, in SI units with a space (`0.5 kg`, `3 s`). Give a quantity its symbol too on a page that has a formula or a figure with that symbol, such as "the yaw rate $\omega_z$ (rad/s)". The Quantities rule in `AGENTS.md` says when to show a time or step and how to distinguish readings, estimates and settings.
 - **Code:** introduce every code excerpt with a full sentence, show the excerpt for every line range that the text names or walks through, and use the code's own names in the text. A configuration list whose meaning lies in the position of its values gets a table with one row per position.
 - **Figures and order:** draw a figure where the page explains a flow, a structure or a sequence over time, and let the sections follow the order of execution. [AGENTS.md](AGENTS.md#structure) says which kind of figure fits which question.
 - **Tests:** a feature's pages include a tests page that explains each test in order (what it sets up, what goes in, what happens, what is checked and with which tolerance), with the code excerpts and a picture per test. A feature without automated tests says on its page how it was checked by hand.
@@ -73,4 +73,11 @@ You don't need to say whether you used AI.
 
 ## License
 
-The text and illustrations are licensed under [CC BY-NC-SA 4.0](LICENSE.text), and the code under the [BSD 3-Clause License](LICENSE.code). By contributing, you agree to license your contribution under them.
+Unless a page, file or credit specifies other terms, the documentation text and illustrations are licensed under [CC BY-NC-SA 4.0](LICENSE.text), and the code written for this repository under the [BSD 3-Clause License](LICENSE.code), as [LICENSE](LICENSE) describes.
+The following grants apply only to rights you hold or are authorized by the rights holder to grant:
+
+- By contributing, you license your contribution under these terms.
+- For material you license under CC BY-NC-SA 4.0, you also grant the operator of ros-mobile-robots.com nonexclusive permission to reproduce, adapt and publish it on that site, including when advertising or affiliate links make this use commercial. All other conditions of CC BY-NC-SA 4.0 apply.
+
+The pull request template asks you to confirm these terms.
+Identify third-party material that you add, and include its source, license and required notices.
