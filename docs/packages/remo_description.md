@@ -1,6 +1,6 @@
 # Remo Description
 
-`remo_description` is the ROS package with the URDF description of Remo (Research Education Mobile/Modular robot), a modifiable and extendable autonomous mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). The package is in the [`remo_description` repository]({{ remo_repo_url }}). The package describes Remo for RViz and Gazebo. [STL files](#stl-files) describes the files to 3D print Remo.
+[`remo_description`](https://github.com/ros-mobile-robots/remo_description) is the ROS package with the URDF description of Remo, a modifiable and extendable autonomous mobile robot based on [Nvidia's Jetbot](https://github.com/NVIDIA-AI-IOT/jetbot). The package describes Remo for RViz and Gazebo. [STL files](#stl-files) explains how to get the meshes, the 3D shapes of Remo's parts, to see them in RViz and Gazebo and to print them.
 
 ![Remo spinning in RViz]({{ asset_dir }}/remo/remo-rviz-spin.gif)
 
