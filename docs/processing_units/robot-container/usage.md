@@ -167,7 +167,7 @@ What to look for in this output:
 - **`started roslaunch server`** with the Raspberry Pi's address: the bringup got [`ROS_IP`](setup.md#all-settings).
 - **[`ROS_MASTER_URI`](setup.md#all-settings)** with the PC's address: the bringup uses the ROS master on the PC.
 - **`NODES` and the `started` lines:** the four nodes of [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) run. They are [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the hardware interface [`diffbot_base`](../../packages/diffbot_base/index.md), the controller spawner and the robot state publisher.
-- **`Connecting to /dev/ttyACM0`:** rosserial opens the Teensy's serial port.
+- **`Connecting to /dev/ttyACM0`:** rosserial tries to open the Teensy's serial port. This line appears also without a Teensy, as in this output. Only the lines that follow it with a Teensy connected, below, show the connection.
 
 With a Teensy connected, rosserial then prints *Requesting topics...*, and a line *Setup publisher on …* or *Setup subscriber on …* for each topic of the firmware. The controller spawner ends with *Started controllers: joint_state_controller, mobile_base_controller*.
 
@@ -181,7 +181,7 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     rostopic hz /diffbot/measured_joint_states
     ```
 
-    - **It works when:** a line with `average rate:` appears every second, with a steady rate. On Remo's bench check, the rate was 20 Hz ([the bench record](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204)). Then [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) talks with the firmware, and the encoders are read.
+    - **It works when:** a line with `average rate:` appears every second, with a steady rate. On Remo's bench check, the rate was 20 Hz ([the bench record](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204)). Then [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) talks with the firmware. A steady rate shows that the firmware sends messages, not that the encoders' values are right: `rostopic echo -n 1 /diffbot/measured_joint_states` prints one message with the wheels' positions and velocities.
     - **It doesn't work when:** the command prints *does not appear to be published yet* and waits, or it prints *no new messages*. Both mean that no message arrives. [Troubleshooting](troubleshooting.md#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet) shows how to find out whether a node publishes the topic at all.
     - **To end the command:** press `Ctrl+C`.
 
@@ -200,7 +200,7 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     rostopic hz /diffbot/scan
     ```
 
-    - **It works when:** a line with `average rate:` appears every second.
+    - **It works when:** a line with `average rate:` appears every second. `rostopic echo -n 1 /diffbot/scan` then prints one scan, whose `ranges` are distances in m that change when you move a hand in front of the lidar.
     - **It doesn't work when:** the command prints *does not appear to be published yet* and waits, or it prints *no new messages*. [Troubleshooting](troubleshooting.md#no-diffbotscan) has the next steps.
     - **To end the command:** press `Ctrl+C`.
 

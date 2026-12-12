@@ -21,13 +21,13 @@ This command sends one request to the registry and prints the number of the regi
 curl -sS -o /dev/null -w '%{http_code}\n' https://ghcr.io/v2/
 ```
 
-- **`401`:** the registry answers. 401 means "log in first", which is the registry's normal answer to a request without a login. Docker handles that step by itself for a public image. So the network is fine: go on with the entry below that has the message of your failed download.
+- **`401`:** the registry answers. 401 means "log in first", which is the registry's normal answer to a request without a login. Docker handles that step by itself for a public image. So the Raspberry Pi reaches the registry. Docker's own download can still fail later, at the login with the registry's token service or while it downloads the image's layers: go on with the entry below that has the message of your failed download.
 - **`000` and an error, such as *Could not resolve host* or *Connection timed out*:** the Raspberry Pi doesn't reach the registry. Connect the Raspberry Pi to the internet: check the Wi-Fi or the cable, and the router.
 - **Then:** the command prints `401`.
 
 ### `docker compose up` or `pull` stops with *not found* or *manifest unknown*
 
-The registry answered, but it has no version under the name that Compose asked for.
+The registry answered, but it has no version under the name that Compose asked for. Docker's message for this answer ends with *manifest unknown*. A *not found* without *manifest unknown* comes from elsewhere, for example *docker-credential-…: executable file not found* from a login helper that `~/.docker/config.json` names but that isn't installed: check that file first, the image's name may be right.
 
 - **Check:** `docker compose config --images` prints the image name that Compose uses, once per service. Without [`ROBOT_IMAGE`](setup.md#all-settings) in [`.env`](setup.md#when-compose-reads-env), that's `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`. The [package's page](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot) lists the versions that exist.
 - **Fix:** correct the name or the version in `ROBOT_IMAGE`, or remove the line for the newest version ([Versions](versions.md#versions)).
@@ -35,7 +35,7 @@ The registry answered, but it has no version under the name that Compose asked f
 
 ### `docker compose up` or `pull` stops with *denied*
 
-The registry answered, but it doesn't let a reader without a login download the image. That happens for a name that the registry doesn't have at all, and for a package that isn't public.
+The registry answered, but it doesn't let a reader without a login download the image. That happens for a name that the registry doesn't have at all, and for a package that isn't public. A saved login for `ghcr.io` that has expired, or that has no access to the package, can be refused alike: `docker logout ghcr.io` removes it, and the download then runs without a login.
 
 - **Check:** `docker compose config --images` prints the image name that Compose uses. If the name is the expected one, `ghcr.io/ros-mobile-robots/diffbot-robot` with a tag, open the [package's page](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot) in a browser that isn't logged in to GitHub. A public package shows its versions there.
 - **Fix:** correct a wrong name in [`ROBOT_IMAGE`](setup.md#all-settings). If the name is right and the page doesn't show the package, the image isn't published for everyone yet: report that in the [diffbot repository's issues](https://github.com/ros-mobile-robots/diffbot/issues). Until then, [your own build](versions.md#your-own-build) runs the robot.
@@ -47,15 +47,15 @@ The registry answered, but it doesn't let a reader without a login download the 
 
 The folder for ROS's log files is missing.
 
-- **Check:** `ls -ld ~/robot-data`
-- **Fix:** `mkdir -p ~/robot-data`, or set [`ROBOT_DATA`](setup.md#all-settings) to the folder that you use ([step 8](setup.md#8-the-folder-for-logs)).
+- **Check:** `docker compose config` shows the folder as the `source` under the bringup's `volumes`, by default `~/robot-data`. `ls -ld` that folder.
+- **Fix:** create that folder as the first user, for example `mkdir -p ~/robot-data`, or set [`ROBOT_DATA`](setup.md#all-settings) to the folder that you use ([step 8](setup.md#8-the-folder-for-logs)).
 - **Then:** `docker compose up -d` creates the containers.
 
 ### Compose stops with *error gathering device information* for `/dev/teensy` or `/dev/rplidar`
 
 A serial device that the settings name isn't there.
 
-- **Check:** `ls -l /dev/teensy /dev/rplidar` and `lsusb`
+- **Check:** `docker compose config` shows each service's device under `devices`, by default `/dev/teensy` and `/dev/rplidar`. `ls -l` the device that the message names, and `lsusb`.
 - **Fix:** plug the device in, and install the udev rules ([step 7](setup.md#7-stable-device-names)). On a robot without a lidar, remove [`COMPOSE_PROFILES=lidar`](setup.md#all-settings) from [`.env`](setup.md#when-compose-reads-env).
 - **Then:** `ls -l` shows each name as a link to the kernel's device, and `docker compose up -d` creates the containers.
 
@@ -79,8 +79,8 @@ The user in the container isn't in the group that owns the Teensy's device ([Why
 
 The user in the container, with the user ID 1000, can't write into the folder for logs.
 
-- **Check:** `ls -ldn ~/robot-data ~/robot-data/log`. UID 1000 must be able to write, for example as the owner `1000` with `drwx`.
-- **Fix:** `sudo chown -R 1000:1000 ~/robot-data`, then `sudo chmod -R u+rwX ~/robot-data`, then `docker compose up -d`.
+- **Check:** `docker compose config` shows the folder as the `source` under the bringup's `volumes`, by default `~/robot-data`. `ls -ldn` that folder and its folder `log`. UID 1000 must be able to write to both, for example as the owner `1000` with `drwx`.
+- **Fix:** change only these two folders, here for the default: `sudo chown 1000:1000 ~/robot-data ~/robot-data/log`, then `sudo chmod u+rwx ~/robot-data ~/robot-data/log`, then `docker compose up -d`.
 - **Then:** `docker compose ps -a` shows the bringup as `Up`.
 
 ### The bringup or the lidar stops with *unable to contact ROS master*
@@ -153,13 +153,14 @@ The rest of this entry is for a robot with a lidar and with the ROS master on th
 
 - **Check:** `docker compose ps -a` lists the service [`lidar`](setup.md#how-composeyaml-uses-the-settings) with the status `Up`.
 - **Fix:** if the list has no `lidar`, first make sure that the ROS master runs on the PC: [`roscore`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore) is started there, and [`ROS_MASTER_URI`](setup.md#all-settings) in [`.env`](setup.md#when-compose-reads-env) has the PC's address ([The ROS master](usage.md#the-ros-master)). Then set [`COMPOSE_PROFILES=lidar`](setup.md#all-settings) in `.env` and run `docker compose up -d`. If the list shows `lidar` as `Exited`, `docker compose logs lidar` prints why.
+- **If the list shows `lidar` as `Up`:** the driver runs, but no scan arrives. `docker compose logs lidar` shows whether the driver reached the lidar: after its start, it prints the lidar's serial number and its health. On the PC, `rostopic info /diffbot/scan` shows whether the driver registered the topic. On the Raspberry Pi, `docker compose exec bringup /entrypoint.sh rostopic hz /diffbot/scan` shows whether scans arrive there. Scans on the Raspberry Pi but not on the PC point to the network, as in [the entry for `rostopic hz`](#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet).
 - **Then:** on the PC, `rostopic hz /diffbot/scan` prints lines with `average rate:`.
 
 ## Logging in and Docker's permissions
 
 ### SSH can't connect
 
-- **Check:** the router lists the Raspberry Pi. The first boot takes a few minutes.
+- **Check:** the router lists the Raspberry Pi. The first boot takes a few minutes. The SSH commands of this section run on the PC.
 - **Fix:** wait. If the Raspberry Pi never appears, check the Wi-Fi name and password in Imager and write the card again.
 - **Then:** `ssh <user>@<robot-ip>` asks for the password.
 
@@ -167,7 +168,7 @@ The rest of this entry is for a robot with a lidar and with the ROS master on th
 
 The Raspberry Pi announces its name with the service Avahi, which the first boot installs. Without a network at the first boot, that installation fails, and `cloud-init status --wait` ends with `status: error`.
 
-- **Check:** `ssh <user>@<robot-ip>` works with the IP address from the router's list.
+- **Check:** on the PC, `ssh <user>@<robot-ip>` works with the IP address from the router's list.
 - **Fix:** log in with the IP address and install the service: `sudo apt install avahi-daemon`
 - **Then:** `ssh <user>@<hostname>.local` connects, from PCs that look up `.local` names.
 
