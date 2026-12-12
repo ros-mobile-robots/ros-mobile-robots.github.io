@@ -14,7 +14,7 @@ The robot's Docker image is defined in the diffbot repository's [`.docker/robot`
 
 A [catkin workspace](https://wiki.ros.org/catkin/workspaces) is a folder whose `src` folder holds the source code of ROS packages, which catkin builds together. The image has one, with the diffbot repository and the two fetched repositories in `src` ([folders in the container](setup.md#6-the-diffbot-repository)). The dev container on your PC has its own.
 
-Which packages are built is a list in the Dockerfile ([lines 58–61]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L58-L61)): the packages that the bringup and the lidar need, for both robots.
+Which packages are built is a list in the Dockerfile ([lines 58–61]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L58-L61)): the packages that the bringup and the lidar need, for both robots. The copy of the diffbot repository in `src` holds all of its packages, also those for Gazebo and navigation, but catkin builds only the listed ones.
 
 ```dockerfile title="Dockerfile" linenums="58"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/Dockerfile:58:61"
@@ -34,21 +34,27 @@ CI builds the image and publishes it ([How it's published](#how-its-published)).
 
 ### The same inputs for both builds
 
-CI builds the image twice, once per processor architecture, on two computers ([How it's tested](#how-its-tested)). Three inputs of the build come from outside the diffbot repository. Two of them are named by their content, so both builds get the same files, also when one of the two builds runs again later. The third is named by a release tag:
+CI builds the image twice, once per processor architecture, on two computers ([How it's tested](#how-its-tested)). Three inputs of the build come from outside the diffbot repository. The base images are named by the digest of their index, which pins one image per architecture: each build gets the image for its own architecture, also when it runs again later. The lidar driver is named by a commit, the same source for both builds. Remo's model is named by a release tag:
 
 | Input | How the build names it | Where |
 |:--|:--|:--|
-| The two base images, [`ubuntu:20.04`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L24) and [`ros:noetic-ros-base`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L31) | By tag and digest. A digest is a checksum of an image's content, so it names exactly one content, whatever the tag points to by now | The [Dockerfile](#how-the-image-is-built)'s two [`FROM`](https://github.com/moby/buildkit/blob/v0.26.1/frontend/dockerfile/docs/reference.md#from) lines |
+| The two base images, [`ubuntu:20.04`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L24) and [`ros:noetic-ros-base`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L31) | By tag and the digest of the image's index, the list with one image per architecture. A digest is a checksum of the content, so it names exactly one index, whatever the tag points to by now | The [Dockerfile](#how-the-image-is-built)'s two [`FROM`](https://github.com/moby/buildkit/blob/v0.26.1/frontend/dockerfile/docs/reference.md#from) lines |
 | The lidar driver [`rplidar_ros`]({{ robot_container_src_url }}/remo_robot.repos#L2-L9) | By one commit of its branch `noetic-devel`. A commit names exactly one state of the code | [`remo_robot.repos`]({{ robot_container_src_url }}/remo_robot.repos) |
 | Remo's model [`remo_description`]({{ robot_container_src_url }}/remo_robot.repos#L14-L21) | By the release tag `2.5.0`. A tag is a name for a commit. It selects one version, but it isn't a checksum of the content | `remo_robot.repos` |
 
-These lines of the Dockerfile explain the digests and name the first base image ([lines 12–24]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L12-L24)). The second `FROM` line, in line 31, names the ROS image the same way:
+These lines of the Dockerfile explain the digests and name the first base image ([lines 12–24]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L12-L24)):
 
 ```dockerfile title="Dockerfile" linenums="12"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/Dockerfile:12:24"
 ```
 
-Each digest is the one of the image's index. An index is the list that holds one image per processor architecture. Docker reads the index and picks the image for the computer that builds, so the same line works on the arm64 and on the amd64 computer.
+The second `FROM` line names the ROS image the same way ([lines 30–31]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L30-L31)):
+
+```dockerfile title="Dockerfile" linenums="30"
+--8<-- "{{ robot_container_src_raw }}/.docker/robot/Dockerfile:30:31"
+```
+
+Each digest is the one of the image's index. An index is the list that holds one image per processor architecture. Docker reads the index and picks the image for the platform that it builds for, by default the platform of the computer that builds. So the same line works on the arm64 and on the amd64 computer, and each build starts from a different image of the same index.
 
 `remo_robot.repos` lists the two repositories that [vcstool](../../packages/packages-setup.md#source-dependencies) fetches, with the lidar driver's commit and the model's release tag in the [`version`]({{ robot_container_src_url }}/remo_robot.repos#L9-L21) fields:
 
