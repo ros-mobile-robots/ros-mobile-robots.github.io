@@ -8,7 +8,6 @@ Run from the repository root: python -m unittest discover -s tests
 from collections import defaultdict
 from fractions import Fraction
 import importlib.util
-import json
 import math
 from pathlib import Path
 import re
@@ -23,6 +22,7 @@ from typing import Protocol
 from typing import Sequence
 from typing import Set
 from typing import Tuple
+from typing import TYPE_CHECKING
 import unittest
 from xml.etree import ElementTree
 
@@ -43,9 +43,13 @@ from figure_styles import key_of  # noqa: E402
 from figure_styles import length as css_length  # noqa: E402
 from figure_styles import Look  # noqa: E402
 from figure_styles import LOOKS  # noqa: E402
+from figure_styles import PAGE_BACKGROUND  # noqa: E402
 from figure_styles import rules_for  # noqa: E402
 from figure_styles import stroke_shows  # noqa: E402
 from figure_styles import winning_declarations  # noqa: E402
+
+if TYPE_CHECKING:
+    from board_drawings import Box
 
 TESTS_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'noise-at-rest-tests.md'
 NOISE_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'noise-and-covariance.md'
@@ -195,7 +199,6 @@ EXPECTED_DURATION_SECONDS = 180
 EXPECTED_SAMPLE_RATE_HZ = 50
 # The measured data that the script reads, as a path from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
-MEASURED_RECORD = ROOT / MEASURED_DATA / 'imu-noise-remo-yaw-rate-at-rest.json'
 # The page's section about the figure, and the equation in it that squares the setting
 REPORT_TO_EKF_SECTION = 'From the report to the EKF'
 PAGE_SETTING_EQUATION = re.compile(
@@ -223,7 +226,8 @@ COMPARISON_NOTE_START = 'drawn to scale'
 MEASURED_INTERVAL_CLASS = 'measured-interval'
 SETTING_INTERVAL_CLASS = 'setting-interval'
 COMPARED_LINE_CLASS = 'compared-line'
-# The figure's own classes, each with the element that draws it. No other include styles them
+# Three of the figure's own classes, each with the element that draws it: the two intervals and
+# the comparison's line. No other include of this script gives them a stroke
 RESERVED_PARTS = (('rect', MEASURED_INTERVAL_CLASS), ('rect', SETTING_INTERVAL_CLASS),
                   ('path', COMPARED_LINE_CLASS))
 ZERO_GUIDE_CLASS = 'zero-guide'
@@ -334,10 +338,10 @@ def two_steps(figures: ModuleType) -> Sequence[Any]:
 class ConnectionBoxes(NamedTuple):
     """The example boxes of the tests of connection(): two above each other, two side by side."""
 
-    upper: Any
-    lower: Any
-    left: Any
-    right: Any
+    upper: 'Box'
+    lower: 'Box'
+    left: 'Box'
+    right: 'Box'
 
 
 def connection_boxes(figures: ModuleType) -> ConnectionBoxes:
@@ -364,8 +368,8 @@ class ReadError(ValueError):
     """The page, the include or a drawing lacks something that a test reads from it."""
 
 
-class DrawnPoint(NamedTuple):
-    """A position that a drawing wrote, in SVG coordinates."""
+class SvgPoint(NamedTuple):
+    """A point of a drawing, in SVG units."""
 
     x: float
     y: float
@@ -395,14 +399,14 @@ class DrawnBox(NamedTuple):
         """Return the x coordinate of the box's middle."""
         return self.x + self.width / 2
 
-    def holds(self, point: DrawnPoint) -> bool:
+    def holds(self, point: SvgPoint) -> bool:
         """Return whether the point lies in the box or on its edge."""
         return (self.x - SVG_COORDINATE_TOLERANCE <= point.x
                 <= self.right + SVG_COORDINATE_TOLERANCE
                 and self.y - SVG_COORDINATE_TOLERANCE <= point.y
                 <= self.bottom + SVG_COORDINATE_TOLERANCE)
 
-    def has_on_its_edge(self, point: DrawnPoint) -> bool:
+    def has_on_its_edge(self, point: SvgPoint) -> bool:
         """Return whether the point lies on one of the box's four edges."""
         on_a_vertical_edge = any(abs(point.x - edge) <= SVG_COORDINATE_TOLERANCE
                                  for edge in (self.x, self.right))
@@ -419,18 +423,19 @@ class DrawnBox(NamedTuple):
 class DrawnText(NamedTuple):
     """A line of text that a drawing wrote: its anchor point and side, its class, its words."""
 
-    position: DrawnPoint
+    position: SvgPoint
     css_class: str
     anchor: str  # start, middle or end: the side of the text at which its position lies
     content: str
 
 
 class DrawnArrow(NamedTuple):
-    """An arrow that a drawing wrote: its line's CSS class, its start and its head's tip."""
+    """An arrow that a drawing wrote: its line's and its head's CSS classes, its start, its tip."""
 
     line_class: str
-    start: DrawnPoint
-    tip: DrawnPoint
+    head_class: str
+    start: SvgPoint
+    tip: SvgPoint
 
 
 class DrawnCell(NamedTuple):
@@ -516,20 +521,53 @@ def layout_styles(include_text: str, css_class: str,
     return styles
 
 
+def stroke_is_dashed(style: Dict[str, str]) -> bool:
+    """Return whether a style dashes its stroke with a dash and a gap, both longer than 0.
+
+    A stroke without a pattern is solid. A ReadError says that the pattern is of another form,
+    such as a dash and a gap of 0, which draws a solid line.
+    """
+    pattern = dash_pattern(style)
+    if not pattern:
+        return False
+    if len(pattern) == 2 and all(part > 0 for part in pattern):
+        return True
+    raise ReadError(f'the dash pattern {pattern} is neither solid nor a dash and a gap')
+
+
 def line_is_dashed(include_text: str, css_class: str, layout: str) -> bool:
     """Return whether a layout draws the lines of a class dashed.
 
     Every line of the class has to show its stroke in both color schemes, and all of them
-    dashed or all of them solid. A ReadError says that one doesn't.
+    dashed with a dash and a gap, or all of them solid. A ReadError says that one doesn't.
     """
     styles = [style for of_the_look in layout_styles(include_text, css_class, layout).values()
               for style in of_the_look]
     if not all(stroke_shows(style) for style in styles):
         raise ReadError(f'a .{css_class} of the layout {layout} shows no stroke')
-    dashed = {bool(dash_pattern(style)) for style in styles}
+    dashed = {stroke_is_dashed(style) for style in styles}
     if len(dashed) != 1:
         raise ReadError(f'the lines .{css_class} of the layout {layout} are dashed in some looks')
     return dashed.pop()
+
+
+def fill_shows(style: Dict[str, str]) -> bool:
+    """Return whether a style paints its area: neither none nor transparent nor the page's color.
+
+    Its opacity is above 0 as well.
+    """
+    return (style['fill'] not in ('none', 'transparent', PAGE_BACKGROUND)
+            and float(style.get('fill-opacity', '1')) > 0)
+
+
+def heads_are_painted(include_text: str, head_class: str, layout: str) -> bool:
+    """Return whether every arrowhead of a class in a layout paints its area in both schemes.
+
+    A ReadError says that the layout has no such head, or that one doesn't show in both
+    schemes of the layout's block (layout_styles()).
+    """
+    styles = layout_styles(include_text, head_class, layout)
+    return all(fill_shows(style) for of_the_look in styles.values() for style in of_the_look)
 
 
 def subject_names_class(selector: str, css_class: str) -> bool:
@@ -576,7 +614,7 @@ def drawn_box(drawing: ElementTree.Element, css_class: str) -> DrawnBox:
 
 def drawn_texts(drawing: ElementTree.Element) -> List[DrawnText]:
     """Return a drawing's lines of text, each with the words of all its spans."""
-    return [DrawnText(DrawnPoint(float(text.get('x') or 'nan'), float(text.get('y') or 'nan')),
+    return [DrawnText(SvgPoint(float(text.get('x') or 'nan'), float(text.get('y') or 'nan')),
                       text.get('class') or '', text.get('text-anchor') or 'start',
                       ''.join(text.itertext()))
             for text in drawing.iter('text')]
@@ -599,12 +637,12 @@ def box_with_text(drawing: ElementTree.Element, text_start: str) -> DrawnBox:
     raise ReadError(f'no framed box holds a text that starts with {text_start!r}')
 
 
-def path_start(path: ElementTree.Element) -> DrawnPoint:
+def path_start(path: ElementTree.Element) -> SvgPoint:
     """Return the point at which a path of a drawing starts."""
     start = re.match(rf'M({SVG_NUMBER}),({SVG_NUMBER})', path.get('d') or '')
     if start is None:
         raise ReadError(f"the path {path.get('d')!r} doesn't start with a point")
-    return DrawnPoint(float(start[1]), float(start[2]))
+    return SvgPoint(float(start[1]), float(start[2]))
 
 
 def drawn_line_arrows(drawing: ElementTree.Element) -> List[DrawnArrow]:
@@ -617,7 +655,7 @@ def drawn_line_arrows(drawing: ElementTree.Element) -> List[DrawnArrow]:
             line_class = head_class[:-len('-head')] + '-line'
             if index == 0 or paths[index - 1].get('class') != line_class:
                 raise ReadError(f'the arrowhead {head_class} has no {line_class} before it')
-            arrows.append(DrawnArrow(line_class, path_start(paths[index - 1]),
+            arrows.append(DrawnArrow(line_class, head_class, path_start(paths[index - 1]),
                                      path_start(head)))
     return arrows
 
@@ -668,10 +706,10 @@ def interval_label(drawing: ElementTree.Element, interval: DrawnBox) -> str:
     return labels[0]
 
 
-def italic_words(drawing: ElementTree.Element, box: DrawnBox) -> List[str]:
-    """Return the words set as variables, in italics, in the lines anchored in the box."""
+def variable_words(drawing: ElementTree.Element, box: DrawnBox) -> List[str]:
+    """Return the words that the lines anchored in the box mark with the class variable."""
     return [span.text or '' for text in drawing.iter('text')
-            if box.holds(DrawnPoint(float(text.get('x') or 'nan'), float(text.get('y') or 'nan')))
+            if box.holds(SvgPoint(float(text.get('x') or 'nan'), float(text.get('y') or 'nan')))
             for span in text.iter('tspan') if span.get('class') == 'variable']
 
 
@@ -710,7 +748,7 @@ def connection_parts(drawing: ElementTree.Element) -> Dict[str, DrawnBox]:
             COVARIANCE_PART: above_the_field_name}
 
 
-def part_at(parts: Dict[str, DrawnBox], point: DrawnPoint) -> str:
+def part_at(parts: Dict[str, DrawnBox], point: SvgPoint) -> str:
     """Return the name of the part that an arrow's end at the point touches, or "nothing"."""
     for name, box in parts.items():
         touches = box.holds(point) if name == COVARIANCE_PART else box.has_on_its_edge(point)
@@ -790,16 +828,21 @@ def remo_z_variance_text() -> str:
     return f'{remo_z_value(VARIANCE_ROW)} · {power_of_ten[1]}'
 
 
-def page_setting(quantity: str) -> str:
-    """Return a quantity of the equation with which the page's section squares the setting.
+class PageSetting(NamedTuple):
+    """The three quantities of the equation with which the page's section squares the setting."""
 
-    The quantity is standard_deviation, such as "0.02", decimal_variance, such as "0.0004",
-    or variance, such as "4 · 10⁻⁴".
-    """
+    standard_deviation: str  # such as "0.02", in rad/s
+    decimal_variance: str  # such as "0.0004", in (rad/s)²
+    variance: str  # such as "4 · 10⁻⁴", in (rad/s)²
+
+
+def page_setting() -> PageSetting:
+    """Return the quantities of the equation with which the page's section squares the setting."""
     equation = PAGE_SETTING_EQUATION.search(page_section(REPORT_TO_EKF_SECTION))
     if equation is None:
         raise ReadError(f'the section {REPORT_TO_EKF_SECTION!r} has no equation of the setting')
-    return equation[quantity]
+    return PageSetting(equation['standard_deviation'], equation['decimal_variance'],
+                       equation['variance'])
 
 
 class TestIncludes(unittest.TestCase):
@@ -1321,13 +1364,6 @@ def level_line_heights(svg: ElementTree.Element, css_class: str, frame: Frame) -
             if frame.holds((start_x + end_x) / 2, y):
                 heights.append(y)
     return heights
-
-
-class SvgPoint(NamedTuple):
-    """A point of a drawing, in SVG units."""
-
-    x: float
-    y: float
 
 
 def text_positions(svg: ElementTree.Element, label: str) -> List[SvgPoint]:
@@ -2984,7 +3020,7 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_each_layout_draws_the_measured_interval_to_the_scale_of_the_settings(self) -> None:
         """Compare the two intervals' widths with the ratio of the page's values."""
         measured = float(remo_z_value(STD_DEV_ROW))
-        setting = float(page_setting('standard_deviation'))
+        setting = float(page_setting().standard_deviation)
         for layout, drawing in report_to_ekf_drawings().items():
             measured_interval = drawn_box(drawing, MEASURED_INTERVAL_CLASS)
             setting_interval = drawn_box(drawing, SETTING_INTERVAL_CLASS)
@@ -3013,7 +3049,7 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_each_layout_labels_each_interval_with_its_name_and_its_own_reach(self) -> None:
         """Read the line above each interval and compare it with the page's value for it."""
         measured = remo_z_value(STD_DEV_ROW)
-        setting = page_setting('standard_deviation')
+        setting = page_setting().standard_deviation
         expected_labels = {MEASURED_INTERVAL_CLASS: f'Measured at rest (s) ±{measured} rad/s',
                            SETTING_INTERVAL_CLASS: f'Firmware setting (σ) ±{setting} rad/s'}
         for layout, drawing in report_to_ekf_drawings().items():
@@ -3024,7 +3060,7 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_each_layout_has_one_tick_at_each_end_of_the_settings_interval_and_at_zero(
             self) -> None:
         """Compare the three ticks and their signed labels with the setting's interval."""
-        setting = page_setting('standard_deviation')
+        setting = page_setting().standard_deviation
         expected_labels = (f'−{setting}', '0', f'+{setting}')
         for layout, drawing in report_to_ekf_drawings().items():
             interval = drawn_box(drawing, SETTING_INTERVAL_CLASS)
@@ -3071,7 +3107,7 @@ class TestReportToEkfFigure(unittest.TestCase):
 
     def test_each_layouts_comparison_says_how_many_times_as_wide_the_setting_is(self) -> None:
         """Find the rounded ratio of the page's two standard deviations in the comparison."""
-        ratio = (float(page_setting('standard_deviation'))
+        ratio = (float(page_setting().standard_deviation)
                  / float(remo_z_value(STD_DEV_ROW)))
         for layout, drawing in report_to_ekf_drawings().items():
             panel = box_with_text(drawing, COMPARISON_NOTE_START)
@@ -3094,15 +3130,21 @@ class TestReportToEkfFigure(unittest.TestCase):
 
     def test_each_layout_sets_the_symbols_of_the_intervals_and_the_setting_in_italics(
             self) -> None:
-        """Read the variables above each interval and on the setting's card."""
+        """Read the variables above each interval and on the setting's card, and their style.
+
+        The class variable sets its words in italics in both color schemes of each layout.
+        """
         expected = {MEASURED_INTERVAL_CLASS: ['s'], SETTING_INTERVAL_CLASS: ['σ']}
         for layout, drawing in report_to_ekf_drawings().items():
-            symbols = {interval_class: italic_words(
+            symbols = {interval_class: variable_words(
                 drawing, above_interval(drawn_box(drawing, interval_class)))
                 for interval_class in expected}
             self.assertEqual(symbols, expected, layout)
             card = box_with_text(drawing, SETTING_CARD_TITLE)
-            self.assertEqual(italic_words(drawing, card), ['σ'], layout)
+            self.assertEqual(variable_words(drawing, card), ['σ'], layout)
+            styles = layout_styles(report_to_ekf_text(), 'variable', layout)
+            self.assertEqual({style['font-style'] for of_the_look in styles.values()
+                              for style in of_the_look}, {'italic'}, layout)
 
     def test_each_layouts_setting_card_shows_the_variance_as_the_square_of_the_setting(
             self) -> None:
@@ -3110,8 +3152,8 @@ class TestReportToEkfFigure(unittest.TestCase):
         expected_rows = {
             SETTING_CARD_TITLE: '',
             'angular_velocity_variance': '',
-            'variance σ²': f"{page_setting('variance')} {VARIANCE_UNIT}",
-            '': f"= ({page_setting('standard_deviation')} rad/s)²",
+            'variance σ²': f'{page_setting().variance} {VARIANCE_UNIT}',
+            '': f'= ({page_setting().standard_deviation} rad/s)²',
         }
         for layout, drawing in report_to_ekf_drawings().items():
             card = box_with_text(drawing, SETTING_CARD_TITLE)
@@ -3120,9 +3162,9 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_pages_equation_squares_the_standard_deviation_to_the_firmwares_variance(
             self) -> None:
         """Compare the decimal variance with the square, the power of ten and the setting."""
-        decimal_variance = float(page_setting('decimal_variance'))
-        self.assertAlmostEqual(decimal_variance, float(page_setting('standard_deviation')) ** 2)
-        self.assertAlmostEqual(decimal_variance, power_of_ten_value(page_setting('variance')))
+        decimal_variance = float(page_setting().decimal_variance)
+        self.assertAlmostEqual(decimal_variance, float(page_setting().standard_deviation) ** 2)
+        self.assertAlmostEqual(decimal_variance, power_of_ten_value(page_setting().variance))
         self.assertAlmostEqual(decimal_variance,
                                load_script().FIRMWARE_ANGULAR_VELOCITY_VARIANCE)
 
@@ -3149,7 +3191,7 @@ class TestReportToEkfFigure(unittest.TestCase):
 
     def test_each_layout_has_the_setting_on_the_diagonal_and_zero_elsewhere(self) -> None:
         """Compare the nine values with the page's variance at 0, 4 and 8."""
-        setting = page_setting('variance')
+        setting = page_setting().variance
         expected_values = [setting if index in COVARIANCE_DIAGONAL_INDICES else '0'
                            for index in range(COVARIANCE_SIZE ** 2)]
         for layout, drawing in report_to_ekf_drawings().items():
@@ -3185,11 +3227,15 @@ class TestReportToEkfFigure(unittest.TestCase):
         """Compare every arrow's two parts, its dashed or solid line and its label.
 
         In each layout, both comparison paths have a visible dashed stroke. The check fails
-        if the stroke's rule applies only to the narrow layout or only to rectangles.
+        if the stroke's rule applies only to the narrow layout or only to rectangles. Every
+        arrowhead paints its area in both color schemes.
         """
         for layout, drawing in report_to_ekf_drawings().items():
             self.assertEqual(drawn_connections(drawing, layout), sorted(EXPECTED_CONNECTIONS),
                              layout)
+            for head_class in {arrow.head_class for arrow in drawn_line_arrows(drawing)}:
+                self.assertTrue(heads_are_painted(report_to_ekf_text(), head_class, layout),
+                                f'{head_class} {layout}')
 
     def test_caption_gives_each_line_style_the_meaning_that_its_connections_have(self) -> None:
         """Find one sentence for the dashed and one for the solid arrow in the caption."""
@@ -3199,7 +3245,7 @@ class TestReportToEkfFigure(unittest.TestCase):
         self.assertEqual(meanings, {'dashed': 'comparison by hand',
                                     'solid': 'value in the message'})
 
-    def test_each_layouts_intervals_differ_by_a_dashed_edge_as_well_as_by_their_color(
+    def test_each_layout_draws_the_settings_interval_with_a_dashed_edge_and_the_other_solid(
             self) -> None:
         """Check the dash of the two interval classes in the rules of each layout."""
         for layout in LAYOUT_WIDTHS:
@@ -3208,9 +3254,13 @@ class TestReportToEkfFigure(unittest.TestCase):
             self.assertFalse(line_is_dashed(report_to_ekf_text(), MEASURED_INTERVAL_CLASS, layout),
                              layout)
 
-    def test_only_the_report_to_ekf_include_has_the_rules_of_its_intervals_and_dashed_arrows(
+    def test_no_other_include_of_the_script_strokes_the_intervals_or_the_comparison_line(
             self) -> None:
-        """Probe each drawing of each include with an element of each of the figure's classes."""
+        """Probe each drawing of the script's includes with the intervals and the comparison line.
+
+        The probes are a rect of each interval's class and a path of the comparison line's class.
+        Any declaration of a stroke counts, also stroke:none.
+        """
         for include_name in INCLUDE_NAMES:
             text = (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
             for part_name, css_class in RESERVED_PARTS:
@@ -3240,6 +3290,21 @@ class TestReportToEkfFigure(unittest.TestCase):
             with self.assertRaises(ReadError, msg=layout):
                 line_is_dashed(hidden, COMPARED_LINE_CLASS, layout)
 
+    def test_a_dash_pattern_without_a_gap_is_found(self) -> None:
+        """Give the comparison lines a dash of 4 and a gap of 0, which draw a solid line."""
+        rule = f'.lv-noise .lv-fig path.{COMPARED_LINE_CLASS}{{stroke-dasharray:4 0}}'
+        solid = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            with self.assertRaises(ReadError, msg=layout):
+                line_is_dashed(solid, COMPARED_LINE_CLASS, layout)
+
+    def test_an_arrowhead_without_paint_is_found(self) -> None:
+        """Take the comparison's arrowheads their fill, and expect them to be found unpainted."""
+        rule = '.lv-noise .lv-fig path.compared-head{fill:none}'
+        unpainted = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            self.assertFalse(heads_are_painted(unpainted, 'compared-head', layout), layout)
+
     def test_a_rule_that_hides_the_comparison_lines_of_their_element_is_found(self) -> None:
         """Hide the lines with a rule for path.compared-line, and expect no dash to be read."""
         rule = f'.lv-noise .lv-fig path.{COMPARED_LINE_CLASS}{{stroke:none}}'
@@ -3263,8 +3328,8 @@ class TestReportToEkfFigure(unittest.TestCase):
             for css_class in ('item', 'cell', MARKED_CELL_CLASS, MEASURED_INTERVAL_CLASS,
                               SETTING_INTERVAL_CLASS):
                 for box in drawn_boxes(drawing, css_class):
-                    self.assertTrue(whole_drawing.holds(DrawnPoint(box.x, box.y))
-                                    and whole_drawing.holds(DrawnPoint(box.right, box.bottom)),
+                    self.assertTrue(whole_drawing.holds(SvgPoint(box.x, box.y))
+                                    and whole_drawing.holds(SvgPoint(box.right, box.bottom)),
                                     f'{box} in {layout}')
 
     def test_layouts_are_300_and_540_units_wide(self) -> None:
@@ -3290,13 +3355,18 @@ class TestReportToEkfFigure(unittest.TestCase):
                       page_section(REPORT_TO_EKF_SECTION))
 
     def test_measured_record_has_the_values_of_the_pages_table_for_the_teensy_4_0(self) -> None:
-        """Compare the record that the script reads with the page's table and its column."""
-        record = json.loads(MEASURED_RECORD.read_text(encoding='utf-8'))
+        """Compare the record that the script reads with the page's table and its column.
+
+        The variance is compared within a millionth of the table's value, which the table
+        gives with four digits.
+        """
         measured = load_script().remo_yaw_rate_at_rest()
-        self.assertEqual((record['board'], record['axis']), (RESULTS_BOARD, 'z'))
+        self.assertEqual((measured.robot, measured.board, measured.axis),
+                         ('Remo', RESULTS_BOARD, 'z'))
         self.assertEqual(measured.mean, float(remo_z_value(BIAS_ROW)))
         self.assertEqual(measured.standard_deviation, float(remo_z_value(STD_DEV_ROW)))
-        self.assertEqual(f'{measured.variance * 1e7:.3f}', remo_z_value(VARIANCE_ROW))
+        table_variance = power_of_ten_value(remo_z_variance_text())
+        self.assertAlmostEqual(measured.variance, table_variance, delta=table_variance * 1e-6)
 
     def test_connection_runs_down_between_boxes_that_stand_above_each_other(self) -> None:
         """Connect the upper example box with the lower one."""

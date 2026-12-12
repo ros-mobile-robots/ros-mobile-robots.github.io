@@ -2,11 +2,13 @@
 
 The pages are docs/theory/preliminaries/noise-and-covariance.md, which explains the bias, the
 noise and what a filter does with a variance, docs/packages/imu/noise-at-rest.md, the page of
-the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository, and
-docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests. The tool's page
-shows the figures of the stamps and of the tilt, the tests page the figure of the three
-readings and the includes whose names contain "test", and the theory page the others. The
-script writes these includes, which follow the site's light and dark colors:
+the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository,
+docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests, and
+docs/packages/imu/driver-bno055.md, the BNO055's page. The tool's page shows the figures of the
+stamps and of the tilt, the tests page the figure of the three readings and the includes whose
+names contain "test", the BNO055's page the figure from the report to the EKF, and the theory
+page the others. The script writes these includes, which follow the site's light and dark
+colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
   the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
@@ -2096,12 +2098,16 @@ class Estimate(NamedTuple):
                 / math.sqrt(2 * math.pi * variance))
 
 
+# The firmware's angular_velocity_variance, in (rad/s)^2:
+# diffbot_firmware/lib/config/diffbot_base_config.h, line 75, at the commit that mkdocs.yml pins
+# as imu_noise_src_url
+FIRMWARE_ANGULAR_VELOCITY_VARIANCE = Fraction(4, 10000)
 # The example of the page's section: the wheel odometry's yaw rate plays the prediction, and
 # the IMU's is the measurement. The two yaw rates are example values. The two variances are
 # settings: the last value of the drive controller's twist_covariance_diagonal, and the
 # firmware's angular_velocity_variance
 CORRECTION_PREDICTION = Estimate(Fraction(50, 100), Fraction(3, 100))
-CORRECTION_MEASUREMENT = Estimate(Fraction(46, 100), Fraction(4, 10000))
+CORRECTION_MEASUREMENT = Estimate(Fraction(46, 100), FIRMWARE_ANGULAR_VELOCITY_VARIANCE)
 
 
 def kalman_gain(prediction: Estimate, measurement: Estimate) -> Fraction:
@@ -3353,8 +3359,11 @@ REPORT_TO_EKF_RULES = (
 
 
 class ReportRow(NamedTuple):
-    """One axis of the report's table of the angular velocity."""
+    """One axis of the report's table of the angular velocity, with the run it comes from."""
 
+    robot: str
+    board: str
+    axis: str
     mean: float  # rad/s, the estimate of the bias
     standard_deviation: float  # rad/s
     variance: float  # (rad/s)^2
@@ -3363,9 +3372,6 @@ class ReportRow(NamedTuple):
 # Remo's row z at rest with its Teensy 4.0: one record with the run, the board and the units
 REMO_YAW_RATE_FILE = 'scripts/figures/data/imu-noise-remo-yaw-rate-at-rest.json'
 REPORT_VARIANCE_DECIMALS = 3  # before the power of ten, as the report prints a variance
-# The firmware's angular_velocity_variance: diffbot_firmware/lib/config/diffbot_base_config.h,
-# line 75, at the commit that mkdocs.yml pins as imu_noise_src_url
-FIRMWARE_ANGULAR_VELOCITY_VARIANCE = 4.0e-4  # (rad/s)^2
 FIRMWARE_STANDARD_DEVIATION = math.sqrt(FIRMWARE_ANGULAR_VELOCITY_VARIANCE)  # rad/s
 # diffbot_firmware/lib/imu/imu_publisher.h, lines 220-224 at the same commit, writes the setting
 # to the diagonal of the message's angular_velocity_covariance, a matrix stored row by row
@@ -3468,7 +3474,8 @@ def remo_yaw_rate_at_rest() -> ReportRow:
     """Return Remo's measured row z at rest, read from the record in the data folder."""
     with open(REMO_YAW_RATE_FILE, encoding='utf-8') as record_file:
         record = json.load(record_file)
-    return ReportRow(mean=record['mean_rad_per_s'],
+    return ReportRow(robot=record['robot'], board=record['board'], axis=record['axis'],
+                     mean=record['mean_rad_per_s'],
                      standard_deviation=record['standard_deviation_rad_per_s'],
                      variance=record['variance_rad2_per_s2'])
 
@@ -3562,7 +3569,7 @@ def report_rows(measured: ReportRow) -> Sequence[CardRow]:
 def setting_rows() -> Sequence[CardRow]:
     """Return the setting's name, its variance, and the standard deviation whose square it is."""
     return (CardRow('angular_velocity_variance', label_class='mono'),
-            CardRow('variance', variance_text(FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 0),
+            CardRow('variance', variance_text(float(FIRMWARE_ANGULAR_VELOCITY_VARIANCE), 0),
                     symbol=(Span('σ', 'variable'), Span('²'))),
             CardRow('', f'= ({FIRMWARE_STANDARD_DEVIATION:g} rad/s)²'))
 
@@ -3671,7 +3678,7 @@ def covariance_grid(figure: Figure, covariance: Box) -> None:
                     'cell-index strong' if is_read else 'cell-index')
         if element in VARIANCE_INDICES:
             figure.text(cell.middle_x, cell.y + 28,
-                        power_of_ten_text(FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 0),
+                        power_of_ten_text(float(FIRMWARE_ANGULAR_VELOCITY_VARIANCE), 0),
                         'strong' if is_read else '', 'middle')
         else:
             figure.text(cell.middle_x, cell.y + 28, '0', 'note', 'middle')
@@ -3723,7 +3730,8 @@ def report_to_ekf_figure(layout: ReportToEkfLayout, measured: ReportRow) -> Figu
     """Return a layout of the drawing from the measured row of the report to the EKF."""
     figure = Figure(layout.name, REPORT_TO_EKF_NAME, layout.height, layout.width,
                     layout.css_class)
-    value_card(figure, layout.report_card, "The report's row z, Remo at rest",
+    value_card(figure, layout.report_card,
+               f"The report's row {measured.axis}, {measured.robot} at rest",
                report_rows(measured))
     value_card(figure, layout.setting_card, "The firmware's setting", setting_rows())
     comparison_panel(figure, layout.comparison_panel, spread_intervals(measured),
@@ -3748,7 +3756,7 @@ def report_to_ekf_caption(measured: ReportRow) -> str:
             "to scale: the firmware setting's is about "
             f'{width_ratio(measured):.0f} times as wide as the measured one. '
             f'{ARROW_MEANINGS[ArrowKind.COMPARED]} {ARROW_MEANINGS[ArrowKind.MESSAGE_VALUE]} '
-            "The measured values are Remo's at rest, with its Teensy 4.0.")
+            f"The measured values are {measured.robot}'s at rest, with its {measured.board}.")
 
 
 def write_report_to_ekf() -> None:
