@@ -1,0 +1,261 @@
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-noise .lv-fig .horizon{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 4}
+.lv-noise .lv-fig .sensor-board{fill:var(--md-code-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-noise .lv-fig .force-parts{fill:none;stroke:var(--lv-wheels);stroke-opacity:.4;stroke-width:8;stroke-linejoin:miter}
+.lv-noise .lv-fig .tilt-angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-noise .lv-fig .right-angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .toward-viewer{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .toward-viewer-dot{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .divider{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 652" role="img" aria-labelledby="imu-noise-tilt-title"><title id="imu-noise-tilt-title">An accelerometer at rest, level and tilted by 5° about its x axis, seen along that axis. Level, the upward specific force of 9.81 m/s² lies on the z axis. Tilted, 9.773 m/s² of the force is along z and 0.855 m/s² along y</title>
+<text class="note" x="4.0" y="14.0" text-anchor="start">Example values: a sensor without bias, seen along</text>
+<text class="note" x="4.0" y="28.0" text-anchor="start">its x axis, which points at the viewer</text>
+<text class="strong" x="150.0" y="56.0" text-anchor="middle">Level</text>
+<path class="horizon" d="M30.0,254.0 H270.0"/>
+<path class="sensor-board" d="M95.0,261.0 L205.0,261.0 L205.0,247.0 L95.0,247.0 z"/>
+<text class="quiet" x="70.0" y="280.0" text-anchor="middle">sensor</text>
+<path class="force-parts" d="M150.0,254.0 L150.0,106.8 L150.0,106.8"/>
+<path class="frame-axis-line" d="M150.0,254.0 L250.0,254.0"/>
+<path class="frame-axis-head" d="M255.0,254.0 L248.0,258.2 L248.0,249.8 z"/>
+<text class="variable" x="266.0" y="259.0" text-anchor="middle">y</text>
+<path class="frame-axis-line" d="M150.0,254.0 L150.0,83.8"/>
+<path class="frame-axis-head" d="M150.0,78.8 L154.2,85.8 L145.8,85.8 z"/>
+<text class="variable" x="150.0" y="73.8" text-anchor="middle">z</text>
+<circle class="toward-viewer" cx="150.0" cy="254.0" r="5.5"/>
+<circle class="toward-viewer-dot" cx="150.0" cy="254.0" r="1.8"/>
+<text class="variable" x="153.0" y="276.0" text-anchor="middle">x</text>
+<path class="gravity-line" d="M150.0,248.0 L150.0,111.8"/>
+<path class="gravity-head" d="M150.0,106.8 L154.2,113.8 L145.8,113.8 z"/>
+<text class="strong" x="168.0" y="176.0" text-anchor="start">specific force:</text>
+<text class="strong" x="168.0" y="191.0" text-anchor="start">9.81 m/s²,</text>
+<text class="strong" x="168.0" y="206.0" text-anchor="start">straight up</text>
+<text class="strong" x="138.0" y="136.3" text-anchor="end">along z:</text>
+<text class="strong" x="138.0" y="151.3" text-anchor="end">all of it</text>
+<text class="strong" x="212.0" y="244.0" text-anchor="middle">along y: nothing</text>
+<text class="strong" x="150.0" y="304.0" text-anchor="middle">means x, y, z: 0, 0 and 9.81 m/s²</text>
+<text x="150.0" y="321.0" text-anchor="middle">their length: 9.810 m/s²</text>
+<text class="strong" x="150.0" y="362.0" text-anchor="middle">Tilted by 5° about the x axis</text>
+<path class="horizon" d="M30.0,560.0 H270.0"/>
+<path class="sensor-board" d="M95.8,571.8 L205.4,562.2 L204.2,548.2 L94.6,557.8 z"/>
+<text class="quiet" x="72.2" y="592.9" text-anchor="middle">sensor</text>
+<path class="force-parts" d="M150.0,560.0 L137.2,414.0 L150.0,412.9"/>
+<path class="frame-axis-line" d="M150.0,560.0 L249.6,551.3"/>
+<path class="frame-axis-head" d="M254.6,550.8 L248.0,555.6 L247.3,547.3 z"/>
+<text class="variable" x="265.6" y="554.9" text-anchor="middle">y</text>
+<path class="frame-axis-line" d="M150.0,560.0 L135.2,390.5"/>
+<path class="frame-axis-head" d="M134.7,385.5 L139.5,392.1 L131.2,392.9 z"/>
+<text class="variable" x="133.9" y="380.6" text-anchor="middle">z</text>
+<circle class="toward-viewer" cx="150.0" cy="560.0" r="5.5"/>
+<circle class="toward-viewer-dot" cx="150.0" cy="560.0" r="1.8"/>
+<text class="variable" x="153.0" y="582.0" text-anchor="middle">x</text>
+<path class="gravity-line" d="M150.0,554.0 L150.0,417.9"/>
+<path class="gravity-head" d="M150.0,412.9 L154.2,419.9 L145.8,419.9 z"/>
+<text class="strong" x="168.0" y="482.0" text-anchor="start">specific force:</text>
+<text class="strong" x="168.0" y="497.0" text-anchor="start">9.81 m/s²,</text>
+<text class="strong" x="168.0" y="512.0" text-anchor="start">straight up</text>
+<path class="tilt-angle" d="M238.0,560.0 A88.0,88.0 0 0 0 237.7,552.3"/>
+<path class="tilt-angle" d="M150.0,487.9 A72.1,72.1 0 0 0 143.7,488.2"/>
+<text x="242.0" y="576.0" text-anchor="start">5°</text>
+<path class="tilt-angle" d="M131.0,487.9 H147.0"/>
+<text x="128.0" y="491.9" text-anchor="end">5°</text>
+<path class="right-angle" d="M137.9,421.9 L145.9,421.2 L145.2,413.3"/>
+<text class="strong" x="125.2" y="442.3" text-anchor="end">along z:</text>
+<text class="strong" x="125.2" y="457.3" text-anchor="end">9.773 m/s²</text>
+<path class="tilt-angle" d="M144.0,406.9 L166.0,394.9"/>
+<text class="strong" x="170.0" y="386.9" text-anchor="start">then along y:</text>
+<text class="strong" x="170.0" y="401.9" text-anchor="start">0.855 m/s²</text>
+<text class="strong" x="150.0" y="610.0" text-anchor="middle">means x, y, z: 0, 0.855 and 9.773 m/s²</text>
+<text x="150.0" y="627.0" text-anchor="middle">their length: 9.810 m/s²</text>
+<path class="divider" d="M4,340 H296"/>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 332" role="img" aria-labelledby="imu-noise-tilt-wide-title"><title id="imu-noise-tilt-wide-title">An accelerometer at rest, level and tilted by 5° about its x axis, seen along that axis. Level, the upward specific force of 9.81 m/s² lies on the z axis. Tilted, 9.773 m/s² of the force is along z and 0.855 m/s² along y</title>
+<text class="note" x="4.0" y="14.0" text-anchor="start">Example values: a sensor without bias, seen along its x axis, which points at the viewer</text>
+<text class="strong" x="135.0" y="42.0" text-anchor="middle">Level</text>
+<path class="horizon" d="M15.0,240.0 H255.0"/>
+<path class="sensor-board" d="M80.0,247.0 L190.0,247.0 L190.0,233.0 L80.0,233.0 z"/>
+<text class="quiet" x="55.0" y="266.0" text-anchor="middle">sensor</text>
+<path class="force-parts" d="M135.0,240.0 L135.0,92.8 L135.0,92.8"/>
+<path class="frame-axis-line" d="M135.0,240.0 L235.0,240.0"/>
+<path class="frame-axis-head" d="M240.0,240.0 L233.0,244.2 L233.0,235.8 z"/>
+<text class="variable" x="251.0" y="245.0" text-anchor="middle">y</text>
+<path class="frame-axis-line" d="M135.0,240.0 L135.0,69.8"/>
+<path class="frame-axis-head" d="M135.0,64.8 L139.2,71.8 L130.8,71.8 z"/>
+<text class="variable" x="135.0" y="59.8" text-anchor="middle">z</text>
+<circle class="toward-viewer" cx="135.0" cy="240.0" r="5.5"/>
+<circle class="toward-viewer-dot" cx="135.0" cy="240.0" r="1.8"/>
+<text class="variable" x="138.0" y="262.0" text-anchor="middle">x</text>
+<path class="gravity-line" d="M135.0,234.0 L135.0,97.8"/>
+<path class="gravity-head" d="M135.0,92.8 L139.2,99.8 L130.8,99.8 z"/>
+<text class="strong" x="153.0" y="162.0" text-anchor="start">specific force:</text>
+<text class="strong" x="153.0" y="177.0" text-anchor="start">9.81 m/s²,</text>
+<text class="strong" x="153.0" y="192.0" text-anchor="start">straight up</text>
+<text class="strong" x="123.0" y="122.3" text-anchor="end">along z:</text>
+<text class="strong" x="123.0" y="137.3" text-anchor="end">all of it</text>
+<text class="strong" x="197.0" y="230.0" text-anchor="middle">along y: nothing</text>
+<text class="strong" x="135.0" y="290.0" text-anchor="middle">means x, y, z: 0, 0 and 9.81 m/s²</text>
+<text x="135.0" y="307.0" text-anchor="middle">their length: 9.810 m/s²</text>
+<text class="strong" x="405.0" y="42.0" text-anchor="middle">Tilted by 5° about the x axis</text>
+<path class="horizon" d="M285.0,240.0 H525.0"/>
+<path class="sensor-board" d="M350.8,251.8 L460.4,242.2 L459.2,228.2 L349.6,237.8 z"/>
+<text class="quiet" x="327.2" y="272.9" text-anchor="middle">sensor</text>
+<path class="force-parts" d="M405.0,240.0 L392.2,94.0 L405.0,92.8"/>
+<path class="frame-axis-line" d="M405.0,240.0 L504.6,231.3"/>
+<path class="frame-axis-head" d="M509.6,230.8 L503.0,235.6 L502.3,227.3 z"/>
+<text class="variable" x="520.6" y="234.9" text-anchor="middle">y</text>
+<path class="frame-axis-line" d="M405.0,240.0 L390.2,70.5"/>
+<path class="frame-axis-head" d="M389.7,65.5 L394.5,72.1 L386.2,72.9 z"/>
+<text class="variable" x="388.9" y="60.6" text-anchor="middle">z</text>
+<circle class="toward-viewer" cx="405.0" cy="240.0" r="5.5"/>
+<circle class="toward-viewer-dot" cx="405.0" cy="240.0" r="1.8"/>
+<text class="variable" x="408.0" y="262.0" text-anchor="middle">x</text>
+<path class="gravity-line" d="M405.0,234.0 L405.0,97.8"/>
+<path class="gravity-head" d="M405.0,92.8 L409.2,99.8 L400.8,99.8 z"/>
+<text class="strong" x="423.0" y="162.0" text-anchor="start">specific force:</text>
+<text class="strong" x="423.0" y="177.0" text-anchor="start">9.81 m/s²,</text>
+<text class="strong" x="423.0" y="192.0" text-anchor="start">straight up</text>
+<path class="tilt-angle" d="M493.0,240.0 A88.0,88.0 0 0 0 492.7,232.3"/>
+<path class="tilt-angle" d="M405.0,167.9 A72.1,72.1 0 0 0 398.7,168.2"/>
+<text x="497.0" y="256.0" text-anchor="start">5°</text>
+<path class="tilt-angle" d="M386.0,167.9 H402.0"/>
+<text x="383.0" y="171.9" text-anchor="end">5°</text>
+<path class="right-angle" d="M392.9,101.9 L400.9,101.2 L400.2,93.3"/>
+<text class="strong" x="380.2" y="122.3" text-anchor="end">along z:</text>
+<text class="strong" x="380.2" y="137.3" text-anchor="end">9.773 m/s²</text>
+<path class="tilt-angle" d="M399.0,86.8 L421.0,74.8"/>
+<text class="strong" x="425.0" y="66.8" text-anchor="start">then along y:</text>
+<text class="strong" x="425.0" y="81.8" text-anchor="start">0.855 m/s²</text>
+<text class="strong" x="405.0" y="290.0" text-anchor="middle">means x, y, z: 0, 0.855 and 9.773 m/s²</text>
+<text x="405.0" y="307.0" text-anchor="middle">their length: 9.810 m/s²</text>
+<path class="divider" d="M270,30 V324"/>
+</svg>
+<figcaption>When the sensor tilts, the parts along z and y meet at a right angle. Added together, they give the upward arrow of the specific force again, with its length of 9.810 m/s². The x axis reads 0 in both views.</figcaption>
+</figure>
+</div>

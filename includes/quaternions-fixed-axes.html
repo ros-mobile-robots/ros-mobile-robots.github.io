@@ -1,0 +1,342 @@
+<!-- Written by scripts/figures/math_basics_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-math .lv-fig .noise-band{fill:var(--lv-imu);fill-opacity:.17;stroke:none}
+.lv-math .lv-fig .noise-curve{fill:none;stroke:var(--lv-imu);stroke-width:2}
+.lv-math .lv-fig .band-edge{fill:none;stroke:var(--lv-imu);stroke-width:1}
+.lv-math .lv-fig .share-bracket{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-math .lv-fig .ring-fill{fill:var(--lv-estimate);fill-opacity:.11;stroke:none}
+.lv-math .lv-fig .ring{fill:none;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .semi-axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.2}
+.lv-math .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-math .lv-fig .pair{fill:var(--md-default-fg-color);fill-opacity:.7;stroke:none}
+.lv-math .lv-fig .point{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-math .lv-fig .sign{font-size:17px;font-weight:700}
+.lv-math .lv-fig .angle-arc{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-math .lv-fig .angle-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-math .lv-fig .axis-head{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-math .lv-fig .unit-circle{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-math .lv-fig .quaternion-radius{fill:none;stroke:var(--lv-estimate);stroke-width:2.2}
+.lv-math .lv-fig .opposite-radius{fill:none;stroke:var(--lv-estimate);stroke-width:1.5;stroke-dasharray:5 3}
+.lv-math .lv-fig .opposite-dot{fill:var(--md-default-bg-color);stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-math .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-math .lv-fig.lv-layout-wide .note{font-size:11.5px}
+.lv-math .lv-fig{--lv-x:#d32f2f;--lv-y:#2e7d32;--lv-z:#1565c0;--lv-left-top:#8a8a8a;--lv-right-top:#e2e2e2;--lv-left-side:#737373;--lv-right-side:#c2c2c2;--lv-rear:#a9a9a9;--lv-under:#666}
+[data-md-color-scheme=slate] .lv-math .lv-fig{--lv-x:#ff7b72;--lv-y:#6fcf73;--lv-z:#6cb2ff;--lv-left-top:#5b6168;--lv-right-top:#b4bbc3;--lv-left-side:#4a4f55;--lv-right-side:#8f969e;--lv-rear:#6f767d;--lv-under:#3f4449}
+.lv-math .lv-fig .panel-frame{fill:none;stroke:var(--md-default-fg-color--lightest);stroke-width:1}
+.lv-math .lv-fig .x-line{fill:none;stroke:var(--lv-x);stroke-width:1.8}
+.lv-math .lv-fig .y-line{fill:none;stroke:var(--lv-y);stroke-width:1.8}
+.lv-math .lv-fig .z-line{fill:none;stroke:var(--lv-z);stroke-width:1.8}
+.lv-math .lv-fig .active-line{stroke-width:3.4}
+.lv-math .lv-fig .x-turn{fill:none;stroke:var(--lv-x);stroke-width:2.1}
+.lv-math .lv-fig .y-turn{fill:none;stroke:var(--lv-y);stroke-width:2.1}
+.lv-math .lv-fig .z-turn{fill:none;stroke:var(--lv-z);stroke-width:2.1}
+.lv-math .lv-fig .far-side{stroke-width:1.3;stroke-opacity:.5}
+.lv-math .lv-fig .x-head,.lv-math .lv-fig .x-name{fill:var(--lv-x);stroke:none}
+.lv-math .lv-fig .y-head,.lv-math .lv-fig .y-name{fill:var(--lv-y);stroke:none}
+.lv-math .lv-fig .z-head,.lv-math .lv-fig .z-name{fill:var(--lv-z);stroke:none}
+.lv-math .lv-fig .child-axis{fill:none;stroke:var(--lv-y);stroke-width:1.8;stroke-dasharray:6 4}
+.lv-math .lv-fig .before-turn{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:4 3}
+.lv-math .lv-fig .left-top{fill:var(--lv-left-top);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .right-top{fill:var(--lv-right-top);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .left-side{fill:var(--lv-left-side);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .right-side{fill:var(--lv-right-side);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .rear{fill:var(--lv-rear);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .under{fill:var(--lv-under);stroke:var(--md-default-fg-color);stroke-width:1;stroke-linejoin:round}
+.lv-math .lv-fig .seen-from-above{opacity:.5}
+.lv-math .lv-fig .nose-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-math .lv-fig .leader{fill:none;stroke:var(--md-default-fg-color);stroke-width:1}
+.lv-math .lv-fig .shadow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.8}
+.lv-math .lv-fig .shadow-head{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-math lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 1000" role="img" aria-labelledby="quaternions-fixed-axes-title"><title id="quaternions-fixed-axes-title">A body with a nose and the fixed axes x, y and z, seen from the front right and from above, in four panels: at the start along the axes, after a roll of 40° about x, after a pitch of 30° about the fixed y, and after a yaw of 50° about the fixed z. In the pitch’s panel, a dashed ray is the child’s y axis from the end of the roll</title>
+<rect class="panel-frame" x="4.0" y="4.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="24.0" text-anchor="start">Start: the body lies along the axes</text>
+<text class="note" x="14.0" y="40.0" text-anchor="start">The body’s left is on your right.</text>
+<path class="y-line" d="M124.0,162.0 L206.5,119.4"/>
+<path class="y-head" d="M212.9,116.1 L207.3,125.0 L202.4,115.4 z"/>
+<path class="x-line" d="M124.0,162.0 L192.8,212.4"/>
+<path class="x-head" d="M198.6,216.7 L188.1,215.7 L194.5,207.0 z"/>
+<path class="z-line" d="M124.0,162.0 L124.0,77.8"/>
+<path class="z-head" d="M124.0,70.6 L129.4,79.6 L118.6,79.6 z"/>
+<path class="left-top" d="M95.3,133.6 L143.4,168.9 L163.3,158.6 L115.2,123.3 z"/>
+<path class="right-top" d="M75.5,143.8 L123.6,179.1 L143.4,168.9 L95.3,133.6 z"/>
+<path class="left-top" d="M143.4,168.9 L163.3,158.6 L170.3,196.0 z"/>
+<path class="right-top" d="M123.6,179.1 L143.4,168.9 L170.3,196.0 z"/>
+<path class="right-side" d="M75.5,158.6 L75.5,143.8 L123.6,179.1 L123.6,193.9 z"/>
+<path class="right-side" d="M123.6,193.9 L123.6,179.1 L170.3,196.0 z"/>
+<circle class="nose-dot" cx="170.3" cy="196.0" r="2.6"/>
+<text class="x-name strong" x="209.0" y="228.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="114.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="62.1" text-anchor="middle">z</text>
+<text x="144.3" y="214.0" text-anchor="middle">nose</text>
+<path class="leader" d="M129.3,146.1 L164.8,90.2"/>
+<text x="160.8" y="85.2" text-anchor="start">left half, darker</text>
+<rect class="panel-frame" x="4.0" y="254.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="274.0" text-anchor="start">1. Roll φ = 40° about x</text>
+<text class="note" x="14.0" y="290.0" text-anchor="start">the left side lifts</text>
+<path class="y-line" d="M124.0,412.0 L206.5,369.4"/>
+<path class="y-head" d="M212.9,366.1 L207.3,375.0 L202.4,365.4 z"/>
+<path class="x-line active-line" d="M124.0,412.0 L191.5,461.5"/>
+<path class="x-head" d="M198.6,466.7 L185.8,465.5 L193.6,454.9 z"/>
+<path class="z-line" d="M124.0,412.0 L124.0,327.8"/>
+<path class="z-head" d="M124.0,320.6 L129.4,329.6 L118.6,329.6 z"/>
+<path class="before-turn" d="M75.5,393.8 L95.3,383.6 L115.2,373.3 L163.3,408.6 L170.3,446.0 L123.6,443.9 L75.5,408.6 z"/>
+<path class="left-top" d="M90.7,387.7 L138.8,423.0 L154.0,402.0 L105.9,366.7 z"/>
+<path class="right-top" d="M75.5,408.7 L123.6,444.0 L138.8,423.0 L90.7,387.7 z"/>
+<path class="left-top" d="M138.8,423.0 L154.0,402.0 L170.3,446.0 z"/>
+<path class="right-top" d="M123.6,444.0 L138.8,423.0 L170.3,446.0 z"/>
+<path class="left-side" d="M115.1,373.2 L105.9,366.7 L154.0,402.0 L163.3,408.5 z"/>
+<path class="left-side" d="M163.3,408.5 L154.0,402.0 L170.3,446.0 z"/>
+<path class="right-side" d="M132.8,450.5 L123.6,444.0 L170.3,446.0 z"/>
+<circle class="nose-dot" cx="170.3" cy="446.0" r="2.6"/>
+<text class="x-name strong" x="209.0" y="478.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="364.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="312.1" text-anchor="middle">z</text>
+<path class="x-turn far-side" d="M176.7,471.5 L177.6,472.1 L178.6,472.5 L179.7,472.7 L180.9,472.8 L182.1,472.7 L183.4,472.4 L184.7,472.0 L186.1,471.5 L187.4,470.8 L188.7,469.9 L190.1,468.9 L191.3,467.8 L192.6,466.6 L193.7,465.3 L194.8,464.0 L195.8,462.5 L196.7,461.0 L197.5,459.5 L198.1,457.9 L198.7,456.4 L199.1,454.8 L199.4,453.3 L199.5,451.9 L199.5,450.5 L199.3,449.2 L199.0,448.0 L198.6,446.9 L198.1,446.0 L197.4,445.1 L196.6,444.4"/>
+<path class="x-turn" d="M196.6,444.4 L195.7,443.9 L194.7,443.5 L193.6,443.2 L192.4,443.1 L191.2,443.2 L189.9,443.5 L188.5,443.9 L187.2,444.4 L185.9,445.1 L184.5,446.0 L183.2,447.0 L181.9,448.1 L180.7,449.3 L179.5,450.6 L178.5,452.0 L177.5,453.4 L176.6,454.9 L175.8,456.4 L175.1,458.0 L174.6,459.5 L174.2,461.1 L173.9,462.6 L173.8,464.0 L173.8,465.4 L173.9,466.7 L174.2,467.9 L174.7,469.0 L175.2,470.0 L175.9,470.8 L176.7,471.5"/>
+<path class="x-head" d="M172.7,467.1 L170.6,453.3 L180.8,455.7 z"/>
+<rect class="panel-frame" x="4.0" y="504.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="524.0" text-anchor="start">2. Pitch θ = 30° about the fixed y</text>
+<text class="note" x="14.0" y="540.0" text-anchor="start">the nose goes down</text>
+<path class="y-line active-line" d="M124.0,662.0 L205.0,620.1"/>
+<path class="y-head" d="M212.9,616.1 L206.1,627.0 L200.1,615.3 z"/>
+<path class="x-line" d="M124.0,662.0 L192.8,712.4"/>
+<path class="x-head" d="M198.6,716.7 L188.1,715.7 L194.5,707.0 z"/>
+<path class="z-line" d="M124.0,662.0 L124.0,577.8"/>
+<path class="z-head" d="M124.0,570.6 L129.4,579.6 L118.6,579.6 z"/>
+<path class="before-turn" d="M75.5,658.7 L90.7,637.7 L105.9,616.7 L115.1,623.2 L163.3,658.5 L170.3,696.0 L132.8,700.5 L123.6,694.0 z"/>
+<path class="left-top" d="M96.8,625.4 L138.5,685.4 L159.1,670.1 L117.4,610.1 z"/>
+<path class="right-top" d="M76.3,640.7 L118.0,700.7 L138.5,685.4 L96.8,625.4 z"/>
+<path class="left-top" d="M138.5,685.4 L159.1,670.1 L164.1,719.8 z"/>
+<path class="right-top" d="M118.0,700.7 L138.5,685.4 L164.1,719.8 z"/>
+<path class="left-side" d="M122.0,611.7 L117.4,610.1 L159.1,670.1 L163.7,671.8 z"/>
+<path class="left-side" d="M163.7,671.8 L159.1,670.1 L164.1,719.8 z"/>
+<circle class="nose-dot" cx="164.1" cy="719.8" r="2.6"/>
+<path class="child-axis" d="M124.0,662.0 L188.7,572.8"/>
+<text class="y-name" x="193.7" y="570.8" text-anchor="start">child y before</text>
+<text class="y-name" x="193.7" y="584.8" text-anchor="start">the pitch</text>
+<text class="x-name strong" x="209.0" y="728.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="614.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="562.1" text-anchor="middle">z</text>
+<path class="y-turn far-side" d="M206.4,638.4 L205.5,638.7 L204.6,638.9 L203.6,638.8 L202.6,638.7 L201.5,638.3 L200.4,637.8 L199.3,637.1 L198.2,636.3 L197.1,635.4 L196.0,634.3 L194.9,633.1 L193.8,631.8 L192.9,630.4 L191.9,628.9 L191.1,627.3 L190.3,625.8 L189.6,624.2 L189.1,622.5 L188.6,620.9 L188.2,619.4 L188.0,617.8 L187.9,616.4 L187.9,615.0 L188.0,613.7 L188.2,612.5 L188.5,611.4 L189.0,610.5 L189.5,609.7 L190.2,609.0 L190.9,608.5"/>
+<path class="y-turn" d="M190.9,608.5 L191.8,608.2 L192.7,608.0 L193.6,608.0 L194.7,608.2 L195.7,608.6 L196.8,609.1 L198.0,609.7 L199.1,610.5 L200.2,611.5 L201.3,612.6 L202.4,613.8 L203.5,615.1 L204.4,616.5 L205.4,618.0 L206.2,619.5 L207.0,621.1 L207.6,622.7 L208.2,624.3 L208.7,625.9 L209.0,627.5 L209.3,629.1 L209.4,630.5 L209.4,631.9 L209.3,633.2 L209.1,634.4 L208.8,635.5 L208.3,636.4 L207.8,637.2 L207.1,637.9 L206.4,638.4"/>
+<path class="y-head" d="M200.4,609.0 L186.8,612.3 L188.3,601.9 z"/>
+<rect class="panel-frame" x="4.0" y="754.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="774.0" text-anchor="start">3. Yaw ψ = 50° about the fixed z</text>
+<text class="note" x="14.0" y="790.0" text-anchor="start">the nose turns to the left, toward y</text>
+<path class="y-line" d="M124.0,912.0 L206.5,869.4"/>
+<path class="y-head" d="M212.9,866.1 L207.3,875.0 L202.4,865.4 z"/>
+<path class="x-line" d="M124.0,912.0 L192.8,962.4"/>
+<path class="x-head" d="M198.6,966.7 L188.1,965.7 L194.5,957.0 z"/>
+<path class="z-line active-line" d="M124.0,912.0 L124.0,829.4"/>
+<path class="z-head" d="M124.0,820.6 L130.6,831.6 L117.4,831.6 z"/>
+<path class="before-turn" d="M76.3,890.7 L117.4,860.1 L122.0,861.7 L163.7,921.8 L164.1,969.8 L118.0,950.7 z"/>
+<path class="left-top" d="M88.9,893.2 L153.8,922.7 L162.1,899.1 L97.3,869.6 z"/>
+<path class="right-top" d="M80.6,916.8 L145.4,946.3 L153.8,922.7 L88.9,893.2 z"/>
+<path class="left-top" d="M153.8,922.7 L162.1,899.1 L186.4,940.4 z"/>
+<path class="right-top" d="M145.4,946.3 L153.8,922.7 L186.4,940.4 z"/>
+<path class="right-side" d="M73.4,919.2 L80.6,916.8 L145.4,946.3 L138.3,948.7 z"/>
+<path class="right-side" d="M138.3,948.7 L145.4,946.3 L186.4,940.4 z"/>
+<path class="rear" d="M73.4,919.2 L90.1,872.0 L97.3,869.6 L80.6,916.8 z"/>
+<circle class="nose-dot" cx="186.4" cy="940.4" r="2.6"/>
+<text class="x-name strong" x="209.0" y="978.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="864.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="812.1" text-anchor="middle">z</text>
+<path class="z-turn far-side" d="M140.8,835.2 L140.7,834.1 L140.4,833.1 L140.0,832.0 L139.3,831.0 L138.5,830.0 L137.6,829.1 L136.5,828.3 L135.2,827.5 L133.9,826.8 L132.4,826.3 L130.8,825.8 L129.2,825.4 L127.5,825.1 L125.8,824.9 L124.0,824.9 L122.2,824.9 L120.5,825.1 L118.8,825.4 L117.2,825.8 L115.6,826.3 L114.1,826.8 L112.8,827.5 L111.5,828.3 L110.4,829.1 L109.5,830.0 L108.7,831.0 L108.0,832.0 L107.6,833.1 L107.3,834.1 L107.2,835.2"/>
+<path class="z-turn" d="M107.2,835.2 L107.3,836.3 L107.6,837.4 L108.0,838.4 L108.7,839.4 L109.5,840.4 L110.4,841.3 L111.5,842.1 L112.8,842.9 L114.1,843.6 L115.6,844.2 L117.2,844.7 L118.8,845.1 L120.5,845.3 L122.2,845.5 L124.0,845.6 L125.8,845.5 L127.5,845.3 L129.2,845.1 L130.8,844.7 L132.4,844.2 L133.9,843.6 L135.2,842.9 L136.5,842.1 L137.6,841.3 L138.5,840.4 L139.3,839.4 L140.0,838.4 L140.4,837.4 L140.7,836.3 L140.8,835.2"/>
+<path class="z-head" d="M139.6,841.1 L129.7,851.1 L125.6,841.4 z"/>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 600 500" role="img" aria-labelledby="quaternions-fixed-axes-wide-title"><title id="quaternions-fixed-axes-wide-title">A body with a nose and the fixed axes x, y and z, seen from the front right and from above, in four panels: at the start along the axes, after a roll of 40° about x, after a pitch of 30° about the fixed y, and after a yaw of 50° about the fixed z. In the pitch’s panel, a dashed ray is the child’s y axis from the end of the roll</title>
+<rect class="panel-frame" x="4.0" y="4.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="24.0" text-anchor="start">Start: the body lies along the axes</text>
+<text class="note" x="14.0" y="40.0" text-anchor="start">The body’s left is on your right.</text>
+<path class="y-line" d="M124.0,162.0 L206.5,119.4"/>
+<path class="y-head" d="M212.9,116.1 L207.3,125.0 L202.4,115.4 z"/>
+<path class="x-line" d="M124.0,162.0 L192.8,212.4"/>
+<path class="x-head" d="M198.6,216.7 L188.1,215.7 L194.5,207.0 z"/>
+<path class="z-line" d="M124.0,162.0 L124.0,77.8"/>
+<path class="z-head" d="M124.0,70.6 L129.4,79.6 L118.6,79.6 z"/>
+<path class="left-top" d="M95.3,133.6 L143.4,168.9 L163.3,158.6 L115.2,123.3 z"/>
+<path class="right-top" d="M75.5,143.8 L123.6,179.1 L143.4,168.9 L95.3,133.6 z"/>
+<path class="left-top" d="M143.4,168.9 L163.3,158.6 L170.3,196.0 z"/>
+<path class="right-top" d="M123.6,179.1 L143.4,168.9 L170.3,196.0 z"/>
+<path class="right-side" d="M75.5,158.6 L75.5,143.8 L123.6,179.1 L123.6,193.9 z"/>
+<path class="right-side" d="M123.6,193.9 L123.6,179.1 L170.3,196.0 z"/>
+<circle class="nose-dot" cx="170.3" cy="196.0" r="2.6"/>
+<text class="x-name strong" x="209.0" y="228.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="114.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="62.1" text-anchor="middle">z</text>
+<text x="144.3" y="214.0" text-anchor="middle">nose</text>
+<path class="leader" d="M129.3,146.1 L164.8,90.2"/>
+<text x="160.8" y="85.2" text-anchor="start">left half, darker</text>
+<rect class="panel-frame" x="304.0" y="4.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="314.0" y="24.0" text-anchor="start">1. Roll φ = 40° about x</text>
+<text class="note" x="314.0" y="40.0" text-anchor="start">the left side lifts</text>
+<path class="y-line" d="M424.0,162.0 L506.5,119.4"/>
+<path class="y-head" d="M512.9,116.1 L507.3,125.0 L502.4,115.4 z"/>
+<path class="x-line active-line" d="M424.0,162.0 L491.5,211.5"/>
+<path class="x-head" d="M498.6,216.7 L485.8,215.5 L493.6,204.9 z"/>
+<path class="z-line" d="M424.0,162.0 L424.0,77.8"/>
+<path class="z-head" d="M424.0,70.6 L429.4,79.6 L418.6,79.6 z"/>
+<path class="before-turn" d="M375.5,143.8 L415.2,123.3 L463.3,158.6 L470.3,196.0 L423.6,193.9 L375.5,158.6 z"/>
+<path class="left-top" d="M390.7,137.7 L438.8,173.0 L454.0,152.0 L405.9,116.7 z"/>
+<path class="right-top" d="M375.5,158.7 L423.6,194.0 L438.8,173.0 L390.7,137.7 z"/>
+<path class="left-top" d="M438.8,173.0 L454.0,152.0 L470.3,196.0 z"/>
+<path class="right-top" d="M423.6,194.0 L438.8,173.0 L470.3,196.0 z"/>
+<path class="left-side" d="M415.1,123.2 L405.9,116.7 L454.0,152.0 L463.3,158.5 z"/>
+<path class="left-side" d="M463.3,158.5 L454.0,152.0 L470.3,196.0 z"/>
+<path class="right-side" d="M432.8,200.5 L423.6,194.0 L470.3,196.0 z"/>
+<circle class="nose-dot" cx="470.3" cy="196.0" r="2.6"/>
+<text class="x-name strong" x="509.0" y="228.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="524.4" y="114.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="424.0" y="62.1" text-anchor="middle">z</text>
+<path class="x-turn far-side" d="M476.7,221.5 L477.6,222.1 L478.6,222.5 L479.7,222.7 L480.9,222.8 L482.1,222.7 L483.4,222.4 L484.7,222.0 L486.1,221.5 L487.4,220.8 L488.7,219.9 L490.1,218.9 L491.3,217.8 L492.6,216.6 L493.7,215.3 L494.8,214.0 L495.8,212.5 L496.7,211.0 L497.5,209.5 L498.1,207.9 L498.7,206.4 L499.1,204.8 L499.4,203.3 L499.5,201.9 L499.5,200.5 L499.3,199.2 L499.0,198.0 L498.6,196.9 L498.1,196.0 L497.4,195.1 L496.6,194.4"/>
+<path class="x-turn" d="M496.6,194.4 L495.7,193.9 L494.7,193.5 L493.6,193.2 L492.4,193.1 L491.2,193.2 L489.9,193.5 L488.5,193.9 L487.2,194.4 L485.9,195.1 L484.5,196.0 L483.2,197.0 L481.9,198.1 L480.7,199.3 L479.5,200.6 L478.5,202.0 L477.5,203.4 L476.6,204.9 L475.8,206.4 L475.1,208.0 L474.6,209.5 L474.2,211.1 L473.9,212.6 L473.8,214.0 L473.8,215.4 L473.9,216.7 L474.2,217.9 L474.7,219.0 L475.2,220.0 L475.9,220.8 L476.7,221.5"/>
+<path class="x-head" d="M472.7,217.1 L470.6,203.3 L480.8,205.7 z"/>
+<rect class="panel-frame" x="4.0" y="254.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="14.0" y="274.0" text-anchor="start">2. Pitch θ = 30° about the fixed y</text>
+<text class="note" x="14.0" y="290.0" text-anchor="start">the nose goes down</text>
+<path class="y-line active-line" d="M124.0,412.0 L205.0,370.1"/>
+<path class="y-head" d="M212.9,366.1 L206.1,377.0 L200.1,365.3 z"/>
+<path class="x-line" d="M124.0,412.0 L192.8,462.4"/>
+<path class="x-head" d="M198.6,466.7 L188.1,465.7 L194.5,457.0 z"/>
+<path class="z-line" d="M124.0,412.0 L124.0,327.8"/>
+<path class="z-head" d="M124.0,320.6 L129.4,329.6 L118.6,329.6 z"/>
+<path class="before-turn" d="M75.5,408.7 L105.9,366.7 L115.1,373.2 L163.3,408.5 L170.3,446.0 L132.8,450.5 L123.6,444.0 z"/>
+<path class="left-top" d="M96.8,375.4 L138.5,435.4 L159.1,420.1 L117.4,360.1 z"/>
+<path class="right-top" d="M76.3,390.7 L118.0,450.7 L138.5,435.4 L96.8,375.4 z"/>
+<path class="left-top" d="M138.5,435.4 L159.1,420.1 L164.1,469.8 z"/>
+<path class="right-top" d="M118.0,450.7 L138.5,435.4 L164.1,469.8 z"/>
+<path class="left-side" d="M122.0,361.7 L117.4,360.1 L159.1,420.1 L163.7,421.8 z"/>
+<path class="left-side" d="M163.7,421.8 L159.1,420.1 L164.1,469.8 z"/>
+<circle class="nose-dot" cx="164.1" cy="469.8" r="2.6"/>
+<path class="child-axis" d="M124.0,412.0 L188.7,322.8"/>
+<text class="y-name" x="193.7" y="320.8" text-anchor="start">child y before</text>
+<text class="y-name" x="193.7" y="334.8" text-anchor="start">the pitch</text>
+<text class="x-name strong" x="209.0" y="478.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="224.4" y="364.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="124.0" y="312.1" text-anchor="middle">z</text>
+<path class="y-turn far-side" d="M206.4,388.4 L205.5,388.7 L204.6,388.9 L203.6,388.8 L202.6,388.7 L201.5,388.3 L200.4,387.8 L199.3,387.1 L198.2,386.3 L197.1,385.4 L196.0,384.3 L194.9,383.1 L193.8,381.8 L192.9,380.4 L191.9,378.9 L191.1,377.3 L190.3,375.8 L189.6,374.2 L189.1,372.5 L188.6,370.9 L188.2,369.4 L188.0,367.8 L187.9,366.4 L187.9,365.0 L188.0,363.7 L188.2,362.5 L188.5,361.4 L189.0,360.5 L189.5,359.7 L190.2,359.0 L190.9,358.5"/>
+<path class="y-turn" d="M190.9,358.5 L191.8,358.2 L192.7,358.0 L193.6,358.0 L194.7,358.2 L195.7,358.6 L196.8,359.1 L198.0,359.7 L199.1,360.5 L200.2,361.5 L201.3,362.6 L202.4,363.8 L203.5,365.1 L204.4,366.5 L205.4,368.0 L206.2,369.5 L207.0,371.1 L207.6,372.7 L208.2,374.3 L208.7,375.9 L209.0,377.5 L209.3,379.1 L209.4,380.5 L209.4,381.9 L209.3,383.2 L209.1,384.4 L208.8,385.5 L208.3,386.4 L207.8,387.2 L207.1,387.9 L206.4,388.4"/>
+<path class="y-head" d="M200.4,359.0 L186.8,362.3 L188.3,351.9 z"/>
+<rect class="panel-frame" x="304.0" y="254.0" width="292.0" height="242.0" rx="5"/>
+<text class="strong" x="314.0" y="274.0" text-anchor="start">3. Yaw ψ = 50° about the fixed z</text>
+<text class="note" x="314.0" y="290.0" text-anchor="start">the nose turns to the left, toward y</text>
+<path class="y-line" d="M424.0,412.0 L506.5,369.4"/>
+<path class="y-head" d="M512.9,366.1 L507.3,375.0 L502.4,365.4 z"/>
+<path class="x-line" d="M424.0,412.0 L492.8,462.4"/>
+<path class="x-head" d="M498.6,466.7 L488.1,465.7 L494.5,457.0 z"/>
+<path class="z-line active-line" d="M424.0,412.0 L424.0,329.4"/>
+<path class="z-head" d="M424.0,320.6 L430.6,331.6 L417.4,331.6 z"/>
+<path class="before-turn" d="M376.3,390.7 L417.4,360.1 L422.0,361.7 L463.7,421.8 L464.1,469.8 L418.0,450.7 z"/>
+<path class="left-top" d="M388.9,393.2 L453.8,422.7 L462.1,399.1 L397.3,369.6 z"/>
+<path class="right-top" d="M380.6,416.8 L445.4,446.3 L453.8,422.7 L388.9,393.2 z"/>
+<path class="left-top" d="M453.8,422.7 L462.1,399.1 L486.4,440.4 z"/>
+<path class="right-top" d="M445.4,446.3 L453.8,422.7 L486.4,440.4 z"/>
+<path class="right-side" d="M373.4,419.2 L380.6,416.8 L445.4,446.3 L438.3,448.7 z"/>
+<path class="right-side" d="M438.3,448.7 L445.4,446.3 L486.4,440.4 z"/>
+<path class="rear" d="M373.4,419.2 L390.1,372.0 L397.3,369.6 L380.6,416.8 z"/>
+<circle class="nose-dot" cx="486.4" cy="440.4" r="2.6"/>
+<text class="x-name strong" x="509.0" y="478.9" text-anchor="middle">x</text>
+<text class="y-name strong" x="524.4" y="364.6" text-anchor="middle">y</text>
+<text class="z-name strong" x="424.0" y="312.1" text-anchor="middle">z</text>
+<path class="z-turn far-side" d="M440.8,335.2 L440.7,334.1 L440.4,333.1 L440.0,332.0 L439.3,331.0 L438.5,330.0 L437.6,329.1 L436.5,328.3 L435.2,327.5 L433.9,326.8 L432.4,326.3 L430.8,325.8 L429.2,325.4 L427.5,325.1 L425.8,324.9 L424.0,324.9 L422.2,324.9 L420.5,325.1 L418.8,325.4 L417.2,325.8 L415.6,326.3 L414.1,326.8 L412.8,327.5 L411.5,328.3 L410.4,329.1 L409.5,330.0 L408.7,331.0 L408.0,332.0 L407.6,333.1 L407.3,334.1 L407.2,335.2"/>
+<path class="z-turn" d="M407.2,335.2 L407.3,336.3 L407.6,337.4 L408.0,338.4 L408.7,339.4 L409.5,340.4 L410.4,341.3 L411.5,342.1 L412.8,342.9 L414.1,343.6 L415.6,344.2 L417.2,344.7 L418.8,345.1 L420.5,345.3 L422.2,345.5 L424.0,345.6 L425.8,345.5 L427.5,345.3 L429.2,345.1 L430.8,344.7 L432.4,344.2 L433.9,343.6 L435.2,342.9 L436.5,342.1 L437.6,341.3 L438.5,340.4 L439.3,339.4 L440.0,338.4 L440.4,337.4 L440.7,336.3 L440.8,335.2"/>
+<path class="z-head" d="M439.6,341.1 L429.7,351.1 L425.6,341.4 z"/>
+</svg>
+<figcaption>Roll, pitch and yaw about the fixed axes of the parent frame, seen from the front right and from above. The body carries the child frame. Each ring shows the positive direction of its turn, and the dashed outline is the body before the turn. The dashed green ray in the panel “2. Pitch” is the child’s y axis before the pitch. The angles 40°, 30° and 50° are example values.</figcaption>
+</figure>
+</div>

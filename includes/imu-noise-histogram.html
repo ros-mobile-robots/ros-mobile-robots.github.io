@@ -1,0 +1,222 @@
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-noise .lv-fig .bell-area{fill:var(--lv-imu);fill-opacity:.13;stroke:none}
+.lv-noise .lv-fig .bell-curve{fill:none;stroke:var(--lv-imu);stroke-width:1.8}
+.lv-noise .lv-fig .bar{fill:var(--md-default-fg-color);fill-opacity:.2;stroke:var(--md-default-fg-color);stroke-width:1}
+.lv-noise .lv-fig .ruler{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 330" role="img" aria-labelledby="imu-noise-histogram-title"><title id="imu-noise-histogram-title">A histogram of the 9000 readings of the synthetic recording at rest, by their value in output steps Δ: 21 at −Δ, 846 at 0, 4574 at Δ, 3277 at 2Δ, 278 at 3Δ and 4 at 4Δ. A normal curve with the same sample mean, 1.33 Δ, and the same sample standard deviation is highest between Δ and 2Δ. A ruler of the sample standard deviation, 0.70 Δ, is shorter than a ruler of one step</title>
+<text class="note" x="4.0" y="13.0" text-anchor="start">number of readings</text>
+<path class="level" d="M42,240.0 H292.8"/>
+<text class="note" x="37.0" y="244.0" text-anchor="end">0</text>
+<path class="level" d="M42,204.3 H292.8"/>
+<text class="note" x="37.0" y="208.3" text-anchor="end">1000</text>
+<path class="level" d="M42,168.6 H292.8"/>
+<text class="note" x="37.0" y="172.6" text-anchor="end">2000</text>
+<path class="level" d="M42,132.9 H292.8"/>
+<text class="note" x="37.0" y="136.9" text-anchor="end">3000</text>
+<path class="level" d="M42,97.1 H292.8"/>
+<text class="note" x="37.0" y="101.1" text-anchor="end">4000</text>
+<path class="level" d="M42,61.4 H292.8"/>
+<text class="note" x="37.0" y="65.4" text-anchor="end">5000</text>
+<path class="axis" d="M42,240.0 H292.8"/>
+<text class="strong" x="72.4" y="257.0" text-anchor="middle">−Δ</text>
+<text class="strong" x="110.4" y="257.0" text-anchor="middle">0</text>
+<text class="strong" x="148.4" y="257.0" text-anchor="middle">Δ</text>
+<text class="strong" x="186.4" y="257.0" text-anchor="middle">2Δ</text>
+<text class="strong" x="224.4" y="257.0" text-anchor="middle">3Δ</text>
+<text class="strong" x="262.4" y="257.0" text-anchor="middle">4Δ</text>
+<path class="bell-area" d="M42.0,240.0 L42.0,240.0 L43.9,240.0 L45.8,240.0 L47.7,240.0 L49.6,240.0 L51.5,240.0 L53.4,240.0 L55.3,239.9 L57.2,239.9 L59.1,239.9 L61.0,239.8 L62.9,239.8 L64.8,239.7 L66.7,239.7 L68.6,239.6 L70.5,239.4 L72.4,239.3 L74.3,239.1 L76.2,238.9 L78.1,238.6 L80.0,238.2 L81.9,237.8 L83.8,237.3 L85.7,236.7 L87.6,236.0 L89.5,235.1 L91.4,234.1 L93.3,232.9 L95.2,231.4 L97.1,229.8 L99.0,227.9 L100.9,225.8 L102.8,223.3 L104.7,220.5 L106.6,217.4 L108.5,213.9 L110.4,210.0 L112.3,205.7 L114.2,201.0 L116.1,195.8 L118.0,190.3 L119.9,184.3 L121.8,178.0 L123.7,171.2 L125.6,164.2 L127.5,156.8 L129.4,149.2 L131.3,141.4 L133.2,133.4 L135.1,125.5 L137.0,117.5 L138.9,109.7 L140.8,102.1 L142.7,94.8 L144.6,87.8 L146.5,81.4 L148.4,75.5 L150.3,70.3 L152.2,65.9 L154.1,62.2 L156.0,59.4 L157.9,57.4 L159.8,56.4 L161.7,56.4 L163.6,57.2 L165.5,59.0 L167.4,61.7 L169.3,65.3 L171.2,69.7 L173.1,74.8 L175.0,80.5 L176.9,86.9 L178.8,93.7 L180.7,101.0 L182.6,108.6 L184.5,116.4 L186.4,124.3 L188.3,132.3 L190.2,140.3 L192.1,148.1 L194.0,155.7 L195.9,163.1 L197.8,170.3 L199.7,177.0 L201.6,183.5 L203.5,189.5 L205.4,195.1 L207.3,200.3 L209.2,205.0 L211.1,209.4 L213.0,213.3 L214.9,216.9 L216.8,220.1 L218.7,222.9 L220.6,225.4 L222.5,227.6 L224.4,229.6 L226.3,231.2 L228.2,232.7 L230.1,233.9 L232.0,235.0 L233.9,235.8 L235.8,236.6 L237.7,237.2 L239.6,237.8 L241.5,238.2 L243.4,238.5 L245.3,238.8 L247.2,239.1 L249.1,239.3 L251.0,239.4 L252.9,239.6 L254.8,239.7 L256.7,239.7 L258.6,239.8 L260.5,239.8 L262.4,239.9 L264.3,239.9 L266.2,239.9 L268.1,239.9 L270.0,240.0 L271.9,240.0 L273.8,240.0 L275.7,240.0 L277.6,240.0 L279.5,240.0 L281.4,240.0 L283.3,240.0 L285.2,240.0 L287.1,240.0 L289.0,240.0 L290.9,240.0 L292.8,240.0 L292.8,240.0 z"/>
+<rect class="bar" x="64.4" y="239.2" width="16.0" height="0.8" rx="0"/>
+<rect class="bar" x="102.4" y="209.8" width="16.0" height="30.2" rx="0"/>
+<rect class="bar" x="140.4" y="76.6" width="16.0" height="163.4" rx="0"/>
+<rect class="bar" x="178.4" y="123.0" width="16.0" height="117.0" rx="0"/>
+<rect class="bar" x="216.4" y="230.1" width="16.0" height="9.9" rx="0"/>
+<rect class="bar" x="254.4" y="239.9" width="16.0" height="0.1" rx="0"/>
+<path class="bell-curve" d="M42.0,240.0 L43.9,240.0 L45.8,240.0 L47.7,240.0 L49.6,240.0 L51.5,240.0 L53.4,240.0 L55.3,239.9 L57.2,239.9 L59.1,239.9 L61.0,239.8 L62.9,239.8 L64.8,239.7 L66.7,239.7 L68.6,239.6 L70.5,239.4 L72.4,239.3 L74.3,239.1 L76.2,238.9 L78.1,238.6 L80.0,238.2 L81.9,237.8 L83.8,237.3 L85.7,236.7 L87.6,236.0 L89.5,235.1 L91.4,234.1 L93.3,232.9 L95.2,231.4 L97.1,229.8 L99.0,227.9 L100.9,225.8 L102.8,223.3 L104.7,220.5 L106.6,217.4 L108.5,213.9 L110.4,210.0 L112.3,205.7 L114.2,201.0 L116.1,195.8 L118.0,190.3 L119.9,184.3 L121.8,178.0 L123.7,171.2 L125.6,164.2 L127.5,156.8 L129.4,149.2 L131.3,141.4 L133.2,133.4 L135.1,125.5 L137.0,117.5 L138.9,109.7 L140.8,102.1 L142.7,94.8 L144.6,87.8 L146.5,81.4 L148.4,75.5 L150.3,70.3 L152.2,65.9 L154.1,62.2 L156.0,59.4 L157.9,57.4 L159.8,56.4 L161.7,56.4 L163.6,57.2 L165.5,59.0 L167.4,61.7 L169.3,65.3 L171.2,69.7 L173.1,74.8 L175.0,80.5 L176.9,86.9 L178.8,93.7 L180.7,101.0 L182.6,108.6 L184.5,116.4 L186.4,124.3 L188.3,132.3 L190.2,140.3 L192.1,148.1 L194.0,155.7 L195.9,163.1 L197.8,170.3 L199.7,177.0 L201.6,183.5 L203.5,189.5 L205.4,195.1 L207.3,200.3 L209.2,205.0 L211.1,209.4 L213.0,213.3 L214.9,216.9 L216.8,220.1 L218.7,222.9 L220.6,225.4 L222.5,227.6 L224.4,229.6 L226.3,231.2 L228.2,232.7 L230.1,233.9 L232.0,235.0 L233.9,235.8 L235.8,236.6 L237.7,237.2 L239.6,237.8 L241.5,238.2 L243.4,238.5 L245.3,238.8 L247.2,239.1 L249.1,239.3 L251.0,239.4 L252.9,239.6 L254.8,239.7 L256.7,239.7 L258.6,239.8 L260.5,239.8 L262.4,239.9 L264.3,239.9 L266.2,239.9 L268.1,239.9 L270.0,240.0 L271.9,240.0 L273.8,240.0 L275.7,240.0 L277.6,240.0 L279.5,240.0 L281.4,240.0 L283.3,240.0 L285.2,240.0 L287.1,240.0 L289.0,240.0 L290.9,240.0 L292.8,240.0"/>
+<text class="halo" x="72.4" y="234.2" text-anchor="middle">21</text>
+<text class="halo" x="110.4" y="204.8" text-anchor="middle">846</text>
+<text class="halo" x="143.9" y="71.6" text-anchor="middle">4574</text>
+<text class="halo" x="186.4" y="118.0" text-anchor="middle">3277</text>
+<text class="halo" x="224.4" y="225.1" text-anchor="middle">278</text>
+<text class="halo" x="262.4" y="234.9" text-anchor="middle">4</text>
+<path class="mean-line" d="M160.9,26 V240.0"/>
+<text class="strong halo" x="166.9" y="36.0" text-anchor="start">sample mean 1.33 Δ</text>
+<path class="ruler" d="M160.9,272.0 V280.0 M160.9,276.0 H187.4 M187.4,272.0 V280.0"/>
+<text x="194.4" y="280.0" text-anchor="start"><tspan class="variable">s</tspan><tspan> = 0.70 Δ</tspan></text>
+<path class="ruler" d="M148.4,290.0 V298.0 M148.4,294.0 H186.4 M186.4,290.0 V298.0"/>
+<text x="193.4" y="298.0" text-anchor="start"><tspan>one step Δ</tspan></text>
+<text class="note" x="167.4" y="320.0" text-anchor="middle">reading in steps Δ = 1/900 rad/s</text>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 330" role="img" aria-labelledby="imu-noise-histogram-wide-title"><title id="imu-noise-histogram-wide-title">A histogram of the 9000 readings of the synthetic recording at rest, by their value in output steps Δ: 21 at −Δ, 846 at 0, 4574 at Δ, 3277 at 2Δ, 278 at 3Δ and 4 at 4Δ. A normal curve with the same sample mean, 1.33 Δ, and the same sample standard deviation is highest between Δ and 2Δ. A ruler of the sample standard deviation, 0.70 Δ, is shorter than a ruler of one step</title>
+<text class="note" x="7.2" y="13.0" text-anchor="start">number of readings</text>
+<path class="level" d="M75.6,240.0 H527.0"/>
+<text class="note" x="66.6" y="244.0" text-anchor="end">0</text>
+<path class="level" d="M75.6,204.3 H527.0"/>
+<text class="note" x="66.6" y="208.3" text-anchor="end">1000</text>
+<path class="level" d="M75.6,168.6 H527.0"/>
+<text class="note" x="66.6" y="172.6" text-anchor="end">2000</text>
+<path class="level" d="M75.6,132.9 H527.0"/>
+<text class="note" x="66.6" y="136.9" text-anchor="end">3000</text>
+<path class="level" d="M75.6,97.1 H527.0"/>
+<text class="note" x="66.6" y="101.1" text-anchor="end">4000</text>
+<path class="level" d="M75.6,61.4 H527.0"/>
+<text class="note" x="66.6" y="65.4" text-anchor="end">5000</text>
+<path class="axis" d="M75.6,240.0 H527.0"/>
+<text class="strong" x="130.3" y="257.0" text-anchor="middle">−Δ</text>
+<text class="strong" x="198.7" y="257.0" text-anchor="middle">0</text>
+<text class="strong" x="267.1" y="257.0" text-anchor="middle">Δ</text>
+<text class="strong" x="335.5" y="257.0" text-anchor="middle">2Δ</text>
+<text class="strong" x="403.9" y="257.0" text-anchor="middle">3Δ</text>
+<text class="strong" x="472.3" y="257.0" text-anchor="middle">4Δ</text>
+<path class="bell-area" d="M75.6,240.0 L75.6,240.0 L79.0,240.0 L82.4,240.0 L85.9,240.0 L89.3,240.0 L92.7,240.0 L96.1,240.0 L99.5,239.9 L103.0,239.9 L106.4,239.9 L109.8,239.8 L113.2,239.8 L116.6,239.7 L120.1,239.7 L123.5,239.6 L126.9,239.4 L130.3,239.3 L133.7,239.1 L137.2,238.9 L140.6,238.6 L144.0,238.2 L147.4,237.8 L150.8,237.3 L154.3,236.7 L157.7,236.0 L161.1,235.1 L164.5,234.1 L167.9,232.9 L171.4,231.4 L174.8,229.8 L178.2,227.9 L181.6,225.8 L185.0,223.3 L188.5,220.5 L191.9,217.4 L195.3,213.9 L198.7,210.0 L202.1,205.7 L205.6,201.0 L209.0,195.8 L212.4,190.3 L215.8,184.3 L219.2,178.0 L222.7,171.2 L226.1,164.2 L229.5,156.8 L232.9,149.2 L236.3,141.4 L239.8,133.4 L243.2,125.5 L246.6,117.5 L250.0,109.7 L253.4,102.1 L256.9,94.8 L260.3,87.8 L263.7,81.4 L267.1,75.5 L270.5,70.3 L274.0,65.9 L277.4,62.2 L280.8,59.4 L284.2,57.4 L287.6,56.4 L291.1,56.4 L294.5,57.2 L297.9,59.0 L301.3,61.7 L304.7,65.3 L308.2,69.7 L311.6,74.8 L315.0,80.5 L318.4,86.9 L321.8,93.7 L325.3,101.0 L328.7,108.6 L332.1,116.4 L335.5,124.3 L338.9,132.3 L342.4,140.3 L345.8,148.1 L349.2,155.7 L352.6,163.1 L356.0,170.3 L359.5,177.0 L362.9,183.5 L366.3,189.5 L369.7,195.1 L373.1,200.3 L376.6,205.0 L380.0,209.4 L383.4,213.3 L386.8,216.9 L390.2,220.1 L393.7,222.9 L397.1,225.4 L400.5,227.6 L403.9,229.6 L407.3,231.2 L410.8,232.7 L414.2,233.9 L417.6,235.0 L421.0,235.8 L424.4,236.6 L427.9,237.2 L431.3,237.8 L434.7,238.2 L438.1,238.5 L441.5,238.8 L445.0,239.1 L448.4,239.3 L451.8,239.4 L455.2,239.6 L458.6,239.7 L462.1,239.7 L465.5,239.8 L468.9,239.8 L472.3,239.9 L475.7,239.9 L479.2,239.9 L482.6,239.9 L486.0,240.0 L489.4,240.0 L492.8,240.0 L496.3,240.0 L499.7,240.0 L503.1,240.0 L506.5,240.0 L509.9,240.0 L513.4,240.0 L516.8,240.0 L520.2,240.0 L523.6,240.0 L527.0,240.0 L527.0,240.0 z"/>
+<rect class="bar" x="122.4" y="239.2" width="16.0" height="0.8" rx="0"/>
+<rect class="bar" x="190.8" y="209.8" width="16.0" height="30.2" rx="0"/>
+<rect class="bar" x="259.2" y="76.6" width="16.0" height="163.4" rx="0"/>
+<rect class="bar" x="327.6" y="123.0" width="16.0" height="117.0" rx="0"/>
+<rect class="bar" x="396.0" y="230.1" width="16.0" height="9.9" rx="0"/>
+<rect class="bar" x="464.4" y="239.9" width="16.0" height="0.1" rx="0"/>
+<path class="bell-curve" d="M75.6,240.0 L79.0,240.0 L82.4,240.0 L85.9,240.0 L89.3,240.0 L92.7,240.0 L96.1,240.0 L99.5,239.9 L103.0,239.9 L106.4,239.9 L109.8,239.8 L113.2,239.8 L116.6,239.7 L120.1,239.7 L123.5,239.6 L126.9,239.4 L130.3,239.3 L133.7,239.1 L137.2,238.9 L140.6,238.6 L144.0,238.2 L147.4,237.8 L150.8,237.3 L154.3,236.7 L157.7,236.0 L161.1,235.1 L164.5,234.1 L167.9,232.9 L171.4,231.4 L174.8,229.8 L178.2,227.9 L181.6,225.8 L185.0,223.3 L188.5,220.5 L191.9,217.4 L195.3,213.9 L198.7,210.0 L202.1,205.7 L205.6,201.0 L209.0,195.8 L212.4,190.3 L215.8,184.3 L219.2,178.0 L222.7,171.2 L226.1,164.2 L229.5,156.8 L232.9,149.2 L236.3,141.4 L239.8,133.4 L243.2,125.5 L246.6,117.5 L250.0,109.7 L253.4,102.1 L256.9,94.8 L260.3,87.8 L263.7,81.4 L267.1,75.5 L270.5,70.3 L274.0,65.9 L277.4,62.2 L280.8,59.4 L284.2,57.4 L287.6,56.4 L291.1,56.4 L294.5,57.2 L297.9,59.0 L301.3,61.7 L304.7,65.3 L308.2,69.7 L311.6,74.8 L315.0,80.5 L318.4,86.9 L321.8,93.7 L325.3,101.0 L328.7,108.6 L332.1,116.4 L335.5,124.3 L338.9,132.3 L342.4,140.3 L345.8,148.1 L349.2,155.7 L352.6,163.1 L356.0,170.3 L359.5,177.0 L362.9,183.5 L366.3,189.5 L369.7,195.1 L373.1,200.3 L376.6,205.0 L380.0,209.4 L383.4,213.3 L386.8,216.9 L390.2,220.1 L393.7,222.9 L397.1,225.4 L400.5,227.6 L403.9,229.6 L407.3,231.2 L410.8,232.7 L414.2,233.9 L417.6,235.0 L421.0,235.8 L424.4,236.6 L427.9,237.2 L431.3,237.8 L434.7,238.2 L438.1,238.5 L441.5,238.8 L445.0,239.1 L448.4,239.3 L451.8,239.4 L455.2,239.6 L458.6,239.7 L462.1,239.7 L465.5,239.8 L468.9,239.8 L472.3,239.9 L475.7,239.9 L479.2,239.9 L482.6,239.9 L486.0,240.0 L489.4,240.0 L492.8,240.0 L496.3,240.0 L499.7,240.0 L503.1,240.0 L506.5,240.0 L509.9,240.0 L513.4,240.0 L516.8,240.0 L520.2,240.0 L523.6,240.0 L527.0,240.0"/>
+<text class="halo" x="130.3" y="234.2" text-anchor="middle">21</text>
+<text class="halo" x="198.7" y="204.8" text-anchor="middle">846</text>
+<text class="halo" x="267.1" y="71.6" text-anchor="middle">4574</text>
+<text class="halo" x="335.5" y="118.0" text-anchor="middle">3277</text>
+<text class="halo" x="403.9" y="225.1" text-anchor="middle">278</text>
+<text class="halo" x="472.3" y="234.9" text-anchor="middle">4</text>
+<path class="mean-line" d="M289.6,26 V240.0"/>
+<text class="strong halo" x="295.6" y="36.0" text-anchor="start">sample mean 1.33 Δ</text>
+<path class="ruler" d="M289.6,272.0 V280.0 M289.6,276.0 H337.3 M337.3,272.0 V280.0"/>
+<text x="344.3" y="280.0" text-anchor="start"><tspan class="variable">s</tspan><tspan> = 0.70 Δ</tspan></text>
+<path class="ruler" d="M267.1,290.0 V298.0 M267.1,294.0 H335.5 M335.5,290.0 V298.0"/>
+<text x="342.5" y="298.0" text-anchor="start"><tspan>one step Δ</tspan></text>
+<text class="note" x="301.3" y="320.0" text-anchor="middle">reading in steps Δ = 1/900 rad/s</text>
+</svg>
+<figcaption>Bars count the synthetic recording's readings at each step. The smooth curve shows a normal distribution with the same sample mean and spread, scaled to counts per step. The two rulers compare <span class="arithmatex">\(s\)</span> with one step.</figcaption>
+</figure>
+</div>
