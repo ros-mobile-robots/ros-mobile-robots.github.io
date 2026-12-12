@@ -194,19 +194,21 @@ The collapsed box shows the code of step 7, from a velocity command to the wheel
 
 ## Running it
 
-The [`ekf`](#what-the-launch-files-do-with-ekf) argument switches the EKF on. The EKF is off by default. Pass `ekf:=true` to the launch file that you start:
+The EKF is off by default. Pass [`ekf:=true`](#what-the-launch-files-do-with-ekf) to the bringup or simulation launch file to switch the filter on.
+
+Run the simulation commands in the [dev container](../../development/dev-container.md#in-the-container) on your development PC. The RViz example without navigation requires diffbot commit [`27d72a4`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch#L15) or a version that also passes `ekf` to [`diffbot_control.launch`](#in-the-simulation).
 
 | Where | Command |
 |:--|:--|
 | On the robot, when you start the bringup yourself | `roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true` (or [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch)) |
-| In the simulation | `roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true` |
-| In the simulation, with an RViz window | `roslaunch diffbot_control diffbot.launch model:=remo ekf:=true` |
+| Simulation without navigation or RViz | `roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true` |
+| Simulation with RViz, without navigation | `roslaunch diffbot_control diffbot.launch model:=remo ekf:=true` |
 | Simulation with navigation | `roslaunch diffbot_navigation diffbot.launch model:=remo ekf:=true` |
 | Navigation on the development PC, for a robot that runs with the EKF | `roslaunch diffbot_navigation diffbot_hw.launch model:=remo ekf:=true` |
 
-The five commands start these launch files: [`diffbot_bringup/launch/bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch), [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot.launch), [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch), [`diffbot_navigation/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot.launch) and [`diffbot_navigation/launch/diffbot_hw.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot_hw.launch).
+The five commands start these launch files: [`diffbot_bringup/launch/bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch), [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot.launch), [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch), [`diffbot_navigation/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot.launch) and [`diffbot_navigation/launch/diffbot_hw.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot_hw.launch).
 
-The second and the third command start the same simulation: Gazebo with the robot, the robot's controllers, the IMU sample validator and the EKF. The third command also starts RViz. [What RViz shows with the EKF](#what-rviz-shows-with-the-ekf) describes the RViz window.
+Both commands for simulation without navigation start Gazebo with the robot, the robot's controllers, the IMU sample validator and the EKF. `diffbot_control/launch/diffbot.launch` also opens [RViz with the EKF's pose estimate](#what-rviz-shows-with-the-ekf).
 
 ### Which launch file starts what
 
@@ -266,13 +268,13 @@ This command also starts the following nodes, which the figure leaves out:
 
 #### In the simulation
 
-In the simulation, you start one of two launch files that are both named [`diffbot.launch`](#running-it). [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot.launch) starts the simulation. [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch) starts the same simulation and also RViz. This command starts the file in [`diffbot_gazebo`](../../diffbot_gazebo.md#simulate-diffbot-in-gazebo):
+For the simulation without navigation, choose one of two launch files. To simulate Remo without RViz, run [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot.launch) in the [dev container](../../development/dev-container.md#in-the-container) on your development PC.
 
 ```console
 roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true
 ```
 
-The figure shows which files this command reads in the simulation, `diffbot_gazebo/launch/diffbot.launch`, [`diffbot_control.launch`]({{ ekf_src_url }}/diffbot_control/launch/diffbot_control.launch) and [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), and which nodes they start:
+Follow the thick arrow from `diffbot_gazebo/launch/diffbot.launch` to [`diffbot_control.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot_control.launch). With [`ekf:=true`](#what-the-launch-files-do-with-ekf), that file includes [`ekf.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/ekf.launch), which starts the IMU sample validator and the EKF.
 
 <p class="lv-badge-line"><span class="lv-badge">Simulation</span></p>
 
@@ -292,15 +294,15 @@ graph TB
   class STATE_PUBLISHER view;
 ```
 
-This command also reads one more file, which the figure leaves out. `diffbot_gazebo/launch/diffbot.launch` also includes [`diffbot_view.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch). That file starts Gazebo through [gazebo_ros](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_ros)'s [`empty_world.launch`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_ros/launch/empty_world.launch), the adapter [`imu_raw_adapter.py`]({{ ekf_src_url }}/diffbot_gazebo/scripts/imu_raw_adapter.py) and the node that puts the robot into Gazebo. Gazebo runs the drive controller.
+The figure leaves out one direct include of `diffbot_gazebo/launch/diffbot.launch`, the file [`diffbot_view.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot_view.launch). To start Gazebo, `diffbot_view.launch` includes [`empty_world.launch`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_ros/launch/empty_world.launch) from [gazebo_ros](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_ros). `diffbot_view.launch` also starts the adapter [`imu_raw_adapter.py`](simulation/measurement-to-message.md#part-3-the-adapter) and the node that puts the robot into Gazebo. Gazebo runs the drive controller.
 
-`diffbot_control/launch/diffbot.launch` includes the same two files, `diffbot_control.launch` and `diffbot_view.launch`, and passes [`ekf`](#what-the-launch-files-do-with-ekf) to `diffbot_control.launch` in the same way. So the figure also holds for the following command, with `diffbot_control: diffbot.launch` in the place of `diffbot_gazebo: diffbot.launch`:
+To open RViz with the same simulation, use [diffbot `27d72a4` or another version that forwards `ekf`](#running-it). Run [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch) instead.
 
 ```console
 roslaunch diffbot_control diffbot.launch model:=remo ekf:=true
 ```
 
-`diffbot_control/launch/diffbot.launch` also starts RViz. [What RViz shows with the EKF](#what-rviz-shows-with-the-ekf) describes the RViz window.
+Only the first launch file in the figure changes. `diffbot_control/launch/diffbot.launch` includes the same two files, `diffbot_view.launch` and `diffbot_control.launch`, and passes `ekf` to `diffbot_control.launch`. RViz is the only extra node. [What RViz shows with the EKF](#what-rviz-shows-with-the-ekf) explains how RViz places the robot in the window.
 
 #### What the launch files do with `ekf`
 
@@ -369,53 +371,53 @@ So with `ekf:=true`, the planner's velocities and the transform come from the sa
 
 ### What RViz shows with the EKF
 
-`roslaunch diffbot_control diffbot.launch model:=remo ekf:=true` starts RViz with the configuration [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_src_url }}/diffbot_control/rviz/diffbot.rviz). The configuration sets RViz's [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176) to [`odom`](#where-the-odom-frame-sits), as the excerpt of its global options shows, from [`diffbot.rviz`, lines 212–216]({{ ekf_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216):
+The [command for simulation with RViz and without navigation](#running-it) loads [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz). In the global options, look for the [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176), the frame in which RViz draws the scene. The excerpt from [`diffbot.rviz`, lines 212–216]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216) shows the setting [`odom`](#where-the-odom-frame-sits).
 
 ```yaml title="diffbot.rviz: the Fixed Frame is odom" linenums="212"
---8<-- "{{ ekf_src_raw }}/diffbot_control/rviz/diffbot.rviz:212:216"
+--8<-- "{{ ekf_switch_src_raw }}/diffbot_control/rviz/diffbot.rviz:212:216"
 ```
 
 The configuration has four displays:
 
 - **[Grid](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/grid_display.h#L51):** a grid with cells of 1 m on the ground plane of the `odom` frame.
-- **[RobotModel](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.h#L62):** the robot's URDF model, which the included `diffbot_view.launch` loads into the parameter [`/diffbot/robot_description`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch#L35). The display is set to draw the URDF model's visual shapes and not its collision shapes.
+- **[RobotModel](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.h#L62):** the robot's URDF model, which [`diffbot_view.launch`](#in-the-simulation) loads into the parameter [`/diffbot/robot_description`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot_view.launch#L35). The display draws the URDF model's visual shapes. Collision shapes are off by default.
 - **[TF](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/tf_display.h#L65):** the `odom` frame and the frames of the robot's links, as axes with their names.
 - **[LaserScan](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/laser_scan_display.h#L48):** the lidar's scan from the topic [`/diffbot/scan`](../../diffbot_slam.md#launch-files).
 
-RViz draws the robot's frames and the URDF model at the pose that the transform [`odom → base_footprint`](#the-two-outputs) gives. With [`ekf:=true`](#what-the-launch-files-do-with-ekf), the EKF publishes this transform. So the pose of the robot's frames in the RViz window is the EKF's estimate. What the RobotModel display adds to the frames depends on the robot:
+With [`ekf:=true`](#what-the-launch-files-do-with-ekf), the EKF publishes the transform [`odom → base_footprint`](#the-two-outputs). RViz uses that transform to place the robot's frames and URDF model at the pose the EKF estimates. What the RobotModel display adds to the frames depends on the robot.
 
 - **DiffBot:** the display draws DiffBot's body.
-- **Remo:** with these settings and the placeholder meshes of the public [`remo_description`](../remo_description.md) repository, the window shows Remo's frames and the scan, and no body. With Remo's mesh files installed, the same settings draw Remo's body, because the configuration shows the URDF model's visual shapes. [STL files](../remo_description.md#stl-files) on the Remo Description page says which mesh files that repository has and how to get Remo's meshes. To see Remo's body without the meshes, tick **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** in the RobotModel display. The display then draws the collision shapes of Remo's URDF model, as in the picture of [Comparing the two odometries](#comparing-the-two-odometries).
+- **Remo:** the public [`remo_description`](../remo_description.md) repository has empty [STL files](../remo_description.md#stl-files) as placeholders. With those files, you see Remo's frames and the scan. To see Remo's body, install the meshes or tick **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** in the RobotModel display to draw the collision shapes of Remo's URDF model.
 
-The configuration has no Odometry display, so the window doesn't draw the messages of the topic `/diffbot/odometry/filtered`. To see these messages, add an Odometry display in the RViz window:
+The configuration has no [Odometry](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.h#L61) display. To see the path traced by the poses on `/diffbot/odometry/filtered`, add a display for that topic.
 
 1. Click **Add** in the Displays panel.
-2. Select **[Odometry](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.h#L61)** on the tab **By display type** and click **OK**.
+2. Select **Odometry** on the tab **By display type** and click **OK**.
 3. Set the **[Topic](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/message_filter_display.h#L58)** of the new display to `/diffbot/odometry/filtered`.
 
-RViz then draws arrows at poses of the EKF's odometry messages. With the display's default settings, an arrow is 1.3 m long, far longer than the robot. The next section, Comparing the two odometries, lists the settings that fit a small robot and adds a second display for the wheel odometry.
+RViz draws an arrow at each pose the display accepts. To [compare the two odometries](#comparing-the-two-odometries), keep the filtered display and add just one more for the wheel odometry.
 
 ### Comparing the two odometries
 
 To see what the filter does, compare the two odometries while the robot turns:
 
-- **The wheel odometry:** the drive controller's estimate, on the topic `/diffbot/mobile_base_controller/odom`.
-- **The filtered odometry:** the EKF's estimate, on the topic `/diffbot/odometry/filtered`.
+- **The wheel odometry:** the drive controller's estimate, on the topic [`/diffbot/mobile_base_controller/odom`](#what-goes-in-and-what-comes-out).
+- **The filtered odometry:** the EKF's estimate, on the topic [`/diffbot/odometry/filtered`](#the-two-outputs).
 
 You can compare them in two ways:
 
-- **In RViz:** set RViz's [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176) to `odom`. Add one Odometry display for each of the two topics, and give the two displays different colors. These settings of an Odometry display matter for a small robot. The source of RViz 1.14.26's [Odometry display](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp) defines their defaults and the rule for adding an arrow:
+- **In RViz:** set the [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176) to [`odom`](#where-the-odom-frame-sits). Use one [Odometry display](#what-rviz-shows-with-the-ekf) per topic and give the two displays different colors. The [source of RViz 1.14.26's Odometry display](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp) defines the defaults and the rule for adding an arrow.
     - **[Keep](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L63):** the number of arrows that the display keeps. The default is 100, and 0 keeps all arrows.
     - **[Position Tolerance](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L50) and [Angle Tolerance](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L56):** the display compares each message's pose with the pose of its last arrow. The display adds a new arrow only when the position has moved by at least the Position Tolerance or the orientation has turned by at least the Angle Tolerance. Otherwise the display skips the message, with its arrow and its covariance. The defaults are 0.1 m and 0.1 rad.
-    - **[Shaft Length](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L82), [Shaft Radius](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L87), [Head Length](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L91) and [Head Radius](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L96):** the size of an arrow. The default arrow is 1.3 m long, far longer than the robot.
+    - **[Shape](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L68):** the default arrow is 1.3 m long, far longer than the robot. In each display, expand Shape and reduce [Shaft Length](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L82) and [Head Length](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L91) to shorten the arrows. Reduce [Shaft Radius](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L87) and [Head Radius](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L96) to make them thinner.
     - **[Covariance](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L106):** the display also draws each pose's covariance by default, as a shape around each arrow. Switch this setting off to see the arrows alone. [The covariance ellipse in RViz](#the-covariance-ellipse-in-rviz) explains the shape and shows the EKF's ellipse during a drive.
 - **In a terminal:** print the yaw rate $\omega_z$ of both topics side by side, with `rostopic echo /diffbot/mobile_base_controller/odom/twist/twist/angular/z` and `rostopic echo /diffbot/odometry/filtered/twist/twist/angular/z`.
 
-The picture shows such a comparison in RViz, for the simulated Remo with `ekf:=true`. The robot drove 1.5 s straight, then a left arc of 5 s, then 1.5 s straight again, at 0.2 m/s and with a commanded yaw rate of 0.5 rad/s in the arc. What the picture shows:
+The picture shows such a comparison in RViz, for the simulated Remo with [`ekf:=true`](#what-the-launch-files-do-with-ekf). The robot drove 1.5 s straight, then a left arc of 5 s, then 1.5 s straight again, at 0.2 m/s and with a commanded yaw rate of 0.5 rad/s in the arc. What the picture shows:
 
 - **Blue arrows:** the wheel odometry, as an Odometry display with Keep 2000 and a Position Tolerance of 0.045 m.
 - **Green arrows:** the filtered odometry, as a second Odometry display with Keep 2000 and a Position Tolerance of 0.09 m. The larger tolerance spaces the green arrows more widely along the path. Both displays have an Angle Tolerance of 0.5 rad.
-- **White band:** the robot's true path in Gazebo. A small script outside the repository republishes Gazebo's topic `/gazebo/model_states` in the `odom` frame for the picture.
+- **White band:** the robot's true path in Gazebo. A small script outside the repository reads the robot's pose from [`/gazebo/model_states`](../../development/simulation-test.md#three-views-of-the-motion) and publishes the path in the `odom` frame for the picture.
 - **The robot:** RViz draws the robot at the pose of the transform `odom → base_footprint`, which is the EKF's estimate. The robot appears with the collision shapes of Remo's URDF model.
 
 <figure markdown="span">
