@@ -207,6 +207,9 @@ PAGE_SETTING_EQUATION = re.compile(
 # The page's table with the measured values, and the column of the board that the figure shows
 RESULTS_SECTION = 'Results on Remo'
 RESULTS_BOARD = 'Teensy 4.0'
+# How far, relatively, the record's variance may lie from the table's: far below the table's last
+# digit, about 2 · 10⁻⁴ of the value 5.317 · 10⁻⁷, and far above the rounding of a float
+TABLE_VARIANCE_RELATIVE_TOLERANCE = 1e-6
 # The starts of the rows of the table "Results on Remo" whose z values the figure shows
 BIAS_ROW = "Gyroscope's estimated bias"
 STD_DEV_ROW = "Gyroscope's sample std dev"
@@ -496,14 +499,29 @@ def report_to_ekf_text() -> str:
     return (ROOT / 'includes' / REPORT_TO_EKF_INCLUDE).read_text(encoding='utf-8')
 
 
+def opacity(value: str) -> float:
+    """Return an opacity written such as 0.5 or 50%, as a number from 0 to 1."""
+    return float(value[:-1]) / 100 if value.endswith('%') else float(value)
+
+
+def element_is_hidden(style: Dict[str, str]) -> bool:
+    """Return whether a style hides its own element: an opacity of 0, or visibility hidden.
+
+    The style holds these two properties only where a rule sets them on the element itself.
+    """
+    return (opacity(style.get('opacity', '1')) == 0
+            or style.get('visibility', 'visible') in ('hidden', 'collapse'))
+
+
 def layout_styles(include_text: str, css_class: str,
                   layout: str) -> Dict[Look, List[Dict[str, str]]]:
     """Return the drawn styles of a layout's elements of a class, by look.
 
     layout is the class of the layout's drawing, a key of LAYOUT_WIDTHS. The styles come from
     the include's cascade (drawn_styles()). Each element has to show in both color schemes of
-    the block in which its layout shows, and in no other look. A ReadError says that the
-    layout has no element of the class, or that one of them shows in other looks.
+    the block in which its layout shows, and in no other look, and none may hide itself by its
+    opacity or its visibility. A ReadError says that the layout has no element of the class,
+    or that one of them shows in other looks or hides itself.
     """
     expected = [look for look in LOOKS if look.wide == LAYOUT_IN_A_WIDE_BLOCK[layout]]
     elements = [element for element in elements_in(include_text)
@@ -517,6 +535,8 @@ def layout_styles(include_text: str, css_class: str,
         if sorted(by_look) != sorted(expected):
             raise ReadError(f'a .{css_class} of the layout {layout} shows in {sorted(by_look)}')
         for look, style in by_look.items():
+            if element_is_hidden(style):
+                raise ReadError(f'a .{css_class} of the layout {layout} is hidden in {look}')
             styles[look].append(style)
     return styles
 
@@ -3299,11 +3319,34 @@ class TestReportToEkfFigure(unittest.TestCase):
                 line_is_dashed(solid, COMPARED_LINE_CLASS, layout)
 
     def test_an_arrowhead_without_paint_is_found(self) -> None:
-        """Take the comparison's arrowheads their fill, and expect them to be found unpainted."""
+        """Remove the comparison arrowheads' fill and check that the helper rejects them."""
         rule = '.lv-noise .lv-fig path.compared-head{fill:none}'
         unpainted = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
         for layout in LAYOUT_WIDTHS:
             self.assertFalse(heads_are_painted(unpainted, 'compared-head', layout), layout)
+
+    def test_an_arrowhead_hidden_by_its_opacity_in_the_dark_scheme_only_is_found(self) -> None:
+        """Give the comparison arrowheads opacity 0 in the dark scheme, and expect a ReadError."""
+        rule = '[data-md-color-scheme=slate] .lv-noise .lv-fig path.compared-head{opacity:0}'
+        hidden = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            with self.assertRaises(ReadError, msg=layout):
+                heads_are_painted(hidden, 'compared-head', layout)
+
+    def test_a_comparison_line_hidden_by_its_visibility_is_found(self) -> None:
+        """Give the comparison lines visibility hidden, and expect no dash to be read."""
+        rule = f'.lv-noise .lv-fig path.{COMPARED_LINE_CLASS}{{visibility:hidden}}'
+        hidden = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            with self.assertRaises(ReadError, msg=layout):
+                line_is_dashed(hidden, COMPARED_LINE_CLASS, layout)
+
+    def test_an_arrowhead_with_full_opacity_counts_as_painted(self) -> None:
+        """Give the comparison arrowheads opacity 1, the control of the hidden cases."""
+        rule = '.lv-noise .lv-fig path.compared-head{opacity:1;visibility:visible}'
+        visible = report_to_ekf_text().replace('</style>', f'{rule}\n</style>', 1)
+        for layout in LAYOUT_WIDTHS:
+            self.assertTrue(heads_are_painted(visible, 'compared-head', layout), layout)
 
     def test_a_rule_that_hides_the_comparison_lines_of_their_element_is_found(self) -> None:
         """Hide the lines with a rule for path.compared-line, and expect no dash to be read."""
@@ -3357,8 +3400,7 @@ class TestReportToEkfFigure(unittest.TestCase):
     def test_measured_record_has_the_values_of_the_pages_table_for_the_teensy_4_0(self) -> None:
         """Compare the record that the script reads with the page's table and its column.
 
-        The variance is compared within a millionth of the table's value, which the table
-        gives with four digits.
+        The variance is compared within TABLE_VARIANCE_RELATIVE_TOLERANCE of the table's value.
         """
         measured = load_script().remo_yaw_rate_at_rest()
         self.assertEqual((measured.robot, measured.board, measured.axis),
@@ -3366,7 +3408,8 @@ class TestReportToEkfFigure(unittest.TestCase):
         self.assertEqual(measured.mean, float(remo_z_value(BIAS_ROW)))
         self.assertEqual(measured.standard_deviation, float(remo_z_value(STD_DEV_ROW)))
         table_variance = power_of_ten_value(remo_z_variance_text())
-        self.assertAlmostEqual(measured.variance, table_variance, delta=table_variance * 1e-6)
+        self.assertAlmostEqual(measured.variance, table_variance,
+                               delta=table_variance * TABLE_VARIANCE_RELATIVE_TOLERANCE)
 
     def test_connection_runs_down_between_boxes_that_stand_above_each_other(self) -> None:
         """Connect the upper example box with the lower one."""
