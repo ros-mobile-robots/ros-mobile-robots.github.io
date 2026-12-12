@@ -6,7 +6,7 @@ The [robot container](index.md) runs the robot's ROS nodes on the Raspberry Pi. 
 
 Before the first start, flash the Teensy's firmware from your PC, as [Firmware Container](../../development/firmware-container.md#use-it) shows for each board. Connect the Teensy to one of the Raspberry Pi's USB ports, and the lidar too if your robot has one.
 
-1. **On your PC:** in a terminal of the [dev container](../../development/dev-container.md) with the PC's network settings, `ROS_MASTER_URI` and `ROS_IP` ([Setup, step 3](setup.md#3-fixed-ip-addresses)), start the ROS master.
+1. **On your PC:** in a terminal of the [dev container](../../development/dev-container.md) with the PC's [`ROS_MASTER_URI`](setup.md#3-fixed-ip-addresses) and `ROS_IP` set, start the ROS master.
 
     ```console
     roscore
@@ -21,7 +21,7 @@ Before the first start, flash the Teensy's firmware from your PC, as [Firmware C
     docker compose up -d
     ```
 
-    The first start downloads the robot's Docker image, so the first start takes a while. Later starts use the downloaded image.
+    With the default settings, the first start downloads the image if needed. Later starts use the local copy until you [update the image](versions.md#update-the-default-image).
 
 3. **On the Raspberry Pi:** list the containers.
 
@@ -29,7 +29,7 @@ Before the first start, flash the Teensy's firmware from your PC, as [Firmware C
     docker compose ps -a
     ```
 
-    The bringup runs when the line of the service [`bringup`](setup.md#how-composeyaml-uses-the-settings) shows `Up` under `STATUS`. With the lidar switched on in the settings, a second line shows `Up` for the service `lidar`. [The containers run](#1-the-containers-run) shows the list and what a stopped container looks like.
+    Look for `Up` under `STATUS` for the [`bringup`](setup.md#how-composeyaml-uses-the-settings) container and, if enabled, the `lidar` container. [The containers run](#1-the-containers-run) shows the list. Check the [output](#2-the-containers-output-shows-no-error) and [messages](#3-the-topics-carry-data) separately.
 
 Without a PC, the robot starts alone, with the ROS master on the Raspberry Pi: [Without any PC](#without-any-pc).
 
@@ -41,24 +41,25 @@ The parts of `docker compose up -d`:
 - **`up`:** creates and starts the containers that `compose.yaml` describes. That's the bringup, and the lidar if [`COMPOSE_PROFILES=lidar`]({{ robot_container_src_url }}/.docker/robot/env.example#L19-L25) is set ([Settings](setup.md#9-settings)).
 - **`-d`:** short for `--detach`. The containers run in the background, and you get the prompt back.
 
-The command never builds anything. The command downloads the robot's Docker image, [`ghcr.io/ros-mobile-robots/diffbot-robot`](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot), which CI built and tested, with the robot's packages already compiled ([Where the robot's software comes from](index.md#where-the-robots-software-comes-from)). If the download fails, the command stops with the registry's error ([Troubleshooting](troubleshooting.md#the-download-fails)).
+The current `compose.yaml` has no build step. By default, `up` uses the local copy of [`ghcr.io/ros-mobile-robots/diffbot-robot:noetic`](versions.md#versions) or downloads the image if missing. The [automated checks](image.md#how-its-tested) run before publication. If the download fails, read the [full error](troubleshooting.md#the-download-fails).
 
 The size of the download on the Raspberry Pi isn't measured yet.
 
 ### A clone from before the published image
 
-A clone of the diffbot repository from before the published image has a [`compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) that builds the image on the Raspberry Pi and starts it under the name `diffbot-robot:noetic` ([line 19](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19)). This command prints which image your clone starts. On the Raspberry Pi, in `~/diffbot/.docker/robot`:
+The [older `compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) builds the image on the Raspberry Pi under the [local name `diffbot-robot:noetic`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19). On the Raspberry Pi, in `~/diffbot/.docker/robot`, check which image Compose selects before you start.
 
 ```console
 docker compose config --images
 ```
 
-- **`ghcr.io/ros-mobile-robots/diffbot-robot:noetic`:** the clone starts the published image. Nothing to do.
-- **`diffbot-robot:noetic`:** the clone starts an image that was built on this Raspberry Pi. [Update to the newest version](versions.md#update-to-the-newest-version) gets the current `compose.yaml` and the published image.
+- **`diffbot-robot:noetic`:** follow [Update the default image](versions.md#update-the-default-image). Update the clone first, check the name again, then download and start. Continue with step 3 of [Start](#start).
+- **`ghcr.io/ros-mobile-robots/diffbot-robot:noetic`:** the clone selects the published default. Run `docker compose up -d` as shown in step 2.
+- **Another name:** check [`ROBOT_IMAGE`](setup.md#all-settings) in the shell and [`.env`](setup.md#when-compose-reads-env). Follow the instructions for a [fixed version](versions.md#run-one-fixed-version) or [your own build](versions.md#your-own-build) if you selected one.
 
 ## Where the commands run
 
-The commands run in two places: in an SSH session on the Raspberry Pi, and in the [dev container](../../development/dev-container.md) on your PC. In the figure, trace the numbered arrows: the bringup and the ROS tools on the PC first register with the ROS master, then their messages go directly between them.
+The commands run in two places: in an SSH session on the Raspberry Pi, and in the [dev container](../../development/dev-container.md) on your PC. In the figure, trace the numbered lines. The bringup and the ROS tools on the PC register with the ROS master, then send messages directly to each other.
 
 <figure markdown>
 
@@ -131,7 +132,7 @@ NAME                      IMAGE                  COMMAND                  SERVIC
 diffbot-robot-bringup-1   diffbot-robot:noetic   "/entrypoint.sh rosl…"   bringup   26 seconds ago   Up 26 seconds
 ```
 
-- **`IMAGE`:** on your robot, this column shows the published Docker image's full name, `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`.
+- **`IMAGE`:** the example uses a local image. With the [published default](versions.md#versions), look for `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`.
 - **`-a`:** short for `--all`. The list then also has containers that stopped. A stopped container shows `Exited` and a number, the exit code. The output of the stopped container tells why.
 - **With the lidar:** a second line follows, for the service [`lidar`](setup.md#how-composeyaml-uses-the-settings).
 
@@ -169,16 +170,16 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 
 What to look for in this output:
 
-- **`started roslaunch server`** with the Raspberry Pi's address: the bringup got [`ROS_IP`](setup.md#all-settings).
-- **`ROS_MASTER_URI`** with the PC's address: the bringup uses the ROS master on the PC.
-- **`NODES` and the `started` lines:** the four nodes of [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) run. They are [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the hardware interface [`diffbot_base`](../../packages/diffbot_base/index.md), the controller spawner and the robot state publisher.
+- **`started roslaunch server`:** look for the Raspberry Pi's address from [`ROS_IP`](setup.md#all-settings).
+- **`ROS_MASTER_URI`:** look for the address of the PC running the [ROS master](#the-ros-master).
+- **`NODES` and the `started` lines:** [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) lists the nodes, and the `started` lines report process starts. Look for [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the hardware interface [`diffbot_base`](../../packages/diffbot_base/index.md), the controller spawner and the robot state publisher. Check later lines for any process that exited.
 - **`Connecting to /dev/ttyACM0`:** rosserial tries to open the Teensy's serial port. This line appears also without a Teensy, as in this output. Only the lines that follow it with a Teensy connected, below, show the connection.
 
 With a Teensy connected, rosserial then prints *Requesting topics...*, and a line *Setup publisher on …* or *Setup subscriber on …* for each topic of the firmware. The controller spawner ends with *Started controllers: joint_state_controller, mobile_base_controller*.
 
 ### 3. The topics carry data
 
-A topic that's listed but has no messages isn't enough. So check that messages arrive. Each of these checks is one command on your PC, in a terminal of the dev container with the PC's network settings.
+A listed topic can be silent. Check for messages on your PC, in a terminal of the dev container with the [PC's network settings](setup.md#3-fixed-ip-addresses). Use [`rostopic`](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic) to check the arrival rate or read a message.
 
 1. **The wheel encoders:** the topic [`/diffbot/measured_joint_states`](../../packages/imu/robot_localization.md#how-it-fits-together) comes from the Teensy. This command prints how many messages per second arrive:
 
@@ -186,11 +187,10 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     rostopic hz /diffbot/measured_joint_states
     ```
 
-    - **It works when:** a line with `average rate:` appears every second, with a steady rate. On Remo's bench check, the rate was 20 Hz ([the bench record](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204)). Then [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) talks with the firmware. A steady rate shows that the firmware sends messages, not that the encoders' values are right: `rostopic echo -n 1 /diffbot/measured_joint_states` prints one message with the wheels' positions and velocities.
-    - **It doesn't work when:** the command prints *does not appear to be published yet* and waits, or it prints *no new messages*. Both mean that no message arrives. [Troubleshooting](troubleshooting.md#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet) shows how to find out whether a node publishes the topic at all.
-    - **To end the command:** press `Ctrl+C`.
+    - **Messages arrive:** look for repeated `average rate:` lines. Remo's [bench check](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204) measured 20 Hz. The rate alone can't tell you whether the encoder values are right. Press `Ctrl+C`, then use `rostopic echo -n 1 /diffbot/measured_joint_states` to inspect one message's positions and velocities.
+    - **No messages:** if the command waits with *does not appear to be published yet* or reports *no new messages*, press `Ctrl+C` and [check the publisher and the connection](troubleshooting.md#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet).
 
-2. **The odometry:** the topic `/diffbot/mobile_base_controller/odom` comes from the controller. This command prints one message:
+2. **The odometry:** the controller publishes `/diffbot/mobile_base_controller/odom`. This command waits for one message.
 
     ```console
     rostopic echo -n 1 /diffbot/mobile_base_controller/odom
@@ -199,29 +199,36 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     - **It works when:** the command prints one message, with the robot's [`pose`](https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html) and `twist`, and ends by itself.
     - **It doesn't work when:** nothing is printed. Then press `Ctrl+C`.
 
-3. **The lidar, only if your robot runs it:** the topic [`/diffbot/scan`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch#L2-L9) comes from the lidar container. Skip this check on a robot without a lidar, and when the bringup runs alone, as it does with the ROS master on the Raspberry Pi. This command prints how many scans per second arrive:
+3. **The lidar:** check [`/diffbot/scan`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch#L2-L9) only with a lidar and the ROS master on the PC. This command reports the rate at which scans arrive.
 
     ```console
     rostopic hz /diffbot/scan
     ```
 
-    - **It works when:** a line with `average rate:` appears every second. `rostopic echo -n 1 /diffbot/scan` then prints one scan, whose `ranges` are distances in m that change when you move a hand in front of the lidar.
-    - **It doesn't work when:** the command prints *does not appear to be published yet* and waits, or it prints *no new messages*. [Troubleshooting](troubleshooting.md#no-diffbotscan) has the next steps.
-    - **To end the command:** press `Ctrl+C`.
+    - **Messages arrive:** look for repeated `average rate:` lines, then press `Ctrl+C`.
+    - **No messages:** press `Ctrl+C` and follow [No `/diffbot/scan`](troubleshooting.md#no-diffbotscan), even if the lidar container shows `Up`.
+
+    To check the distances, keep the robot still. Run the following command once with a clear view and again with a target in the scan plane, at a distance between [`range_min`](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L78-L79) and `range_max`.
+
+    ```console
+    rostopic echo -n 1 /diffbot/scan
+    ```
+
+    Compare [`ranges`](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L81-L100) at the same angles in both scans. Look for distances in m to the target where the first scan showed a farther surface or no return. The [driver](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L85-L100) reports infinity for a missing return.
 
 ## Drive
 
 !!! warning "Wheels off the ground first"
-    Before the first drive command, put the robot on a block, so that both wheels turn freely. Check that the wheels turn in the commanded direction, and that they stop when the command stops. Only then put the robot on the floor, with free space around the robot. Stay next to the robot. If the robot doesn't stop, lift the robot off its wheels.
+    Before the first drive command, put the robot on a block so that both wheels turn freely. Check the direction of rotation. Request zero speed, then watch both wheels until they stand still. A zero command must reach the controller to take effect. If no command arrives for 0.5 s, the controller also targets zero. In either case the wheels can keep turning. Only put the robot on the floor after this check, with free space around the robot. Stay next to the robot. If the robot doesn't stop, lift the robot off its wheels.
 
-    The wheels don't follow a command at once: they start late, and they run on after a stop. Two measurements on Remo show how much, both with the wheels off the ground ([diffbot#168](https://github.com/ros-mobile-robots/diffbot/issues/168), with [the second measurement](https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348) in a comment):
+    Two measurements on Remo with the wheels off the ground show how the motion can lag behind the command ([diffbot#168](https://github.com/ros-mobile-robots/diffbot/issues/168), with [the second measurement](https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348) in a comment):
 
     - **A Teensy 3.2 with the firmware at commit [`1a3b547`](https://github.com/ros-mobile-robots/diffbot/tree/1a3b5476e1188565872b0bcc1a3d239d8b2ed529/diffbot_firmware), a command of 0.3 m/s:** the wheels started 1 s to 1.5 s after the command. After the command went back to zero, the wheels kept turning for about 2 s.
     - **Remo's own Teensy 4.0 with the firmware at commit [`58cf789`](https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware), a command of 0.2 m/s or a turn with 2.5 rad/s:** 3 s after the command went back to zero, the wheels still turned with about 1.4 rad/s. The motor command that the firmware logs, the value that it passes to the motor driver for the PWM output, reached zero after 4.6 s to 4.8 s, in three runs. This logged value doesn't show when the wheels stood still.
 
     The commands on this page ask for 0.1 m/s forward or for a turn on the spot with 0.5 rad/s, which neither measurement covers. So hold a key for a few seconds to see the wheels turn. After each stop, watch the wheels until they stand still, and note how long that takes. How far the robot rolls on the floor after a stop isn't measured yet.
 
-The robot drives when a node publishes velocity commands on the topic [`/diffbot/mobile_base_controller/cmd_vel`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356). A command is a message of the type [`geometry_msgs/Twist`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). The robot's controller, [`mobile_base_controller`](../../packages/imu/robot_localization.md#how-it-fits-together), uses two fields of this message:
+A node requests motion by publishing velocity commands on the topic [`/diffbot/mobile_base_controller/cmd_vel`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356). A command is a message of the type [`geometry_msgs/Twist`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). The robot's controller, [`mobile_base_controller`](../../packages/imu/robot_localization.md#how-it-fits-together), uses two fields of this message:
 
 - **`linear.x`:** the speed forward, $v$, in m/s. A negative value drives backward. The controller limits this speed to 0.3 m/s.
 - **`angular.z`:** the turning speed, $\omega$, in rad/s. A positive value turns to the left, seen from above, and a negative value to the right. That's ROS's convention for rotations ([REP 103](https://www.ros.org/reps/rep-0103.html)).
@@ -233,9 +240,9 @@ The robot drives when a node publishes velocity commands on the topic [`/diffbot
     --8<-- "{{ robot_container_src_raw }}/diffbot_control/config/diffbot_control.yaml:42:54"
     ```
 
-When no command arrives for 0.5 s, the controller sets the speed it aims for to zero. That's the default of the controller's parameter [`cmd_vel_timeout`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155) ([the parameters of diff_drive_controller](https://wiki.ros.org/diff_drive_controller#Parameters)). The controller then lowers the wheel speeds that it commands, within its acceleration limit, down to zero. So a command has to be repeated, more than twice per second, for as long as the robot should move. Both ways below send the command 10 times per second. Both run on your PC, in a terminal of the dev container with the PC's network settings.
+If the controller goes more than 0.5 s without receiving a command, the target velocities become zero. The [`cmd_vel_timeout`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155) interval starts at the last received command. A network failure can trigger the timeout even while a publisher keeps sending. The controller [applies the acceleration limits](../../packages/diffbot_base/low-level.md#the-command-timeout) as the commanded wheel speeds approach zero.
 
-The controller only commands wheel speeds. The Teensy's firmware turns them into motor power, and that takes time: [the box at the top of this section](#drive) has the times measured on Remo.
+Use only one publisher at a time. Both methods below send commands 10 times per second. Run them on your PC, in a terminal of the dev container with the [PC's network settings](setup.md#3-fixed-ip-addresses).
 
 ### With the keyboard
 
@@ -247,53 +254,53 @@ rosrun teleop_twist_keyboard teleop_twist_keyboard.py \
   cmd_vel:=/diffbot/mobile_base_controller/cmd_vel
 ```
 
-The parts of the command:
+These settings control the requested speeds and how often the tool sends commands.
 
-- **[`_speed:=0.1`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L169):** drives with $v$ = 0.1 m/s. The tool's default is 0.5 m/s, more than the controller's limit.
-- **[`_turn:=0.5`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L170):** turns with $\omega$ = 0.5 rad/s. The tool's default is 1.0 rad/s.
+- **[`_speed:=0.1`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L169):** requests $v$ = 0.1 m/s for forward motion. The tool's default is 0.5 m/s, more than the controller's limit.
+- **[`_turn:=0.5`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L170):** requests $\omega$ = 0.5 rad/s for a left turn. The tool's default is 1.0 rad/s.
 - **[`_repeat_rate:=10.0`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L171):** repeats the current command 10 times per second. Without this parameter, the tool sends one command per key press.
-- **[`_key_timeout:=0.6`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L172):** sends a stop command when no key press arrives for 0.6 s. A terminal reports a held key as repeated key presses, and doesn't report the release. So the stop command follows about 0.6 s after you release the key.
+- **[`_key_timeout:=0.6`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L172):** the tool waits 0.6 s for another key event. The terminal reports presses and repeats. The tool gets no release event.
 - **[`cmd_vel:=…`]({{ robot_container_src_url }}/diffbot_bringup/launch/keyboard_teleop.launch#L4):** sends the commands to the controller's topic instead of the tool's default topic [`cmd_vel`](https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L73).
 
-What a key press does with these parameters:
+The timing depends on the events that reach the terminal.
 
-- **One tap sends the command for about 0.6 s:** the tool repeats the command until no key press has arrived for 0.6 s, the key timeout. Then the tool sends the stop command. On the real Remo, with the wheels off the ground, a short tap can leave the wheels still, because the wheels start late ([the measurements at the top of this section](#drive)).
-- **A held key sends the command until you release the key:** the repeated key presses come from the keyboard's key repeat. So the key repeat has to be on, and the delay before the first repeat has to be shorter than the key timeout. The tool's README recommends a key timeout that is longer than this delay, and names 0.5 s as the delay's default on Ubuntu ([the README's section on the key timeout](https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout)).
-- **After you release the key:** the tool sends the stop command about 0.6 s later, a command with both speeds at zero, and goes on sending that command 10 times per second. So the controller follows the stop command, and its own timeout of 0.5 s without commands doesn't come into play. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still.
+- **One tap:** the tool repeats the motion command for about 0.6 s after the tap. A short tap can leave the wheels still on Remo ([bench measurements](#drive)).
+- **A held key:** each repeat restarts the wait. Enable key repeat and keep the delay before the first repeat and the gaps between repeats shorter than the [key timeout](https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout).
+- **After the last event:** about 0.6 s after the last press or repeat, the tool requests zero for both speeds and repeats that command 10 times per second. Press `k` to request zero immediately. Each zero command that reaches the controller restarts the controller's own timeout.
 
-The keys are:
+The movement keys request the following motions.
 
-| Key | The robot |
+| Key | Request |
 |:--|:--|
-| `i` | drives forward |
-| `,` | drives backward |
-| `j` | turns left on the spot |
-| `l` | turns right on the spot |
-| `k` | sends the stop command: both speeds zero |
+| `i` | Drive forward |
+| `,` | Drive backward |
+| `j` | Turn left on the spot |
+| `l` | Turn right on the spot |
+| `k` | Set both speeds to zero |
 
-`Ctrl+C` ends the tool. End it, and wait until the wheels stand still, before you start the commands of the next section: the controller's timeout only stops the robot when no node publishes commands, and two tools that publish at the same time mix their commands.
+Press `k` to request a stop, then `Ctrl+C` to end the keyboard tool. Wait for both wheels to stand still before starting another publisher.
 
 ### With a command for a straight drive, and one for a turn
 
 `rostopic pub` publishes a message that you write on the command line ([the ROS wiki's page on rostopic pub](https://wiki.ros.org/rostopic#rostopic_pub)). `-r 10` repeats the message 10 times per second, until `Ctrl+C` ends the command.
 
-This command drives straight and slowly, forward with $v$ = 0.1 m/s:
+This command requests straight motion with $v$ = 0.1 m/s and zero turning speed.
 
 ```console
 rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \
   geometry_msgs/Twist '{linear: {x: 0.1}}'
 ```
 
-This command turns on the spot, to the left with $\omega$ = 0.5 rad/s:
+Press `Ctrl+C` and wait for both wheels to stand still before starting the turn.
+
+This command requests a left turn on the spot with $\omega$ = 0.5 rad/s and zero forward speed.
 
 ```console
 rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \
   geometry_msgs/Twist '{angular: {z: 0.5}}'
 ```
 
-The fields that a command leaves out are zero. So the first command doesn't turn, and the second one doesn't drive forward.
-
-To stop, press `Ctrl+C`. `rostopic pub` ends, and no more commands arrive. If no other node publishes commands, the controller lowers the commanded wheel speeds to zero after 0.5 s without a command. End one command before you start the other. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still. How far the real robot rolls on the floor after the last command isn't measured yet.
+Press `Ctrl+C` to end the turn command and wait for both wheels to stand still. Ending `rostopic pub` stops the repeated messages. After 0.5 s without receiving a command, the [controller](#drive) targets zero speed. Other commands that reach the controller can keep the robot moving.
 
 ## Stop
 
@@ -320,10 +327,10 @@ On the Raspberry Pi, in `~/diffbot/.docker/robot`:
 | Do the containers run? | `docker compose ps -a` |
 | Follow the output | `docker compose logs -f` |
 | Stop | `docker compose down` |
-| Update to the newest version, for the default tag `noetic` | `git pull && docker compose pull --policy always && docker compose up -d` |
+| Update an existing installation of the default [`noetic`](versions.md#versions) without an override | `git pull && docker compose pull --policy always && docker compose up -d` |
 | Switch off | `docker compose down`, then `sudo poweroff` |
 
-[Update to the newest version](versions.md#update-to-the-newest-version) explains the three parts of the update, and why `&&` joins them.
+For an older clone or a change of image, [Update the default image](versions.md#update-the-default-image) shows where to check the name before downloading.
 
 !!! warning "After the Teensy was reset, reflashed or unplugged"
     Stop the containers and start them again: `docker compose down`, then `docker compose up -d`. A container gets its devices when it starts, and a reconnected Teensy is a new device for the kernel, which the running container doesn't see. A new start also starts a new odometry, so a measurement run ends there.

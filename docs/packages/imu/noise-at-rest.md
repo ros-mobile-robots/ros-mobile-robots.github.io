@@ -100,9 +100,9 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
       /entrypoint.sh bash
     ```
 
-    The shell starts in the recording's folder, with ROS and the workspace loaded. `exit` closes the shell.
+    The shell opens in the recording's folder with ROS and the workspace loaded. If `rosrun` can't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in an older image, type `exit` first.
 
-    In an image that was built before the tool was added, `rosrun` doesn't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py). Then update to the newest image, as [Update to the newest version](../../processing_units/robot-container/versions.md#update-to-the-newest-version) shows. With an image of your own build, build it again from the updated clone, as [Your own build → On the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) shows. The update recreates the containers: open the shell in the container again afterwards.
+    Back in the Raspberry Pi's host shell, in `~/diffbot/.docker/robot`, [update the default image](../../processing_units/robot-container/versions.md#update-the-default-image) or [choose a fixed version](../../processing_units/robot-container/versions.md#run-one-fixed-version) that includes the tool. For a local build, update the clone with `git pull`, then [rebuild and start the image](../../processing_units/robot-container/versions.md#on-the-raspberry-pi). Once the bringup runs again, repeat the `docker compose exec` command above to open a new shell.
 
 === "Native ROS"
 

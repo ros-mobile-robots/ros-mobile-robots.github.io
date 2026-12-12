@@ -1,4 +1,4 @@
-# ADR-0002: Robot image tags: a moving default and one fixed version per commit
+# ADR-0002: Robot image tags: a moving default and fixed tags
 
 - **Status:** Accepted
 - **Date:** 2026-12-12
@@ -6,25 +6,27 @@
 
 ## Context and Problem Statement
 
-The robot container, which came with [diffbot#140](https://github.com/ros-mobile-robots/diffbot/pull/140), first built its Docker image on the robot. That build took 14 min 20 s on Remo's Raspberry Pi 4 B ([the bench checks' results in diffbot#160](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204)) and gave no fixed version. The robot now downloads the image from GitHub's registry instead. CI publishes the image from the branch `noetic-devel` each time a change reaches the image's inputs ([diffbot#151](https://github.com/ros-mobile-robots/diffbot/pull/151), [diffbot#159](https://github.com/ros-mobile-robots/diffbot/issues/159)). A tag is the name that a robot downloads, so a robot's user relies on what each tag means.
+Building the [robot container](../processing_units/robot-container/index.md) image [on the robot](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) took 14 min 20 s in [one build on Remo's Raspberry Pi](https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204). Continuous integration ([CI](../development/ci.md)) automates building and testing the image for download from GitHub's registry ([diffbot#151](https://github.com/ros-mobile-robots/diffbot/pull/151), [publication checks](https://github.com/ros-mobile-robots/diffbot/issues/159)). A tag names the version to download.
 
-Which tags should the image have, so that a robot can follow the newest version with one command, and a test can be repeated with exactly the version it ran?
+Which tags make routine updates simple and still let someone repeat a test with the same image?
 
 ## Considered Options
 
-- **One moving tag:** `noetic` always names the newest version.
-- **Only fixed tags:** each version gets a tag of its own that never changes, and a robot names one of them.
-- **A moving default and fixed tags:** `noetic` names the version of the latest commit, and each version also has a tag with its commit, `noetic-<commit>`, that never changes.
+- **One moving tag:** [`noetic`](../processing_units/robot-container/versions.md#versions) names the default, which can change.
+- **Only fixed tags:** choose a [`noetic-<commit>`](../processing_units/robot-container/versions.md#run-one-fixed-version) tag for every update.
+- **A moving default and fixed tags:** use `noetic` for routine updates and keep a fixed tag for each published version.
 
 ## Decision Outcome
 
-Chosen option: "A moving default and fixed tags", because the default lets a robot update with one command, and the fixed tag lets a test be repeated, or a robot go back to a version that worked. The fixed tag names the commit, because CI publishes from every commit that changes the image and the project has no release numbers for the image.
+Chosen option: "A moving default and fixed tags", because one [shell line](../processing_units/robot-container/versions.md#update-the-default-image) updates a robot that uses the default, and a fixed tag identifies the image for a test or a rollback.
 
-`noetic` moves only forward in the history of `noetic-devel`: a run for an earlier commit that finishes after a later one leaves `noetic` where it is. A run again for the same commit reuses its published version instead of replacing it. [Versions and Your Own Build](../processing_units/robot-container/versions.md) explains how to use both kinds of tags, and [Image and Tests](../processing_units/robot-container/image.md#how-its-published) how CI publishes them.
+The [workflow](../processing_units/robot-container/image.md#how-its-tested) selects pushes to `noetic-devel` by path and also accepts manual runs. A push can include several commits. The [fixed tag](../processing_units/robot-container/versions.md#run-one-fixed-version) names the commit used for the build. A repeat run checks and reuses an existing version.
+
+[`noetic`](../processing_units/robot-container/versions.md#versions) names the version most recently promoted to the default. [Publication](../processing_units/robot-container/image.md#how-its-published) can create a fixed tag before promotion succeeds. Once set, the default advances only to a descendant of its current commit. An older run that finishes later leaves the default in place.
 
 ### Consequences
 
-- Good, because a robot without settings follows the newest version, and one line in `.env` pins a version.
-- Good, because a test report can name the exact version by its tag or its digest.
-- Bad, because `noetic` changes without notice: a robot that updates gets every change of `noetic-devel` that reached the image.
-- Bad, because the package keeps every version's tags, so its list of tags grows with each change.
+- Good, because a robot without a [`ROBOT_IMAGE`](../processing_units/robot-container/setup.md#all-settings) override gets the default on first download or explicit update. Ordinary starts reuse the downloaded copy.
+- Good, because a [fixed tag or digest](../processing_units/robot-container/versions.md#run-one-fixed-version) in [`.env`](../processing_units/robot-container/setup.md#when-compose-reads-env) pins the image. A [test report](../processing_units/robot-container/versions.md#what-a-test-report-needs) still needs the clone, settings and firmware.
+- Bad, because [`noetic`](../processing_units/robot-container/versions.md#versions) alone can't identify the image used for an earlier test.
+- Bad, because keeping the fixed tags makes the package's list grow with each published version.

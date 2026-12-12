@@ -361,24 +361,26 @@ A variable with the same name in the Raspberry Pi's shell wins over `.env` ([pre
 | [`TEENSY_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L27-L28), [`LIDAR_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L29) | `/dev/teensy`, `/dev/rplidar` | The serial devices on the Raspberry Pi, from [step 7](#7-stable-device-names) |
 | [`DIALOUT_GID`]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) | `20` | The number of the group that owns the serial devices on the Raspberry Pi |
 | [`ROBOT_DATA`]({{ robot_container_src_url }}/.docker/robot/env.example#L35-L37) | `~/robot-data` | The folder for logs, from [step 8](#8-the-folder-for-logs) |
-| [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) | `ghcr.io/ros-mobile-robots/diffbot-robot:noetic` | The name of the Docker image to run. The default, `noetic`, is the published version of the latest commit of `noetic-devel`. [Versions](versions.md#versions) explains the name's parts and how to set one fixed version, and [Your own build](versions.md#your-own-build) how to run an image that you built |
+| [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) | `ghcr.io/ros-mobile-robots/diffbot-robot:noetic` | The image to run. Without an override, the first download or an explicit update gets the version most recently promoted to [`noetic`](versions.md#versions). Later starts reuse the local copy. You can also choose a [fixed version](versions.md#run-one-fixed-version) or [your own build](versions.md#your-own-build) |
 
 ### Why `DIALOUT_GID` is a number
 
-Inside the container, the user `ros` may open the Teensy's device only as a member of the group that owns it, `dialout` on Ubuntu. Docker can add a group to the container's user by name or by number. It looks a name up in the container's own list of groups. There, the same name could have another number than on the Raspberry Pi. So [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34) adds the Raspberry Pi's group by its number. On Ubuntu that's 20, the default. To check, on the Raspberry Pi:
+The container user `ros` needs access to the Teensy's serial device. Docker looks up group names inside the container, where the same name can have a different number than on the Raspberry Pi. So [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34) adds the device's group by number. The [default]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) is 20 for `dialout` on Ubuntu.
+
+On the Raspberry Pi, run `docker compose config` in `~/diffbot/.docker/robot`. Find the `source` for the target `/dev/ttyACM0` under [`bringup`](#how-composeyaml-uses-the-settings) → `devices`. Use that host path in the following command, shown for the default.
 
 ```console
 stat -Lc %g /dev/teensy
 ```
 
-[`stat`](https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html) shows a file's details, and `%g` its group's number. `-L` follows the link `/dev/teensy` to the real device. Without it, `stat` shows the group of the link itself. Write the number into [`.env`](setup.md#when-compose-reads-env): Compose doesn't run commands in it.
+[`stat`](https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html) shows a file's details, and `%g` its group's number. `-L` follows a link such as `/dev/teensy` to the real device. Without `-L`, `stat` shows the group of the link itself. Set [`DIALOUT_GID`](#all-settings) in [`.env`](setup.md#when-compose-reads-env) to the printed number.
 
 ### How `compose.yaml` uses the settings
 
 [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml) describes two services, [`bringup`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L56-L60) and [`lidar`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L64-L70). A service is a container that Compose starts, with its image, devices and settings. What both containers share is written once, in the block [`x-robot`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L24-L51), and each service takes it over with [`<<: *robot`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L57). The two boxes below go through the file line by line.
 
 ??? info "What both services share: the block `x-robot`"
-    These lines of `compose.yaml` hold the settings that the bringup and the lidar container have in common (lines 23–51):
+    The [shared block in `compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L23-L51) sets the image, network, group and log settings for both containers.
 
     ```yaml title="compose.yaml" linenums="23"
     --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:23:51"
@@ -392,7 +394,7 @@ stat -Lc %g /dev/teensy
     - **[`logging`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L50-L51)** (lines 50–51): Docker's [local log format](https://docs.docker.com/engine/logging/drivers/local/). By default, it keeps at most five files of 20 MB per container and deletes the oldest, so the containers' output can't fill the SD card. Docker's default format, json-file, keeps everything unless rotation is configured.
 
 ??? info "What each service adds: `bringup` and `lidar`"
-    These lines of `compose.yaml` define the two services (lines 53–70):
+    The [service definitions in `compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L53-L70) add the device and command for each container.
 
     ```yaml title="compose.yaml" linenums="53"
     --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:53:70"

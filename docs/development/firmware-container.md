@@ -179,7 +179,7 @@ The ID travels in four steps: the script takes `id -u`, Compose passes it to the
 The other containers solve the same problem differently:
 
 - **The [dev container](dev-container-internals.md)** creates its user `ros` with 1000, the usual ID of the first user on Linux. VS Code changes that user to your user and group IDs when it creates the container ([`updateRemoteUserUID`](https://containers.dev/implementors/json_reference/#-general-devcontainerjson-properties-), on by default on Linux). The firmware container runs without VS Code, so it gets your user and group IDs at build time instead.
-- **The [robot container](../processing_units/robot-container/index.md)** runs as `ros` with 1000 on the Raspberry Pi, the robot's first user. The planned published image ([diffbot#151](https://github.com/ros-mobile-robots/diffbot/pull/151)) is built once per architecture with the IDs 1000, not for each robot's user. [Setup](../processing_units/robot-container/setup.md#8-the-folder-for-logs) covers a robot whose first user has another ID.
+- **The [robot container](../processing_units/robot-container/index.md):** the [image build]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) gives `ros` user and group IDs of 1000 on both architectures. [Setup](../processing_units/robot-container/setup.md#8-the-folder-for-logs) covers a Raspberry Pi whose first user has another ID.
 
 ### In CI
 
