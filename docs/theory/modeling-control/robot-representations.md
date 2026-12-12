@@ -70,8 +70,7 @@ are rotated and translated one with respect to the other.
 
 ## Moving between Reference Frames
 
-Let's look at the math on how to move between frames, 
-starting from the simpler case of translations.
+The math of moving between two frames starts with the simpler case, a pure translation. [Coordinate Frames and Rotation Matrices](../preliminaries/coordinate-frames-and-rotation-matrices.md) explains rotations and offsets in 3D, with the IMU of the robot Remo as the example.
 
 !!! todo "TODO"
     Add points frames image

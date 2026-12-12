@@ -1,6 +1,6 @@
 # Versions and Your Own Build
 
-This page is about the robot's Docker image: which version runs, how to update the image or stay on one version, what a test report notes, and how to build the image yourself. You don't need this page to start the robot. [Start, Check and Stop](usage.md) covers that.
+This page is about the Docker image of the [robot container](index.md): which version runs, how to update the image or stay on one version, what a test report notes, and how to build the image yourself. One fixed version lets you repeat a test with the same software, or go back to an image that worked. You don't need this page to start the robot. [Start, Check and Stop](usage.md) covers that.
 
 The commands run on the Raspberry Pi, in the folder `~/diffbot/.docker/robot`, unless a step names your PC.
 
