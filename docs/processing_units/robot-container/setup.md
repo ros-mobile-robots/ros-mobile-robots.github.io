@@ -334,7 +334,7 @@ bringup
 lidar
 ```
 
-Without the lidar line, it prints [`bringup`](setup.md#how-composeyaml-uses-the-settings) alone. An error instead of the names points to the line of `.env` or `compose.yaml` that Compose can't read.
+Without the lidar line, it prints `bringup` alone. An error instead of the names points to the line of `.env` or `compose.yaml` that Compose can't read.
 
 The Raspberry Pi is set up now. Continue with [Start](usage.md#start).
 
@@ -361,7 +361,7 @@ A variable with the same name in the Raspberry Pi's shell wins over `.env` ([pre
 | [`TEENSY_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L27-L28), [`LIDAR_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L29) | `/dev/teensy`, `/dev/rplidar` | The serial devices on the Raspberry Pi, from [step 7](#7-stable-device-names) |
 | [`DIALOUT_GID`]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) | `20` | The number of the group that owns the serial devices on the Raspberry Pi |
 | [`ROBOT_DATA`]({{ robot_container_src_url }}/.docker/robot/env.example#L35-L37) | `~/robot-data` | The folder for logs, from [step 8](#8-the-folder-for-logs) |
-| [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) | `ghcr.io/ros-mobile-robots/diffbot-robot:noetic` | The name of the Docker image to run. The default is the newest published version. [Versions](versions.md#versions) explains the name's parts and how to set one fixed version, and [Your own build](versions.md#your-own-build) how to run an image that you built |
+| [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) | `ghcr.io/ros-mobile-robots/diffbot-robot:noetic` | The name of the Docker image to run. The default, `noetic`, is the published version of the latest commit of `noetic-devel`. [Versions](versions.md#versions) explains the name's parts and how to set one fixed version, and [Your own build](versions.md#your-own-build) how to run an image that you built |
 
 ### Why `DIALOUT_GID` is a number
 
@@ -387,7 +387,7 @@ stat -Lc %g /dev/teensy
     - **[`image`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L28)** (line 28): the image from [`ROBOT_IMAGE`](setup.md#all-settings), or the published one. Compose writes `${NAME:-default}` for a setting with a default.
     - **[`network_mode: host`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L30)** (line 30): the containers use the Raspberry Pi's network directly, so their ROS nodes are reachable at its IP address, like native ones. ROS 1 needs this: besides the master's port 11311, every node opens its own random port, and the other nodes connect to it directly ([ROS Network Setup](../ros-network-setup.md)).
     - **[`group_add`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34)** (lines 33–34): the group with the number from [`DIALOUT_GID`](#why-dialout_gid-is-a-number).
-    - **[`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38)** (lines 35–38): the environment variables inside the containers. [`ROS_MASTER_URI`](setup.md#all-settings), [`ROS_IP`](setup.md#all-settings) and [`ROS_HOSTNAME`](setup.md#all-settings) are listed without a value: Compose takes their values from [`.env`](setup.md#when-compose-reads-env), or from the shell, when it creates the containers. A variable that's set in neither isn't set in the containers either ([`environment`](https://docs.docker.com/reference/compose-file/services/#environment)).
+    - **[`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38)** (lines 35–38): the environment variables inside the containers. `ROS_MASTER_URI`, `ROS_IP` and `ROS_HOSTNAME` are listed without a value: Compose takes their values from [`.env`](setup.md#when-compose-reads-env), or from the shell, when it creates the containers. A variable that's set in neither isn't set in the containers either ([`environment`](https://docs.docker.com/reference/compose-file/services/#environment)).
     - **[`volumes`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46)** (lines 41–46): mounts the logs folder as the containers' `~/.ros`, where ROS writes its logs. Compose doesn't create a missing folder: Docker would create it for root, and the user `ros` couldn't write into it.
     - **[`logging`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L50-L51)** (lines 50–51): Docker's [local log format](https://docs.docker.com/engine/logging/drivers/local/). By default, it keeps at most five files of 20 MB per container and deletes the oldest, so the containers' output can't fill the SD card. Docker's default format, json-file, keeps everything unless rotation is configured.
 
@@ -398,7 +398,7 @@ stat -Lc %g /dev/teensy
     --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:53:70"
     ```
 
-    - **`bringup`** (lines 56–60): [`devices`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L58-L59) passes the Teensy into the container as `/dev/ttyACM0`, where the bringup's launch file expects it. [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60) starts [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) with the robot model from [`ROBOT_MODEL`](setup.md#all-settings).
-    - **`lidar`** (lines 64–70): runs only with the profile `lidar`, which [`COMPOSE_PROFILES`](setup.md#all-settings) selects. Compose starts it after the bringup ([`depends_on`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L67)). It gets the lidar as `/dev/ttyUSB0` and starts [`lidar.launch`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch), the lidar driver alone.
+    - **`bringup`** (lines 56–60): [`devices`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L58-L59) passes the Teensy into the container as `/dev/ttyACM0`, where the bringup's launch file expects it. [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60) starts [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) with the robot model from `ROBOT_MODEL`.
+    - **`lidar`** (lines 64–70): runs only with the profile `lidar`, which `COMPOSE_PROFILES` selects. Compose starts it after the bringup ([`depends_on`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L67)). It gets the lidar as `/dev/ttyUSB0` and starts [`lidar.launch`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch), the lidar driver alone.
 
     Neither service has a [`build`](versions.md#on-the-raspberry-pi) section. So `compose.yaml` only runs an image, and a failed download is an error. The build of your own image is in a second file ([Your own build](versions.md#your-own-build)).

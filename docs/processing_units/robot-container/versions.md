@@ -20,8 +20,8 @@ ghcr.io/ros-mobile-robots/diffbot-robot:noetic
 
 | Tag | Which version the tag chooses |
 |:--|:--|
-| `noetic` | The newest version that CI published from the branch `noetic-devel`. This tag moves to each new version |
-| `noetic-<commit>` | The version that was built from that commit, with the commit's full 40 characters. This tag never moves |
+| `noetic` | The version of the latest commit of the branch `noetic-devel` that CI published. This tag moves only forward in the branch's history: a run for an earlier commit that finishes later leaves `noetic` where it is |
+| `noetic-<commit>` | The version that was built from that commit, with the commit's full 40 characters. This tag never moves: a run again for the same commit reuses the published version |
 
 The registry only stores the versions. A version runs on the robot after a pull: Docker downloads the version from the registry and keeps it on the Raspberry Pi. The setting [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) in [`.env`](setup.md#when-compose-reads-env) holds the name that Compose pulls and starts ([All settings](setup.md#all-settings)). Without this setting, the name is the one above, with the tag `noetic`.
 
@@ -35,15 +35,15 @@ That gives three choices, from the most frequent to the rarest:
 
 ### Update to the newest version
 
-Without [`ROBOT_IMAGE`](setup.md#all-settings), the robot runs the tag `noetic`. To update, on the Raspberry Pi:
+This update is for the default: the tag `noetic`, without [`ROBOT_IMAGE`](setup.md#all-settings). `docker compose config --images` shows the name that Compose uses, also one that a variable in the shell sets ([When Compose reads `.env`](setup.md#when-compose-reads-env)). The command has to print `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`. A fixed version stays as it is with this update ([Run one fixed version](#run-one-fixed-version)). For your own build, `docker compose pull` would ask a registry for `diffbot-robot:local`, which only your Raspberry Pi has: build it again instead, as [On the Raspberry Pi](#on-the-raspberry-pi) shows. To update, on the Raspberry Pi:
 
 ```console
 git pull && docker compose pull --policy always && docker compose up -d
 ```
 
 1. `git pull` updates your clone of the repository, with [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings) and the udev rules.
-2. `docker compose pull --policy always` asks the registry for `noetic` again, and downloads the image if there's a newer one.
-3. `docker compose up -d` recreates the containers with the downloaded image.
+2. `docker compose pull --policy always` asks the registry for `noetic` again, and downloads the image if `noetic` names another version than the one on the Raspberry Pi. Without `--policy always`, Compose would start the downloaded version without asking.
+3. `docker compose up -d` recreates the containers whose image changed, with the downloaded image.
 
 `&&` runs the next command only if the command before it succeeded. So a failed download stops the update. Without `&&`, the last command would run anyway and start the version that was on the Raspberry Pi before, and the update would look finished. [Which version runs](#which-version-runs) shows how to check the result.
 
@@ -163,7 +163,7 @@ For comparison: CI builds the published image natively, on an arm64 computer of 
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.build.yaml:11:17"
 ```
 
-- **[`robot-image`]({{ robot_container_src_url }}/.docker/robot/compose.build.yaml#L12)** (line 12): the service's name. The build has a service of its own, apart from [`bringup`](setup.md#how-composeyaml-uses-the-settings) and [`lidar`](setup.md#how-composeyaml-uses-the-settings) in `compose.yaml`.
+- **[`robot-image`]({{ robot_container_src_url }}/.docker/robot/compose.build.yaml#L12)** (line 12): the service's name. The build has a service of its own, apart from `bringup` and `lidar` in `compose.yaml`.
 - **[`image`]({{ robot_container_src_url }}/.docker/robot/compose.build.yaml#L13)** (line 13): the build's name, `diffbot-robot:local`. The name is fixed in this file, and [`ROBOT_IMAGE`](setup.md#all-settings) doesn't change it. So your build never gets the name of the published image, and a later start can't take your build for a published version.
 - **[`build`]({{ robot_container_src_url }}/.docker/robot/compose.build.yaml#L14-L17)** (lines 14–17): tells Compose how to build the image, from the [Dockerfile](image.md#how-the-image-is-built) in [`.docker/robot`]({{ robot_container_src_url }}/.docker/robot). Its [`context`]({{ robot_container_src_url }}/.docker/robot/compose.build.yaml#L16) is the whole repository, the folder whose files the Dockerfile can copy into the image.
 

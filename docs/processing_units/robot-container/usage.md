@@ -29,7 +29,7 @@ Before the first start, flash the Teensy's firmware from your PC, as [Firmware C
     docker compose ps -a
     ```
 
-    The bringup runs when the line of the service [`bringup`](setup.md#how-composeyaml-uses-the-settings) shows `Up` under `STATUS`. With the lidar switched on in the settings, a second line shows `Up` for the service [`lidar`](setup.md#how-composeyaml-uses-the-settings). [The containers run](#1-the-containers-run) shows the list and what a stopped container looks like.
+    The bringup runs when the line of the service [`bringup`](setup.md#how-composeyaml-uses-the-settings) shows `Up` under `STATUS`. With the lidar switched on in the settings, a second line shows `Up` for the service `lidar`. [The containers run](#1-the-containers-run) shows the list and what a stopped container looks like.
 
 Without a PC, the robot starts alone, with the ROS master on the Raspberry Pi: [Without any PC](#without-any-pc).
 
@@ -58,7 +58,9 @@ docker compose config --images
 
 ## Where the commands run
 
-The commands run in two places: in an SSH session on the Raspberry Pi, and in the [dev container](../../development/dev-container.md) on your PC.
+The commands run in two places: in an SSH session on the Raspberry Pi, and in the [dev container](../../development/dev-container.md) on your PC. In the figure, trace the numbered arrows: the bringup and the ROS tools on the PC first register with the ROS master, then their messages go directly between them.
+
+<figure markdown>
 
 ```mermaid
 graph TB
@@ -76,6 +78,9 @@ graph TB
   T -->|1. registers| M
 ```
 
+<figcaption>Where the commands run, and how the ROS tools reach the robot's nodes</figcaption>
+</figure>
+
 | Where | Which commands | Whose commands they are |
 |:--|:--|:--|
 | On the Raspberry Pi, over SSH | `docker compose` with `up`, `ps`, `logs`, `down`, `pull` and `exec` | Docker Compose's own. They work the same in every project that has a [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings) ([Compose's command reference](https://docs.docker.com/reference/cli/docker/compose/)) |
@@ -83,7 +88,7 @@ graph TB
 
 Only the names inside these commands belong to this project:
 
-- **The services [`bringup`](setup.md#how-composeyaml-uses-the-settings) and [`lidar`](setup.md#how-composeyaml-uses-the-settings):** defined in the repository's `compose.yaml`.
+- **The services `bringup` and `lidar`:** defined in the repository's `compose.yaml`.
 - **The settings:** in your [`.env`](setup.md#when-compose-reads-env).
 - **The script [`/entrypoint.sh`](#on-the-robot-alone):** part of the robot's Docker image.
 
@@ -165,7 +170,7 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 What to look for in this output:
 
 - **`started roslaunch server`** with the Raspberry Pi's address: the bringup got [`ROS_IP`](setup.md#all-settings).
-- **[`ROS_MASTER_URI`](setup.md#all-settings)** with the PC's address: the bringup uses the ROS master on the PC.
+- **`ROS_MASTER_URI`** with the PC's address: the bringup uses the ROS master on the PC.
 - **`NODES` and the `started` lines:** the four nodes of [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) run. They are [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the hardware interface [`diffbot_base`](../../packages/diffbot_base/index.md), the controller spawner and the robot state publisher.
 - **`Connecting to /dev/ttyACM0`:** rosserial tries to open the Teensy's serial port. This line appears also without a Teensy, as in this output. Only the lines that follow it with a Teensy connected, below, show the connection.
 
@@ -185,13 +190,13 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     - **It doesn't work when:** the command prints *does not appear to be published yet* and waits, or it prints *no new messages*. Both mean that no message arrives. [Troubleshooting](troubleshooting.md#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet) shows how to find out whether a node publishes the topic at all.
     - **To end the command:** press `Ctrl+C`.
 
-2. **The odometry:** the topic [`/diffbot/mobile_base_controller/odom`](../../packages/imu/robot_localization.md#how-it-fits-together) comes from the controller. This command prints one message:
+2. **The odometry:** the topic `/diffbot/mobile_base_controller/odom` comes from the controller. This command prints one message:
 
     ```console
     rostopic echo -n 1 /diffbot/mobile_base_controller/odom
     ```
 
-    - **It works when:** the command prints one message, with the robot's [`pose`](https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html) and [`twist`](https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html), and ends by itself.
+    - **It works when:** the command prints one message, with the robot's [`pose`](https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html) and `twist`, and ends by itself.
     - **It doesn't work when:** nothing is printed. Then press `Ctrl+C`.
 
 3. **The lidar, only if your robot runs it:** the topic [`/diffbot/scan`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch#L2-L9) comes from the lidar container. Skip this check on a robot without a lidar, and when the bringup runs alone, as it does with the ROS master on the Raspberry Pi. This command prints how many scans per second arrive:
@@ -218,8 +223,8 @@ A topic that's listed but has no messages isn't enough. So check that messages a
 
 The robot drives when a node publishes velocity commands on the topic [`/diffbot/mobile_base_controller/cmd_vel`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356). A command is a message of the type [`geometry_msgs/Twist`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). The robot's controller, [`mobile_base_controller`](../../packages/imu/robot_localization.md#how-it-fits-together), uses two fields of this message:
 
-- **[`linear.x`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html):** the speed forward, $v$, in m/s. A negative value drives backward. The controller limits this speed to 0.3 m/s.
-- **[`angular.z`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html):** the turning speed, $\omega$, in rad/s. A positive value turns to the left, seen from above, and a negative value to the right. That's ROS's convention for rotations ([REP 103](https://www.ros.org/reps/rep-0103.html)).
+- **`linear.x`:** the speed forward, $v$, in m/s. A negative value drives backward. The controller limits this speed to 0.3 m/s.
+- **`angular.z`:** the turning speed, $\omega$, in rad/s. A positive value turns to the left, seen from above, and a negative value to the right. That's ROS's convention for rotations ([REP 103](https://www.ros.org/reps/rep-0103.html)).
 
 ??? info "The controller's limits in `diffbot_control.yaml`"
     These lines of [`diffbot_control.yaml`]({{ robot_container_src_url }}/diffbot_control/config/diffbot_control.yaml#L42-L54) limit the speeds and the accelerations that the controller passes on to the wheels:
@@ -315,7 +320,7 @@ On the Raspberry Pi, in `~/diffbot/.docker/robot`:
 | Do the containers run? | `docker compose ps -a` |
 | Follow the output | `docker compose logs -f` |
 | Stop | `docker compose down` |
-| Update | `git pull && docker compose pull --policy always && docker compose up -d` |
+| Update to the newest version, for the default tag `noetic` | `git pull && docker compose pull --policy always && docker compose up -d` |
 | Switch off | `docker compose down`, then `sudo poweroff` |
 
 [Update to the newest version](versions.md#update-to-the-newest-version) explains the three parts of the update, and why `&&` joins them.
@@ -337,7 +342,7 @@ docker compose exec bringup /entrypoint.sh rostopic list
 |:--|:--|:--|
 | `docker compose` | Docker | Works on the containers that [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings) in the current folder describes |
 | `exec` | Docker | Starts one more process in a container that already runs ([`docker compose exec`](https://docs.docker.com/reference/cli/docker/compose/exec/)) |
-| [`bringup`](setup.md#how-composeyaml-uses-the-settings) | `compose.yaml` | The name of the service, which says in which container |
+| `bringup` | `compose.yaml` | The name of the service, which says in which container |
 | [`/entrypoint.sh`]({{ robot_container_src_url }}/.docker/robot/entrypoint.sh) | The diffbot repository | The entrypoint script. The script loads ROS and the workspace, then runs the rest of the line |
 | `rostopic list` | ROS | The command itself |
 
@@ -365,12 +370,12 @@ The robot also runs without a PC and without [`roscore`](#the-ros-master). All t
 
     Without this step, a lidar container from an earlier start stays. Compose doesn't stop that container once the lidar profile is gone from the settings.
 
-2. Remove two lines from [`.env`](setup.md#when-compose-reads-env): [`ROS_MASTER_URI`](setup.md#all-settings) and [`COMPOSE_PROFILES=lidar`](setup.md#all-settings).
+2. Remove two lines from [`.env`](setup.md#when-compose-reads-env): [`ROS_MASTER_URI`](setup.md#all-settings) and `COMPOSE_PROFILES=lidar`.
 
     - **Without `ROS_MASTER_URI`:** [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) starts a ROS master in the bringup container when the bringup starts ([The ROS master](#the-ros-master)).
     - **Without the lidar, for now:** started together, the bringup and the lidar container can each start a ROS master, and one of the two containers can then stop. In our test without hardware, one container stopped in each of three starts.
     - **Variables of the shell:** a variable with one of these two names in the Raspberry Pi's shell still wins over `.env` ([When Compose reads `.env`](setup.md#when-compose-reads-env)). Remove such a variable too.
-    - **Without a network:** if the Raspberry Pi isn't connected to your network, remove [`ROS_IP`](setup.md#all-settings) as well. The Raspberry Pi doesn't have that address then, and roslaunch stops with *Unable to contact my own server*. Download the robot's Docker image while the Raspberry Pi still has its internet connection: `docker compose pull`. Without the image, the start stops, because it can't reach the registry.
+    - **Without a network:** if the Raspberry Pi isn't connected to your network, remove `ROS_IP` as well. The Raspberry Pi doesn't have that address then, and roslaunch stops with *Unable to contact my own server*. Download the robot's Docker image while the Raspberry Pi still has its internet connection: `docker compose pull`. Without the image, the start stops, because it can't reach the registry.
 
 3. Start the bringup:
 

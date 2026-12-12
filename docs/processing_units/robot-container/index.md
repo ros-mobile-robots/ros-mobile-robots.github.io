@@ -22,6 +22,8 @@ ROS Noetic needs Ubuntu 20.04, whose standard support ended in May 2025 ([ROS Se
 
 The figure follows the robot's software from the top to the bottom: from a change in the diffbot repository, through GitHub's registry, to the containers on the Raspberry Pi.
 
+<figure markdown>
+
 ```mermaid
 graph TB
   subgraph GH [GitHub]
@@ -39,6 +41,9 @@ graph TB
   PULL -->|starts| L
 ```
 
+<figcaption>The robot's software, from the repository to the Raspberry Pi</figcaption>
+</figure>
+
 The five steps of the figure:
 
 1. **CI builds the image twice:** CI runs when a change touches the image or the packages in it. A Docker image is a package with a program and everything the program needs to run: here Ubuntu 20.04, ROS Noetic and the robot's compiled packages. A Raspberry Pi and a PC have different processor architectures, arm64 and amd64, and each needs its own build of the image. CI is the set of automated checks that GitHub runs for the diffbot repository ([Testing and CI](../../development/ci.md)).
@@ -49,7 +54,9 @@ The five steps of the figure:
 
 ## How it fits together
 
-The second figure shows what is connected to what while the robot runs: your PC, the two containers on the Raspberry Pi, the Teensy and the lidar.
+The second figure shows what is connected to what while the robot runs: your PC, the two containers on the Raspberry Pi, the Teensy and the lidar. Trace the line from the dev container to the Teensy: over the network to the bringup container, then over USB.
+
+<figure markdown>
 
 ```mermaid
 graph TB
@@ -67,6 +74,9 @@ graph TB
   B ---|USB| T
   L ---|USB| S
 ```
+
+<figcaption>What is connected to what while the robot runs</figcaption>
+</figure>
 
 The robot is Remo or DiffBot, with its Raspberry Pi, its Teensy and, if it has one, its lidar. The Raspberry Pi runs Ubuntu Server 24.04 and Docker, and two containers, both from the same Docker image: the bringup and the lidar. They talk ROS with your PC over the network, in both directions, and to the Teensy and the lidar over USB. The Teensy's firmware isn't part of the container: you flash it from the PC.
 

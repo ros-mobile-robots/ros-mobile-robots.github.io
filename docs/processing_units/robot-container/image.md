@@ -75,6 +75,8 @@ The workflow [`robot_container.yml`]({{ robot_container_src_url }}/.github/workf
 
 The figure shows what a run does, and where a pull request's run ends:
 
+<figure markdown>
+
 ```mermaid
 graph TB
   subgraph BUILD [Job build, once per architecture]
@@ -91,6 +93,9 @@ graph TB
   SMOKE --> SAVE
   SAVE --> PUB
 ```
+
+<figcaption>What a run of the workflow does</figcaption>
+</figure>
 
 GitHub provides the computers that the workflow runs on, called runners. The job [`build`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L62-L145) runs twice: on an arm64 runner (`ubuntu-24.04-arm`, free for public repositories) and on an amd64 runner. These lines of the workflow name the two runners ([lines 62–72]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L62-L72)):
 
