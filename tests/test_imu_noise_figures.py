@@ -808,6 +808,23 @@ def page_section(heading: str) -> str:
     return section['text']
 
 
+def rendered_report_to_ekf_section() -> ElementTree.Element:
+    """Render the section with MkDocs' Python-Markdown extensions and local includes."""
+    from mkdocs.config import load_config
+    from mkdocs.structure.files import get_files
+    from mkdocs.structure.pages import Page
+
+    config = load_config(str(ROOT / 'mkdocs.yml'), plugins=[], hooks=[])
+    config.mdx_configs['pymdownx.snippets'].update(base_path=[str(ROOT)], url_download=False)
+    files = get_files(config)
+    page = Page(None, files.src_uris[DRIVER_PAGE.relative_to(DOCS).as_posix()], config)
+    # Resolve the firmware links without running the site's macros plugin.
+    text = page_section(REPORT_TO_EKF_SECTION)
+    page.markdown = text.replace('{{ imu_noise_src_url }}', config.extra['imu_noise_src_url'])
+    page.render(config, files)
+    return ElementTree.fromstring(f'<section>{page.content}</section>')
+
+
 def power_of_ten_value(text: str) -> float:
     """Return the value of a number times a power of ten, such as "4 · 10⁻⁴"."""
     number = re.fullmatch(r'(?P<mantissa>[\d.]+) · 10(?P<exponent>[⁻⁰¹²³⁴⁵⁶⁷⁸⁹]+)', text)
@@ -3396,6 +3413,17 @@ class TestReportToEkfFigure(unittest.TestCase):
         """Find the line that includes the figure in the section about the EKF."""
         self.assertIn(f'\n--8<-- "includes/{REPORT_TO_EKF_INCLUDE}"\n',
                       page_section(REPORT_TO_EKF_SECTION))
+
+    def test_the_section_renders_four_steps_with_bullets_under_the_first_two(self) -> None:
+        """Check the steps, their nested lists and the separate list after the steps."""
+        section = rendered_report_to_ekf_section()
+        lists = [child.tag for child in section if child.tag in ('ol', 'ul')]
+        self.assertEqual(lists, ['ol', 'ul'])
+        steps = section.findall('ol/li')
+        bullets_per_step = [3, 2, 0, 0]  # Report, firmware, message and EKF
+        self.assertEqual([len(step.findall('ul/li')) for step in steps], bullets_per_step)
+        closing_points = 4
+        self.assertEqual(len(section.findall('ul/li')), closing_points)
 
     def test_measured_record_has_the_values_of_the_pages_table_for_the_teensy_4_0(self) -> None:
         """Compare the record that the script reads with the page's table and its column.
