@@ -43,11 +43,11 @@ The parts of `docker compose up -d`:
 
 The command never builds anything. The command downloads the robot's Docker image, [`ghcr.io/ros-mobile-robots/diffbot-robot`](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot), which CI built and tested, with the robot's packages already compiled ([Where the robot's software comes from](index.md#where-the-robots-software-comes-from)). If the download fails, the command stops with the registry's error ([Troubleshooting](troubleshooting.md#the-download-fails)).
 
-The amd64 image, the one for PCs, is a download of about 0.7 GB. The arm64 image, which the Raspberry Pi downloads, isn't measured yet.
+The size of the download on the Raspberry Pi isn't measured yet.
 
 ### A clone from before the published image
 
-A clone of the diffbot repository from before the published image has a [`compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) that starts an image built on the Raspberry Pi. This command prints which image your clone starts. On the Raspberry Pi, in `~/diffbot/.docker/robot`:
+A clone of the diffbot repository from before the published image has a [`compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) that builds the image on the Raspberry Pi and starts it under the name `diffbot-robot:noetic` ([line 19](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19)). This command prints which image your clone starts. On the Raspberry Pi, in `~/diffbot/.docker/robot`:
 
 ```console
 docker compose config --images
@@ -373,7 +373,7 @@ The robot also runs without a PC and without [`roscore`](#the-ros-master). All t
 2. Remove two lines from [`.env`](setup.md#when-compose-reads-env): [`ROS_MASTER_URI`](setup.md#all-settings) and `COMPOSE_PROFILES=lidar`.
 
     - **Without `ROS_MASTER_URI`:** [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) starts a ROS master in the bringup container when the bringup starts ([The ROS master](#the-ros-master)).
-    - **Without the lidar, for now:** started together, the bringup and the lidar container can each start a ROS master, and one of the two containers can then stop. In our test without hardware, one container stopped in each of three starts.
+    - **Without the lidar, for now:** started together, the bringup and the lidar container can each start a ROS master, and one of the two containers can then stop. In a test without hardware, one container stopped in each of three starts ([the robot container's README]({{ robot_container_src_url }}/.docker/robot/README.md#L40)).
     - **Variables of the shell:** a variable with one of these two names in the Raspberry Pi's shell still wins over `.env` ([When Compose reads `.env`](setup.md#when-compose-reads-env)). Remove such a variable too.
     - **Without a network:** if the Raspberry Pi isn't connected to your network, remove `ROS_IP` as well. The Raspberry Pi doesn't have that address then, and roslaunch stops with *Unable to contact my own server*. Download the robot's Docker image while the Raspberry Pi still has its internet connection: `docker compose pull`. Without the image, the start stops, because it can't reach the registry.
 

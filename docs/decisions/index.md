@@ -9,6 +9,7 @@ A record says why something is as it is. How the code works is explained on the 
 | Record | Status | Applies to | Last updated |
 |:--|:--|:--|:--|
 | [ADR-0001: Record architecture decisions](0001-record-architecture-decisions.md) | Accepted | All repositories | 2026-11-23 |
+| [ADR-0002: Robot image tags: a moving default and one fixed version per commit](0002-robot-image-tags.md) | Accepted | diffbot on noetic-devel | 2026-12-12 |
 
 ## When a change gets a record
 

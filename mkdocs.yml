@@ -374,6 +374,7 @@ nav:
     - Decisions:
       - decisions/index.md
       - "ADR-0001: Record architecture decisions": decisions/0001-record-architecture-decisions.md
+      - "ADR-0002: Robot image tags": decisions/0002-robot-image-tags.md
   - Insiders: insiders/index.md
 
 # Fail the strict build on links that MkDocs can check: missing pages, missing #anchors,

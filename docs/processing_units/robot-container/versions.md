@@ -23,6 +23,8 @@ ghcr.io/ros-mobile-robots/diffbot-robot:noetic
 | `noetic` | The version of the latest commit of the branch `noetic-devel` that CI published. This tag moves only forward in the branch's history: a run for an earlier commit that finishes later leaves `noetic` where it is |
 | `noetic-<commit>` | The version that was built from that commit, with the commit's full 40 characters. This tag never moves: a run again for the same commit reuses the published version |
 
+[ADR-0002: Robot image tags](../../decisions/0002-robot-image-tags.md) records why the image has these two kinds of tags.
+
 The registry only stores the versions. A version runs on the robot after a pull: Docker downloads the version from the registry and keeps it on the Raspberry Pi. The setting [`ROBOT_IMAGE`]({{ robot_container_src_url }}/.docker/robot/env.example#L39-L45) in [`.env`](setup.md#when-compose-reads-env) holds the name that Compose pulls and starts ([All settings](setup.md#all-settings)). Without this setting, the name is the one above, with the tag `noetic`.
 
 That gives three choices, from the most frequent to the rarest:
