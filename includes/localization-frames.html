@@ -1,0 +1,154 @@
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.lv-fig.lv-frames .frame-box{fill:var(--md-code-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2}
+.lv-fig.lv-frames .tf-static-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-fig.lv-frames .tf-static-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-fig.lv-frames .tf-changing-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:2.6;stroke-dasharray:0 5.5;stroke-linecap:round}
+.lv-fig.lv-frames .tf-changing-head{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-layouts">
+<svg class="lv-fig lv-layout-narrow lv-frames" viewBox="0 0 300 580" role="img" aria-labelledby="lv-frames-title"><title id="lv-frames-title">The robots' frames as a tree: odom, base_footprint, base_link, chassis_link one below the other, and imu_link, front_left_wheel, front_right_wheel under chassis_link. Dotted arrows are transforms on /tf that can change as the robot moves: odom to base_footprint; chassis_link to front_left_wheel and front_right_wheel. Solid arrows are fixed joints on /tf_static: base_footprint to base_link; base_link to chassis_link; chassis_link to imu_link</title>
+<rect class="frame-box" x="4.0" y="4.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="21.0" text-anchor="middle">odom</text>
+<text class="strong" x="30.0" y="48.0" text-anchor="start">can change: the robot's pose in odom, on /tf</text>
+<text x="30.0" y="63.0" text-anchor="start">published by the EKF, or by the drive</text>
+<text x="30.0" y="78.0" text-anchor="start">controller when the EKF is off</text>
+<path class="tf-changing-line" d="M18.0,30.0 L18.0,88.0"/>
+<path class="tf-changing-head" d="M18.0,93.0 L13.8,86.0 L22.2,86.0 z"/>
+<rect class="frame-box" x="4.0" y="93.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="110.0" text-anchor="middle">base_footprint</text>
+<text class="strong" x="30.0" y="137.0" text-anchor="start">fixed: the joint base_footprint_joint, on</text>
+<text class="strong" x="30.0" y="152.0" text-anchor="start">/tf_static</text>
+<text x="30.0" y="167.0" text-anchor="start">published once by robot_state_publisher</text>
+<path class="tf-static-line" d="M18.0,119.0 L18.0,177.0"/>
+<path class="tf-static-head" d="M18.0,182.0 L13.8,175.0 L22.2,175.0 z"/>
+<rect class="frame-box" x="4.0" y="182.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="199.0" text-anchor="middle">base_link</text>
+<text class="strong" x="30.0" y="226.0" text-anchor="start">fixed: the joint chassis_joint, on /tf_static</text>
+<text x="30.0" y="241.0" text-anchor="start">published once by robot_state_publisher</text>
+<path class="tf-static-line" d="M18.0,208.0 L18.0,251.0"/>
+<path class="tf-static-head" d="M18.0,256.0 L13.8,249.0 L22.2,249.0 z"/>
+<rect class="frame-box" x="4.0" y="256.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="273.0" text-anchor="middle">chassis_link</text>
+<rect class="frame-box" x="44.0" y="296.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="313.0" text-anchor="middle">imu_link</text>
+<path class="tf-static-line" d="M30.0,282.0 L30.0,309.0 L39.0,309.0"/>
+<path class="tf-static-head" d="M44.0,309.0 L37.0,313.2 L37.0,304.8 z"/>
+<text class="strong" x="44.0" y="338.0" text-anchor="start">fixed: the joint imu_joint, on /tf_static</text>
+<text x="44.0" y="353.0" text-anchor="start">published once by robot_state_publisher</text>
+<text x="44.0" y="368.0" text-anchor="start">URDF mounting yaw: Remo −90°, DiffBot 0°</text>
+<text x="44.0" y="383.0" text-anchor="start">(unmeasured default)</text>
+<rect class="frame-box" x="44.0" y="398.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="415.0" text-anchor="middle">front_left_wheel</text>
+<path class="tf-changing-line" d="M18.0,282.0 L18.0,411.0 L39.0,411.0"/>
+<path class="tf-changing-head" d="M44.0,411.0 L37.0,415.2 L37.0,406.8 z"/>
+<rect class="frame-box" x="44.0" y="432.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="449.0" text-anchor="middle">front_right_wheel</text>
+<path class="tf-changing-line" d="M18.0,282.0 L18.0,445.0 L39.0,445.0"/>
+<path class="tf-changing-head" d="M44.0,445.0 L37.0,449.2 L37.0,440.8 z"/>
+<text class="strong" x="44.0" y="474.0" text-anchor="start">can change: the wheels' joints, on /tf</text>
+<text x="44.0" y="489.0" text-anchor="start">published by robot_state_publisher from the</text>
+<text x="44.0" y="504.0" text-anchor="start">wheels' angles on /diffbot/joint_states</text>
+<path class="tf-static-line" d="M4.0,531.0 L39.0,531.0"/>
+<path class="tf-static-head" d="M44.0,531.0 L37.0,535.2 L37.0,526.8 z"/>
+<text class="note" x="52.0" y="535.0" text-anchor="start">Fixed joint · /tf_static ·</text>
+<text class="note" x="52.0" y="550.0" text-anchor="start">robot_state_publisher</text>
+<path class="tf-changing-line" d="M4.0,567.0 L39.0,567.0"/>
+<path class="tf-changing-head" d="M44.0,567.0 L37.0,571.2 L37.0,562.8 z"/>
+<text class="note" x="52.0" y="571.0" text-anchor="start">Can change as the robot moves · /tf</text>
+</svg>
+<svg class="lv-fig lv-layout-wide lv-frames" viewBox="0 0 540 505" role="img" aria-labelledby="lv-frames-wide-title"><title id="lv-frames-wide-title">The robots' frames as a tree: odom, base_footprint, base_link, chassis_link one below the other, and imu_link, front_left_wheel, front_right_wheel under chassis_link. Dotted arrows are transforms on /tf that can change as the robot moves: odom to base_footprint; chassis_link to front_left_wheel and front_right_wheel. Solid arrows are fixed joints on /tf_static: base_footprint to base_link; base_link to chassis_link; chassis_link to imu_link</title>
+<rect class="frame-box" x="4.0" y="4.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="21.0" text-anchor="middle">odom</text>
+<text class="strong" x="30.0" y="48.0" text-anchor="start">can change: the robot's pose in odom, on /tf</text>
+<text x="30.0" y="63.0" text-anchor="start">published by the EKF, or by the drive controller when the EKF is off</text>
+<path class="tf-changing-line" d="M18.0,30.0 L18.0,73.0"/>
+<path class="tf-changing-head" d="M18.0,78.0 L13.8,71.0 L22.2,71.0 z"/>
+<rect class="frame-box" x="4.0" y="78.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="95.0" text-anchor="middle">base_footprint</text>
+<text class="strong" x="30.0" y="122.0" text-anchor="start">fixed: the joint base_footprint_joint, on /tf_static</text>
+<text x="30.0" y="137.0" text-anchor="start">published once by robot_state_publisher</text>
+<path class="tf-static-line" d="M18.0,104.0 L18.0,147.0"/>
+<path class="tf-static-head" d="M18.0,152.0 L13.8,145.0 L22.2,145.0 z"/>
+<rect class="frame-box" x="4.0" y="152.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="169.0" text-anchor="middle">base_link</text>
+<text class="strong" x="30.0" y="196.0" text-anchor="start">fixed: the joint chassis_joint, on /tf_static</text>
+<text x="30.0" y="211.0" text-anchor="start">published once by robot_state_publisher</text>
+<path class="tf-static-line" d="M18.0,178.0 L18.0,221.0"/>
+<path class="tf-static-head" d="M18.0,226.0 L13.8,219.0 L22.2,219.0 z"/>
+<rect class="frame-box" x="4.0" y="226.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="74.0" y="243.0" text-anchor="middle">chassis_link</text>
+<rect class="frame-box" x="44.0" y="266.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="283.0" text-anchor="middle">imu_link</text>
+<path class="tf-static-line" d="M30.0,252.0 L30.0,279.0 L39.0,279.0"/>
+<path class="tf-static-head" d="M44.0,279.0 L37.0,283.2 L37.0,274.8 z"/>
+<text class="strong" x="44.0" y="308.0" text-anchor="start">fixed: the joint imu_joint, on /tf_static</text>
+<text x="44.0" y="323.0" text-anchor="start">published once by robot_state_publisher</text>
+<text x="44.0" y="338.0" text-anchor="start">URDF mounting yaw: Remo −90°, DiffBot 0° (unmeasured default)</text>
+<rect class="frame-box" x="44.0" y="353.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="370.0" text-anchor="middle">front_left_wheel</text>
+<path class="tf-changing-line" d="M18.0,252.0 L18.0,366.0 L39.0,366.0"/>
+<path class="tf-changing-head" d="M44.0,366.0 L37.0,370.2 L37.0,361.8 z"/>
+<rect class="frame-box" x="44.0" y="387.0" width="140.0" height="26.0" rx="5"/>
+<text class="mono strong" x="114.0" y="404.0" text-anchor="middle">front_right_wheel</text>
+<path class="tf-changing-line" d="M18.0,252.0 L18.0,400.0 L39.0,400.0"/>
+<path class="tf-changing-head" d="M44.0,400.0 L37.0,404.2 L37.0,395.8 z"/>
+<text class="strong" x="44.0" y="429.0" text-anchor="start">can change: the wheels' joints, on /tf</text>
+<text x="44.0" y="444.0" text-anchor="start">published by robot_state_publisher from the wheels' angles on /diffbot/joint_states</text>
+<path class="tf-static-line" d="M4.0,471.0 L39.0,471.0"/>
+<path class="tf-static-head" d="M44.0,471.0 L37.0,475.2 L37.0,466.8 z"/>
+<text class="note" x="52.0" y="475.0" text-anchor="start">Fixed joint · /tf_static · robot_state_publisher</text>
+<path class="tf-changing-line" d="M4.0,492.0 L39.0,492.0"/>
+<path class="tf-changing-head" d="M44.0,492.0 L37.0,496.2 L37.0,487.8 z"/>
+<text class="note" x="52.0" y="496.0" text-anchor="start">Can change as the robot moves · /tf</text>
+</svg>
+<figcaption>The robots' frames from <code>odom</code> to the IMU and the two drive wheels. Each arrow is a transform from a parent frame to its child frame. The caster and the other branches of <code>chassis_link</code> are omitted.</figcaption>
+</figure>
+</div>

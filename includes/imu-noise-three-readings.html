@@ -1,0 +1,198 @@
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 152" role="img" aria-labelledby="imu-noise-three-readings-title"><title id="imu-noise-three-readings-title">Three yaw-rate readings as dots on an axis: zero, one output step and two output steps. A solid line marks their sample mean, one step. A dashed arrow leads from the line to each outer reading, which deviates from the sample mean by one step. The middle reading lies on the line, with the deviation 0</title>
+<path class="axis" d="M10.0,118 H290.0"/>
+<text x="150.0" y="13.0" text-anchor="middle">sample mean</text>
+<text class="strong" x="142.5" y="36.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M145.1,27.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M143.9,23.8 H152.7"/>
+<path class="mean-line" d="M150.0,44 V126"/>
+<path class="connector" d="M50.0,80 V109.5"/>
+<circle class="deviation-head" cx="144.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M144.0,74 H56.0"/>
+<path class="deviation-head" d="M51.0,74.0 L58.0,69.8 L58.0,78.2 z"/>
+<text class="strong" x="100.0" y="68.0" text-anchor="middle">deviation −Δ</text>
+<text class="strong" x="159.0" y="104.0" text-anchor="start">deviation 0</text>
+<path class="connector" d="M250.0,80 V109.5"/>
+<circle class="deviation-head" cx="156.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M156.0,74 H244.0"/>
+<path class="deviation-head" d="M249.0,74.0 L242.0,78.2 L242.0,69.8 z"/>
+<text class="strong" x="200.0" y="68.0" text-anchor="middle">deviation +Δ</text>
+<circle class="reading-dot" cx="50.0" cy="118.0" r="5.5"/>
+<text x="28.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">1</tspan><tspan dy="-2.5"> = 0</tspan></text>
+<path class="accent" d="M30.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="reading-dot" cx="150.0" cy="118.0" r="5.5"/>
+<text x="128.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">2</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M130.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<circle class="reading-dot" cx="250.0" cy="118.0" r="5.5"/>
+<text x="228.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">3</tspan><tspan dy="-2.5"> = 2Δ</tspan></text>
+<path class="accent" d="M230.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 216" role="img" aria-labelledby="imu-noise-three-readings-wide-title"><title id="imu-noise-three-readings-wide-title">Three yaw-rate readings as dots on an axis: zero, one output step and two output steps. A solid line marks their sample mean, one step. A dashed arrow leads from the line to each outer reading, which deviates from the sample mean by one step. The middle reading lies on the line, with the deviation 0</title>
+<path class="axis" d="M60.0,118 H480.0"/>
+<text x="270.0" y="13.0" text-anchor="middle">sample mean</text>
+<text class="strong" x="262.5" y="36.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M265.1,27.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<path class="mean-bar" d="M263.9,23.8 H272.7"/>
+<path class="mean-line" d="M270.0,44 V126"/>
+<path class="connector" d="M100.0,80 V109.5"/>
+<circle class="deviation-head" cx="264.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M264.0,74 H106.0"/>
+<path class="deviation-head" d="M101.0,74.0 L108.0,69.8 L108.0,78.2 z"/>
+<text class="strong" x="185.0" y="68.0" text-anchor="middle">deviation −Δ</text>
+<text class="strong" x="279.0" y="104.0" text-anchor="start">deviation 0</text>
+<path class="connector" d="M440.0,80 V109.5"/>
+<circle class="deviation-head" cx="276.0" cy="74.0" r="1.8"/>
+<path class="deviation-line" d="M276.0,74 H434.0"/>
+<path class="deviation-head" d="M439.0,74.0 L432.0,78.2 L432.0,69.8 z"/>
+<text class="strong" x="355.0" y="68.0" text-anchor="middle">deviation +Δ</text>
+<circle class="reading-dot" cx="100.0" cy="118.0" r="5.5"/>
+<text x="78.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">1</tspan><tspan dy="-2.5"> = 0</tspan></text>
+<path class="accent" d="M80.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="100.0" y="160.0" text-anchor="middle">0 rad/s</text>
+<circle class="reading-dot" cx="270.0" cy="118.0" r="5.5"/>
+<text x="248.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">2</tspan><tspan dy="-2.5"> = Δ</tspan></text>
+<path class="accent" d="M250.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="270.0" y="160.0" text-anchor="middle">≈ 0.00111 rad/s</text>
+<circle class="reading-dot" cx="440.0" cy="118.0" r="5.5"/>
+<text x="418.0" y="142.0" text-anchor="start"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan><tspan class="subscript">,</tspan><tspan class="subscript">3</tspan><tspan dy="-2.5"> = 2Δ</tspan></text>
+<path class="accent" d="M420.6,133.4 q1.55,-1.9 3.10,0 t3.10,0"/>
+<text class="note" x="440.0" y="160.0" text-anchor="middle">≈ 0.00222 rad/s</text>
+<circle class="reading-dot" cx="16.0" cy="184.0" r="4.5"/>
+<text x="34.0" y="188.0" text-anchor="start"><tspan>reading</tspan></text>
+<path class="mean-line" d="M270.0,184 H294.0"/>
+<text x="300.0" y="188.0" text-anchor="start"><tspan>sample mean</tspan></text>
+<path class="deviation-line" d="M4.0,202 H22.0"/>
+<path class="deviation-head" d="M28.0,202.0 L21.0,206.2 L21.0,197.8 z"/>
+<text x="34.0" y="206.0" text-anchor="start"><tspan>deviation from the sample mean</tspan></text>
+</svg>
+<figcaption>Three readings, one output step Δ = 1/900 rad/s apart. Dots are readings and the solid line is their sample mean. Each dashed arrow is a reading's deviation from the sample mean: −Δ, 0 and +Δ.</figcaption>
+</figure>
+</div>
