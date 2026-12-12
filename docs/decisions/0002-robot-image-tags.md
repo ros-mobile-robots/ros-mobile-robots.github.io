@@ -18,11 +18,11 @@ Which tags make routine updates simple and still let someone repeat a test with 
 
 ## Decision Outcome
 
-Chosen option: "A moving default and fixed tags", because one [shell line](../processing_units/robot-container/versions.md#update-the-default-image) updates a robot that uses the default, and a fixed tag identifies the image for a test or a rollback.
+Chosen option: "A moving default and fixed tags", because after checking the selection, a user can download the default and start the containers in [one shell line](../processing_units/robot-container/versions.md#update-the-default-image). A fixed tag identifies the image for a test or rollback.
 
 The [workflow](../processing_units/robot-container/image.md#how-its-tested) selects pushes to `noetic-devel` by path and also accepts manual runs. A push can include several commits. The [fixed tag](../processing_units/robot-container/versions.md#run-one-fixed-version) names the commit used for the build. A repeat run checks and reuses an existing version.
 
-[`noetic`](../processing_units/robot-container/versions.md#versions) names the version most recently promoted to the default. [Publication](../processing_units/robot-container/image.md#how-its-published) can create a fixed tag before promotion succeeds. Once set, the default advances only to a descendant of its current commit. A run for an ancestor of the current default leaves the default in place.
+[`noetic`](../processing_units/robot-container/versions.md#versions) names the version most recently promoted to the default. [Publication](../processing_units/robot-container/image.md#how-its-published) can create a fixed tag before promotion succeeds. The default moves only to a commit whose history includes the current default's commit. A run for an ancestor of the current default leaves the default in place.
 
 ### Consequences
 

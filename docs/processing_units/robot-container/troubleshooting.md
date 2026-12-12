@@ -32,12 +32,12 @@ curl -sS -o /dev/null -w '%{http_code}\n' https://ghcr.io/v2/
 
 Read the full error from `docker compose pull` or `docker compose up`. Words such as *not found* and *denied* alone leave several possibilities.
 
-- **Missing manifest:** if the registry explicitly reports *manifest unknown* for the requested image and tag, compare the name with the versions on the [package page](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot). A manifest describes an image. Correct the name or [choose a published version](versions.md#run-one-fixed-version).
+- **Missing manifest:** if the registry explicitly reports *manifest unknown* for the requested image, compare the full name and requested tag or digest with the versions on the [package page](https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot). A manifest describes an image. Correct the name or [choose a published version](versions.md#run-one-fixed-version).
 - **Local credentials:** if Docker names a missing `docker-credential-…` executable, check the helper configured in `~/.docker/config.json` and restore the missing program. For *permission denied* while opening that file, check that your user can read the file. Neither error tells you whether the tag exists.
 - **Token request:** if fetching a token failed, check the host, status and connection error in that request. A 404 there says nothing about the image's manifest. For a refusal such as 403, [try a download without saved credentials](#try-a-download-without-saved-credentials).
 - **Registry refusal:** if the registry denies access to the repository or manifest, check the full image name and try the same anonymous download. A wrong name, restricted access or a saved login can each cause a refusal.
 
-After correcting the cause, check `docker compose config --images` again in the starting shell. Only if every line matches the published image you want, run `docker compose pull --policy always && docker compose up -d`. Check [the container status](usage.md#1-the-containers-run).
+After correcting the cause, run `docker compose config --images` again in the starting shell. Retry with `docker compose pull --policy always && docker compose up -d` only after every line matches the full image name, including the tag or digest. Check [the container status](usage.md#1-the-containers-run).
 
 ### Try a download without saved credentials
 
@@ -57,7 +57,7 @@ On the Raspberry Pi, use a temporary Docker client configuration with an empty e
 
 ### Start a local build
 
-[Check the Raspberry Pi's Compose files](versions.md#before-you-choose-an-image), then [build or transfer the image](versions.md#your-own-build). Follow the [local image selection steps](versions.md#start-your-own-build) in the shell that will start the containers. Only if every line of `docker compose config --images` matches `diffbot-robot:local`, start without a registry pull and check the result.
+[Check the Raspberry Pi's Compose files](versions.md#before-you-choose-an-image), then [build or transfer the image](versions.md#your-own-build) without starting the containers. In the Pi's starting shell, complete only steps 1 and 2 of [Start your own build](versions.md#start-your-own-build). Once every line of `docker compose config --images` matches `diffbot-robot:local`, use the command below to start without a registry pull and check the result.
 
 ```console
 docker compose up -d --pull never && docker compose ps -a
@@ -96,8 +96,9 @@ A variable with the same name in the Raspberry Pi's shell wins over [`.env`](set
 The [serial device group](setup.md#why-dialout_gid-is-a-number) applies to both containers. Changing the group to fix one device can cut off access to the other.
 
 1. In `docker compose config`, find the host `source` for `/dev/ttyACM0` under [`bringup`](setup.md#how-composeyaml-uses-the-settings) → `devices`. With the lidar enabled, also find the `source` for `/dev/ttyUSB0` under `lidar` → `devices`.
-2. Run `stat -Lc '%g %A'` on each host path to compare group numbers and permissions. If the device groups differ or either device lacks group read or write permission, correct the group or permissions on the Raspberry Pi first.
-3. Check that [`DIALOUT_GID`](setup.md#all-settings) gives every enabled service the common group number under `group_add`. Repeat the [start command for your image](usage.md#all-commands).
+2. Run `stat -Lc '%g %A'` on each host path. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. If needed, have the Pi's administrator correct the device rules. After reconnecting the devices, repeat the `stat` checks.
+3. Set [`DIALOUT_GID`](setup.md#all-settings) to the common group number if needed. Clear any shell override with `unset DIALOUT_GID`. In `docker compose config`, check `group_add` for every enabled service.
+4. If [rosserial]({{ robot_container_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L22) exited while `bringup` stayed up, run `docker compose down` first. The launch file disables automatic restart for rosserial. Also run `docker compose down` if you reconnected a device. Read the [odometry warning and start commands](usage.md#all-commands), then start the containers with the command for your image.
 
 In `docker compose logs bringup`, *Requesting topics...* shows an attempt to contact the Teensy. Look for [publisher or subscriber setup](usage.md#2-the-containers-output-shows-no-error) according to the topic's direction. Then [check that encoder messages arrive](usage.md#3-the-topics-carry-data). If the lidar is enabled, check for scans too.
 
@@ -161,7 +162,7 @@ After the fix, `rostopic hz /diffbot/measured_joint_states` on the PC should pri
 
 [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) opened the serial port but couldn't complete a valid exchange with the Teensy. The error alone doesn't tell you whether any bytes arrived.
 
-- **Check:** the Teensy has the firmware, and the USB cable carries data, not only power.
+- **Check:** verify the firmware installed on the Teensy and use a USB data cable.
 - **Fix:** on the Raspberry Pi, run `docker compose down`, so that rosserial releases the serial port. Connect the Teensy to the PC and flash the firmware, as [Firmware Container](../../development/firmware-container.md#use-it) shows. Then connect the Teensy to the Raspberry Pi again and repeat the [start command for your image](usage.md#all-commands).
 - **Then:** look for *Setup publisher on …* for each topic the firmware sends and *Setup subscriber on …* for each topic the firmware receives. [Check for encoder messages](usage.md#3-the-topics-carry-data) to confirm delivery.
 
@@ -169,10 +170,10 @@ After the fix, `rostopic hz /diffbot/measured_joint_states` on the PC should pri
 
 Check for scans only with a lidar and the [ROS master](usage.md#the-ros-master) on the PC. The driver [advertises `scan`](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L200) before [opening the serial port and checking the lidar's health](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L241-L257). Registration alone can't show that the driver receives data.
 
-1. On the Raspberry Pi, run `docker compose ps -a`. If [`lidar`](setup.md#how-composeyaml-uses-the-settings) is missing, start `roscore` on the PC. On the Raspberry Pi, set [`ROS_MASTER_URI`](setup.md#all-settings) to the PC's master and `COMPOSE_PROFILES=lidar` in [`.env`](setup.md#when-compose-reads-env). Check `docker compose config` for the correct address and both services, clear conflicting shell overrides and [start the containers](usage.md#all-commands).
-2. For `Exited` or `Up`, read `docker compose logs lidar`. `Up` describes the container. Check for a driver exit or a serial port error, then look for the [serial number and health status](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L122-L150). A failure to start scanning appears as [*Can not start scan*](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L294-L307) after those checks.
+1. On the Raspberry Pi, run `docker compose ps -a`. If [`lidar`](setup.md#how-composeyaml-uses-the-settings) is missing, confirm that `roscore` is running in the PC's dev container. On the Pi, restore the [network settings](setup.md#3-fixed-ip-addresses) in [`.env`](setup.md#when-compose-reads-env) and set [`COMPOSE_PROFILES=lidar`](setup.md#all-settings). For this IP setup, remove any `ROS_HOSTNAME` from `.env` and clear conflicting exports. In `docker compose config`, verify both services, the PC's master address in `ROS_MASTER_URI` and the Pi's address in `ROS_IP` before you [start the containers](usage.md#all-commands).
+2. If the status is `Exited` or `Up`, run `docker compose logs lidar` on the Pi. `Up` describes the container. Check for a driver exit or a serial port error, then look for the [serial number and health status](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L122-L150). A failure to start scanning appears as [*Can not start scan*](https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L294-L307) after those checks.
 3. In the PC's dev container, run `rostopic info /diffbot/scan`. If the topic or publisher is missing, compare the ROS master addresses and check the driver log. For a listed publisher, [check reachability and delivery on both machines](#check-a-registered-publisher).
-4. If neither machine receives scans, check the USB connection and the [device mapping]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L64-L70). Verify that the host device selected by `LIDAR_DEVICE` maps to [`/dev/ttyUSB0`]({{ robot_container_src_url }}/diffbot_bringup/launch/rplidar.launch#L4-L6). Check the [shared group and permissions](setup.md#why-dialout_gid-is-a-number) on both the lidar and the Teensy. After correcting the connection or settings, run `docker compose down`, then repeat the start command for your image.
+4. If neither machine receives scans, run the device checks and Compose commands on the Raspberry Pi. Check the USB connection and the [device mapping]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L64-L70). Verify that the host device selected by `LIDAR_DEVICE` maps to [`/dev/ttyUSB0`]({{ robot_container_src_url }}/diffbot_bringup/launch/rplidar.launch#L4-L6). Check the [shared group and permissions](setup.md#why-dialout_gid-is-a-number) on both the lidar and the Teensy. After correcting the connection or settings, run `docker compose down`, then repeat the start command for your image.
 
 On the PC, check for repeated `average rate:` lines from `rostopic hz /diffbot/scan`, then [compare two scans](usage.md#3-the-topics-carry-data).
 
@@ -201,11 +202,11 @@ A reply alone doesn't establish message delivery. Look for repeated `average rat
 
 ### SSH finds the IP address, but not the name that ends in `.local`
 
-The Raspberry Pi announces its name with the service Avahi, which the first boot installs. Without a network at the first boot, that installation fails, and `cloud-init status --wait` ends with `status: error`.
+The Raspberry Pi uses Avahi to announce its hostname. If the network was unavailable at first boot, cloud-init may have failed to install Avahi.
 
 - **Check:** on the PC, `ssh <user>@<robot-ip>` works with the IP address from the router's list.
-- **Fix:** log in with the IP address and install the service: `sudo apt install avahi-daemon`
-- **Then:** `ssh <user>@<hostname>.local` connects, from PCs that look up `.local` names.
+- **Fix:** log in with the IP address. If [cloud-init reported an error](setup.md#2-first-login-and-updates), check which task failed. If Avahi is missing, run `sudo apt install avahi-daemon` on the Pi once connected.
+- **Then:** try `ssh <user>@<hostname>.local` from a PC that can look up `.local` names.
 
 ### `docker` commands fail with *permission denied* for `docker.sock`
 
@@ -215,4 +216,4 @@ Your user isn't in the group `docker` yet, or the login is older than the group.
 - **Fix:** log out and in again after the `usermod` command of [step 5](setup.md#5-docker-engine).
 - **Then:** `docker run --rm hello-world` prints *Hello from Docker!*
 
-[Logs](usage.md#logs) explains where to find the robot's messages.
+[Logs](usage.md#logs) explains where to find the robot's diagnostic logs.

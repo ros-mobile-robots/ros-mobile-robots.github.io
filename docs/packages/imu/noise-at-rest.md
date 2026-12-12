@@ -88,11 +88,11 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 ## Run the tool
 
-**You need:** the recording, and a terminal that is in the recording's folder and has the diffbot workspace built and sourced:
+Open a terminal with the diffbot workspace built and loaded, then change to the directory containing the bag. Choose the tab for the machine where you want to analyze the recording.
 
 === "Robot container"
 
-    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the bringup container. The shell opens in the recording's folder with ROS and the workspace loaded.
+    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the running bringup container. This command loads ROS and the workspace and opens `/home/ros/.ros`, where the [robot container recording step](#record-the-imu-at-rest) saved the bag by default. If you saved the recording in a subdirectory, change to that directory.
 
     ```console
     docker compose exec \
@@ -101,13 +101,13 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
     ```
 
     ??? help "If the command below cannot find the tool"
-        1. Type `exit` to return to the Raspberry Pi's host shell in `~/diffbot/.docker/robot`.
+        1. Type `exit` to return to the Raspberry Pi's host shell in `~/diffbot/.docker/robot`. To keep the robot running its current image, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed) and use the *Dev container on the PC* tab. Skip the remaining steps.
 
-        2. To run the tool on the Raspberry Pi, update the clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed) and use the dev container tab.
+        2. To run the tool on the Raspberry Pi, update the clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, skip steps 3 and 4. Copy the recording to the PC and use the *Dev container on the PC* tab.
 
-        3. If both are present, [rebuild on the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) and start your local build. The tool's presence in a published image hasn't been verified.
+        3. If both are present, [rebuild on the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) and [switch to the local image](../../processing_units/robot-container/versions.md#start-your-own-build). The tool's presence in a published image hasn't been verified.
 
-        4. Wait for the bringup to run again. Repeat the `docker compose exec` command above to open a new shell, then retry the command below.
+        4. Wait for the bringup to run again. Repeat the `docker compose exec` command above, return to the bag's directory and retry the tool.
 
 === "Native ROS"
 
@@ -115,13 +115,13 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 === "Dev container on the PC"
 
-    In a terminal of the dev container, change to the clone, into which the copy step fetched the recording, or to the subfolder of the clone that holds your recording:
+    In the dev container, change to the directory where you copied the recording. If you copied the bag to the root of your diffbot clone, use this command.
 
     ```console
     cd /home/ros/catkin_ws/src/diffbot
     ```
 
-Then run the tool, with the name of your recording in place of the example's:
+Run the tool in the bag's directory. Replace the example filename with yours.
 
 ```console
 rosrun diffbot_bringup \
