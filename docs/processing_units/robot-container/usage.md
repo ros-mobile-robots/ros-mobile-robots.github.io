@@ -1,6 +1,6 @@
 # Start, Check and Stop
 
-Once the Raspberry Pi is [set up](setup.md), two commands start the robot: one on your PC, then one on the Raspberry Pi. The robot's nodes then run on the Raspberry Pi, and the ROS tools on your PC see the robot's topics.
+The [robot container](index.md) runs the robot's ROS nodes on the Raspberry Pi. This page shows how to start the container, check that the robot's nodes run, drive the robot and stop the container, each time you use the robot. Once the Raspberry Pi is [set up](setup.md), two commands start the robot: one on your PC, then one on the Raspberry Pi. The robot's nodes then run on the Raspberry Pi, and the ROS tools on your PC see the robot's topics.
 
 ## Start
 
