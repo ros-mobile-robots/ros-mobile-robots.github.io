@@ -32,7 +32,7 @@ Put the robot on a firm surface, and don't touch the robot or its table during t
       /diffbot/imu/data_raw
     ```
 
-    `-w /home/ros/.ros` runs the command in this folder of the container, so the recording ends up in `~/robot-data` on the Raspberry Pi, or in the folder that the variable [`ROBOT_DATA`](../../processing_units/robot-container/setup.md#all-settings) names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without `-w`, the file would be saved inside the container and be gone after `docker compose down`. The box "Running a command in a container" in [Start, Check and Stop → All commands](../../processing_units/robot-container/usage.md#all-commands) explains `docker compose exec` and `/entrypoint.sh`.
+    `-w /home/ros/.ros` runs the command in this folder of the container, so the recording ends up in `~/robot-data` on the Raspberry Pi, or in the folder that the variable [`ROBOT_DATA`](../../processing_units/robot-container/setup.md#all-settings) names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without `-w`, the file would be saved inside the container and be gone after `docker compose down`. [Start, Check and Stop → On the robot alone](../../processing_units/robot-container/usage.md#on-the-robot-alone) explains `docker compose exec` and `/entrypoint.sh`.
 
 === "Native ROS"
 
@@ -102,7 +102,7 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
     The shell starts in the recording's folder, with ROS and the workspace loaded. `exit` closes the shell.
 
-    In an image that was built before the tool was added, `rosrun` doesn't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py). Then update the code and build the image again, with the two commands in the row "Update the code" of the command table in [Start, Check and Stop → All commands](../../processing_units/robot-container/usage.md#all-commands).
+    In an image that was built before the tool was added, `rosrun` doesn't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py). Then update to the newest image, as [Update to the newest version](../../processing_units/robot-container/versions.md#update-to-the-newest-version) shows. With an image of your own build, build it again from the updated clone, as [Your own build → On the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) shows. The update recreates the containers: open the shell in the container again afterwards.
 
 === "Native ROS"
 

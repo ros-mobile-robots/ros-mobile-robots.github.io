@@ -4,9 +4,9 @@ The [robot container](index.md) runs the robot's ROS nodes on the Raspberry Pi. 
 
 ## Start
 
-Before the first start, flash the Teensy's firmware from your PC ([Microcontroller](../teensy-mcu.md)). Connect the Teensy to one of the Raspberry Pi's USB ports, and the lidar too if your robot has one.
+Before the first start, flash the Teensy's firmware from your PC, as [Firmware Container](../../development/firmware-container.md#use-it) shows for each board. Connect the Teensy to one of the Raspberry Pi's USB ports, and the lidar too if your robot has one.
 
-1. **On your PC:** in the [dev container](../../development/dev-container.md), start the ROS master.
+1. **On your PC:** in a terminal of the [dev container](../../development/dev-container.md) with the PC's network settings, `ROS_MASTER_URI` and `ROS_IP` ([Setup, step 3](setup.md#3-fixed-ip-addresses)), start the ROS master.
 
     ```console
     roscore
@@ -173,7 +173,7 @@ With a Teensy connected, rosserial then prints *Requesting topics...*, and a lin
 
 ### 3. The topics carry data
 
-A topic that's listed but has no messages isn't enough. So check that messages arrive. Each of these checks is one command on your PC, in the dev container.
+A topic that's listed but has no messages isn't enough. So check that messages arrive. Each of these checks is one command on your PC, in a terminal of the dev container with the PC's network settings.
 
 1. **The wheel encoders:** the topic [`/diffbot/measured_joint_states`](../../packages/imu/robot_localization.md#how-it-fits-together) comes from the Teensy. This command prints how many messages per second arrive:
 
@@ -212,9 +212,9 @@ A topic that's listed but has no messages isn't enough. So check that messages a
     The wheels don't follow a command at once: they start late, and they run on after a stop. Two measurements on Remo show how much, both with the wheels off the ground ([diffbot#168](https://github.com/ros-mobile-robots/diffbot/issues/168), with [the second measurement](https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348) in a comment):
 
     - **A Teensy 3.2 with the firmware at commit [`1a3b547`](https://github.com/ros-mobile-robots/diffbot/tree/1a3b5476e1188565872b0bcc1a3d239d8b2ed529/diffbot_firmware), a command of 0.3 m/s:** the wheels started 1 s to 1.5 s after the command. After the command went back to zero, the wheels kept turning for about 2 s.
-    - **Remo's own Teensy 4.0 with the firmware at commit [`58cf789`](https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware), a command of 0.2 m/s or a turn with 2.5 rad/s:** 3 s after the command went back to zero, the wheels still turned with about 1.4 rad/s. The motor output, the power that the firmware gives the motors, reached zero after 4.6 s to 4.8 s, in three runs.
+    - **Remo's own Teensy 4.0 with the firmware at commit [`58cf789`](https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware), a command of 0.2 m/s or a turn with 2.5 rad/s:** 3 s after the command went back to zero, the wheels still turned with about 1.4 rad/s. The motor command that the firmware logs, the value that it passes to the motor driver for the PWM output, reached zero after 4.6 s to 4.8 s, in three runs. This logged value doesn't show when the wheels stood still.
 
-    The commands on this page ask for 0.1 m/s, which neither measurement covers. So hold a key for a few seconds to see the wheels turn. After each stop, watch the wheels until they stand still, and note how long that takes. How far the robot rolls on the floor after a stop isn't measured yet.
+    The commands on this page ask for 0.1 m/s forward or for a turn on the spot with 0.5 rad/s, which neither measurement covers. So hold a key for a few seconds to see the wheels turn. After each stop, watch the wheels until they stand still, and note how long that takes. How far the robot rolls on the floor after a stop isn't measured yet.
 
 The robot drives when a node publishes velocity commands on the topic [`/diffbot/mobile_base_controller/cmd_vel`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356). A command is a message of the type [`geometry_msgs/Twist`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). The robot's controller, [`mobile_base_controller`](../../packages/imu/robot_localization.md#how-it-fits-together), uses two fields of this message:
 
@@ -228,7 +228,7 @@ The robot drives when a node publishes velocity commands on the topic [`/diffbot
     --8<-- "{{ robot_container_src_raw }}/diffbot_control/config/diffbot_control.yaml:42:54"
     ```
 
-When no command arrives for 0.5 s, the controller sets the speed it aims for to zero. That's the default of the controller's parameter [`cmd_vel_timeout`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155) ([the parameters of diff_drive_controller](https://wiki.ros.org/diff_drive_controller#Parameters)). The controller then lowers the wheel speeds that it commands, within its acceleration limit, down to zero. So a command has to be repeated, more than twice per second, for as long as the robot should move. Both ways below send the command 10 times per second. Both run on your PC, in the dev container.
+When no command arrives for 0.5 s, the controller sets the speed it aims for to zero. That's the default of the controller's parameter [`cmd_vel_timeout`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155) ([the parameters of diff_drive_controller](https://wiki.ros.org/diff_drive_controller#Parameters)). The controller then lowers the wheel speeds that it commands, within its acceleration limit, down to zero. So a command has to be repeated, more than twice per second, for as long as the robot should move. Both ways below send the command 10 times per second. Both run on your PC, in a terminal of the dev container with the PC's network settings.
 
 The controller only commands wheel speeds. The Teensy's firmware turns them into motor power, and that takes time: [the box at the top of this section](#drive) has the times measured on Remo.
 
@@ -252,11 +252,9 @@ The parts of the command:
 
 What a key press does with these parameters:
 
-- **One tap sends the command for about 0.6 s:** the tool repeats the command until no key press has arrived for 0.6 s, the key timeout. Then the tool sends the stop command. What the wheels do in that time depends on where the robot runs:
-    - **In the simulation:** one tap of `i` moved Remo 6 cm, and Remo came to a stop about 0.85 s after the tap.
-    - **On the real Remo, with the wheels off the ground:** a short tap can leave the wheels still, because the wheels start late ([the measurements at the top of this section](#drive)).
+- **One tap sends the command for about 0.6 s:** the tool repeats the command until no key press has arrived for 0.6 s, the key timeout. Then the tool sends the stop command. On the real Remo, with the wheels off the ground, a short tap can leave the wheels still, because the wheels start late ([the measurements at the top of this section](#drive)).
 - **A held key sends the command until you release the key:** the repeated key presses come from the keyboard's key repeat. So the key repeat has to be on, and the delay before the first repeat has to be shorter than the key timeout. The tool's README recommends a key timeout that is longer than this delay, and names 0.5 s as the delay's default on Ubuntu ([the README's section on the key timeout](https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout)).
-- **After you release the key:** the tool sends the stop command about 0.6 s later, and the wheels slow down and stop. In the simulation, Remo stood still 0.74 s after the release. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still.
+- **After you release the key:** the tool sends the stop command about 0.6 s later, a command with both speeds at zero, and goes on sending that command 10 times per second. So the controller follows the stop command, and its own timeout of 0.5 s without commands doesn't come into play. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still.
 
 The keys are:
 
@@ -266,9 +264,9 @@ The keys are:
 | `,` | drives backward |
 | `j` | turns left on the spot |
 | `l` | turns right on the spot |
-| `k` | stops |
+| `k` | sends the stop command: both speeds zero |
 
-`Ctrl+C` ends the tool.
+`Ctrl+C` ends the tool. End it, and wait until the wheels stand still, before you start the commands of the next section: the controller's timeout only stops the robot when no node publishes commands, and two tools that publish at the same time mix their commands.
 
 ### With a command for a straight drive, and one for a turn
 
@@ -290,7 +288,7 @@ rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \
 
 The fields that a command leaves out are zero. So the first command doesn't turn, and the second one doesn't drive forward.
 
-To stop, press `Ctrl+C`. `rostopic pub` ends, and no more commands arrive. After 0.5 s without a command, the controller lowers the commanded wheel speeds to zero. In the simulation, with these two commands, DiffBot and Remo drove with 0.10 m/s and turned with 0.50 rad/s. They stood still 0.65 s to 0.70 s after the last command. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still. How far the real robot rolls on the floor after the last command isn't measured yet.
+To stop, press `Ctrl+C`. `rostopic pub` ends, and no more commands arrive. If no other node publishes commands, the controller lowers the commanded wheel speeds to zero after 0.5 s without a command. End one command before you start the other. The real Remo's wheels ran on for several seconds in [the measurements at the top of this section](#drive). Watch the wheels until they stand still. How far the real robot rolls on the floor after the last command isn't measured yet.
 
 ## Stop
 

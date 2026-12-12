@@ -132,6 +132,8 @@ export ROS_MASTER_URI=http://192.168.1.10:11311
 export ROS_IP=192.168.1.10
 ```
 
+An `export` holds only in the terminal where it ran. Every terminal of the PC that runs a ROS command needs both settings, also the one with `roscore`. To set them in every new terminal of the dev container, append the two lines to the container's `~/.bashrc`, which each new terminal reads, until the container is created again. `echo "$ROS_MASTER_URI $ROS_IP"` shows the two values in a terminal. Without `ROS_IP`, a node on the PC can announce an address that the robot can't reach: the robot then lists the PC's topics, but no messages arrive.
+
 So neither address may change. Give both machines a fixed address in your router: most routers call this a *DHCP reservation* or *static lease*. ROS's own pages explain the two variables, [`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI) and [`ROS_IP`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME), and how to check the network ([ROS/NetworkSetup](https://wiki.ros.org/ROS/NetworkSetup)).
 
 !!! info "Names instead of addresses"

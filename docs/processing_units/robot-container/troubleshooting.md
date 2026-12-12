@@ -142,7 +142,7 @@ No message arrives on the topic. Either no node publishes the topic, or a node d
 [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) opened the serial port, but the Teensy doesn't answer.
 
 - **Check:** the Teensy has the firmware, and the USB cable carries data, not only power.
-- **Fix:** flash the firmware ([Microcontroller](../teensy-mcu.md)), then run `docker compose down` and `docker compose up -d`.
+- **Fix:** on the Raspberry Pi, run `docker compose down`, so that rosserial releases the serial port. Connect the Teensy to the PC and flash the firmware, as [Firmware Container](../../development/firmware-container.md#use-it) shows. Then connect the Teensy to the Raspberry Pi again and run `docker compose up -d`.
 - **Then:** the bringup's output shows a line *Setup publisher on …* for each topic of the firmware.
 
 ### No `/diffbot/scan`

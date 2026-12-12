@@ -77,7 +77,7 @@ What runs where, and which page explains it:
 | Your PC | The [dev container](../../development/dev-container.md) with ROS Noetic, Gazebo and RViz, and usually the ROS master ([`roscore`](usage.md#the-ros-master)) | [Set Up Your PC](../../getting-started/set-up-your-pc.md), [ROS Network Setup](../ros-network-setup.md) |
 | The Raspberry Pi, the robot's computer | Ubuntu Server 24.04 and Docker Engine, the udev rules for the serial devices, the diffbot repository with the settings, and a folder for ROS logs | [Set Up the Raspberry Pi](setup.md) |
 | The robot containers, on the Raspberry Pi | ROS Noetic and the robot's packages: the bringup with the hardware interface, the controllers and [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the robots' URDF models and the lidar driver | [Start, Check and Stop](usage.md), [Versions and Your Own Build](versions.md), [Image and Tests](image.md) |
-| The Teensy | The firmware that drives the motors and reads the encoders | [Microcontroller](../teensy-mcu.md): flash it from the PC before the first start |
+| The Teensy | The firmware that drives the motors and reads the encoders | [Firmware Container](../../development/firmware-container.md#use-it): build and flash it from the PC before the first start |
 
 ## The pages of this section
 
