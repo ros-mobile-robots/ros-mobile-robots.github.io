@@ -121,7 +121,7 @@ Parts of the Teensy firmware run on the PC, with fake hardware and a fake ROS co
 
 #### Robot container smoke test
 
-The [robot image checks](../processing_units/robot-container/image.md#how-its-tested) run without hardware. The smoke test starts Remo's bringup and checks for two running states in the controller manager's reply. Driving still needs a test on the robot ([diffbot#109](https://github.com/ros-mobile-robots/diffbot/issues/109)).
+The [robot image checks](../processing_units/robot-container/image.md#how-its-tested) run without hardware. The smoke test starts Remo's bringup and checks for two running states in the controller manager's reply. [Remo's bench test](../processing_units/robot-container/index.md) covered driving commands with the wheels raised. Driving on the floor still needs a robot test ([diffbot#109](https://github.com/ros-mobile-robots/diffbot/issues/109)).
 
 ### GitHub Actions versions
 

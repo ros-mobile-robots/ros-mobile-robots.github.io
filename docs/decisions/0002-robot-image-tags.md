@@ -22,7 +22,7 @@ Chosen option: "A moving default and fixed tags", because one [shell line](../pr
 
 The [workflow](../processing_units/robot-container/image.md#how-its-tested) selects pushes to `noetic-devel` by path and also accepts manual runs. A push can include several commits. The [fixed tag](../processing_units/robot-container/versions.md#run-one-fixed-version) names the commit used for the build. A repeat run checks and reuses an existing version.
 
-[`noetic`](../processing_units/robot-container/versions.md#versions) names the version most recently promoted to the default. [Publication](../processing_units/robot-container/image.md#how-its-published) can create a fixed tag before promotion succeeds. Once set, the default advances only to a descendant of its current commit. An older run that finishes later leaves the default in place.
+[`noetic`](../processing_units/robot-container/versions.md#versions) names the version most recently promoted to the default. [Publication](../processing_units/robot-container/image.md#how-its-published) can create a fixed tag before promotion succeeds. Once set, the default advances only to a descendant of its current commit. A run for an ancestor of the current default leaves the default in place.
 
 ### Consequences
 

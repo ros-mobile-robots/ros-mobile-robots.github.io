@@ -1,6 +1,6 @@
 # Image and Tests
 
-The [robot container](index.md) runs ROS Noetic and the robot's packages on the Raspberry Pi. Continuous integration ([CI](../../development/ci.md)) builds images for arm64 and amd64 and tests both without hardware. The Raspberry Pi downloads the arm64 image from GitHub's registry. Passing these checks alone can't tell you whether the wheels turn or the lidar sends scans.
+The [robot container](index.md) runs ROS Noetic and the robot's packages on the Raspberry Pi. Continuous integration ([CI](../../development/ci.md)) builds images for arm64 and amd64 and tests both without hardware. By default, the Raspberry Pi downloads the arm64 image from GitHub's registry if the image is missing. Passing these checks alone can't tell you whether the wheels turn or the lidar sends scans.
 
 If you're changing the image, start with [the build](#how-the-image-is-built) and [what takes space](#what-takes-the-space). Follow [the tests](#how-its-tested) to see what must pass before [publication](#how-its-published).
 
@@ -16,19 +16,19 @@ A [catkin workspace](https://wiki.ros.org/catkin/workspaces) is a folder whose `
 
 The build names the packages needed by the bringup and lidar for both robots. For example, [`diffbot_bringup`]({{ robot_container_src_url }}/diffbot_bringup/package.xml#L51-L52) declares [`teleop_twist_keyboard`](usage.md#with-the-keyboard) as its only runtime dependency. That declaration alone would miss packages started by its launch files, such as [`diffbot_base`](../../packages/diffbot_base/index.md). Listing those packages lets rosdep read their own dependencies too.
 
-In the [package list in the Dockerfile]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L60-L61), `PACKAGES` selects the build targets and `DIFFBOT_PACKAGES` gives the [smoke test](#the-smoke-test) the same list.
+[`PACKAGES`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L60) selects the build targets. In the [Dockerfile's package list]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L60-L61), `DIFFBOT_PACKAGES` gives the [smoke test](#the-smoke-test) the same list.
 
 ```dockerfile title="Dockerfile" linenums="60"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/Dockerfile:60:61"
 ```
 
-The [copy and build commands]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L83-L89) use different inputs. `COPY` includes the repository's Gazebo, navigation and SLAM sources in the workspace. Those packages run on the PC, so the robot build omits them from `catkin build`.
+[`COPY`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L86) includes the repository's Gazebo, navigation and SLAM sources in the workspace. Those packages run on the PC, so `catkin build` omits them. Compare the inputs to the [copy and build commands in the Dockerfile]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L83-L89).
 
 ```dockerfile title="Dockerfile" linenums="83"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/Dockerfile:83:89"
 ```
 
-The container runs as the user [`ros` with UID 1000]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56). The image also sets [`PYTHONUNBUFFERED`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L93) and [`ROSCONSOLE_STDOUT_LINE_BUFFERED`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L94), so that Python and ROS write each line of output at once. Buffering the output would delay the lines in `docker compose logs`.
+The container runs as the user [`ros` with user ID (UID) 1000]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56). The image also sets [`PYTHONUNBUFFERED`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L93) and [`ROSCONSOLE_STDOUT_LINE_BUFFERED`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L94), so that Python and ROS write each line of output at once. Buffering the output would delay the lines in `docker compose logs`.
 
 ### The same inputs for both builds
 
@@ -119,7 +119,7 @@ graph TB
 </figure>
 
 1. The runner checks out the repository and supplies [`env.example`]({{ robot_container_src_url }}/.docker/robot/env.example) as the settings file for [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings).
-2. Compose resolves the settings and validates the configuration. The [template check in `robot_container.yml`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L73-L77) uses `config --quiet`, so the step requires exit status 0. No container starts and the check makes no assertion about the selected image name.
+2. Compose resolves the settings and validates the configuration. [`config --quiet`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L77) suppresses the configuration output. The [template check in `robot_container.yml`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L73-L77) requires exit status 0. No container starts and the check makes no assertion about the selected image name.
 
 ```yaml title="robot_container.yml" linenums="73"
 --8<-- "{{ robot_container_src_raw }}/.github/workflows/robot_container.yml:73:77"
@@ -141,7 +141,7 @@ graph TB
 </figure>
 
 1. The runner sets [`ROBOT_IMAGE`](setup.md#all-settings) to the published default and enables every profile, including the lidar. The inputs are [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings) for running the robot and [`compose.build.yaml`](versions.md#on-the-raspberry-pi) for building the image.
-2. [`built_images`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L88-L91) asks Compose for the resolved configuration as JSON. [`jq`](https://jqlang.org/manual/v1.7/) selects services with a `build` section and collects each service's `image` and any `build.tags`. The filter removes duplicates.
+2. [`built_images`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L88-L91) asks Compose for the resolved configuration as JSON, a text format for structured data. [`jq`](https://jqlang.org/manual/v1.7/) is a command-line tool that filters JSON. Here the filter selects services with a `build` section, collects each service's `image` and any `build.tags`, then removes duplicates.
 3. The four comparisons in the [local build check]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L83-L95) require exact lists. The run file alone must produce `[]`. The build file alone and the two files in either order must each produce `["diffbot-robot:local"]`. The check reads the build plan without building the image.
 
 ```yaml title="robot_container.yml" linenums="83"
@@ -150,9 +150,9 @@ graph TB
 
 ### The publish script's tests
 
-The [workflow]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L96-L99) runs [`test_publish_image.sh`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh) before building the image. Stand-ins for [`skopeo`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L52-L127) and [`docker`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L130-L161) simulate reads and record attempted writes by [`publish_image.sh`](#what-the-script-asks-the-registry-first). The [test runner]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L169-L199) compares the exact exit code and ordered list of writes. These checks use no images or live registry.
+The [workflow]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L96-L99) runs [`test_publish_image.sh`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh) before building the image. The publisher [`publish_image.sh`](#what-the-script-asks-the-registry-first) uses [`skopeo`]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L21-L23) to inspect images and copy them to the registry. In the tests, [a stand-in for `skopeo`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L52-L127) and [one for `docker`]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L130-L161) simulate reads and record attempted writes. The [test runner]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L169-L199) compares the exact exit code and ordered list of writes. These checks use no images or live registry.
 
-The [list of cases]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L281-L296) sets the order of the tests. The [`denied` response]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L87-L101) simulates a token request returning 403. The walkthrough of individual cases is pending until the site pins the merged publisher.
+The [list of cases]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L281-L296) sets the order of the tests. The [`denied` response]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L87-L101) simulates a token request returning 403. The [first publication exception](#the-first-publication) explains when the script may write the `first-publication` tag. The walkthrough of individual cases is pending until the site pins the merged publisher.
 
 ??? info "Expected writes and results in test order"
     | Simulated response | Expected writes | Expected result |
@@ -168,9 +168,9 @@ The [list of cases]({{ robot_container_src_url }}/.docker/robot/test_publish_ima
     | The token service keeps answering 403 in a first publication | Only `first-publication` | The script fails |
     | The repository stays unknown in a first publication | Only `first-publication` | The script fails |
     | The version is missing and the token request for `noetic` returns 403 in a first publication | None | The script fails |
-    | The version and `noetic` exist | None | The script succeeds |
-    | They exist, but one image is from another commit | None | The script fails |
-    | They exist, but `noetic` has another digest | None | The script fails |
+    | The fixed tag and `noetic` identify the same commit and index | None | The script succeeds |
+    | Both tags exist, but one architecture's image is from another commit | None | The script fails |
+    | Both tags name the same commit, but `noetic` has a different index digest | None | The script fails |
 
 To run the [publisher tests]({{ robot_container_src_url }}/.docker/robot/test_publish_image.sh#L2-L14) on your PC, install [`jq`](https://jqlang.org/manual/v1.7/) and run this command from the root of your diffbot clone.
 
@@ -228,7 +228,7 @@ The [package check in `smoke_test.sh`]({{ robot_container_src_url }}/.docker/rob
 
 #### 2. Find the executables
 
-The [program check]({{ robot_container_src_url }}/.docker/robot/smoke_test.sh#L17-L23) pairs each package with an executable. For [`diffbot_base`](../../packages/diffbot_base/index.md), [`rplidarNode`]({{ robot_container_src_url }}/diffbot_bringup/launch/rplidar.launch#L4) and [`serial_node.py`]({{ robot_container_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L22), `catkin_find` looks up the first matching path. Each path must pass `test -x`. This step doesn't run the programs.
+The [program check]({{ robot_container_src_url }}/.docker/robot/smoke_test.sh#L17-L23) checks three package and executable pairs. For [`diffbot_base`](../../packages/diffbot_base/index.md), [`rplidarNode`]({{ robot_container_src_url }}/diffbot_bringup/launch/rplidar.launch#L4) and [`serial_node.py`]({{ robot_container_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L22), `catkin_find` looks up the first matching path. Each path must pass `test -x`. This step doesn't run the programs.
 
 ```bash title="smoke_test.sh" linenums="17"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/smoke_test.sh:17:23"
@@ -236,7 +236,7 @@ The [program check]({{ robot_container_src_url }}/.docker/robot/smoke_test.sh#L1
 
 #### 3. Expand both URDF models
 
-The [model check]({{ robot_container_src_url }}/.docker/robot/smoke_test.sh#L25-L29) runs [xacro](../../diffbot_gazebo.md#troubleshooting) on Remo's description, then DiffBot's. Both expansions must succeed. The script writes each URDF to `/tmp` and prints the number of lines containing `<link` followed by a space. The count is for information only.
+[xacro](../../diffbot_gazebo.md#troubleshooting) expands macros in a robot description to produce a URDF file. The [model check]({{ robot_container_src_url }}/.docker/robot/smoke_test.sh#L25-L29) runs xacro first for Remo, then for DiffBot. Both expansions must succeed. The script writes each URDF to `/tmp` and prints the number of lines containing `<link` followed by a space. The count is for information only.
 
 ```bash title="smoke_test.sh" linenums="25"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/smoke_test.sh:25:29"
@@ -289,7 +289,7 @@ docker build -f .docker/robot/Dockerfile -t diffbot-robot:noetic . &&
 
 A pull request ends with the test result. The [`if` conditions]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L152-L155) allow publication only for a push or manual run on `noetic-devel` in `ros-mobile-robots/diffbot`. A push can contain several commits. The [workflow triggers](#how-its-tested) select pushes by file path.
 
-On an eligible run, each [`build` job]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L62-L145) saves its tested image as an archive. The [save and upload steps]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L125-L145) include the architecture in the name so that the publisher can retrieve both builds without rebuilding either.
+On an eligible run, each [`build` job]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L62-L145) saves its tested image in a file named [`robot-image.tar.gz`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L131). The [save and upload steps]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L125-L145) give each upload a distinct artifact name, `robot-image-arm64` or `robot-image-amd64`. The publisher downloads both artifacts and reads the identically named files from separate folders.
 
 ```yaml title="robot_container.yml" linenums="125"
 --8<-- "{{ robot_container_src_raw }}/.github/workflows/robot_container.yml:125:145"
@@ -301,6 +301,8 @@ The [`publish` job]({{ robot_container_src_url }}/.github/workflows/robot_contai
 --8<-- "{{ robot_container_src_raw }}/.github/workflows/robot_container.yml:147:184"
 ```
 
+These job settings control who can publish, when a publication can run and which code runs with write access.
+
 - **[`permissions`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L157-L159):** only this job may write packages.
 - **[`concurrency`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L162-L164):** one publication runs at a time.
 - **[`uses`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L167-L174):** each action is pinned to a full commit ID so moving a release tag can't change the code in the job with write access.
@@ -308,7 +310,7 @@ The [`publish` job]({{ robot_container_src_url }}/.github/workflows/robot_contai
 
 The publisher [creates or reuses the fixed version]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L158-L177). For a new version, the publisher [checks each archive's platform and commit]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L127-L135), copies both images and combines them in one index. A rerun checks an existing version and reuses the index. The [fixed tag](versions.md#run-one-fixed-version) can exist even if promotion fails.
 
-[Promotion]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L179-L206) sets [`noetic`](versions.md#versions) to that index if the default is missing or the new commit descends from the current one. For the same commit, the digests must match. An older commit leaves the default unchanged. Unrelated histories fail the job.
+[Promotion]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L179-L206) sets [`noetic`](versions.md#versions) to that index if the default is missing or the new commit descends from the current one. For the same commit, the digests must match. A run for an ancestor of the current default leaves the default unchanged. Unrelated histories fail the job.
 
 ### What the script asks the registry first
 
@@ -333,6 +335,6 @@ The [script's decision]({{ robot_container_src_url }}/.docker/robot/publish_imag
 
 ### The first publication
 
-When a package doesn't exist, the registry may refuse both reads. A maintainer can start the workflow by hand with [**First publication**]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L38-L45) selected. Only when both answers are `unreadable` does the [first publication branch]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L140-L156) check the amd64 archive and copy its image under the tag `first-publication`. The script reads both names again. If either read still fails, the `first-publication` tag can remain, but the script writes neither the fixed version nor [`noetic`](versions.md#versions).
+When a package doesn't exist, the registry may refuse both reads. A maintainer can start the workflow by hand with [**First publication**]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L38-L45) selected. Only when both answers are `unreadable` does the [first publication branch]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L140-L156) check the amd64 archive and copy its image under the tag `first-publication`. The script reads both names again. If either lookup remains `unreadable` or exits without a result, the `first-publication` tag can remain, but the script writes neither the fixed version nor [`noetic`](versions.md#versions).
 
-[Testing and CI](../../development/ci.md) describes all workflows of the diffbot repository, what each one checks, and how to run the checks on your PC.
+The [diffbot workflow overview in Testing and CI](../../development/ci.md#diffbot) lists the robot image checks alongside the other workflows.

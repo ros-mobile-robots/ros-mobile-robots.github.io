@@ -92,7 +92,7 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 === "Robot container"
 
-    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the bringup's container:
+    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the bringup container. The shell opens in the recording's folder with ROS and the workspace loaded.
 
     ```console
     docker compose exec \
@@ -100,9 +100,14 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
       /entrypoint.sh bash
     ```
 
-    The shell opens in the recording's folder with ROS and the workspace loaded. If `rosrun` can't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) in an older image, type `exit` first.
+    ??? help "If the command below cannot find the tool"
+        1. Type `exit` to return to the Raspberry Pi's host shell in `~/diffbot/.docker/robot`.
 
-    Back in the Raspberry Pi's host shell, in `~/diffbot/.docker/robot`, [update the default image](../../processing_units/robot-container/versions.md#update-the-default-image) or [choose a fixed version](../../processing_units/robot-container/versions.md#run-one-fixed-version) that includes the tool. For a local build, update the clone with `git pull`, then [rebuild and start the image](../../processing_units/robot-container/versions.md#on-the-raspberry-pi). Once the bringup runs again, repeat the `docker compose exec` command above to open a new shell.
+        2. To run the tool on the Raspberry Pi, update the clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed) and use the dev container tab.
+
+        3. If both are present, [rebuild on the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) and start your local build. The tool's presence in a published image hasn't been verified.
+
+        4. Wait for the bringup to run again. Repeat the `docker compose exec` command above to open a new shell, then retry the command below.
 
 === "Native ROS"
 

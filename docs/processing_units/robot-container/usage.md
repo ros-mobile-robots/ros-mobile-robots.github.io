@@ -1,10 +1,12 @@
 # Start, Check and Stop
 
-The [robot container](index.md) runs the robot's ROS nodes on the Raspberry Pi. This page shows how to start the container, check that the robot's nodes run, drive the robot and stop the container, each time you use the robot. Once the Raspberry Pi is [set up](setup.md), two commands start the robot: one on your PC, then one on the Raspberry Pi. The robot's nodes then run on the Raspberry Pi, and the ROS tools on your PC see the robot's topics.
+The [robot container](index.md) runs the robot's ROS nodes on the Raspberry Pi. This page shows how to start the containers, check that sensor messages arrive, drive the robot and stop the containers. With the [Raspberry Pi set up](setup.md), two commands start the robot in the usual configuration. The PC starts the ROS master and the Raspberry Pi starts the containers. A separate status check shows which containers are running.
 
 ## Start
 
-Before the first start, flash the Teensy's firmware from your PC, as [Firmware Container](../../development/firmware-container.md#use-it) shows for each board. Connect the Teensy to one of the Raspberry Pi's USB ports, and the lidar too if your robot has one.
+Before the first start, flash the Teensy's firmware from your PC, as [Firmware Container](../../development/firmware-container.md#use-it) shows for each board. Connect the Teensy to the Raspberry Pi over USB and connect the lidar if you use one. [Check the device names](setup.md#7-stable-device-names) after connecting the devices.
+
+These steps use the [ROS master on the PC](#the-ros-master). For a master on the Raspberry Pi, follow [Without any PC](#without-any-pc) instead.
 
 1. **On your PC:** in a terminal of the [dev container](../../development/dev-container.md) with the PC's [`ROS_MASTER_URI`](setup.md#3-fixed-ip-addresses) and `ROS_IP` set, start the ROS master.
 
@@ -12,16 +14,23 @@ Before the first start, flash the Teensy's firmware from your PC, as [Firmware C
     roscore
     ```
 
-    Leave [`roscore`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore) running in its terminal. [The ROS master](#the-ros-master) explains what this program does. Without a running `roscore`, the robot's containers stop with *unable to contact ROS master*.
+    Leave [`roscore`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore) running in its terminal. When the Raspberry Pi is configured to contact the PC's master and no master answers, the containers can stop with *unable to contact ROS master*.
 
-2. **On the Raspberry Pi:** in an SSH session, start the robot's containers. If this Raspberry Pi was set up before the published image, check first which image its clone starts ([A clone from before the published image](#a-clone-from-before-the-published-image)).
+2. **On the Raspberry Pi:** in an SSH session, change to the Compose folder. For [an older clone](#a-clone-from-before-the-published-image), update and check the files before choosing an image.
 
     ```console
     cd ~/diffbot/.docker/robot
+    ```
+
+    For a local build, follow [Start your own build](versions.md#start-your-own-build) and continue with step 3.
+
+    For a published image, run `docker compose config --images` in this shell. Every line must match the full name you chose. The [default](versions.md#versions) is `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`. Once the names match, start the containers in the same shell.
+
+    ```console
     docker compose up -d
     ```
 
-    With the default settings, the first start downloads the image if needed. Later starts use the local copy until you [update the image](versions.md#update-the-default-image).
+    With the default settings, the first start downloads the image if needed. Later starts reuse the local copy until you [update the image](versions.md#update-the-default-image).
 
 3. **On the Raspberry Pi:** list the containers.
 
@@ -30,8 +39,6 @@ Before the first start, flash the Teensy's firmware from your PC, as [Firmware C
     ```
 
     Look for `Up` under `STATUS` for the [`bringup`](setup.md#how-composeyaml-uses-the-settings) container and, if enabled, the `lidar` container. [The containers run](#1-the-containers-run) shows the list. Check the [output](#2-the-containers-output-shows-no-error) and [messages](#3-the-topics-carry-data) separately.
-
-Without a PC, the robot starts alone, with the ROS master on the Raspberry Pi: [Without any PC](#without-any-pc).
 
 ### What the start command does
 
@@ -47,19 +54,13 @@ The size of the download on the Raspberry Pi isn't measured yet.
 
 ### A clone from before the published image
 
-The [older `compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) builds the image on the Raspberry Pi under the [local name `diffbot-robot:noetic`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19). On the Raspberry Pi, in `~/diffbot/.docker/robot`, check which image Compose selects before you start.
+The [older `compose.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51) builds the image on the Raspberry Pi under the [local name `diffbot-robot:noetic`](https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19). That file ignores [`ROBOT_IMAGE`](setup.md#all-settings).
 
-```console
-docker compose config --images
-```
-
-- **`diffbot-robot:noetic`:** follow [Update the default image](versions.md#update-the-default-image). Update the clone first, check the name again, then download and start. Continue with step 3 of [Start](#start).
-- **`ghcr.io/ros-mobile-robots/diffbot-robot:noetic`:** the clone selects the published default. Run `docker compose up -d` as shown in step 2.
-- **Another name:** check [`ROBOT_IMAGE`](setup.md#all-settings) in the shell and [`.env`](setup.md#when-compose-reads-env). Follow the instructions for a [fixed version](versions.md#run-one-fixed-version) or [your own build](versions.md#your-own-build) if you selected one.
+If `docker compose config --images` shows `diffbot-robot:noetic`, [update the clone and check both Compose files](versions.md#before-you-choose-an-image). Then choose the [published default](versions.md#update-the-default-image), a [fixed version](versions.md#run-one-fixed-version) or [your own build](versions.md#your-own-build). You can start your chosen version directly. Continue with step 3 of [Start](#start) after the containers start.
 
 ## Where the commands run
 
-The commands run in two places: in an SSH session on the Raspberry Pi, and in the [dev container](../../development/dev-container.md) on your PC. In the figure, trace the numbered lines. The bringup and the ROS tools on the PC register with the ROS master, then send messages directly to each other.
+Run Compose in an SSH session on the Raspberry Pi and the ROS tools in the [dev container](../../development/dev-container.md) on your PC. Trace the numbered lines in the figure. The Raspberry Pi's bringup nodes and the PC's ROS tools first register with the ROS master on the PC. Then the nodes and tools exchange messages directly.
 
 <figure markdown>
 
@@ -87,28 +88,28 @@ graph TB
 | On the Raspberry Pi, over SSH | `docker compose` with `up`, `ps`, `logs`, `down`, `pull` and `exec` | Docker Compose's own. They work the same in every project that has a [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings) ([Compose's command reference](https://docs.docker.com/reference/cli/docker/compose/)) |
 | On your PC, in the dev container | [`roscore`](#the-ros-master), [`rostopic`](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic), [`rosrun`](https://github.com/ros/ros/blob/1.15.10/tools/rosbash/scripts/rosrun) and [`rqt_console`](#all-nodes-messages-live) | ROS's own tools |
 
-Only the names inside these commands belong to this project:
+The following names and settings come from the diffbot repository.
 
 - **The services `bringup` and `lidar`:** defined in the repository's `compose.yaml`.
-- **The settings:** in your [`.env`](setup.md#when-compose-reads-env).
+- **The settings:** Compose combines defaults, [`.env`](setup.md#when-compose-reads-env) and overrides from the Raspberry Pi's shell.
 - **The script [`/entrypoint.sh`](#on-the-robot-alone):** part of the robot's Docker image.
 
 Compose reads `compose.yaml` and `.env` from the folder where Compose is started. So run the `docker compose` commands in the folder `~/diffbot/.docker/robot`.
 
-The ROS tools run on the PC because the PC has the screen. The robot's Docker image has ROS's command-line tools but no [rqt](https://github.com/ros-visualization/rqt/tree/0.5.5), and the Raspberry Pi runs without a screen. The tools on the PC see the robot's topics because the PC and the robot use the same ROS master. [On the robot alone](#on-the-robot-alone) shows how to run the command-line tools on the Raspberry Pi instead.
+The ROS tools run on the PC because the PC has the screen. The robot's Docker image has ROS's command-line tools but no [rqt](https://github.com/ros-visualization/rqt/tree/0.5.5), and the Raspberry Pi runs without a screen. A shared ROS master lets the PC list the robot's topics. To receive messages, the PC's tools and the robot's nodes also need [network access in both directions](../ros-network-setup.md). [On the robot alone](#on-the-robot-alone) shows how to run the command-line tools on the Raspberry Pi instead.
 
 ### The ROS master
 
 The ROS master is the program that every ROS node registers with when the node starts ([the ROS wiki's page on the Master](https://wiki.ros.org/Master)). The ROS master tells the nodes where the other nodes are. After that, the nodes send their messages to each other directly, as the figure above shows. The command [`roscore`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore) starts the ROS master.
 
-The robot and the PC have to use the same ROS master. One setting decides where the ROS master runs: [`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/env.example#L13-L16) in the robot's [`.env`](setup.md#when-compose-reads-env) ([Settings](setup.md#9-settings)).
+The Raspberry Pi's nodes and the PC's tools must reach the same master. On the Raspberry Pi, run `docker compose config` in the shell you use to start the containers. Check [`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/env.example#L13-L16) under `bringup` → `environment` and look for the `lidar` service. An exported variable in that shell overrides [`.env`](setup.md#when-compose-reads-env).
 
-| `ROS_MASTER_URI` in `.env` | Where the ROS master runs | Who starts the ROS master |
+| Raspberry Pi's effective `ROS_MASTER_URI` | Where the ROS master runs | Who starts the ROS master |
 |:--|:--|:--|
 | The PC's address, for example `http://192.168.1.10:11311` | On your PC, in the dev container | You, with `roscore`, before you start the robot |
 | Not set | On the Raspberry Pi, in the bringup container | [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch), when the bringup starts |
 
-This page uses the first row, the ROS master on the PC. Only this arrangement can run the lidar too, with [`COMPOSE_PROFILES=lidar`](setup.md#all-settings). The second row is for [the robot alone](#on-the-robot-alone), with the bringup and without the lidar ([Without any PC](#without-any-pc) says why).
+This guide uses the first row for a robot with a lidar. Enable the [`lidar` profile](setup.md#all-settings) with `COMPOSE_PROFILES=lidar` on the Raspberry Pi only when the PC runs the master. For the second row, disable the profile in both the file and the shell to [run the bringup alone](#without-any-pc).
 
 ## Check
 
@@ -125,7 +126,7 @@ The third step of [Start](#start) lists the containers of the project. On the Ra
 docker compose ps -a
 ```
 
-On a robot without a lidar, the list has one container, the bringup, with the status `Up`:
+With the lidar profile disabled, look for one container, the bringup, with the status `Up`.
 
 ```text
 NAME                      IMAGE                  COMMAND                  SERVICE   CREATED          STATUS          PORTS
@@ -134,7 +135,7 @@ diffbot-robot-bringup-1   diffbot-robot:noetic   "/entrypoint.sh rosl…"   brin
 
 - **`IMAGE`:** the example uses a local image. With the [published default](versions.md#versions), look for `ghcr.io/ros-mobile-robots/diffbot-robot:noetic`.
 - **`-a`:** short for `--all`. The list then also has containers that stopped. A stopped container shows `Exited` and a number, the exit code. The output of the stopped container tells why.
-- **With the lidar:** a second line follows, for the service [`lidar`](setup.md#how-composeyaml-uses-the-settings).
+- **With the lidar profile enabled:** look for a second line for the service [`lidar`](setup.md#how-composeyaml-uses-the-settings).
 
 ### 2. The containers' output shows no error
 
@@ -173,9 +174,9 @@ What to look for in this output:
 - **`started roslaunch server`:** look for the Raspberry Pi's address from [`ROS_IP`](setup.md#all-settings).
 - **`ROS_MASTER_URI`:** look for the address of the PC running the [ROS master](#the-ros-master).
 - **`NODES` and the `started` lines:** [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) lists the nodes, and the `started` lines report process starts. Look for [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino), the hardware interface [`diffbot_base`](../../packages/diffbot_base/index.md), the controller spawner and the robot state publisher. Check later lines for any process that exited.
-- **`Connecting to /dev/ttyACM0`:** rosserial tries to open the Teensy's serial port. This line appears also without a Teensy, as in this output. Only the lines that follow it with a Teensy connected, below, show the connection.
+- **`Connecting to /dev/ttyACM0`:** rosserial tries to open the Teensy's serial port. This line can appear even without a Teensy, as in this output.
 
-With a Teensy connected, rosserial then prints *Requesting topics...*, and a line *Setup publisher on …* or *Setup subscriber on …* for each topic of the firmware. The controller spawner ends with *Started controllers: joint_state_controller, mobile_base_controller*.
+*Requesting topics...* means rosserial has asked the Teensy about its topics. Look for *Setup publisher on …* for topics the firmware sends and *Setup subscriber on …* for topics the firmware receives. The controller spawner reports *Started controllers: joint_state_controller, mobile_base_controller*. Check message delivery separately below.
 
 ### 3. The topics carry data
 
@@ -226,7 +227,7 @@ A listed topic can be silent. Check for messages on your PC, in a terminal of th
     - **A Teensy 3.2 with the firmware at commit [`1a3b547`](https://github.com/ros-mobile-robots/diffbot/tree/1a3b5476e1188565872b0bcc1a3d239d8b2ed529/diffbot_firmware), a command of 0.3 m/s:** the wheels started 1 s to 1.5 s after the command. After the command went back to zero, the wheels kept turning for about 2 s.
     - **Remo's own Teensy 4.0 with the firmware at commit [`58cf789`](https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware), a command of 0.2 m/s or a turn with 2.5 rad/s:** 3 s after the command went back to zero, the wheels still turned with about 1.4 rad/s. The motor command that the firmware logs, the value that it passes to the motor driver for the PWM output, reached zero after 4.6 s to 4.8 s, in three runs. This logged value doesn't show when the wheels stood still.
 
-    The commands on this page ask for 0.1 m/s forward or for a turn on the spot with 0.5 rad/s, which neither measurement covers. So hold a key for a few seconds to see the wheels turn. After each stop, watch the wheels until they stand still, and note how long that takes. How far the robot rolls on the floor after a stop isn't measured yet.
+    The forward example requests 0.1 m/s and the turn example requests 0.5 rad/s on the spot. Neither raised-wheel measurement used those speeds. The keyboard also offers reverse. After each stop, watch both wheels until they stand still and note how long that takes. How far the robot rolls on the floor after a stop hasn't been measured.
 
 A node requests motion by publishing velocity commands on the topic [`/diffbot/mobile_base_controller/cmd_vel`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356). A command is a message of the type [`geometry_msgs/Twist`](https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html). The robot's controller, [`mobile_base_controller`](../../packages/imu/robot_localization.md#how-it-fits-together), uses two fields of this message:
 
@@ -264,7 +265,7 @@ These settings control the requested speeds and how often the tool sends command
 
 The timing depends on the events that reach the terminal.
 
-- **One tap:** the tool repeats the motion command for about 0.6 s after the tap. A short tap can leave the wheels still on Remo ([bench measurements](#drive)).
+- **One tap:** the tool repeats the motion command for about 0.6 s after the tap.
 - **A held key:** each repeat restarts the wait. Enable key repeat and keep the delay before the first repeat and the gaps between repeats shorter than the [key timeout](https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout).
 - **After the last event:** about 0.6 s after the last press or repeat, the tool requests zero for both speeds and repeats that command 10 times per second. Press `k` to request zero immediately. Each zero command that reaches the controller restarts the controller's own timeout.
 
@@ -312,32 +313,31 @@ docker compose down
 
 `down` stops and removes the containers.
 
-- **What stays:** the Docker image, for the next start, and ROS's log files in `~/robot-data` ([Logs](#logs)).
-- **What goes:** the containers' output, which `docker compose logs` showed.
+- **What stays:** the Docker image and [ROS's log files](#ross-log-files) in the mounted host folder, `~/robot-data` by default.
+- **What goes:** the remaining [Docker output](#what-the-containers-print) for the removed containers. Rotation or container recreation can discard output earlier.
 
 Before you switch the Raspberry Pi off, shut it down with `sudo poweroff`. Otherwise the power may go while the SD card is written to.
 
 ## All commands
 
-On the Raspberry Pi, in `~/diffbot/.docker/robot`:
+Run these commands on the Raspberry Pi in `~/diffbot/.docker/robot`. For an older clone or a change of image, [check the Compose files](versions.md#before-you-choose-an-image) first. Before a pull or start, run `docker compose config --images` in the same shell. Every line must match the intended image.
 
 | Task | Command |
 |:--|:--|
-| Start, or restart after a change of [`.env`](setup.md#when-compose-reads-env) | `docker compose up -d` |
+| Start a published image or apply [`.env` changes](setup.md#when-compose-reads-env) to a published image | `docker compose up -d` |
+| Start or restart [your own build](versions.md#start-your-own-build), or use a cached image [offline](#without-any-pc) | `docker compose up -d --pull never` |
 | Do the containers run? | `docker compose ps -a` |
 | Follow the output | `docker compose logs -f` |
 | Stop | `docker compose down` |
-| Update an existing installation of the default [`noetic`](versions.md#versions) without an override | `git pull && docker compose pull --policy always && docker compose up -d` |
+| [Update the default](versions.md#update-the-default-image) after verifying the full `noetic` name | `docker compose pull --policy always && docker compose up -d` |
 | Switch off | `docker compose down`, then `sudo poweroff` |
 
-For an older clone or a change of image, [Update the default image](versions.md#update-the-default-image) shows where to check the name before downloading.
-
 !!! warning "After the Teensy was reset, reflashed or unplugged"
-    Stop the containers and start them again: `docker compose down`, then `docker compose up -d`. A container gets its devices when it starts, and a reconnected Teensy is a new device for the kernel, which the running container doesn't see. A new start also starts a new odometry, so a measurement run ends there.
+    Run `docker compose down`, then use the start command above for your image. A container gets its devices when it starts. The kernel treats a reconnected Teensy as a new device that the running container can't see. A new start resets the odometry, so a measurement run ends there.
 
 ## On the robot alone
 
-ROS's command-line tools also run on the Raspberry Pi, inside the bringup container. That helps when no PC is at hand, or to rule out the network between the PC and the robot.
+You can run ROS command-line tools inside the bringup container on the Raspberry Pi. Comparing the results with the PC's can help [locate a connection problem](troubleshooting.md#check-a-registered-publisher). If the [ROS master](#the-ros-master) runs on the PC, even a topic lookup on the Raspberry Pi needs a network connection to the PC.
 
 This command runs `rostopic list` in the running bringup container. On the Raspberry Pi:
 
@@ -367,7 +367,7 @@ What works on the robot this way, and what doesn't:
 
 ### Without any PC
 
-The robot also runs without a PC and without [`roscore`](#the-ros-master). All three steps run on the Raspberry Pi, in `~/diffbot/.docker/robot`:
+The Raspberry Pi can run the bringup with its own [ROS master](#the-ros-master). Run these steps on the Raspberry Pi in `~/diffbot/.docker/robot`. For an older clone, [update and check both Compose files](versions.md#before-you-choose-an-image) first. If you also plan to disconnect the network, prepare the image while connected and use a terminal on the Raspberry Pi after disconnecting.
 
 1. Stop the robot's containers, the lidar included, before you change the settings:
 
@@ -377,20 +377,22 @@ The robot also runs without a PC and without [`roscore`](#the-ros-master). All t
 
     Without this step, a lidar container from an earlier start stays. Compose doesn't stop that container once the lidar profile is gone from the settings.
 
-2. Remove two lines from [`.env`](setup.md#when-compose-reads-env): [`ROS_MASTER_URI`](setup.md#all-settings) and `COMPOSE_PROFILES=lidar`.
+2. Remove [`ROS_MASTER_URI`](setup.md#all-settings) and `COMPOSE_PROFILES=lidar` from [`.env`](setup.md#when-compose-reads-env). Run `unset ROS_MASTER_URI COMPOSE_PROFILES` in the starting shell. For a disconnected Raspberry Pi, also remove `ROS_IP` from `.env` and run `unset ROS_IP`. An address the Raspberry Pi no longer has can make roslaunch stop with *Unable to contact my own server*.
 
-    - **Without `ROS_MASTER_URI`:** [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) starts a ROS master in the bringup container when the bringup starts ([The ROS master](#the-ros-master)).
-    - **Without the lidar, for now:** started together, the bringup and the lidar container can each start a ROS master, and one of the two containers can then stop. In a test without hardware, one container stopped in each of three starts ([the robot container's README]({{ robot_container_src_url }}/.docker/robot/README.md#L40)).
-    - **Variables of the shell:** a variable with one of these two names in the Raspberry Pi's shell still wins over `.env` ([When Compose reads `.env`](setup.md#when-compose-reads-env)). Remove such a variable too.
-    - **Without a network:** if the Raspberry Pi isn't connected to your network, remove `ROS_IP` as well. The Raspberry Pi doesn't have that address then, and roslaunch stops with *Unable to contact my own server*. Download the robot's Docker image while the Raspberry Pi still has its internet connection: `docker compose pull`. Without the image, the start stops, because it can't reach the registry.
+    Check `docker compose config`. Only `bringup` should appear under `services`. Check that the environment has no PC master address and, for a disconnected robot, no stale IP address. [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) starts a master in the bringup container. With the lidar profile enabled, both containers can try to start a master. In a [test without hardware]({{ robot_container_src_url }}/.docker/robot/README.md#L40), one container stopped in each of three starts.
 
-3. Start the bringup:
+3. Make sure the image is on the Raspberry Pi before disconnecting.
+
+    - **Published image:** check `docker compose config --images` in the same shell. Every line must match your chosen registry name and tag or digest. Run `docker compose pull` while connected and wait for the download to succeed.
+    - **Local image:** [build or transfer the image](versions.md#your-own-build) first. Follow steps 1 and 2 of [Start your own build](versions.md#start-your-own-build). Every line must match `diffbot-robot:local`. Skip the registry pull.
+
+4. In the starting shell, repeat `docker compose config` and `docker compose config --images`, especially after a new login. Clear any unwanted overrides and recheck. Once the settings and every image name match your choices, start the bringup without a download.
 
     ```console
-    docker compose up -d
+    docker compose up -d --pull never
     ```
 
-    `docker compose ps -a` then lists the bringup as `Up`. The bringup's output shows `ROS_MASTER_URI=http://localhost:11311`: the ROS master runs in the bringup container.
+    Look for `bringup` alone with status `Up` in `docker compose ps -a`. The bringup's output should show `ROS_MASTER_URI=http://localhost:11311`.
 
 ## Logs
 
@@ -398,13 +400,13 @@ The robot's messages end up in three places:
 
 | Place | What the place holds | How long that stays |
 |:--|:--|:--|
-| [The containers' output](#what-the-containers-print) | What the bringup and the lidar driver print | Until `docker compose down` |
+| [The containers' output](#what-the-containers-print) | What the bringup and the lidar driver print | Docker rotates the output and discards the remaining files when the container is removed or recreated |
 | [ROS's log files](#ross-log-files) | A file for [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) and for each node | Until you delete them |
-| [The node `rosout`](#all-nodes-messages-live) | All nodes' messages, live, and in the file [`rosout.log`](#all-nodes-messages-live) | The file stays until you delete it |
+| [The node `rosout`](#all-nodes-messages-live) | All nodes' messages, live and in `rosout.log` | The file is in the ROS logs on the machine running the master |
 
 ### What the containers print
 
-Docker keeps what each container prints on the Raspberry Pi, at most 100 MB per container, until `docker compose down` removes the containers. `docker compose logs` shows this output, as in [Check](#2-the-containers-output-shows-no-error). To read only the bringup's output again, on the Raspberry Pi:
+Docker's [local logging driver](setup.md#how-composeyaml-uses-the-settings) rotates each container's output. When the file limit is reached, Docker removes the oldest file to make room for a new one. Removing or recreating a container discards the rest of that container's output. [`docker compose logs`](#2-the-containers-output-shows-no-error) shows the output still available. Run this command on the Raspberry Pi to read just the bringup's output.
 
 ```console
 docker compose logs bringup
@@ -412,31 +414,31 @@ docker compose logs bringup
 
 ### ROS's log files
 
-[roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) and each node also write a log file. Inside a container, ROS writes them to the folder `/home/ros/.ros/log`. The folder `/home/ros/.ros` isn't the container's own. Docker mounts the Raspberry Pi's folder `~/robot-data` there: that folder appears inside the container at the path `/home/ros/.ros` ([Docker's page on bind mounts](https://docs.docker.com/engine/storage/bind-mounts/)). So what a container writes there is written into `~/robot-data`, on the Raspberry Pi's SD card. These lines of [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L39-L46) mount the folder:
+[roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) and the nodes also write files under `/home/ros/.ros/log` inside the containers. A [bind mount](https://docs.docker.com/engine/storage/bind-mounts/) makes a Raspberry Pi folder available as `/home/ros/.ros`. The files survive container removal and recreation. In [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L39-L46), compare the host folder with its path inside the containers.
 
 ```yaml title="compose.yaml" linenums="39"
 --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:39:46"
 ```
 
-- **[`source`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L43)** (line 43): the folder on the Raspberry Pi. The folder is `~/robot-data`, unless [`ROBOT_DATA`](setup.md#all-settings) in [`.env`](setup.md#when-compose-reads-env) names another one.
-- **[`target`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L44)** (line 44): the path inside the container. The path is the folder `.ros` in the home folder of the container's user `ros`. ROS writes its log files into the folder `log` below `.ros`.
-- **[`create_host_path: false`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L46)** (line 46): Docker doesn't create a missing folder, for the reason in the comment. [Step 8](setup.md#8-the-folder-for-logs) of the setup creates the folder.
+- **[`source`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L43) (line 43):** the Raspberry Pi folder, `~/robot-data` by default. [`ROBOT_DATA`](setup.md#all-settings) in the shell or [`.env`](setup.md#when-compose-reads-env) can select another folder.
+- **[`target`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L44) (line 44):** the path inside the container. The path is the folder `.ros` in the home folder of the container's user `ros`. ROS writes its log files into the folder `log` below `.ros`.
+- **[`create_host_path: false`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L46) (line 46):** Docker doesn't create a missing folder, for the reason in the comment. [Step 8](setup.md#8-the-folder-for-logs) of the setup creates the folder.
 
-So the log files are in `~/robot-data/log` on the Raspberry Pi. A container's own files are deleted with the container, at `docker compose down`. The files in the mounted folder stay.
+On the Raspberry Pi, find the `source` for the target `/home/ros/.ros` under `bringup` → `volumes` in `docker compose config`. Use the same shell and settings as at startup. The next two commands show the default. For a custom mount, substitute the resolved absolute source path in both commands.
 
-The files of one run are in one folder. ROS names the folder after the run's ID, which is set when the ROS master starts. So all starts of the robot under one [`roscore`](#the-ros-master) write into the same folder. To find the newest folder, on the Raspberry Pi:
+ROS groups the files by run ID, which the [ROS master](#the-ros-master) sets at startup. All starts under one `roscore` write into the same folder. To list the most recently modified folder on the Raspberry Pi, replace `~/robot-data` if needed.
 
 ```console
 ls -dt ~/robot-data/log/*/ | head -1
 ```
 
-To read the files on your PC, copy that folder. On the PC, with the folder's name for `<folder>`:
+On the PC, use the Raspberry Pi's user and address. Replace `<folder>` with the run ID to copy that run's logs. For a custom mount, replace `robot-data` after the colon with the absolute source path, including its initial `/`.
 
 ```console
 scp -r <user>@<robot-ip>:robot-data/log/<folder> robot-logs
 ```
 
-ROS also keeps a link named `latest` to the newest folder. The link only works inside the container, because the link holds the path `/home/ros/.ros/log`, which the Raspberry Pi doesn't have.
+Inside the container, `latest` links to the newest run folder. The link uses the container path under `/home/ros/.ros/log`, which may have no counterpart on the host. Use the run ID when copying from the Raspberry Pi.
 
 ### All nodes' messages, live
 
@@ -446,4 +448,4 @@ Each node also sends its messages to the node [`rosout`](https://github.com/ros/
 rqt_console
 ```
 
-`rosout` also writes the messages to the file [`rosout.log`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout/rosout.cpp#L73), in the run's log folder on the computer where the ROS master runs. With the ROS master on your PC, that folder is below `~/.ros/log` in the dev container, not in the robot's `~/robot-data/log`.
+`rosout` also writes the messages to [`rosout.log`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout/rosout.cpp#L73) in the run's log folder on the computer that runs the ROS master. With the master on your PC, look under `~/.ros/log` in the dev container. With the master in the bringup container, look in the [mounted log folder](#ross-log-files) on the Raspberry Pi.

@@ -90,7 +90,7 @@ ssh <user>@<robot-ip>
 
 For example `ssh robot@192.168.1.20`. Once the first boot has finished, `ssh robot@remo.local` works too, with your hostname, from PCs that look up `.local` names (*Names instead of addresses* in [step 3](#3-fixed-ip-addresses)).
 
-All further steps run in this SSH session, on the Raspberry Pi. Wait until the first-boot setup has finished, then install the current updates and restart:
+In this SSH session on the Raspberry Pi, wait for the first-boot setup to finish, install the current updates and reboot. The reboot closes the session.
 
 ```console
 cloud-init status --wait
@@ -102,7 +102,7 @@ sudo reboot
 - **`sudo apt update && sudo apt full-upgrade`:** the system on the SD card is as old as the Ubuntu image that Imager wrote. `apt update` fetches the lists of available packages, and `apt full-upgrade` installs all updates published since, the Linux kernel included. Ubuntu installs security updates by itself, once a day ([automatic updates](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)). All other updates, such as bug fixes, come only with this command, so run it from time to time.
 - **`sudo reboot`:** restarts the Raspberry Pi, so that it runs the new kernel. After the restart, log in again.
 
-To check that the Raspberry Pi runs the new kernel, compare these two after the restart:
+Once you have logged in again over SSH, run these two commands on the Raspberry Pi to check the kernel version.
 
 ```console
 uname -r
@@ -264,36 +264,43 @@ After the next steps, the robot's files are in these places on the Raspberry Pi:
     └── log/              ROS's log files
 ```
 
-[Image and Tests](image.md#how-the-image-is-built) explains how the workspace gets into the image. [`.ros`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46) isn't part of the image: Compose mounts the Raspberry Pi's folder `~/robot-data` there, so the logs stay on the Raspberry Pi when the containers are removed.
+[Image and Tests](image.md#how-the-image-is-built) explains how the workspace gets into the image. [`.ros`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46) isn't part of the image: by default, Compose mounts the Raspberry Pi's folder `~/robot-data` there, so the logs stay on the Raspberry Pi when the containers are removed.
 
 ## 7. Stable device names
 
-The Linux kernel numbers serial devices in the order they appear, so the Teensy isn't always `/dev/ttyACM0`. [udev](https://manpages.ubuntu.com/manpages/noble/en/man7/udev.7.html), the service that creates the device files, can add fixed names by rules. The repository's [rules]({{ robot_container_src_url }}/.docker/robot/99-diffbot-robot.rules) name the Teensy `/dev/teensy` and the lidar `/dev/rplidar`, recognized by their USB vendor and product IDs. Install the rules and check the names, on the Raspberry Pi:
+The Linux kernel numbers serial devices in the order they appear, so the Teensy isn't always `/dev/ttyACM0`. [udev](https://manpages.ubuntu.com/manpages/noble/en/man7/udev.7.html), the service that creates the device files, can add fixed names by rules. The repository's [rules]({{ robot_container_src_url }}/.docker/robot/99-diffbot-robot.rules) name the Teensy `/dev/teensy` and the lidar `/dev/rplidar`, recognized by their USB vendor and product IDs. Run these commands on the Raspberry Pi to install the rules.
 
 ```console
 sudo cp ~/diffbot/.docker/robot/99-diffbot-robot.rules /etc/udev/rules.d/
 sudo udevadm control --reload-rules
 sudo udevadm trigger
-ls -l /dev/teensy /dev/rplidar
 ```
 
 1. `cp` installs the rules where udev reads them. The number `99` makes them come after the system's own rules.
 2. `udevadm control --reload-rules` makes udev read its rule files again ([udevadm](https://manpages.ubuntu.com/manpages/noble/en/man8/udevadm.8.html)).
 3. `udevadm trigger` replays the events of the devices that are already plugged in, so they get the new names without unplugging them.
-4. `ls -l` shows the new names as links to the kernel's devices, for example `/dev/teensy -> ttyACM0`, for the devices that are plugged in.
+
+After connecting the Teensy and any lidar as described in [Start](usage.md#start), check the links on the Raspberry Pi. Run only the first command if you have no lidar.
+
+```console
+ls -l /dev/teensy
+ls -l /dev/rplidar
+```
+
+Each name should link to a kernel device, for example `/dev/teensy -> ttyACM0`.
 
 `lsusb` lists the USB devices with their IDs: the Teensy is `16c0:0483`, the lidar's USB adapter `10c4:ea60`. Two devices with the same IDs need a rule with their serial number, as the [rules file explains]({{ robot_container_src_url }}/.docker/robot/99-diffbot-robot.rules#L7-L8).
 
 ## 8. The folder for logs
 
-On the Raspberry Pi, create the folder for ROS's log files, and print your user ID:
+On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is `~/robot-data`. If the path already exists, inspect it with `ls -ldn ~/robot-data`. For a shared folder or a symbolic link, substitute a new dedicated path in the command below and set [`ROBOT_DATA`](#all-settings) to its absolute path in step 9. Create the folder and check your user ID.
 
 ```console
 mkdir -p ~/robot-data
 id -u
 ```
 
-The containers write ROS's log files into this folder. Inside the container, they run as the user `ros` with the user ID (UID) 1000, so the folder must be writable for UID 1000. The first user on Ubuntu, the one from Imager, usually has that ID, which `id -u` shows. If it shows another number, give the folder to UID 1000: `sudo chown 1000:1000 ~/robot-data`.
+The [container user `ros`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) has user ID (UID) 1000 and needs write access to this folder. The first Ubuntu user usually has that ID. If `id -u` prints another number, check access before changing ownership. Use `sudo chown 1000:1000 ~/robot-data` only for a dedicated directory at the default path. For a different path or an existing `log` directory, follow the [folder permission checks](troubleshooting.md#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog).
 
 ## 9. Settings
 
@@ -305,7 +312,7 @@ cp env.example .env
 nano .env
 ```
 
-For Remo with a lidar and the ROS master on your PC, it contains, besides comments:
+The following settings run Remo with a lidar and the ROS master on your PC.
 
 ```bash title=".docker/robot/.env"
 ROBOT_MODEL=remo # (1)!
@@ -315,11 +322,11 @@ ROS_IP=192.168.1.20 # (4)!
 ```
 
 1. The robot this Raspberry Pi is in: `remo` or `diffbot`. It selects the robot's URDF model, the description of its links and joints, and the controller's wheel radius and separation. With the other robot's model, the controller computes the wheel speeds and the odometry with the wrong wheel geometry, and the robot's frames are the other robot's.
-2. Starts the lidar driver too. Leave this line out on a robot without a lidar, and when the ROS master runs on the Raspberry Pi instead of your PC ([Without any PC](usage.md#without-any-pc)). To switch the lidar off later, run `docker compose down` while the line is still there, then remove it: without it, Compose doesn't stop the lidar container anymore.
+2. Enables the lidar profile on the Raspberry Pi. Leave the profile off without a lidar or when the master runs on the Raspberry Pi. To switch the lidar off later, run `docker compose --profile lidar down` first. Then remove the line and run `unset COMPOSE_PROFILES` in the Raspberry Pi's shell.
 3. The PC that runs [`roscore`](usage.md#the-ros-master): `http://` and the PC's IP address, and `11311`, the ROS master's port ([`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI)).
 4. The Raspberry Pi's own IP address. ROS tells the other nodes to reach the robot's nodes at this address ([`ROS_IP`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME)).
 
-On your PC, set `ROS_MASTER_URI` to the same value, and `ROS_IP` to the PC's own address, as in [step 3](#3-fixed-ip-addresses). Without `ROS_MASTER_URI`, the bringup starts its own ROS master on the robot, which is enough to check the robot alone. Leave the lidar line out then ([Without any PC](usage.md#without-any-pc)).
+For the PC master shown above, set `ROS_MASTER_URI` to the same value in the PC's dev container. Set `ROS_IP` there to the PC's own address, as in [step 3](#3-fixed-ip-addresses). On the Raspberry Pi, [exported settings override `.env`](#when-compose-reads-env). When `ROS_MASTER_URI` is absent from both, the bringup starts its own master. Disable the lidar profile in both places for [that setup](usage.md#without-any-pc).
 
 To check the settings, let Compose list the services that it would start. On the Raspberry Pi, in `~/diffbot/.docker/robot`:
 
@@ -334,7 +341,7 @@ bringup
 lidar
 ```
 
-Without the lidar line, it prints `bringup` alone. An error instead of the names points to the line of `.env` or `compose.yaml` that Compose can't read.
+With the lidar profile disabled, the command prints only `bringup`. If the list differs, check `COMPOSE_PROFILES` in both the Raspberry Pi's shell and `.env`. In the same shell, run `docker compose config` and check `ROS_MASTER_URI` and `ROS_IP` under `bringup` → `environment` before starting the robot.
 
 The Raspberry Pi is set up now. Continue with [Start](usage.md#start).
 
@@ -346,7 +353,7 @@ Neither the Raspberry Pi's shell nor the containers read [`.env`]({{ robot_conta
 
 1. **Each time you run `docker compose`:** in `~/diffbot/.docker/robot`, with `up`, `ps`, `logs`, `down` or any other command, Compose reads `.env` from that folder and fills its values into [`compose.yaml`](setup.md#how-composeyaml-uses-the-settings), wherever the file says `${NAME}` ([variable interpolation](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/)). `docker compose config` shows `compose.yaml` with the values filled in.
 2. **When `docker compose up` creates the containers:** [`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L36), [`ROS_IP`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L37) and [`ROS_HOSTNAME`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L38) become environment variables inside them. [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) and the nodes read them when they start, to find the ROS master and to tell the other nodes where they can be reached. The other settings stay with Compose: they choose the image, the devices, the group, the logs folder, the robot model and, with [`COMPOSE_PROFILES`](setup.md#all-settings), which containers run.
-3. **A running container keeps the values it was created with:** after changing `.env`, run `docker compose up -d` again. Compose then recreates the containers whose settings changed.
+3. **A running container keeps the values it was created with:** after changing `.env`, repeat the [start command for your image](usage.md#all-commands). Compose recreates the containers whose settings changed.
 
 A variable with the same name in the Raspberry Pi's shell wins over `.env` ([precedence](https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/)), for example an `export ROS_MASTER_URI=…` in `~/.bashrc`, left from a native ROS installation. `docker compose config --environment` lists the values that Compose uses.
 
@@ -365,15 +372,22 @@ A variable with the same name in the Raspberry Pi's shell wins over `.env` ([pre
 
 ### Why `DIALOUT_GID` is a number
 
-The container user `ros` needs access to the Teensy's serial device. Docker looks up group names inside the container, where the same name can have a different number than on the Raspberry Pi. So [`compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34) adds the device's group by number. The [default]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) is 20 for `dialout` on Ubuntu.
+Docker looks up group names inside the container, where the same name can have a different number than on the Raspberry Pi. The [shared `group_add` setting]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34) gives the user `ros` the same additional group in both services. The [default]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) is 20 for `dialout` on Ubuntu.
 
-On the Raspberry Pi, run `docker compose config` in `~/diffbot/.docker/robot`. Find the `source` for the target `/dev/ttyACM0` under [`bringup`](#how-composeyaml-uses-the-settings) → `devices`. Use that host path in the following command, shown for the default.
+1. With the devices connected, run `docker compose config` on the Raspberry Pi in `~/diffbot/.docker/robot`. Under [`bringup`](#how-composeyaml-uses-the-settings) → `devices`, find the host `source` for the target `/dev/ttyACM0`. With the lidar profile enabled, also find the `source` for `/dev/ttyUSB0` under `lidar` → `devices`.
 
-```console
-stat -Lc %g /dev/teensy
-```
+2. Check each host path. These commands use the default paths. Omit the second command when the lidar is disabled.
 
-[`stat`](https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html) shows a file's details, and `%g` its group's number. `-L` follows a link such as `/dev/teensy` to the real device. Without `-L`, `stat` shows the group of the link itself. Set [`DIALOUT_GID`](#all-settings) in [`.env`](setup.md#when-compose-reads-env) to the printed number.
+    ```console
+    stat -Lc '%g %A' /dev/teensy
+    stat -Lc '%g %A' /dev/rplidar
+    ```
+
+    [`stat`](https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html) follows the link with `-L` and prints the device's group number (`%g`) and permissions (`%A`). For example, in `crw-rw----`, the middle `rw-` gives the group read and write access.
+
+3. If the groups differ, configure the devices on the Raspberry Pi to use a common serial device group. If either device lacks group read or write access, correct the host permissions. Changing a group number in Compose alone cannot grant missing permissions.
+
+4. Set [`DIALOUT_GID`](#all-settings) in [`.env`](setup.md#when-compose-reads-env) to the common group number, or remove the setting if the devices use the default group. Clear any shell override with `unset DIALOUT_GID`. Check `group_add` for every enabled service with `docker compose config` before starting the containers.
 
 ### How `compose.yaml` uses the settings
 
@@ -386,12 +400,12 @@ stat -Lc %g /dev/teensy
     --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:23:51"
     ```
 
-    - **[`image`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L28)** (line 28): the image from [`ROBOT_IMAGE`](setup.md#all-settings), or the published one. Compose writes `${NAME:-default}` for a setting with a default.
-    - **[`network_mode: host`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L30)** (line 30): the containers use the Raspberry Pi's network directly, so their ROS nodes are reachable at its IP address, like native ones. ROS 1 needs this: besides the master's port 11311, every node opens its own random port, and the other nodes connect to it directly ([ROS Network Setup](../ros-network-setup.md)).
-    - **[`group_add`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34)** (lines 33–34): the group with the number from [`DIALOUT_GID`](#why-dialout_gid-is-a-number).
-    - **[`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38)** (lines 35–38): the environment variables inside the containers. `ROS_MASTER_URI`, `ROS_IP` and `ROS_HOSTNAME` are listed without a value: Compose takes their values from [`.env`](setup.md#when-compose-reads-env), or from the shell, when it creates the containers. A variable that's set in neither isn't set in the containers either ([`environment`](https://docs.docker.com/reference/compose-file/services/#environment)).
-    - **[`volumes`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46)** (lines 41–46): mounts the logs folder as the containers' `~/.ros`, where ROS writes its logs. Compose doesn't create a missing folder: Docker would create it for root, and the user `ros` couldn't write into it.
-    - **[`logging`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L50-L51)** (lines 50–51): Docker's [local log format](https://docs.docker.com/engine/logging/drivers/local/). By default, it keeps at most five files of 20 MB per container and deletes the oldest, so the containers' output can't fill the SD card. Docker's default format, json-file, keeps everything unless rotation is configured.
+    - **[`image`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L28) (line 28):** the image selected by [`ROBOT_IMAGE`](setup.md#all-settings), or the published default. Compose writes `${NAME:-default}` for a setting with a default.
+    - **[`network_mode: host`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L30) (line 30):** ROS nodes must be able to reach one another directly, in both directions. The nodes use their own ports in addition to the master's port 11311. This setup shares the Raspberry Pi's network so the PC can reach the robot's nodes at the Raspberry Pi's address ([ROS Network Setup](../ros-network-setup.md)).
+    - **[`group_add`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L33-L34) (lines 33–34):** the group with the number from [`DIALOUT_GID`](#why-dialout_gid-is-a-number).
+    - **[`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38) (lines 35–38):** the environment variables inside the containers. `ROS_MASTER_URI`, `ROS_IP` and `ROS_HOSTNAME` are listed without a value. When creating the containers, Compose takes each value from the shell first, then from [`.env`](setup.md#when-compose-reads-env). A variable that's set in neither isn't set in the containers either ([`environment`](https://docs.docker.com/reference/compose-file/services/#environment)).
+    - **[`volumes`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46) (lines 41–46):** mounts the logs folder as the containers' `~/.ros`, where ROS writes its logs. Compose doesn't create a missing folder: Docker would create it for root, and the user `ros` couldn't write into it.
+    - **[`logging`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L50-L51) (lines 50–51):** Docker's [local logging driver](https://docs.docker.com/engine/logging/drivers/local/) rotates container output. By default Docker keeps up to five files of 20 MB per container and discards the oldest. Recreating or removing a container discards its remaining output. These limits leave [ROS's files in the mounted folder](usage.md#ross-log-files) untouched and cannot guarantee free space on the SD card.
 
 ??? info "What each service adds: `bringup` and `lidar`"
     The [service definitions in `compose.yaml`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L53-L70) add the device and command for each container.
@@ -400,7 +414,7 @@ stat -Lc %g /dev/teensy
     --8<-- "{{ robot_container_src_raw }}/.docker/robot/compose.yaml:53:70"
     ```
 
-    - **`bringup`** (lines 56–60): [`devices`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L58-L59) passes the Teensy into the container as `/dev/ttyACM0`, where the bringup's launch file expects it. [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60) starts [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) with the robot model from `ROBOT_MODEL`.
-    - **`lidar`** (lines 64–70): runs only with the profile `lidar`, which `COMPOSE_PROFILES` selects. Compose starts it after the bringup ([`depends_on`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L67)). It gets the lidar as `/dev/ttyUSB0` and starts [`lidar.launch`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch), the lidar driver alone.
+    - **`bringup` (lines 56–60):** [`devices`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L58-L59) passes the Teensy into the container as `/dev/ttyACM0`, where the bringup's launch file expects it. [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60) starts [`bringup.launch`](../../packages/imu/robot_localization.md#on-the-real-robot) with the robot model from `ROBOT_MODEL`.
+    - **`lidar` (lines 64–70):** runs only with the profile `lidar`, which `COMPOSE_PROFILES` selects. Compose starts it after the bringup ([`depends_on`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L67)). It gets the lidar as `/dev/ttyUSB0` and starts [`lidar.launch`]({{ robot_container_src_url }}/diffbot_bringup/launch/lidar.launch), the lidar driver alone.
 
     Neither service has a [`build`](versions.md#on-the-raspberry-pi) section. So `compose.yaml` only runs an image, and a failed download is an error. The build of your own image is in a second file ([Your own build](versions.md#your-own-build)).

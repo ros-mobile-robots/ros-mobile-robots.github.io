@@ -1,6 +1,6 @@
 # Robot Container
 
-The robot's computer, a Raspberry Pi 4 B, can run ROS Noetic in a [Docker](https://docs.docker.com/get-started/docker-overview/) container instead of a native installation. The robot's software comes ready-made: CI builds and tests the container's Docker image, and the Raspberry Pi downloads the image. Nothing is compiled on the robot.
+The robot's Raspberry Pi 4 B can run ROS Noetic in a [Docker](https://docs.docker.com/get-started/docker-overview/) container. By default, the Raspberry Pi downloads a tested image from GitHub's registry if the image is missing. The robot's packages are already compiled. You can also [build your own image](versions.md#your-own-build) to run changes from your clone.
 
 - **To set up a new Raspberry Pi:** [Set Up the Raspberry Pi](setup.md), once, from the empty microSD card to the settings.
 - **To start a Raspberry Pi that is set up:** [Start, Check and Stop](usage.md), each time you use the robot.
@@ -20,7 +20,7 @@ ROS Noetic needs Ubuntu 20.04, whose standard support ended in May 2025 ([ROS Se
 
 ## Where the robot's software comes from
 
-The figure follows the robot's software from the top to the bottom: from a change in the diffbot repository, through GitHub's registry, to the containers on the Raspberry Pi.
+Trace the default path down the figure, from a qualifying change in the diffbot repository through GitHub's registry to the containers on the Raspberry Pi.
 
 <figure markdown>
 
@@ -32,29 +32,29 @@ graph TB
     BUILD --> TEST
   end
   REG[GitHub's registry:<br/>both builds under<br/>one image name]
-  PULL[Raspberry Pi, first start:<br/>docker compose up<br/>downloads the arm64 build]
+  PULL[Raspberry Pi:<br/>docker compose up]
   B[bringup<br/>container]
-  L[lidar container,<br/>optional]
-  TEST -->|on noetic-devel,<br/>if both passed| REG
-  REG -->|download| PULL
+  L[lidar container]
+  TEST -->|Eligible push or manual<br/>run on noetic-devel<br/>after both builds pass| REG
+  REG -->|download arm64<br/>if missing| PULL
   PULL -->|starts| B
-  PULL -->|starts| L
+  PULL -->|only with the<br/>lidar profile| L
 ```
 
 <figcaption>The robot's software, from the repository to the Raspberry Pi</figcaption>
 </figure>
 
-The five steps of the figure:
+The default path has five steps.
 
 1. **CI builds the image twice:** [continuous integration (CI)](../../development/ci.md) runs automated checks on GitHub. The [workflow](image.md#how-its-tested) selects changes by file path and also runs on request. The image packages Ubuntu 20.04, ROS Noetic and the robot's compiled packages for two processor architectures, arm64 for the Raspberry Pi and amd64 for a PC.
 2. **CI tests each build without hardware:** the [smoke test](image.md#the-smoke-test) starts Remo's bringup and looks for two lines reporting running controllers.
 3. **CI publishes both builds under one name:** only a qualifying push or manual run on `noetic-devel` can [publish](image.md#how-its-published), and both builds must pass first. GitHub's registry stores the images under [`ghcr.io/ros-mobile-robots/diffbot-robot`](versions.md#versions).
-4. **The Raspberry Pi downloads its build:** on the [first start](usage.md#start), `docker compose up` downloads the arm64 image if missing. Later starts reuse the local copy until you [update the image](versions.md#update-the-default-image).
-5. **Docker starts the containers:** a container is a running copy of the image. The bringup container runs the robot's nodes. The lidar container runs the lidar driver, if the robot has a lidar.
+4. **The Raspberry Pi downloads its build if missing:** with the default settings, [`docker compose up`](usage.md#start) downloads the arm64 image only if the Raspberry Pi has no copy. Later starts reuse that copy until you [update the image](versions.md#update-the-default-image).
+5. **Docker starts the containers:** a container is a running copy of the image. The bringup container runs the robot's nodes. With the [lidar profile](setup.md#9-settings) enabled, a second container runs the lidar driver.
 
 ## How it fits together
 
-The second figure shows what is connected to what while the robot runs: your PC, the two containers on the Raspberry Pi, the Teensy and the lidar. Trace the line from the dev container to the Teensy: over the network to the bringup container, then over USB.
+The figure shows a robot with the lidar profile enabled and the ROS master on the PC. Trace the path from the dev container over the network to the bringup container, then over USB to the Teensy.
 
 <figure markdown>
 
@@ -78,9 +78,9 @@ graph TB
 <figcaption>What is connected to what while the robot runs</figcaption>
 </figure>
 
-The robot is Remo or DiffBot, with its Raspberry Pi, its Teensy and, if it has one, its lidar. The Raspberry Pi runs Ubuntu Server 24.04 and Docker, and two containers, both from the same Docker image: the bringup and the lidar. They talk ROS with your PC over the network, in both directions, and to the Teensy and the lidar over USB. The Teensy's firmware isn't part of the container: you flash it from the PC.
+On Remo and DiffBot, the Raspberry Pi runs Ubuntu Server 24.04 and Docker. The bringup container connects to the Teensy over USB. With the [lidar profile](setup.md#9-settings) enabled, a second container from the same image connects to the lidar over USB. The containers exchange ROS messages with your PC in both directions. You flash the Teensy's firmware separately from the PC.
 
-What runs where, and which page explains it:
+The table lists the software on each device and where to find its setup instructions.
 
 | Where | What runs there | Explained in |
 |:--|:--|:--|
@@ -102,4 +102,4 @@ What runs where, and which page explains it:
 - **The camera:** the Raspberry Pi camera driver, [`raspicam_node`](../../packages/raspicam_node.md), needs the Raspberry Pi's legacy camera stack, which current operating systems no longer have. A driver for libcamera is planned in [diffbot#111](https://github.com/ros-mobile-robots/diffbot/issues/111).
 - **I2C and GPIO on the Raspberry Pi:** the containers don't get the Raspberry Pi's I2C bus and GPIO pins yet. The current robots don't need them: the motor driver and the optional IMU connect to the Teensy, which reaches the Raspberry Pi over USB ([Processing Units](../index.md)). Parts on the Raspberry Pi's own pins wouldn't work in the containers yet, such as the Grove motor driver of earlier DiffBot versions or the ultrasonic ranger ([Hardware Interfaces](../hardware-interfaces.md)).
 - **Starting at boot:** for now, start the robot with the commands in [Start, Check and Stop](usage.md#start) after logging in. An automatic start needs the Teensy, the network, the synchronized clock and the PC's ROS master when the Raspberry Pi boots. Docker's restart policy alone can't handle a missing device, so this needs its own tests.
-- **A smaller Docker image:** [`diffbot_description`]({{ robot_container_src_url }}/diffbot_description/package.xml#L64-L67) and [`remo_description`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/package.xml#L60) declare RViz as a dependency, because they have launch files that open RViz. The [image includes RViz and its graphics libraries](image.md#what-takes-the-space) even though RViz runs on the PC. Husky, for example, keeps its RViz launch files in a package of their own, [`husky_viz`](https://github.com/husky/husky/blob/noetic-devel/husky_viz/package.xml), and its description package doesn't declare RViz. The same split here would leave RViz out of the image.
+- **A smaller Docker image:** [`diffbot_description`]({{ robot_container_src_url }}/diffbot_description/package.xml#L64-L67) and [`remo_description`](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/package.xml#L60) declare RViz as a dependency, because they have launch files that open RViz. The [image includes RViz and its graphics libraries](image.md#what-takes-the-space) even though RViz runs on the PC. Husky, for example, keeps its RViz launch files in a package of their own, [`husky_viz`](https://github.com/husky/husky/blob/noetic-devel/husky_viz/package.xml), and its description package doesn't declare RViz. A similar split would let both description packages drop their direct RViz dependencies. Other dependencies could still bring in RViz. Check the full dependency tree of the resulting image to find out.
