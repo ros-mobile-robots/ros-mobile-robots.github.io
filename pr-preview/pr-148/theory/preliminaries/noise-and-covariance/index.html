@@ -7442,9 +7442,29 @@ N\sigma^2 - \sigma^2 = (N - 1)\,\sigma^2
 </figure>
 </div>
 
-<p>The top row has a total variance of 32 × 0.000196 (°/s)² = 0.006272 (°/s)². Take the square root to get a standard deviation of about 0.0792 °/s. Multiply by <span class="arithmatex">\(\pi/180\)</span> radians per degree to get about 0.00138 rad/s. <a href="../../../packages/imu/driver-bno055/#why-the-configured-variance-is-larger">The BNO055 comparison</a> puts this estimate beside the spread measured on Remo.</p>
-<p>The same steps work for any bandwidth in this simple model. The total variance <span class="arithmatex">\(D^2 B\)</span> is the variance per hertz times the bandwidth. Its square root <span class="arithmatex">\(D\sqrt{B}\)</span> gives the standard deviation. Multiplying by <span class="arithmatex">\(\sqrt{B}\)</span> cancels the √Hz in the denominator of the density.</p>
-<p>Check the same calculation at the bandwidth used in <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">table 0-2</a>. The table gives the root mean square (RMS) noise, the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. At 47 Hz, (0.014 °/s per √Hz) × √(47 Hz) ≈ 0.096 °/s, about 0.00168 rad/s. Rounded to one decimal place, 0.096 °/s agrees with the typical value of 0.1 °/s, about 0.00175 rad/s.</p>
+<p>Multiply the variance per hertz <span class="arithmatex">\(D^2\)</span> by the bandwidth <span class="arithmatex">\(B\)</span> to get the total variance <span class="arithmatex">\(D^2 B\)</span>. Its square root <span class="arithmatex">\(D\sqrt{B}\)</span> gives the standard deviation. Multiplying by <span class="arithmatex">\(\sqrt{B}\)</span> cancels the √Hz in the denominator of <span class="arithmatex">\(D\)</span>.</p>
+<p>In the top row, <span class="arithmatex">\(B\)</span> = 32&nbsp;Hz, so 32 strips contribute to the variance. To convert the standard deviation from degrees per second to radians per second, use <span class="arithmatex">\(180° = \pi\ \text{rad}\)</span>.</p>
+<div class="arithmatex">\[
+\begin{aligned}
+D^2 B &amp;= 32 \cdot 0.000196\ (\text{°/s})^2 \\
+&amp;= 0.006272\ (\text{°/s})^2 \\
+D\sqrt{B} &amp;= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{32\ \text{Hz}} \\
+&amp;\approx 0.0792\ \text{°/s} \\
+&amp;\approx 0.0792\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&amp;\approx 0.00138\ \text{rad/s}
+\end{aligned}
+\]</div>
+<p><a href="../../../packages/imu/driver-bno055/#why-the-configured-variance-is-larger">The BNO055 comparison</a> puts this estimate beside the spread measured on Remo.</p>
+<p>The bottom row uses <span class="arithmatex">\(B\)</span> = 47&nbsp;Hz, the bandwidth for the root mean square (RMS) noise in <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">table 0-2</a>. The RMS is the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. The same density <span class="arithmatex">\(D\)</span> gives the following estimate.</p>
+<div class="arithmatex">\[
+\begin{aligned}
+D\sqrt{B} &amp;= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{47\ \text{Hz}} \\
+&amp;\approx 0.096\ \text{°/s} \\
+&amp;\approx 0.096\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&amp;\approx 0.00168\ \text{rad/s}
+\end{aligned}
+\]</div>
+<p>Rounded to one decimal place, 0.096&nbsp;°/s agrees with the typical value of 0.1&nbsp;°/s, about 0.00175&nbsp;rad/s.</p>
 <h2 id="the-noise-as-a-normal-distribution">The noise as a normal distribution</h2>
 <p>The model of <a href="#the-noise-of-one-value">The noise of one value</a> gives each reading's noise <span class="arithmatex">\(n_i\)</span> the expected value 0 and the variance <span class="arithmatex">\(\sigma^2\)</span>. Which values the noise takes, and how often, is its distribution. The robots' simulation draws its noise from the <a href="../probability/#normal-distribution">normal distribution</a>, also called the Gaussian distribution. The figure draws this distribution for the noise that the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> adds to one reading, with the standard deviation <span class="arithmatex">\(\sigma\)</span> = 0.005 rad/s. The noise value runs along the bottom. The curve's height compares places. Take two intervals of the same width: a noise value is more likely to fall into the one where the curve is higher. The share of the noise values between two points is the area under the curve between them, and the whole area is 1. A normal bell is symmetric about its mean, the expected value. Here the mean is zero. So the bell stands on 0 and falls off equally on both sides. Trace the curve from 0 out to ±0.005 rad/s:</p>
 <!-- Written by scripts/figures/math_basics_figures.py -->
