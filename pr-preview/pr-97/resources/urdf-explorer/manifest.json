@@ -23,14 +23,14 @@
   },
   "remo": {
    "urdf": "remo.urdf",
-   "sha256": "da487958f4130342f615f728f8bcce3a78a727cc73bfafd3dce9d699afa43c02",
+   "sha256": "151db0e44201d62c9d025f9be37cc5482887fe1d6d2e2019eb2a2f8e437e169e",
    "notices": [
     "notices/remo/LICENSE",
     "notices/remo/acknowledgements.txt"
    ],
    "source": {
     "repository": "https://github.com/ros-mobile-robots/remo_description",
-    "commit": "0f25d6d2e33ad587e476adfa8139b8cabef38413",
+    "commit": "ab75923ddcffd4c7f9bc68ba662ffd2713599d9e",
     "file": "urdf/remo.urdf.xacro"
    },
    "visuals": {

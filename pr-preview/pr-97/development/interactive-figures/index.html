@@ -5601,13 +5601,13 @@ venv/bin/python<span class="w"> </span>-m<span class="w"> </span>unittest<span c
 </div>
 
 <h3 id="urdf-explorer"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer</h3>
-<p>The figure has 65 tests across both suites. There are 27 unit tests and 38 browser tests.</p>
+<p>The figure has 66 tests across both suites. There are 28 unit tests and 38 browser tests.</p>
 <p>The <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/test_urdf_explorer.py">unit tests</a> use the distributed robot files and local examples to check the <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/urdf-explorer/build.py">generator</a>.</p>
 <div class="readable-table">
 <table aria-label="Explorer unit tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The position calculation rejects a rotated joint.</td><td>6</td></tr>
+<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The tests check Remo's camera position relative to the ground frame and the pitch of the camera joint. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
 <tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>4</td></tr>
 <tr><td>Meshes</td><td>The part files and notices match the pinned release. Each mesh address maps to the expected part or has no replacement.</td><td>5</td></tr>
 <tr><td>Build inputs</td><td>Unused meshes, missing selections, blank lines and template markers stop the build.</td><td>3</td></tr>

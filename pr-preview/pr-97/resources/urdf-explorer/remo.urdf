@@ -704,7 +704,7 @@
   </gazebo>
   <joint name="camera_joint" type="fixed">
     <axis xyz="0 1 0"/>
-    <origin rpy="0 0.35 0" xyz="0.005 0 0.028"/>
+    <origin rpy="0 0.3490658503988659 0" xyz="0.0065 -0.0004 0.0295"/>
     <parent link="raspi-cam_link"/>
     <child link="camera_link"/>
   </joint>
