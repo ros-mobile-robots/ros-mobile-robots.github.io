@@ -4061,6 +4061,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What the EKF does with a variance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-next-imu-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The next IMU reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5580,6 +5597,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="What the EKF does with a variance">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-next-imu-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The next IMU reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -13457,7 +13491,7 @@ Pose pose
 <h2 id="what-the-ekf-does-with-a-variance">What the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> does with a variance</h2>
 <p>In this example, the wheel odometry reports a yaw rate of 0.50 rad/s with the variance 0.03 (rad/s)², and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reports 0.46 rad/s with the variance 4 · 10⁻⁴ (rad/s)². The two yaw rates are example values. The two variances are the settings of the drive controller and of the firmware. The robots' <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> combines the two values into one estimate, as <a href="../../../packages/imu/robot_localization/#what-the-filter-fuses">What the filter fuses</a> on the Localization page explains. So the filter has to decide how far its estimate moves from the first value toward the second. The two variances decide that.</p>
 <p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> carries its estimate and its covariance from one measurement to the next. A filter's state is the set of values that it estimates, such as the robot's position and its heading <span class="arithmatex">\(\theta\)</span>, the direction that the robot faces on the floor. The estimate holds the filter's best value for each quantity of the state, and the covariance holds the estimate's uncertainty. When a measurement's time stamp is later than the time of the filter's estimate, the filter first predicts its estimate forward to that time stamp, and the result is called the prediction. Then, or at once when the time stamp isn't later, the filter corrects the estimate with the measurement, which is called the correction.</p>
-<p>In the example, the wheel odometry's value plays the prediction, and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as the paragraph on the prediction below explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>:</p>
+<p>In the example, the wheel odometry's value plays the prediction, and the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as <a href="#the-next-imu-reading">The next <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading</a> explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>:</p>
 <!-- Written by scripts/figures/imu_noise_figures.py -->
 <style>
 .md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
@@ -13736,25 +13770,236 @@ P_k = (1 - K_k)\,P_k^- = \frac{P_k^-\,R_k}{P_k^- + R_k}
 <p>Both forms give the same number. The product over the sum is smaller than either positive input variance. So the corrected estimate is more certain than the prediction and more certain than the measurement.</p>
 </li>
 </ul>
-<p>With the example's values, the calculation keeps the gain as the fraction 75/76 and rounds only the results:</p>
+<p>Call the correction in the figure step <span class="arithmatex">\(k-1\)</span>, at time <span class="arithmatex">\(t_{k-1}\)</span>. The calculation keeps the gain as the fraction 75/76 and rounds only the results.</p>
 <div class="arithmatex">\[
 \begin{aligned}
-K_k &amp;= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
-\hat x_k &amp;= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
+K_{k-1} &amp;= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
+\hat x_{k-1} &amp;= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
 &amp;\approx 0.4605\ \text{rad/s} \\
-P_k &amp;= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
+P_{k-1} &amp;= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
 &amp;\approx 3.95 \cdot 10^{-4}\ (\text{rad/s})^2
 \end{aligned}
 \]</div>
-<p>The gain is the figure's 75/76 of the way. With the roles swapped, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, <span class="arithmatex">\(K_k\)</span> is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same <span class="arithmatex">\(P_k\)</span>. So for these two values at the same time, with no prediction between them, the order doesn't change the result.</p>
+<p>The gain is the figure's 75/76 of the way. With the roles swapped, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, <span class="arithmatex">\(K_{k-1}\)</span> is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same <span class="arithmatex">\(P_{k-1}\)</span>. So for these two values at the same time, with no prediction between them, the order doesn't change the result.</p>
 <p>robot_localization calculates the same three formulas with matrices, because one measurement can carry several values. <a href="../../../packages/imu/robot_localization/#the-correction-in-the-code">The correction in the code</a> on the Localization page walks through that code and lists the code's names beside this section's symbols.</p>
-<p><strong>The prediction:</strong> in the running filter, the prediction comes from the step before. The filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time <span class="arithmatex">\(\Delta t_k = t_k - t_{k-1}\)</span>. robot_localization's motion model keeps the yaw rate as it was, so the prediction <span class="arithmatex">\(\hat x_k^-\)</span> is the last corrected estimate <span class="arithmatex">\(\hat x_{k-1}\)</span>. The prediction's variance is the variance after the last correction, <span class="arithmatex">\(P_{k-1}\)</span>, plus the process noise for the elapsed time:</p>
+<h3 id="the-next-imu-reading">The next <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading</h3>
+<p>Suppose the next input after the correction at <span class="arithmatex">\(t_{k-1}\)</span> is an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading stamped <span class="arithmatex">\(t_k\)</span>, 20 ms later. At step <span class="arithmatex">\(k\)</span>, the filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time <span class="arithmatex">\(\Delta t_k = t_k - t_{k-1}\)</span>. robot_localization's motion model keeps the yaw rate as it was, so the prediction <span class="arithmatex">\(\hat x_k^-\)</span> is the last corrected estimate <span class="arithmatex">\(\hat x_{k-1}\)</span>, about 0.4605 rad/s in the example. The prediction's variance is the variance after the last correction, <span class="arithmatex">\(P_{k-1}\)</span>, plus the process noise for the elapsed time:</p>
 <div class="arithmatex">\[
 P_k^- = P_{k-1} + \Delta t_k\,q
 \]</div>
-<p>The process noise <span class="arithmatex">\(q\)</span> is the uncertainty that the motion model adds per second. The motion model carries the last yaw rate forward, although the robot may start or stop turning in the meantime. The filter allows for that by adding variance for each second that passes. The robots use robot_localization's default for the yaw rate, <span class="arithmatex">\(q\)</span> = 0.02 (rad/s)² per second. If 20 ms elapse before the next prediction, as nominally between two readings of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². A prediction adds uncertainty to the yaw rate, and a correction takes some away. <a href="../../../packages/imu/robot_localization/#the-covariance-in-the-prediction">The covariance in the prediction</a> on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.</p>
-<p>The firmware's 0.02 rad/s is a different setting: a standard deviation that the firmware assumes for one <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading. The firmware stores its square, the variance 4 · 10⁻⁴ (rad/s)², which the correction takes as the measurement's variance <span class="arithmatex">\(R_k\)</span>, as <a href="../../../packages/imu/driver-bno055/#from-the-report-to-the-ekf">From the report to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> on the BNO055's page explains. This variance happens to equal the 4 · 10⁻⁴ (rad/s)² that the prediction adds over these 20 ms.</p>
-<p><strong>The next step:</strong> if the next filter input is another <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading 20 ms later, with the same variance, the prediction raises the yaw rate's variance from 3.95 · 10⁻⁴ to 7.95 · 10⁻⁴ (rad/s)². The correction with that reading has the gain 0.6652 and lowers the variance to 2.66 · 10⁻⁴ (rad/s)². The gain falls from the example's 0.987, because this prediction's variance is the filter's own, carried forward from the last correction, and far smaller than 0.03 (rad/s)².</p>
+<p>The process noise <span class="arithmatex">\(q\)</span> is the uncertainty that the motion model adds per second. The motion model carries the last yaw rate forward, although the robot may start or stop turning in the meantime. The filter allows for that by adding variance for each second that passes. The robots use robot_localization's default for the yaw rate, <span class="arithmatex">\(q\)</span> = 0.02 (rad/s)² per second. Over the nominal interval <span class="arithmatex">\(\Delta t_k\)</span> of 20 ms between <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> readings, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². A prediction adds uncertainty to the yaw rate, and a correction takes some away. <a href="../../../packages/imu/robot_localization/#the-covariance-in-the-prediction">The covariance in the prediction</a> on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.</p>
+<p>The Teensy sends a fixed variance <span class="arithmatex">\(\sigma^2\)</span> = 4 · 10⁻⁴ (rad/s)² for each yaw-rate reading. Its square root is a standard deviation <span class="arithmatex">\(\sigma\)</span> of 0.02 rad/s. As <a href="../../../packages/imu/driver-bno055/#from-the-report-to-the-ekf">From the report to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> explains, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses <span class="arithmatex">\(\sigma^2\)</span> as the measurement variance <span class="arithmatex">\(R_k\)</span>. With this process noise <span class="arithmatex">\(q\)</span> and an interval of 20 ms, the variance <span class="arithmatex">\(q\,\Delta t_k\)</span> added in prediction happens to equal <span class="arithmatex">\(R_k\)</span>.</p>
+<p>Trace the variance from the last correction to the prediction, then down to the corrected value at the same timestamp.</p>
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 306" role="img" aria-labelledby="imu-noise-next-reading-title"><title id="imu-noise-next-reading-title">Yaw-rate variance at two successive IMU readings</title>
+<text class="strong" x="6.0" y="16.0" text-anchor="start">Yaw-rate variance in 10⁻⁴ (rad/s)²</text>
+<path class="axis" d="M24,64 V276 H292"></path>
+<path class="tick" d="M20,276.0 h4"></path>
+<text class="note" x="16.0" y="280.0" text-anchor="end">0</text>
+<path class="tick" d="M20,226.0 h4"></path>
+<text class="note" x="16.0" y="230.0" text-anchor="end">2</text>
+<path class="tick" d="M20,176.0 h4"></path>
+<text class="note" x="16.0" y="180.0" text-anchor="end">4</text>
+<path class="tick" d="M20,126.0 h4"></path>
+<text class="note" x="16.0" y="130.0" text-anchor="end">6</text>
+<path class="tick" d="M20,76.0 h4"></path>
+<text class="note" x="16.0" y="80.0" text-anchor="end">8</text>
+<path class="tick" d="M78,276 v5"></path>
+<text x="78.0" y="296.0" text-anchor="middle"><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">k−1</tspan></text>
+<path class="tick" d="M192,276 v5"></path>
+<text x="192.0" y="296.0" text-anchor="middle"><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">k</tspan></text>
+<text x="292.0" y="296.0" text-anchor="end">Time</text>
+<path class="estimate-line" d="M78.0,177.3 L184.5,83.9"></path>
+<path class="estimate-head" d="M188.2,80.6 L185.7,88.4 L180.2,82.1 z"></path>
+<text x="115.0" y="101.3" text-anchor="middle"><tspan class="variable">Δt</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> = 20 ms</tspan></text>
+<path class="estimate-line" d="M192.0,77.3 L192.0,199.5"></path>
+<path class="estimate-head" d="M192.0,204.5 L187.8,197.5 L196.2,197.5 z"></path>
+<circle class="estimate-dot" cx="78.0" cy="177.3" r="5"></circle>
+<text class="strong" x="78.0" y="198.3" text-anchor="middle">Correction</text>
+<text x="78.0" y="218.3" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k−1</tspan><tspan dy="-2.5"> ≈ 3.947</tspan></text>
+<circle class="estimate-dot" cx="192.0" cy="77.3" r="5"></circle>
+<text class="strong" x="192.0" y="42.3" text-anchor="middle">Prediction</text>
+<text x="192.0" y="62.3" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5">⁻ ≈ 7.947</tspan></text>
+<circle class="estimate-dot" cx="192.0" cy="209.5" r="5"></circle>
+<text class="strong" x="192.0" y="230.5" text-anchor="middle">Correction</text>
+<text x="192.0" y="250.5" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 2.661</tspan></text>
+<rect class="item" x="216.0" y="152.0" width="76.0" height="48.0" rx="5"></rect>
+<text class="strong" x="254.0" y="170.0" text-anchor="middle">IMU input</text>
+<text x="254.0" y="190.0" text-anchor="middle"><tspan class="variable">R</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> = 4</tspan></text>
+<path class="imu-line" d="M216.0,176.0 L199.0,176.0"></path>
+<path class="imu-head" d="M194.0,176.0 L201.0,171.8 L201.0,180.2 z"></path>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 306" role="img" aria-labelledby="imu-noise-next-reading-wide-title"><title id="imu-noise-next-reading-wide-title">Yaw-rate variance at two successive IMU readings</title>
+<text class="strong" x="6.0" y="16.0" text-anchor="start">Yaw-rate variance in 10⁻⁴ (rad/s)²</text>
+<path class="axis" d="M24,64 V276 H532"></path>
+<path class="tick" d="M20,276.0 h4"></path>
+<text class="note" x="16.0" y="280.0" text-anchor="end">0</text>
+<path class="tick" d="M20,226.0 h4"></path>
+<text class="note" x="16.0" y="230.0" text-anchor="end">2</text>
+<path class="tick" d="M20,176.0 h4"></path>
+<text class="note" x="16.0" y="180.0" text-anchor="end">4</text>
+<path class="tick" d="M20,126.0 h4"></path>
+<text class="note" x="16.0" y="130.0" text-anchor="end">6</text>
+<path class="tick" d="M20,76.0 h4"></path>
+<text class="note" x="16.0" y="80.0" text-anchor="end">8</text>
+<path class="tick" d="M78,276 v5"></path>
+<text x="78.0" y="296.0" text-anchor="middle"><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">k−1</tspan></text>
+<path class="tick" d="M432,276 v5"></path>
+<text x="432.0" y="296.0" text-anchor="middle"><tspan class="variable">t</tspan><tspan class="subscript index" dy="2.5">k</tspan></text>
+<text x="532.0" y="296.0" text-anchor="end">Time</text>
+<path class="estimate-line" d="M78.0,177.3 L422.4,80.0"></path>
+<path class="estimate-head" d="M427.2,78.7 L421.6,84.6 L419.3,76.5 z"></path>
+<text x="235.0" y="101.3" text-anchor="middle"><tspan class="variable">Δt</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> = 20 ms</tspan></text>
+<path class="estimate-line" d="M432.0,77.3 L432.0,199.5"></path>
+<path class="estimate-head" d="M432.0,204.5 L427.8,197.5 L436.2,197.5 z"></path>
+<circle class="estimate-dot" cx="78.0" cy="177.3" r="5"></circle>
+<text class="strong" x="78.0" y="198.3" text-anchor="middle">Correction</text>
+<text x="78.0" y="218.3" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k−1</tspan><tspan dy="-2.5"> ≈ 3.947</tspan></text>
+<circle class="estimate-dot" cx="432.0" cy="77.3" r="5"></circle>
+<text class="strong" x="432.0" y="42.3" text-anchor="middle">Prediction</text>
+<text x="432.0" y="62.3" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5">⁻ ≈ 7.947</tspan></text>
+<circle class="estimate-dot" cx="432.0" cy="209.5" r="5"></circle>
+<text class="strong" x="432.0" y="230.5" text-anchor="middle">Correction</text>
+<text x="432.0" y="250.5" text-anchor="middle"><tspan class="variable">P</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 2.661</tspan></text>
+<rect class="item" x="456.0" y="152.0" width="76.0" height="48.0" rx="5"></rect>
+<text class="strong" x="494.0" y="170.0" text-anchor="middle">IMU input</text>
+<text x="494.0" y="190.0" text-anchor="middle"><tspan class="variable">R</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> = 4</tspan></text>
+<path class="imu-line" d="M456.0,176.0 L439.0,176.0"></path>
+<path class="imu-head" d="M434.0,176.0 L441.0,171.8 L441.0,180.2 z"></path>
+</svg>
+<figcaption>The sloping arrow shows the variance added during prediction. The vertical arrow shows the correction at the same time stamp as the prediction.</figcaption>
+</figure>
+</div>
+
+<p><strong>The next step:</strong> the prediction raises the yaw-rate variance from <span class="arithmatex">\(P_{k-1} \approx 3.947 \cdot 10^{-4}\)</span> (rad/s)² at <span class="arithmatex">\(t_{k-1}\)</span> to <span class="arithmatex">\(P_k^- \approx 7.947 \cdot 10^{-4}\)</span> (rad/s)² at <span class="arithmatex">\(t_k\)</span>. The correction at <span class="arithmatex">\(t_k\)</span> uses the reading's variance <span class="arithmatex">\(R_k\)</span> and lowers the estimate's variance to <span class="arithmatex">\(P_k \approx 2.661 \cdot 10^{-4}\)</span> (rad/s)². The gain falls from <span class="arithmatex">\(K_{k-1} \approx 0.987\)</span> to <span class="arithmatex">\(K_k \approx 0.6652\)</span> because the prediction's variance is much smaller than the 0.03 (rad/s)² used at step <span class="arithmatex">\(k-1\)</span>.</p>
 <details class="info">
 <summary>Why the filter is called extended</summary>
 <p>Suppose the first estimate is normal, and the motion and the measurements are linear, with added normal errors that are independent of each other and of the first estimate. Linear means that each predicted value and each expected measurement is a sum of multiples of the state's values, and that the multiples are fixed for that step and don't depend on the state. The Kalman filter then gives the exact distribution of the state, given the measurements so far. A robot's motion isn't linear: when the robot drives 1 m straight ahead, its <span class="arithmatex">\(x\)</span> changes by 1 m · <span class="arithmatex">\(\cos\theta\)</span>, which is 1 m at the heading <span class="arithmatex">\(\theta\)</span> = 0 and 0 m at 90°. The extended Kalman filter, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>, predicts the uncertainty with a local linear approximation: close to its current estimate, the filter treats the motion as linear, with the multiples that fit at that estimate. Chapter 3 of <em>Probabilistic Robotics</em>, in <a href="#further-reading">Further reading</a>, derives both filters.</p>
