@@ -9,9 +9,14 @@ import URDFLoader from 'urdf-loader';
 
 // Camera positions in metres, in the robot's frame: x forward, y left, z up. 3D looks from the
 // front left, Side from the right, so the robot's front points to the right. Top: the small
-// negative x keeps the robot's front up and its left on the left of the screen
-const VIEWS = { '3d': [0.26, 0.28, 0.21], front: [0.46, 0, 0.09], side: [0, -0.46, 0.09], top: [-0.0001, 0, 0.52] };
+// offset behind the target keeps the robot's front up and its left on the left of the screen
 const TARGET = new THREE.Vector3(-0.02, 0, 0.065);
+const VIEWS = {
+  '3d': [0.26, 0.28, 0.21],
+  front: [0.46, 0, 0.09],
+  side: [0, -0.46, 0.09],
+  top: [TARGET.x - 0.0001, TARGET.y, 0.52],
+};
 // The layers that each of the four steps shows, and the link that it selects
 const STEPS = {
   visual: { layers: ['visual'], select: null },

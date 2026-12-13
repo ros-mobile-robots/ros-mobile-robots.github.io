@@ -5,6 +5,7 @@ collision shape, mass and frame. This script collects what the page needs, from 
 of the robots' repositories:
 
 - docs/resources/urdf-explorer/<robot>.urdf: the robot's xacro file, expanded;
+- docs/resources/urdf-explorer/notices/<robot>/: the package notices;
 - docs/resources/urdf-explorer/meshes/: the glTF files of the parts that have a model in
   robot_component_models, with the notice files that accompany them there;
 - docs/resources/urdf-explorer/manifest.json: where each file comes from, with checksums;
@@ -100,21 +101,9 @@ ROBOTS = {
     ),
 }
 
-# robot_component_models: the commit that each part's glTF file is taken from, and the commit
-# of the repository's notice file
+# robot_component_models 1.0.0
 MODELS_REPOSITORY = 'robot_component_models'
-MODELS = {
-    'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb': 'e2f092f',
-    'swivel_caster_30mm/swivel_caster_30mm_base.glb': '4f3af14',
-    'swivel_caster_30mm/swivel_caster_30mm_wheel_support.glb': '4f3af14',
-    'swivel_caster_30mm/swivel_caster_30mm_wheel.glb': '4f3af14',
-    'rplidar_a2/rplidar_a2.glb': '4f3af14',
-    'raspberry_pi_4b/raspberry_pi_4b.glb': '4f3af14',
-    'breadboard_400_point/breadboard_400_point.glb': '4f3af14',
-    'teensy_4_0/teensy_4_0.glb': '4f3af14',
-    'raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb': '4f3af14',
-}
-MODELS_NOTICE_COMMIT = '4f3af14'
+MODELS_COMMIT = 'ab4c05f36979a23eb2be384674333d534634dd8c'
 
 # The visual meshes that the URDFs name, and the part's glTF file that the explorer draws in
 # their place. The glTF files are in metres and in the frame of the mesh they stand for, so the
@@ -202,6 +191,27 @@ def git_bytes(repository: Path, spec: str) -> bytes:
     """Return a file's content at a commit (spec is commit:path)."""
     command = ['git', '-C', str(repository), 'show', spec]
     return subprocess.run(command, check=True, capture_output=True).stdout
+
+
+def git_commit(repository: Path, ref: str) -> str:
+    """Return the full commit ID, peeling an annotated tag if necessary."""
+    command = ['git', '-C', str(repository), 'rev-parse', '--verify', f'{ref}^{{commit}}']
+    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+
+
+def copy_robot_notices(repository: Path, key: str, robot: Robot) -> List[str]:
+    """Copy the package notices and return their paths relative to the manifest."""
+    sources = {'LICENSE': 'LICENSE'}
+    if key == 'remo':
+        sources['acknowledgements.txt'] = (
+            'open-source-license-acknowledgements-and-third-party-copyrights.md'
+        )
+    folder = DATA_DIR / 'notices' / key
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, source in sources.items():
+        data = git_bytes(repository, f'{robot.commit}:{robot.package_dir}{source}')
+        (folder / name).write_bytes(data)
+    return [(folder / name).relative_to(DATA_DIR).as_posix() for name in sources]
 
 
 def expand_xacro(repository: Path, robot: Robot) -> str:
@@ -396,6 +406,7 @@ def include(
     visuals: Dict[str, Dict[str, Optional[str]]],
     rows: Dict[str, List[Dict[str, str]]],
     sizes: Dict[str, int],
+    models_commit: str,
 ) -> str:
     """Return the include's HTML: the figure, its data and the tables of all links.
 
@@ -488,7 +499,7 @@ def include(
         '</details>',
         '<p class="ix-model-note"><b>What this figure shows.</b> The values of the URDF files, '
         f'not measurements: {sources}. Nothing moves by itself and no physics is computed. The '
-        f'parts\' models are those of <a href="{GITHUB}/{MODELS_REPOSITORY}">'
+        f'parts\' models are those of <a href="{GITHUB}/{MODELS_REPOSITORY}/tree/{models_commit}">'
         '<code>robot_component_models</code></a>.</p>',
         '</figure>',
     ]
@@ -514,7 +525,8 @@ def main() -> None:
     model_bytes = {}
     used: Set[str] = set()
     for key, robot in ROBOTS.items():
-        urdf = expand_xacro(clones[robot.repository], robot)
+        repository = clones[robot.repository]
+        urdf = expand_xacro(repository, robot)
         check_inertias(key, urdf)
         (DATA_DIR / f'{key}.urdf').write_text(urdf, encoding='utf-8')
         uris = {mesh_uri(attribute(mesh, 'filename')) for mesh in ET.fromstring(urdf).iter('mesh')}
@@ -527,6 +539,7 @@ def main() -> None:
         manifest_robots[key] = {
             'urdf': f'{key}.urdf',
             'sha256': sha256(urdf.encode('utf-8')),
+            'notices': copy_robot_notices(repository, key, robot),
             'source': {
                 'repository': f'{GITHUB}/{robot.repository}',
                 'commit': robot.commit,
@@ -535,39 +548,49 @@ def main() -> None:
             'visuals': models,
         }
         model_bytes[key] = transfer_bytes(urdf.encode('utf-8'))
-    assert used == set(MODELS), sorted(used ^ set(MODELS))
-    assert set(VISUALS.values()) == set(MODELS)
+    assert used == set(PART_NAMES), sorted(used ^ set(PART_NAMES))
+    assert set(VISUALS.values()) == set(PART_NAMES)
 
     mesh_bytes = {}
-    for file, commit in sorted(MODELS.items()):
+    commit = git_commit(arguments.models, MODELS_COMMIT)
+    for file in sorted(PART_NAMES):
         path = f'meshes/{file}'
         data = git_bytes(arguments.models, f'{commit}:{path}')
         name = posixpath.basename(file)
         (DATA_DIR / 'meshes' / name).write_bytes(data)
         notice = git_bytes(arguments.models, f'{commit}:{path}.license')
         (DATA_DIR / 'meshes' / f'{name}.license').write_bytes(notice)
-        command = ['git', '-C', str(arguments.models), 'rev-parse', commit]
-        full_commit = subprocess.run(command, check=True, capture_output=True, text=True).stdout
         mesh_bytes[name] = transfer_bytes(data)
         manifest_meshes[name] = {
             'source': {
                 'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
-                'commit': full_commit.strip(),
+                'commit': commit,
                 'file': path,
             },
             'bytes': len(data),
             'sha256': sha256(data),
         }
-    notice = git_bytes(arguments.models, f'{MODELS_NOTICE_COMMIT}:LICENSE')
+    notice = git_bytes(arguments.models, f'{commit}:LICENSE')
     (DATA_DIR / 'meshes' / 'LICENSE').write_bytes(notice)
     for key in ROBOTS:
         model_bytes[key] += sum(mesh_bytes[file] for file in set(visuals[key].values()) if file)
     sizes = {key: size + viewer_bytes() for key, size in model_bytes.items()}
 
-    manifest = {'robots': manifest_robots, 'meshes': manifest_meshes}
+    manifest = {
+        'robots': manifest_robots,
+        'meshes': manifest_meshes,
+        'mesh_license': {
+            'source': {
+                'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
+                'commit': commit,
+                'file': 'LICENSE',
+            },
+            'sha256': sha256(notice),
+        },
+    }
     text = json.dumps(manifest, indent=1) + '\n'
     (DATA_DIR / 'manifest.json').write_text(text, encoding='utf-8')
-    output = include(visuals, rows, sizes)
+    output = include(visuals, rows, sizes, commit)
     # MkDocs inserts the include into a Markdown page: a blank line would end its HTML block, and
     # these character pairs would start a template expression
     assert '\n\n' not in output and not any(pair in output for pair in ('{{', '{#', '{%'))

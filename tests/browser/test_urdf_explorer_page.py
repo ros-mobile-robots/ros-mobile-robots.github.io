@@ -6,7 +6,9 @@ Build the site first, then run from the repository root:
     python -m unittest discover -s tests/browser -v
 """
 
+from collections.abc import Callable
 import contextlib
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -18,6 +20,7 @@ from local_site import chromium
 from local_site import open_page
 from local_site import OpenedPage
 from local_site import served_site
+from local_site import SITE_DIR
 from local_site import SITE_HOSTS
 from playwright.sync_api import Browser
 from playwright.sync_api import Page
@@ -55,6 +58,20 @@ X_AXIS = f"""(name) => {{
     link.updateWorldMatrix(true, false);
     const axis = [...link.matrixWorld.elements].slice(0, 3);
     return axis.map((value) => Math.round(value * 1e3) / 1e3);
+}}"""
+# In normalized device coordinates, positive y points up and negative x points left.
+TOP_DIRECTIONS = f"""async () => {{
+    await new Promise(requestAnimationFrame);
+    const {{ camera, robot }} = document.querySelector('{FIGURE}').ixView.debug();
+    const base = robot.links.base_link;
+    const project = (x, y) =>
+        base.localToWorld(base.position.clone().set(x, y, 0)).project(camera);
+    const origin = project(0, 0);
+    const distance = 0.05;  // 50 mm along each axis of base_link
+    return {{
+        forwardY: project(distance, 0).y - origin.y,
+        leftX: project(0, distance).x - origin.x,
+    }};
 }}"""
 # A robot's entry in the figure's data
 ROBOT_DATA = f"""(robot) => {{
@@ -113,7 +130,7 @@ BUTTONS_OUTSIDE_PANEL = """(tree) => {
 }"""
 
 
-def wait_until(page, condition, timeout=60000):
+def wait_until(page: Page, condition: Callable[[], bool], timeout: int = 60000) -> None:
     """Wait until a condition on the test's side holds, while the page keeps working."""
     waited = 0
     while not condition():
@@ -123,16 +140,18 @@ def wait_until(page, condition, timeout=60000):
         waited += 50
 
 
-def requests_under_way(page):
+def requests_under_way(page: Page) -> set[Request]:
     """Return the set of the page's requests that haven't ended yet, kept current from now on."""
-    under_way = set()
+    under_way: set[Request] = set()
     page.on('request', lambda request: under_way.add(request))
     page.on('requestfinished', lambda request: under_way.discard(request))
     page.on('requestfailed', lambda request: under_way.discard(request))
     return under_way
 
 
-def wait_for_quiet(page, under_way, quiet=1000, timeout=120000):
+def wait_for_quiet(
+    page: Page, under_way: set[Request], quiet: int = 1000, timeout: int = 120000
+) -> None:
     """Wait until no request has been under way for a while, so a load has run to its end."""
     still = waited = 0
     while still < quiet:
@@ -141,6 +160,21 @@ def wait_for_quiet(page, under_way, quiet=1000, timeout=120000):
         page.wait_for_timeout(50)
         waited += 50
         still = 0 if under_way else still + 50
+
+
+class TestBuiltRobotFiles(unittest.TestCase):
+    """The files that MkDocs distributes with the explorer."""
+
+    def test_the_built_site_keeps_each_urdf_and_its_notices_together(self) -> None:
+        """Check that the build preserves the URDFs and their full notice texts."""
+        from build import DATA_DIR
+
+        built = SITE_DIR / 'resources' / 'urdf-explorer'
+        source = (DATA_DIR / 'manifest.json').read_bytes()
+        self.assertEqual((built / 'manifest.json').read_bytes(), source)
+        for robot in json.loads(source)['robots'].values():
+            for name in [robot['urdf'], *robot['notices']]:
+                self.assertEqual((built / name).read_bytes(), (DATA_DIR / name).read_bytes(), name)
 
 
 class TestUrdfExplorerPage(unittest.TestCase):
@@ -253,6 +287,34 @@ class TestUrdfExplorerPage(unittest.TestCase):
         # A quarter turn about the wheel's y axis points its x axis down
         self.assertEqual(page.evaluate(X_AXIS, 'front_left_wheel'), [0, 0, -1])
 
+    def assert_top_directions(self, page: Page) -> None:
+        """Click Top and check the projected directions of the robot's forward and left axes."""
+        page.click(f'{FIGURE} [data-view="top"]')
+        directions = page.evaluate(TOP_DIRECTIONS)
+        self.assertGreater(directions['forwardY'], 0)
+        self.assertLess(directions['leftX'], 0)
+
+    def test_top_shows_forward_up_and_left_to_the_left_before_and_after_a_drag(self) -> None:
+        """Check both axes, drag the camera away from Top and select Top again."""
+        page = self.open_view().page
+        self.assert_top_directions(page)
+        height = f"document.querySelector('{FIGURE}').ixView.debug().camera.position.z"
+        top_height = page.evaluate(height)
+        canvas = page.locator(f'{FIGURE} .ix-canvas')
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        if box is None:
+            self.fail('The 3D canvas is hidden')
+        center_x = box['x'] + box['width'] / 2
+        center_y = box['y'] + box['height'] / 2
+        page.mouse.move(center_x, center_y)
+        page.mouse.down()
+        page.mouse.move(center_x + box['height'] / 2, center_y - box['height'] / 4)
+        page.mouse.up()
+        self.assertLess(page.evaluate(height), top_height)
+        self.assert_top_directions(page)
+        self.assertAlmostEqual(page.evaluate(height), top_height)
+
     def test_steps_show_their_layers_and_the_selected_link(self) -> None:
         page = self.open_view().page
         page.click(f'{FIGURE} [data-step="collision"]')
@@ -289,7 +351,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         held: list[Route] = []
         page.route('**/remo.urdf', lambda route: held.append(route))
         self.choose_robot(page, 'remo')
-        wait_until(page, lambda: held)
+        wait_until(page, lambda: bool(held))
         self.choose_robot(page, 'diffbot')
         page.wait_for_function(STATUS_HIDDEN, timeout=LOAD_TIMEOUT_MS)
         # Remo's URDF arrives only now, after the reader has gone back to DiffBot
@@ -328,7 +390,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         held: list[Route] = []
         page.route('**/diffbot.urdf', lambda route: held.append(route))
         page.click(f'{FIGURE} .ix-open')
-        wait_until(page, lambda: held)
+        wait_until(page, lambda: bool(held))
         self.assertTrue(page.is_disabled(f'{FIGURE} .ix-robot-select'))
         held[0].continue_()
         page.unroute('**/diffbot.urdf')
