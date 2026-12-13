@@ -4,7 +4,7 @@ A gyroscope gives slightly different turn rates even when the robot stands still
 
 The sections build on each other, from one measured value to a vector, an ordered list of values, and then to the filter, the program that combines the gyroscope's and the wheels' turn rates into one estimate. A covariance matrix arranges the variances and covariances of a vector's values in rows and columns:
 
-1. [The noise of one value](#the-noise-of-one-value): the bias $b$ and the noise $n_i$ in a figure, the expected reading, then the sample mean $\overline{\tilde\omega}_z$, the sample variance $s^2$ and the sample standard deviation $s$, worked by hand for three readings of a gyroscope, and how much the sample mean varies from one recording to the next.
+1. [The noise of one value](#the-noise-of-one-value) shows the bias $b$, the noise $n_i$ and the expected reading. We use three gyroscope readings to calculate the sample mean $\overline{\tilde\omega}_z$, sample variance $s^2$ and sample standard deviation $s$ by hand. We then see how the sample mean varies between recordings and [how bandwidth affects gyroscope noise](#how-bandwidth-affects-gyroscope-noise).
 2. [The noise as a normal distribution](#the-noise-as-a-normal-distribution): the shape of the noise $n$ that the simulated inertial measurement unit (IMU) adds, and where this model stops fitting a sensor that reports whole steps.
 3. [The covariance of two values](#the-covariance-of-two-values): whether the errors of two values go up and down together, measured by their covariance $\sigma_{xy}$ and their correlation, and why independent errors have the covariance 0.
 4. [The covariance matrix and its ellipse](#the-covariance-matrix-and-its-ellipse): all variances and covariances of a vector in one matrix $\boldsymbol\Sigma$, how the matrix sets the shape of an ellipse, and why two positions equally far from the mean can lie at different distances in standard deviations.
@@ -158,6 +158,48 @@ $$
     $$
 
     Divided by $N - 1$, the average is $\sigma^2$. Statisticians call such an estimate unbiased, right on average. That word has nothing to do with the gyroscope's bias $b$.
+
+### How bandwidth affects gyroscope noise
+
+Even at rest, the gyroscope's readings fluctuate. Some fluctuations are slow and others are fast. A rise and fall that repeats once per second has a frequency of 1 hertz (Hz). The gyroscope's filter lets slow fluctuations through and weakens fast ones. The range of frequencies that pass with little loss is the filter's **bandwidth** $B$. A wider bandwidth lets more fast fluctuations through. We can estimate how much the standard deviation of the output noise increases as the bandwidth widens.
+
+For a rough estimate, imagine a filter that passes every frequency from 0 Hz to $B$ unchanged and blocks everything above $B$. Divide that range into strips 1 Hz wide. Assume the noise in each strip is independent of the noise in the others. Then the [variances add up](probability.md#adding-two-errors).
+
+The **noise density** $D$ tells us how much each strip contributes. [Table 0-2 of the BNO055 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives $D$ = 0.014 °/s per √Hz. Square $D$ to get the variance per hertz. If the density is flat, meaning the same at every frequency in the band, each 1 Hz strip adds the same variance, (0.014 °/s)² = 0.000196 (°/s)².
+
+[Table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28) gives $B$ = 32 Hz in IMU mode. [Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) specifies the output noise at 47 Hz. Find the outlined 1 Hz strip in the top row. Trace both rows from 0 Hz to 32 Hz, then follow the bottom row to 47 Hz. The shaded area in each row represents the variance. Compare the standard deviations for the two bandwidths.
+
+--8<-- "includes/imu-noise-bandwidth.html"
+
+Multiply the variance per hertz $D^2$ by the bandwidth $B$ to get the total variance $D^2 B$. Its square root $D\sqrt{B}$ gives the standard deviation. Multiplying by $\sqrt{B}$ cancels the √Hz in the denominator of $D$.
+
+In the top row, $B$ = 32 Hz, so 32 strips contribute to the variance. To convert the standard deviation from degrees per second to radians per second, use $180° = \pi\ \text{rad}$.
+
+$$
+\begin{aligned}
+D^2 B &= 32 \cdot 0.000196\ (\text{°/s})^2 \\
+&= 0.006272\ (\text{°/s})^2 \\
+D\sqrt{B} &= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{32\ \text{Hz}} \\
+&\approx 0.0792\ \text{°/s} \\
+&\approx 0.0792\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&\approx 0.00138\ \text{rad/s}
+\end{aligned}
+$$
+
+[The BNO055 comparison](../../packages/imu/driver-bno055.md#why-the-configured-variance-is-larger) puts this estimate beside the spread measured on Remo.
+
+The bottom row uses $B$ = 47 Hz, the bandwidth for the root mean square (RMS) noise in [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15). The RMS is the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. The same density $D$ gives the following estimate.
+
+$$
+\begin{aligned}
+D\sqrt{B} &= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{47\ \text{Hz}} \\
+&\approx 0.096\ \text{°/s} \\
+&\approx 0.096\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&\approx 0.00168\ \text{rad/s}
+\end{aligned}
+$$
+
+Rounded to one decimal place, 0.096 °/s agrees with the typical value of 0.1 °/s, about 0.00175 rad/s.
 
 ## The noise as a normal distribution
 
@@ -525,7 +567,7 @@ In this example, the wheel odometry reports a yaw rate of 0.50 rad/s with the va
 
 The EKF carries its estimate and its covariance from one measurement to the next. A filter's state is the set of values that it estimates, such as the robot's position and its heading $\theta$, the direction that the robot faces on the floor. The estimate holds the filter's best value for each quantity of the state, and the covariance holds the estimate's uncertainty. When a measurement's time stamp is later than the time of the filter's estimate, the filter first predicts its estimate forward to that time stamp, and the result is called the prediction. Then, or at once when the time stamp isn't later, the filter corrects the estimate with the measurement, which is called the correction.
 
-In the example, the wheel odometry's value plays the prediction, and the IMU's value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as the paragraph on the prediction below explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the IMU:
+In the example, the wheel odometry's value plays the prediction, and the IMU's value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as [The next IMU reading](#the-next-imu-reading) explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the IMU:
 
 --8<-- "includes/imu-noise-ekf-correction.html"
 
@@ -551,31 +593,39 @@ $$
 
     Both forms give the same number. The product over the sum is smaller than either positive input variance. So the corrected estimate is more certain than the prediction and more certain than the measurement.
 
-With the example's values, the calculation keeps the gain as the fraction 75/76 and rounds only the results:
+Call the correction in the figure step $k-1$, at time $t_{k-1}$. The calculation keeps the gain as the fraction 75/76 and rounds only the results.
 
 $$
 \begin{aligned}
-K_k &= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
-\hat x_k &= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
+K_{k-1} &= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
+\hat x_{k-1} &= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
 &\approx 0.4605\ \text{rad/s} \\
-P_k &= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
+P_{k-1} &= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
 &\approx 3.95 \cdot 10^{-4}\ (\text{rad/s})^2
 \end{aligned}
 $$
 
-The gain is the figure's 75/76 of the way. With the roles swapped, the IMU's 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, $K_k$ is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same $P_k$. So for these two values at the same time, with no prediction between them, the order doesn't change the result.
+The gain is the figure's 75/76 of the way. With the roles swapped, the IMU's 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, $K_{k-1}$ is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same $P_{k-1}$. So for these two values at the same time, with no prediction between them, the order doesn't change the result.
 
 robot_localization calculates the same three formulas with matrices, because one measurement can carry several values. [The correction in the code](../../packages/imu/robot_localization.md#the-correction-in-the-code) on the Localization page walks through that code and lists the code's names beside this section's symbols.
 
-**The prediction:** in the running filter, the prediction comes from the step before. The filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time $\Delta t_k = t_k - t_{k-1}$. robot_localization's motion model keeps the yaw rate as it was, so the prediction $\hat x_k^-$ is the last corrected estimate $\hat x_{k-1}$. The prediction's variance is the variance after the last correction, $P_{k-1}$, plus the process noise for the elapsed time:
+### The next IMU reading
+
+Suppose the next input after the correction at $t_{k-1}$ is an IMU reading stamped $t_k$, 20 ms later. At step $k$, the filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time $\Delta t_k = t_k - t_{k-1}$. robot_localization's motion model keeps the yaw rate as it was, so the prediction $\hat x_k^-$ is the last corrected estimate $\hat x_{k-1}$, about 0.4605 rad/s in the example. The prediction's variance is the variance after the last correction, $P_{k-1}$, plus the process noise for the elapsed time:
 
 $$
 P_k^- = P_{k-1} + \Delta t_k\,q
 $$
 
-The process noise $q$ is the uncertainty that the motion model adds per second. The robots use robot_localization's default for the yaw rate, $q$ = 0.02 (rad/s)² per second. If 20 ms elapse before the next prediction, as nominally between two readings of the IMU, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². That this value equals the firmware's variance $R_k$ is a coincidence. So a prediction adds uncertainty to the yaw rate, and a correction takes some away. [The covariance in the prediction](../../packages/imu/robot_localization.md#the-covariance-in-the-prediction) on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.
+The process noise $q$ is the uncertainty that the motion model adds per second. The motion model carries the last yaw rate forward, although the robot may start or stop turning in the meantime. The filter allows for that by adding variance for each second that passes. The robots use robot_localization's default for the yaw rate, $q$ = 0.02 (rad/s)² per second. Over the nominal interval $\Delta t_k$ of 20 ms between IMU readings, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². A prediction adds uncertainty to the yaw rate, and a correction takes some away. [The covariance in the prediction](../../packages/imu/robot_localization.md#the-covariance-in-the-prediction) on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.
 
-**The next step:** if the next filter input is another IMU reading 20 ms later, with the same variance, the prediction raises the yaw rate's variance from 3.95 · 10⁻⁴ to 7.95 · 10⁻⁴ (rad/s)². The correction with that reading has the gain 0.6652 and lowers the variance to 2.66 · 10⁻⁴ (rad/s)². The gain falls from the example's 0.987, because this prediction's variance is the filter's own, carried forward from the last correction, and far smaller than 0.03 (rad/s)².
+The Teensy sends a fixed variance $\sigma^2$ = 4 · 10⁻⁴ (rad/s)² for each yaw-rate reading. Its square root is a standard deviation $\sigma$ of 0.02 rad/s. As [From the report to the EKF](../../packages/imu/driver-bno055.md#from-the-report-to-the-ekf) explains, the EKF uses $\sigma^2$ as the measurement variance $R_k$. With this process noise $q$ and an interval of 20 ms, the variance $q\,\Delta t_k$ added in prediction happens to equal $R_k$.
+
+Trace the variance from the last correction to the prediction, then down to the corrected value at the same timestamp.
+
+--8<-- "includes/imu-noise-next-reading.html"
+
+**The next step:** the prediction raises the yaw-rate variance from $P_{k-1} \approx 3.947 \cdot 10^{-4}$ (rad/s)² at $t_{k-1}$ to $P_k^- \approx 7.947 \cdot 10^{-4}$ (rad/s)² at $t_k$. The correction at $t_k$ uses the reading's variance $R_k$ and lowers the estimate's variance to $P_k \approx 2.661 \cdot 10^{-4}$ (rad/s)². The gain falls from $K_{k-1} \approx 0.987$ to $K_k \approx 0.6652$ because the prediction's variance is much smaller than the 0.03 (rad/s)² used at step $k-1$.
 
 ??? info "Why the filter is called extended"
     Suppose the first estimate is normal, and the motion and the measurements are linear, with added normal errors that are independent of each other and of the first estimate. Linear means that each predicted value and each expected measurement is a sum of multiples of the state's values, and that the multiples are fixed for that step and don't depend on the state. The Kalman filter then gives the exact distribution of the state, given the measurements so far. A robot's motion isn't linear: when the robot drives 1 m straight ahead, its $x$ changes by 1 m · $\cos\theta$, which is 1 m at the heading $\theta$ = 0 and 0 m at 90°. The extended Kalman filter, the EKF, predicts the uncertainty with a local linear approximation: close to its current estimate, the filter treats the motion as linear, with the multiples that fit at that estimate. Chapter 3 of *Probabilistic Robotics*, in [Further reading](#further-reading), derives both filters.
