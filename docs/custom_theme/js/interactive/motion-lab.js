@@ -9,11 +9,12 @@
 // robotOutlineGroup() is robot_outline(), buildDriveSvg() is static_drive_svg(), and so on);
 // bindSliderResets() for the double click and the double tap on a slider; bindEnlargedView() for
 // the enlarged figure's dialog; and mountMotionLab(), which owns one figure's state.
-import { computeDriveViews, relativeMotion, predictChecks } from './diffdrive.js';
+import { computeDriveViews, relativeMotion, motionQuantityValue, predictChecks, withinCheckTolerance } from './diffdrive.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const MILLISECONDS_PER_SECOND = 1000;
-// Screen readers hear the result once a change is complete: this long after the last change
+const MOTION_DECIMALS = 3;
+// Update the live region after a change: this long after the last change
 const ANNOUNCE_DELAY_MS = 400;
 // A tap lasts less than TAP_MAX_MS and stays within TAP_SLOP_PX of its starting point. Two taps
 // reset the slider when their releases are less than DOUBLE_TAP_MS apart and less than
@@ -28,15 +29,15 @@ const WIDE_MIN_EM = 60;
 const prefersReducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A value with `digits` decimals and a true minus sign. A value that rounds to 0 shows as 0. */
-function formatDecimal(value, digits = 3) {
+function formatDecimal(value, digits = MOTION_DECIMALS) {
   const rounded = Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value;
   return rounded.toFixed(digits).replace('-', '−');
 }
 
 /** A motion from the start as a sentence says it: where the pose lies, and how far it has turned. */
 function formatPlace(motion) {
-  return `${formatDecimal(motion.forward)} m forward and ${formatDecimal(motion.left)} m to the left,`
-    + ` turned by ${formatDecimal(motion.turned)} rad`;
+  return `${formatDecimal(motion.forward)} m forward, ${formatDecimal(motion.left)} m left`
+    + ` and a turn of ${formatDecimal(motion.turned)} rad`;
 }
 
 function svgElement(name, attributes = {}, text) {
@@ -198,9 +199,13 @@ function buildDriveSvg(drive, shownIndex, width, sizes, labels) {
     'aria-label': labels.name, 'aria-describedby': labels.descriptionId,
   });
   svg.append(gridGroup(scale, gridStepMetres));
-  const paths = [['frame', 'ix-model'], ['odometry', 'ix-odometry'], ['command', 'ix-command']];
-  if (inputs.frameOffset > 0) paths.unshift(['axle', 'ix-axle']);
-  for (const [view, cssClass] of paths) {
+  const paths = [
+    { view: 'frame', cssClass: 'ix-model' },
+    { view: 'odometry', cssClass: 'ix-odometry' },
+    { view: 'command', cssClass: 'ix-command' },
+  ];
+  if (inputs.frameOffset > 0) paths.unshift({ view: 'axle', cssClass: 'ix-axle' });
+  for (const { view, cssClass } of paths) {
     const path = pathPolyline(scale, shownSamples.map((sample) => sample[view]), cssClass);
     if (path) svg.append(path);
   }
@@ -349,7 +354,7 @@ function bindEnlargedView(root) {
 
 /**
  * Start one figure. This function owns the figure's state: the robot, the command, the example
- * and the share of the drive that has played, the drive computed from them, and which questions
+ * and the current sample, the drive computed from them, and which questions
  * are answered. Its inner functions are grouped by what they do with that state:
  *
  * - compute: readModelInputs() and computeDrive() turn the controls into a drive.
@@ -368,15 +373,16 @@ function mountMotionLab(root) {
   const findAll = (selector) => [...root.querySelectorAll(selector)];
   const plot = find('.ix-plot'), scrub = find('.ix-scrub');
   const sliders = Object.fromEntries(findAll('input[data-setting]').map((input) => [input.dataset.setting, input]));
-  // playbackFraction is the share of the drive that has played: 0 at the start, 1 at the end
-  const state = { robot: data.default.robot, command: data.default.command, playbackFraction: 0, step: 0 };
+  // One slider step per sampling interval, including both endpoints of the drive.
+  const state = { robot: data.default.robot, command: data.default.command, sampleIndex: 0, step: 0 };
+  const atEnd = () => state.sampleIndex === sizes.intervals;
   // The questions, one per example and drive ("radius:forward"), whose drive has reached its end
   // with the example's own values: their answer shows while those values are set
   const answered = new Set();
   const questionKey = (command = state.command) => `${data.examples[state.step].key}:${command}`;
   // A drive has reached its end since the example opened: the results show
   let reachedEnd = false;
-  let animationRequest = null, lastFrameTimestamp = 0, announceTimer = null, drive = null, liveDrawing = null;
+  let animationRequest = null, announceTimer = null, drive = null, liveDrawing = null;
 
   // --- Compute: the model's inputs from the controls, and the drive --------------------------
   const sliderNumber = (name) => Number(sliders[name].value);
@@ -409,43 +415,45 @@ function mountMotionLab(root) {
       straightAngularVelocity: data.modelLimits.straightAngularVelocity,
     });
     const samples = [];
-    for (let index = 0; index <= sizes.samples; index++) samples.push(posesAt(command.duration * index / sizes.samples));
-    const start = samples[0], end = samples[sizes.samples];
+    for (let index = 0; index <= sizes.intervals; index++) samples.push(posesAt(command.duration * index / sizes.intervals));
+    const start = samples[0], end = samples[sizes.intervals];
     const motion = {
       command: relativeMotion(start.command, end.command),
       odometry: relativeMotion(start.odometry, end.odometry),
       model: relativeMotion(start.frame, end.frame),
     };
     const checks = predictChecks(data.checks[state.command], motion.odometry, motion.model,
-      data.modelLimits.roundingAllowance);
+      data.modelLimits.roundingAllowance).map((check) => ({ ...check, digits: checkDecimals(check) }));
     return { kind: state.command, inputs, samples, motion, checks, reach: outlineReachMetres(inputs, sizes) };
   }
 
   // --- Render: the drawing at the play bar's time --------------------------------------------
   /** The time under the drawing and the time slider's spoken value. */
   function updateTimeLabel(elapsedSeconds, durationSeconds) {
-    const elapsed = elapsedSeconds.toFixed(1), duration = durationSeconds.toFixed(1);
-    find('.ix-time').textContent = state.playbackFraction >= 1
+    const elapsed = elapsedSeconds.toFixed(2), duration = durationSeconds.toFixed(2);
+    find('.ix-time').textContent = atEnd()
       ? `t = ${duration} s, the end` : `t = ${elapsed} s of ${duration} s`;
     scrub.setAttribute('aria-valuetext', `${elapsed} of ${duration} seconds`);
   }
 
-  // For screen readers, the drawing's description: what it shows at the play bar's time, so the
-  // drive's end stays unknown until the drive gets there
+  // For screen readers, describe only the sample shown at the play bar's time
   function updateDrawingDescription(shownSample) {
     const { samples, inputs, kind } = drive, start = samples[0];
     const command = relativeMotion(start.command, shownSample.command);
     const odometry = relativeMotion(start.odometry, shownSample.odometry);
     const model = relativeMotion(start.frame, shownSample.frame);
-    const timePrefix = `At ${shownSample.t.toFixed(1)} s of ${inputs.command.duration.toFixed(1)} s, `;
+    const shown = (view, quantity) => atEnd() ? formatEndValue(view, quantity)
+      : formatDecimal(motionQuantityValue(quantity, { odometry, model }[view]));
+    const timePrefix = `At ${shownSample.t.toFixed(2)} s of ${inputs.command.duration.toFixed(2)} s, `;
     const descriptions = {
       forward: () => `${timePrefix}the commanded distance is ${formatDecimal(command.forward)} m. The odometry reports`
-        + ` ${formatDecimal(odometry.forward)} m and the robot in the model has travelled ${formatDecimal(model.forward)} m.`,
-      turn: () => `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad. The odometry reports ${formatDecimal(odometry.turned)} rad`
-        + ` and the robot in the model has turned ${formatDecimal(model.turned)} rad. Its base_footprint is`
-        + ` ${formatDecimal(Math.hypot(model.forward, model.left))} m from its starting point.`,
-      arc: () => `${timePrefix}the command puts the robot ${formatPlace(command)}. The odometry reports ${formatPlace(odometry)}.`
-        + ` The robot in the model is ${formatPlace(model)}.`,
+        + ` ${shown('odometry', 'forward')} m and the robot in the model has travelled ${shown('model', 'forward')} m.`,
+      turn: () => `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad.`
+        + ` The odometry reports ${shown('odometry', 'turned')} rad`
+        + ` and the robot in the model has turned ${shown('model', 'turned')} rad. Its base_footprint is`
+        + ` ${shown('model', 'distance')} m from its starting point.`,
+      arc: () => `${timePrefix}the command gives ${formatPlace(command)}. The odometry reports ${formatPlace(odometry)}.`
+        + ` The model predicts ${formatPlace(model)}.`,
     };
     find('.ix-now').textContent = descriptions[kind]();
   }
@@ -455,7 +463,7 @@ function mountMotionLab(root) {
    * the eye reads it and as a screen reader hears it. Enough after a change of the time alone.
    */
   function renderDriveAtCurrentTime() {
-    const shownIndex = Math.round(state.playbackFraction * sizes.samples);
+    const shownIndex = state.sampleIndex;
     const shownSample = drive.samples[shownIndex];
     const width = Math.max(sizes.minimumWidthPx, Math.round(plot.clientWidth));
     const { svg, gridStepMetres } = buildDriveSvg(drive, shownIndex, width, sizes, {
@@ -469,11 +477,31 @@ function mountMotionLab(root) {
   }
 
   // --- Render: the numbers next to the drawing -----------------------------------------------
-  function renderMotionTable({ motion }) {
+  /** Keep a rounded value on the same side of the limit as the full-precision result. */
+  function checkDecimals({ value, expected, tolerance, passes }) {
+    let digits = MOTION_DECIMALS;
+    let rounded = Number(value.toFixed(digits));
+    while (rounded !== value && withinCheckTolerance(rounded, expected, tolerance,
+      data.modelLimits.roundingAllowance) !== passes) {
+      digits++;
+      rounded = Number(value.toFixed(digits));
+    }
+    return digits;
+  }
+
+  /** Show the precision of the agreement check in both values being compared, too. */
+  function formatEndValue(view, quantity) {
+    const relevant = drive.checks.filter((check) => check.quantity === quantity
+      && (check.view === view || (check.view === 'agreement' && view !== 'command')));
+    const digits = Math.max(MOTION_DECIMALS, ...relevant.map((check) => check.digits));
+    return formatDecimal(motionQuantityValue(quantity, drive.motion[view]), digits);
+  }
+
+  function renderMotionTable() {
     const legendGlyphSvg = (view) => find(`.ix-legend [data-view="${view}"] svg`).outerHTML;
     find('.ix-motion-rows').innerHTML = Object.entries(data.viewNames).map(([view, name]) => {
-      const { forward, left, turned } = motion[view];
-      return `<tr><th scope="row">${legendGlyphSvg(view)}${name}</th><td>${formatDecimal(forward)} m</td><td>${formatDecimal(left)} m</td><td>${formatDecimal(turned)} rad</td></tr>`;
+      const shown = (quantity) => formatEndValue(view, quantity);
+      return `<tr><th scope="row">${legendGlyphSvg(view)}${name}</th><td>${shown('forward')} m</td><td>${shown('left')} m</td><td>${shown('turned')} rad</td></tr>`;
     }).join('');
   }
 
@@ -483,20 +511,26 @@ function mountMotionLab(root) {
     find('.ix-no-checks').hidden = checks.length > 0;
     find('.ix-check-rows').innerHTML = checks.map((check) => {
       const result = check.passes ? '<span class="ix-pass">✔ passes</span>' : '<span class="ix-fail">✖ fails</span>';
-      return `<tr><th scope="row">${check.name}</th><td data-label="Allowed">${check.allowed}</td><td data-label="This drive">${formatDecimal(check.value)} ${check.unit}</td><td>${result}</td></tr>`;
+      const value = check.view === 'agreement'
+        ? formatDecimal(check.value, check.digits) : formatEndValue(check.view, check.quantity);
+      return `<tr><th scope="row">${check.name}</th><td data-label="Allowed">${check.allowed}</td>`
+        + `<td data-label="This drive">${value} ${check.unit}</td><td>${result}</td></tr>`;
     }).join('');
   }
 
   function renderSummary({ kind, inputs, motion, checks }) {
     const { odometry, model } = motion;
     const viewSentences = {
-      forward: () => `The odometry reports ${formatDecimal(odometry.forward)} m. In the model, the robot drives ${formatDecimal(model.forward)} m. `,
-      turn: () => `The odometry reports a turn of ${formatDecimal(odometry.turned)} rad. In the model, the robot turns ${formatDecimal(model.turned)} rad`
-        + ` and base_footprint ends ${formatDecimal(Math.hypot(model.forward, model.left))} m from its start. `,
-      arc: () => `The odometry reports ${formatPlace(odometry)}. In the model, the robot ends ${formatPlace(model)}. `,
+      forward: () => `The odometry reports ${formatEndValue('odometry', 'forward')} m. `
+        + `In the model, the robot drives ${formatEndValue('model', 'forward')} m. `,
+      turn: () => `The odometry reports a turn of ${formatEndValue('odometry', 'turned')} rad. `
+        + `In the model, the robot turns ${formatEndValue('model', 'turned')} rad`
+        + ` and base_footprint ends ${formatEndValue('model', 'distance')} m from its start. `,
+      arc: () => `The odometry reports ${formatPlace(odometry)}. The model predicts ${formatPlace(model)}. `,
     };
     let text = `${inputs.robot.name}, ${inputs.command.text}. ${viewSentences[kind]()}`;
-    const failing = checks.filter((check) => !check.passes).map((check) => check.nameInSentence);
+    const failing = checks.filter((check) => !check.passes).map((check) => check.view === 'agreement'
+      ? `${check.nameInSentence} (${formatDecimal(check.value, check.digits)} ${check.unit} apart)` : check.nameInSentence);
     text += checks.length ? `${checks.length - failing.length} of ${checks.length} checks pass.` : data.texts.noChecks;
     // The failing checks' names are for screen readers: the check table shows them, and the box
     // keeps its size when other checks fail
@@ -546,7 +580,7 @@ function mountMotionLab(root) {
     drive = computeDrive();
     renderSliderOutputs(drive.inputs);
     updateAxleLegend(drive.inputs);
-    renderMotionTable(drive);
+    renderMotionTable();
     renderCheckTable(drive);
     renderSummary(drive);
     renderDriveAtCurrentTime();
@@ -565,13 +599,13 @@ function mountMotionLab(root) {
     state.robot = robot;
     find('.ix-robot-select').value = robot;
   }
-  function setPlaybackFraction(fraction) {
-    state.playbackFraction = fraction;
-    scrub.value = Math.round(fraction * Number(scrub.max));
+  function setPlaybackSample(index) {
+    state.sampleIndex = index;
+    scrub.value = index;
   }
   /** The example's own values: the example robot's, with the example's one value changed. */
   const exampleSliderValues = () => ({ ...defaultSliderValues(), ...data.examples[state.step].settings });
-  /** Whether the controls hold the current example's own robot and values, on either drive. */
+  /** Whether the controls hold the current example's own robot and values, on any drive. */
   function matchesExampleSettings() {
     const own = exampleSliderValues();
     return state.robot === data.default.robot
@@ -590,10 +624,10 @@ function mountMotionLab(root) {
    * Returns what has just appeared: 'answer', 'results' or null.
    */
   function recordDriveCompletion() {
-    const atEnd = state.playbackFraction >= 1, key = questionKey();
-    const resultsAppear = atEnd && !reachedEnd;
+    const key = questionKey();
+    const resultsAppear = atEnd() && !reachedEnd;
     if (resultsAppear) reachedEnd = true;
-    const answerAppears = atEnd && matchesExampleSettings() && !answered.has(key);
+    const answerAppears = atEnd() && matchesExampleSettings() && !answered.has(key);
     if (answerAppears) answered.add(key);
     if (answerAppears) return 'answer';
     return resultsAppear ? 'results' : null;
@@ -649,7 +683,7 @@ function mountMotionLab(root) {
   }
 
   // --- Announcements for screen readers ------------------------------------------------------
-  // Screen readers hear the result once a change is complete, not while a slider moves, and only
+  // Update the live region once a change is complete, not while a slider moves, and only
   // while the results show
   function scheduleSummaryAnnouncement() {
     clearTimeout(announceTimer);
@@ -657,8 +691,7 @@ function mountMotionLab(root) {
       if (reachedEnd) find('.ix-announce').textContent = find('.ix-summary').textContent;
     }, ANNOUNCE_DELAY_MS);
   }
-  // Screen readers hear what has just appeared at the drive's end: the answer replaces a summary
-  // that waits to be heard
+  // At the end of the drive, the answer replaces a pending summary
   function announceNewResult(appeared) {
     if (appeared === 'answer') {
       clearTimeout(announceTimer);
@@ -666,36 +699,42 @@ function mountMotionLab(root) {
     }
     if (appeared === 'results') scheduleSummaryAnnouncement();
   }
-  // Screen readers hear the new example's question, and with it the hint that shows in the check
+  // Put the new example's question in the live region, and with it the hint that shows in the check
   // table's place for a drive without checks
   function announceQuestion() {
     clearTimeout(announceTimer);
     const question = find('.ix-current .ix-question.ix-drive').textContent;
-    const heard = [`${find('.ix-step-count').textContent}.`, question];
+    const message = [`${find('.ix-step-count').textContent}.`, question];
     const hint = find('.ix-no-checks');
-    if (!hint.hidden) heard.push(hint.textContent);
-    find('.ix-announce').textContent = heard.join(' ');
+    if (!hint.hidden) message.push(hint.textContent);
+    find('.ix-announce').textContent = message.join(' ');
   }
 
   // --- Controls: Play and the time slider ----------------------------------------------------
   // The figure shows one drive: the robot, the command and the values that the controls hold, at
   // the time of the play bar. Only Play, the time slider and an example's opening move the time.
   function stopPlaying() {
-    if (animationRequest) cancelAnimationFrame(animationRequest);
+    if (animationRequest !== null) cancelAnimationFrame(animationRequest);
     animationRequest = null;
     find('.ix-play').textContent = 'Play';
   }
   function startPlaying() {
-    if (state.playbackFraction >= 1) setPlaybackFraction(0);
-    lastFrameTimestamp = performance.now();
+    if (atEnd()) {
+      setPlaybackSample(0);
+      renderDriveAtCurrentTime();
+    }
+    const startIndex = state.sampleIndex;
+    const durationMs = data.commands[state.command].duration * MILLISECONDS_PER_SECOND;
+    let firstTimestamp = null;
     find('.ix-play').textContent = 'Pause';
     const advancePlaybackFrame = (timestamp) => {
-      // Model time: the drive's own seconds, whatever the drawing rate is
-      const durationMs = data.commands[state.command].duration * MILLISECONDS_PER_SECOND;
-      setPlaybackFraction(Math.min(1, state.playbackFraction + (timestamp - lastFrameTimestamp) / durationMs));
-      lastFrameTimestamp = timestamp;
+      // Use the animation clock alone. Count whole intervals from the first frame of each run.
+      firstTimestamp ??= timestamp;
+      const elapsedIntervals = Math.floor((timestamp - firstTimestamp) * sizes.intervals / durationMs);
+      const next = Math.max(state.sampleIndex, startIndex + elapsedIntervals);
+      setPlaybackSample(Math.min(sizes.intervals, next));
       renderDriveAtCurrentTime();
-      if (state.playbackFraction < 1) { animationRequest = requestAnimationFrame(advancePlaybackFrame); return; }
+      if (!atEnd()) { animationRequest = requestAnimationFrame(advancePlaybackFrame); return; }
       stopPlaying();
       announceNewResult(updateResults());
     };
@@ -706,7 +745,7 @@ function mountMotionLab(root) {
   function play() {
     if (prefersReducedMotion()) {
       stopPlaying();
-      setPlaybackFraction(state.playbackFraction >= 1 ? 0 : 1);
+      setPlaybackSample(atEnd() ? 0 : sizes.intervals);
       renderDriveAtCurrentTime();
       announceNewResult(updateResults());
       return;
@@ -714,12 +753,12 @@ function mountMotionLab(root) {
     startPlaying();
   }
   find('.ix-play').addEventListener('click', () => {
-    if (animationRequest) { stopPlaying(); return; }
+    if (animationRequest !== null) { stopPlaying(); return; }
     play();
   });
   scrub.addEventListener('input', () => {
     stopPlaying();
-    setPlaybackFraction(Number(scrub.value) / Number(scrub.max));
+    setPlaybackSample(Number(scrub.value));
     renderDriveAtCurrentTime();
     announceNewResult(updateResults());
   });
@@ -786,9 +825,9 @@ function mountMotionLab(root) {
 
   /**
    * Open an example with its own robot and values, on its own command or the given one. Without
-   * a playback fraction it opens at its drive's start, or at its end once answered.
+   * a sample index it opens at its drive's start, or at its end once answered.
    */
-  function openExample(index, command = data.examples[index].command, playbackFraction) {
+  function openExample(index, command = data.examples[index].command, sampleIndex) {
     state.step = index;
     renderExampleStepper(index);
     stopPlaying();
@@ -798,7 +837,7 @@ function mountMotionLab(root) {
     selectCommand(command);
     renderQuestionAndAnswer();
     reachedEnd = false;
-    setPlaybackFraction(playbackFraction ?? (answered.has(questionKey()) ? 1 : 0));
+    setPlaybackSample(sampleIndex ?? (answered.has(questionKey()) ? sizes.intervals : 0));
     recomputeAndRenderDrive();
     updateResults();
   }
@@ -811,7 +850,7 @@ function mountMotionLab(root) {
     if (prefersReducedMotion()) {
       // The answer shows at once and takes the keyboard's place: screen readers read it there
       stopPlaying();
-      setPlaybackFraction(1);
+      setPlaybackSample(sizes.intervals);
       renderDriveAtCurrentTime();
       updateResults();
       find('.ix-shown-answer').focus();
@@ -823,8 +862,7 @@ function mountMotionLab(root) {
     find('.ix-play').focus({ preventScroll: true });
   }
 
-  // The other drive is the example's other question: it starts at its drive's start, or at its
-  // end once answered. The values stay as they are.
+  // Each command has its own question. Keep the settings and reopen answered questions at the end.
   function switchCommand(command) {
     // The command that shows already: nothing changes, not even the time
     if (command === state.command) return;
@@ -832,7 +870,7 @@ function mountMotionLab(root) {
     selectCommand(command);
     renderQuestionAndAnswer();
     reachedEnd = false;
-    setPlaybackFraction(answered.has(questionKey()) ? 1 : 0);
+    setPlaybackSample(answered.has(questionKey()) ? sizes.intervals : 0);
     refreshAfterControlChange();
     announceQuestion();
   }

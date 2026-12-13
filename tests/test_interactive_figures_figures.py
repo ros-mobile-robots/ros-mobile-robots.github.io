@@ -25,6 +25,7 @@ from figure_script_runs import run_with_an_ascii_locale  # noqa: E402
 import interactive_figures_figures as figures  # noqa: E402
 import motion_lab_figures  # noqa: E402
 
+MARKER = 'data-ix="motion-lab"'
 SCRIPT_NAME = 'interactive_figures_figures.py'
 INCLUDE_NAME = 'interactive-figures-flow.html'
 PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
@@ -43,7 +44,8 @@ DRAWN_ARROW = re.compile(r'<path class="arrow" d="M[^,]+,([^ ]+) V([^"]+)"')
 TABLE_ROW = re.compile(r'<tr><td>.*</td><td>(\d+)</td></tr>')
 CLASS_NAME = re.compile(r'<code>(Test\w+)</code>')
 # The page's sentence with the numbers of the figure's tests
-TEST_TOTALS = re.compile(r'The figure has (\d+) tests: (\d+) unit tests and (\d+) browser tests\.')
+TEST_TOTALS = re.compile(r'The figure has (\d+) tests across both suites\. '
+                         r'There are (\d+) unit tests and (\d+) browser tests\.')
 
 
 class TableRow(NamedTuple):
@@ -113,10 +115,10 @@ class TestFlow(unittest.TestCase):
         # Written out: the flow that the page's list describes
         expected = [
             'Generator script', 'The script writes the include',
-            'Include', 'The page inserts the include',
-            'Page', 'MkDocs builds the page with the theme',
-            'Theme template', "The browser loads the figure's module",
-            "Figure's module", 'The module draws the live figure',
+            'Include', 'MkDocs inserts the include',
+            'Page', 'The theme checks for the figure',
+            'Theme template', 'The browser loads the module',
+            "Figure's module", 'The module draws the drive',
             'Live figure',
         ]
         drawing, _ = figures.flow_drawing()
@@ -185,8 +187,8 @@ class TestNamedFiles(unittest.TestCase):
                       self.read(figures.PAGE).splitlines())
 
     def test_the_include_has_the_marker_that_the_template_looks_for(self) -> None:
-        self.assertIn(figures.MARKER, self.read(figures.FIGURE_INCLUDE))
-        self.assertIn(f"'{figures.MARKER}' in page.content", self.read(figures.THEME_TEMPLATE))
+        self.assertIn(MARKER, self.read(figures.FIGURE_INCLUDE))
+        self.assertIn(f"'{MARKER}' in page.content", self.read(figures.THEME_TEMPLATE))
 
     def test_the_template_adds_the_figures_module(self) -> None:
         # The template names the module from the theme's folder, which the site serves as its root
@@ -206,6 +208,11 @@ class TestPage(unittest.TestCase):
 
     def setUp(self) -> None:
         self.page = PAGE.read_text(encoding='utf-8')
+
+    def test_the_flow_does_not_trigger_the_interactive_figures_loader(self) -> None:
+        flow = (ROOT / 'includes' / INCLUDE_NAME).read_text(encoding='utf-8')
+        self.assertNotIn(MARKER, self.page)
+        self.assertNotIn(MARKER, flow)
 
     def test_the_page_includes_the_figure(self) -> None:
         self.assertIn(f'--8<-- "includes/{INCLUDE_NAME}"', self.page.splitlines())

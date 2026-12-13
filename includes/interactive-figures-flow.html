@@ -16,7 +16,7 @@
 .ifb .step-label{font-size:11px}
 </style>
 <figure class="ifb-figure">
-<svg class="ifb" viewBox="0 0 360 603" role="img" aria-labelledby="ifb-title"><title id="ifb-title">The way of the interactive figure from its generator script to the live figure</title><defs><marker id="ifb-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<svg class="ifb" viewBox="0 0 360 603" role="img" aria-labelledby="ifb-title"><title id="ifb-title">From the Python script to the interactive figure</title><defs><marker id="ifb-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker></defs>
 <rect class="stage" x="4" y="4" width="352" height="178" rx="6"/>
 <text class="stage-name" x="346" y="21" text-anchor="end">You run the script</text>
 <rect class="stage" x="4" y="190" width="352" height="208" rx="6"/>
@@ -26,7 +26,7 @@
 <rect class="part" x="16" y="30" width="328" height="56" rx="5"/>
 <text class="role" x="26" y="47" text-anchor="start">Generator script</text>
 <text class="path" x="26" y="62" text-anchor="start">scripts/figures/motion_lab_figures.py</text>
-<text class="note" x="26" y="77" text-anchor="start">values, texts and the model in Python</text>
+<text class="note" x="26" y="77" text-anchor="start">wheel geometry, commands and Python model</text>
 <path class="arrow" d="M44,86 V116" marker-end="url(#ifb-head)"/>
 <circle class="step-disc" cx="44" cy="101" r="8"/>
 <text class="step-number" x="44" y="104.8" text-anchor="middle">1</text>
@@ -34,11 +34,11 @@
 <rect class="part" x="16" y="116" width="328" height="56" rx="5"/>
 <text class="role" x="26" y="133" text-anchor="start">Include</text>
 <text class="path" x="26" y="148" text-anchor="start">includes/motion-lab.html</text>
-<text class="note" x="26" y="163" text-anchor="start">data as JSON, static drawing, texts, controls</text>
+<text class="note" x="26" y="163" text-anchor="start">JSON data, static drawing, answers and controls</text>
 <path class="arrow" d="M44,172 V246" marker-end="url(#ifb-head)"/>
 <circle class="step-disc" cx="44" cy="231" r="8"/>
 <text class="step-number" x="44" y="234.8" text-anchor="middle">2</text>
-<text class="step-label" x="60" y="235" text-anchor="start">The page inserts the include</text>
+<text class="step-label" x="60" y="235" text-anchor="start">MkDocs inserts the include</text>
 <rect class="part" x="16" y="246" width="328" height="56" rx="5"/>
 <text class="role" x="26" y="263" text-anchor="start">Page</text>
 <text class="path" x="26" y="278" text-anchor="start">docs/development/simulation-test.md</text>
@@ -46,26 +46,26 @@
 <path class="arrow" d="M44,302 V332" marker-end="url(#ifb-head)"/>
 <circle class="step-disc" cx="44" cy="317" r="8"/>
 <text class="step-number" x="44" y="320.8" text-anchor="middle">3</text>
-<text class="step-label" x="60" y="321" text-anchor="start">MkDocs builds the page with the theme</text>
+<text class="step-label" x="60" y="321" text-anchor="start">The theme checks for the figure</text>
 <rect class="part" x="16" y="332" width="328" height="56" rx="5"/>
 <text class="role" x="26" y="349" text-anchor="start">Theme template</text>
 <text class="path" x="26" y="364" text-anchor="start">docs/custom_theme/main.html</text>
-<text class="note" x="26" y="379" text-anchor="start">adds the module on pages with data-ix="motion-lab"</text>
+<text class="note" x="26" y="379" text-anchor="start">loads the module only for the marked figure</text>
 <path class="arrow" d="M44,388 V462" marker-end="url(#ifb-head)"/>
 <circle class="step-disc" cx="44" cy="447" r="8"/>
 <text class="step-number" x="44" y="450.8" text-anchor="middle">4</text>
-<text class="step-label" x="60" y="451" text-anchor="start">The browser loads the figure's module</text>
+<text class="step-label" x="60" y="451" text-anchor="start">The browser loads the module</text>
 <rect class="part" x="16" y="462" width="328" height="56" rx="5"/>
 <text class="role" x="26" y="479" text-anchor="start">Figure's module</text>
 <text class="path" x="26" y="494" text-anchor="start">docs/custom_theme/js/interactive/motion-lab.js</text>
-<text class="note" x="26" y="509" text-anchor="start">imports diffdrive.js, the model in JavaScript</text>
+<text class="note" x="26" y="509" text-anchor="start">reads the JSON data and imports diffdrive.js</text>
 <path class="arrow" d="M44,518 V548" marker-end="url(#ifb-head)"/>
 <circle class="step-disc" cx="44" cy="533" r="8"/>
 <text class="step-number" x="44" y="536.8" text-anchor="middle">5</text>
-<text class="step-label" x="60" y="537" text-anchor="start">The module draws the live figure</text>
+<text class="step-label" x="60" y="537" text-anchor="start">The module draws the drive</text>
 <rect class="part" x="16" y="548" width="328" height="41" rx="5"/>
 <text class="role" x="26" y="565" text-anchor="start">Live figure</text>
-<text class="note" x="26" y="580" text-anchor="start">replaces the static drawing, shows the controls</text>
+<text class="note" x="26" y="580" text-anchor="start">replaces the static drawing and shows the controls</text>
 </svg>
-<figcaption>The way of the interactive figure on Simulation Test, from the script that a contributor runs to the live figure in the browser. Read the figure from the top down. The numbered arrows are the steps of the list below, and each band names when its steps happen.</figcaption>
+<figcaption>Each band shows when the steps run. Match the numbered arrows to the steps below.</figcaption>
 </figure>

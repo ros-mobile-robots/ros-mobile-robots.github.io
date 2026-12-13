@@ -1,9 +1,8 @@
 """Generate the figure on docs/development/interactive-figures.md.
 
-It writes includes/interactive-figures-flow.html: the way of the interactive figure "Three views
-of one drive" from its generator script to the live figure in the reader's browser, as inline SVG
-that follows the site's light and dark colors. The figure has one layout, which reads from the
-top down on a phone and on a wide screen.
+It writes includes/interactive-figures-flow.html: the path from the Python generator to the live
+figure in the reader's browser, as inline SVG in the site's light and dark colors.
+One layout reads from the top down on a phone and on a wide screen.
 
 The parts are files of this repository, named by their paths from its root, and the steps are the
 steps of the page's numbered list. tests/test_interactive_figures_figures.py checks that each
@@ -132,42 +131,41 @@ class PlacedStage(NamedTuple):
     parts: Tuple[PlacedPart, ...]
 
 
-MARKER = 'data-ix="motion-lab"'
 # The flow starts with the script that a contributor runs
 GENERATOR_SCRIPT = Part(
     'Generator script', 'scripts/figures/motion_lab_figures.py',
-    'values, texts and the model in Python',
+    'wheel geometry, commands and Python model',
 )
 FIGURE_INCLUDE = Part(
     'Include', 'includes/motion-lab.html',
-    'data as JSON, static drawing, texts, controls',
+    'JSON data, static drawing, answers and controls',
 )
 PAGE = Part(
     'Page', 'docs/development/simulation-test.md', 'a snippet line names the include',
 )
 THEME_TEMPLATE = Part(
     'Theme template', 'docs/custom_theme/main.html',
-    f'adds the module on pages with {MARKER}',
+    'loads the module only for the marked figure',
 )
 FIGURE_MODULE = Part(
     "Figure's module", 'docs/custom_theme/js/interactive/motion-lab.js',
-    'imports diffdrive.js, the model in JavaScript',
+    'reads the JSON data and imports diffdrive.js',
 )
-LIVE_FIGURE = Part('Live figure', '', 'replaces the static drawing, shows the controls')
+LIVE_FIGURE = Part('Live figure', '', 'replaces the static drawing and shows the controls')
 STAGES = (
     Stage('You run the script', (
         Step('The script writes the include', FIGURE_INCLUDE),
     )),
     Stage('MkDocs builds the site', (
-        Step('The page inserts the include', PAGE),
-        Step('MkDocs builds the page with the theme', THEME_TEMPLATE),
+        Step('MkDocs inserts the include', PAGE),
+        Step('The theme checks for the figure', THEME_TEMPLATE),
     )),
     Stage("In the reader's browser", (
-        Step("The browser loads the figure's module", FIGURE_MODULE),
-        Step('The module draws the live figure', LIVE_FIGURE),
+        Step('The browser loads the module', FIGURE_MODULE),
+        Step('The module draws the drive', LIVE_FIGURE),
     )),
 )
-TITLE = 'The way of the interactive figure from its generator script to the live figure'
+TITLE = 'From the Python script to the interactive figure'
 
 
 def steps() -> List[Step]:
@@ -274,10 +272,7 @@ def flow_svg() -> str:
 
 def flow_caption() -> str:
     """Return the figure's caption as HTML."""
-    return ('The way of the interactive figure on Simulation Test, from the script that a '
-            'contributor runs to the live figure in the browser. Read the figure from the top '
-            'down. The numbered arrows are the steps of the list below, and each band names '
-            'when its steps happen.')
+    return 'Each band shows when the steps run. Match the numbered arrows to the steps below.'
 
 
 def flow_include_html() -> str:

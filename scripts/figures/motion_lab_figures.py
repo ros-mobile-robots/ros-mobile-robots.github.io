@@ -10,9 +10,10 @@ needs:
   what the page shows without JavaScript, and until the script has drawn the figure;
 - the controls, which the script shows once the figure works.
 
-The values come from the diffbot repository at SOURCE_COMMIT: wheel_radius and wheel_separation
-from diffbot_control/config/<robot>/geometry.yaml, the wheel width from the robots' descriptions
-(front_wheel.yaml, length), the commands and tolerances from diffbot_gazebo/test/test_drive.py.
+The diffbot repository at SOURCE_COMMIT gives wheel_radius and wheel_separation in
+diffbot_control/config/<robot>/geometry.yaml and the commands and tolerances in
+diffbot_gazebo/test/test_drive.py. Wheel width is length in each robot's front_wheel.yaml.
+diffbot_dev.repos pins remo_description to the release at REMO_DESCRIPTION_COMMIT.
 The arc is the figure's own drive. test_drive.py drives no arc, so the arc has no checks.
 Update the values here when they change there, and run from the repository root:
 
@@ -43,8 +44,13 @@ INCLUDE = ROOT / 'includes' / 'motion-lab.html'
 SOURCE_COMMIT = 'f5f282eed7b6a2b146d40c7d5fd641b8a339a77d'
 SOURCE_URL = f'https://github.com/ros-mobile-robots/diffbot/blob/{SOURCE_COMMIT}'
 
-# Below this angular velocity (rad/s), a drive counts as straight: the radius of its circle,
-# linear / angular velocity, would overflow
+REMO_DESCRIPTION_COMMIT = 'd966e189eab1c6e9b8844d9ddacff874755cea10'
+REMO_DESCRIPTION_URL = (
+    f'https://github.com/ros-mobile-robots/remo_description/blob/{REMO_DESCRIPTION_COMMIT}'
+)
+
+# Approximate the path as straight below this angular speed (rad/s). This also avoids dividing
+# by zero when computing the circle radius.
 STRAIGHT_ANGULAR_VELOCITY = 1e-12
 # A value on a tolerance's boundary can miss it by floating-point rounding: 1.5 - 1.2 gives
 # 0.30000000000000004. This small allowance keeps such a value inside its range. It is a choice
@@ -54,8 +60,6 @@ ROUNDING_ALLOWANCE = 1e-9
 # MkDocs inserts the include into a Markdown page: a blank line would end its HTML block, and
 # these character pairs would start an expression of the macros plugin
 TEMPLATE_MARKERS = ('{{', '{#', '{%')
-# The time slider's steps over one drive
-TIME_SLIDER_STEPS = 1000
 
 
 # --- The robots, the test's commands and its checks ------------------------------------------
@@ -497,8 +501,8 @@ def simulate(robot: Robot, command: Command, settings: Settings) -> Drive:
     inputs = model_inputs(robot, settings)
     velocities = view_velocities(inputs, command)
     samples = tuple(
-        poses_at(velocities, inputs.frame_offset, command.duration * index / DRAWING.samples)
-        for index in range(DRAWING.samples + 1)
+        poses_at(velocities, inputs.frame_offset, command.duration * index / DRAWING.intervals)
+        for index in range(DRAWING.intervals + 1)
     )
     start, end = samples[0], samples[-1]
     return Drive(
@@ -602,15 +606,14 @@ EXAMPLES = (
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>The configured wheel radius is {radius_error} % too big.</b> When the robot is'
-                ' told to {command}, does the robot leave the commanded arc?'
+                '<b>The configured wheel radius is {radius_error} % too big.</b> The command is'
+                ' to {command}. Does the robot leave the commanded circle?'
             ),
             answer=(
-                'No. The controller commands fewer turns for both wheels, by the same share. So'
-                ' the robot stays on the commanded circle and stops early on it: it turns'
-                ' {model_turned} rad instead of {command_turned} rad. The odometry multiplies the'
-                ' wheel turns by the same too-big radius and reports the whole arc, which ends'
-                ' {gap_position_cm} cm further on.'
+                'No. The controller reduces both wheel speeds by the same fraction. The robot'
+                ' stays on the circle but stops early. It turns {model_turned} rad instead of'
+                ' {command_turned} rad. The odometry uses the same oversized radius and reports'
+                ' the full arc. The two end positions are {gap_position_cm} cm apart.'
             ),
         ),
     ),
@@ -626,8 +629,8 @@ EXAMPLES = (
             answer=(
                 'No. The odometry reports {odometry_turned} rad, and the robot turns'
                 ' {model_turned} rad. The two differ by {gap_turned} rad, and the check allows'
-                ' {agreement_tolerance} rad. The test only catches a separation that is off by'
-                ' more than about {agreement_share} %.'
+                ' {agreement_tolerance} rad. In this example the agreement check passes with a'
+                ' separation error of {passing_error} % and fails at {failing_error} %.'
             ),
         ),
         other_prompt=Prompt(
@@ -643,15 +646,14 @@ EXAMPLES = (
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>The configured wheel separation is {separation_error} % too small.</b> When'
-                ' the robot is told to {command}, does the robot end where the odometry says?'
+                '<b>The configured wheel separation is {separation_error} % too small.</b>'
+                ' The command is to {command}. Does the robot turn as far as the odometry reports?'
             ),
             answer=(
-                'No. The controller sets the difference between the two wheel speeds from the'
-                ' configured separation, so that difference is {separation_error} % too small.'
-                ' The robot drives the same distance on a wider circle: it turns {model_turned}'
-                ' rad instead of {odometry_turned} rad and ends {gap_position_cm} cm from where'
-                ' the odometry says.'
+                'No. The difference between the commanded wheel speeds is {separation_error} %'
+                ' too small. The robot travels the same distance on a wider circle. It turns'
+                ' {model_turned} rad instead of {odometry_turned} rad. The two end positions are'
+                ' {gap_position_cm} cm apart.'
             ),
         ),
     ),
@@ -666,11 +668,10 @@ EXAMPLES = (
                 ' was?'
             ),
             answer=(
-                'No. The robot turns about the midpoint of its axle. A frame {offset_cm} cm behind'
-                ' that midpoint follows an arc and ends {model_distance_cm} cm from its start. The'
-                ' check that allows {distance_tolerance} m fails. The odometry reports a turn in'
-                " place. On DiffBot and Remo, <code>base_footprint</code> is at the axle's"
-                ' midpoint and stays in place.'
+                'No. The frame follows an arc and ends {model_distance_cm} cm from its start.'
+                ' The straight line between those points is the chord. Its length exceeds the'
+                ' {distance_tolerance} m limit. The odometry reports a turn in place. With the'
+                ' frame at the axle midpoint, the ideal model predicts no displacement.'
             ),
         ),
         other_prompt=Prompt(
@@ -687,15 +688,13 @@ EXAMPLES = (
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>What if <code>base_footprint</code> were {offset_cm} cm behind the axle?</b>'
-                ' When the robot is told to {command}, does <code>base_footprint</code> follow'
-                ' the commanded arc?'
+                '<b>Suppose <code>base_footprint</code> lies {offset_cm} cm behind the axle.</b>'
+                ' The command is to {command}. Does the frame follow the commanded arc?'
             ),
             answer=(
-                "No. The axle's midpoint follows the commanded arc. <code>base_footprint</code>,"
-                ' {offset_cm} cm behind that midpoint, follows a curve of its own and ends'
-                ' {gap_position_cm} cm from where the odometry says. The odometry reports the'
-                ' commanded arc. Only the angle agrees: {model_turned} rad in both views.'
+                "No. The axle's midpoint follows the commanded arc. The frame traces a different"
+                ' circle around the same center. Its final position is {gap_position_cm} cm from'
+                ' the position the odometry reports. Both views show a turn of {model_turned} rad.'
             ),
         ),
     ),
@@ -729,14 +728,14 @@ EXAMPLES = (
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>What if the wheels pushed on the ground at their outer edges?</b> When the'
-                " robot is told to {command}, how does the robot's path change?"
+                '<b>Suppose the wheels push on the ground at their outer edges.</b> The command'
+                ' is to {command}. How does the path change?'
             ),
             answer=(
-                'The robot drives the same distance on a wider circle, because its wheels push'
-                ' {contact_separation} m apart instead of {separation} m. The robot turns'
-                ' {model_turned} rad instead of {odometry_turned} rad and ends {gap_position_cm}'
-                ' cm from where the odometry says.'
+                'The wheels push {contact_separation} m apart instead of {separation} m.'
+                ' The robot follows a wider circle and turns {model_turned} rad instead of'
+                ' the {odometry_turned} rad reported by the odometry. The two end positions are'
+                ' {gap_position_cm} cm apart.'
             ),
         ),
     ),
@@ -768,14 +767,14 @@ EXAMPLES = (
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>The wheels reach only {tracking} % of their commanded speed.</b> When the'
-                ' robot is told to {command}, do the odometry and the true pose still agree?'
+                '<b>The wheels reach only {tracking} % of their commanded speed.</b> The command'
+                ' is to {command}. Do the odometry and the true pose still agree?'
             ),
             answer=(
-                'Yes. Both wheels are slower by the same share, so the robot stays on the'
-                ' commanded circle and covers {tracking} % of the arc: it turns {model_turned}'
-                ' rad instead of {command_turned} rad. The odometry counts the wheel turns that'
-                ' really happened and reports the same pose.'
+                'Yes. Both wheels run at the same fraction of their target speed. The robot'
+                ' covers {tracking} % of the arc. It turns {model_turned} rad instead of'
+                ' {command_turned} rad. The odometry counts the wheel turns and reports the'
+                ' same pose.'
             ),
         ),
     ),
@@ -786,7 +785,8 @@ SHOW_TEXT = 'Show what happens'
 REPLAY_TEXT = 'Play the example'
 # Under the play bar: before the answer, and while other values are set
 HINT_TEXT = (
-    'The answer shows once the drive has reached its end: press Play or move the time slider.'
+    'Press Play or move the time slider to the end to see the answer. Once the results appear,'
+    ' they show the end of the drive even if you rewind or change a value.'
 )
 DIFFERS_TEXT = (
     'Compare your changes below the sliders. Open "Change the values yourself" if needed.'
@@ -796,11 +796,11 @@ DIFFERS_TEXT = (
 CHANGES_LEAD = 'Your values:'
 # In the place of the check table, while the figure shows a drive that the test doesn't have
 NO_CHECKS_HINT = (
-    '<b>No checks for this drive.</b> The simulation test drives no arc. So what the figure shows'
-    ' for the arc is its own prediction only, not a test.'
+    '<b>The simulation test drives no arc.</b> The figure predicts the motion along the arc.'
+    ' The test has no checks for this drive.'
 )
 # The end of the summary for such a drive, in the place of the number of checks that pass
-NO_CHECKS_SUMMARY = 'The test drives no arc, so this drive has no checks.'
+NO_CHECKS_SUMMARY = 'The simulation test drives no arc. These values are predictions.'
 
 
 def changed_settings(settings: Settings) -> Dict[str, int]:
@@ -839,10 +839,9 @@ def check_text_values(kind: CommandKind) -> Dict[str, str]:
     """Return the texts of a test's expected values and tolerances, for an example's texts.
 
     expected_turned is the expected angle, turned_tolerance its delta, agreement_tolerance the
-    delta of the check that compares the odometry with the true pose. agreement_share is that
-    delta as a share (percent) of the commanded distance or angle. For the separation example's
-    turn, this is the approximate percentage separation error at the agreement limit. The arc
-    has no checks and so none of these texts.
+    delta of the check that compares the odometry with the true pose. On an ideal turn, the
+    fractional separation error equals the fractional error in the angle turned. Show the last
+    passing and first failing whole percentages for that comparison.
     """
     if kind not in CHECKS:
         return {}
@@ -851,9 +850,11 @@ def check_text_values(kind: CommandKind) -> Dict[str, str]:
     for check in checks.each_view:
         values[f'expected_{check.quantity.value}'] = format_number(check.expected)
         values[f'{check.quantity.value}_tolerance'] = format_number(check.tolerance)
-    commanded = command.distance if kind is CommandKind.FORWARD else command.angle
     values['agreement_tolerance'] = format_number(checks.agreement.tolerance)
-    values['agreement_share'] = f'{checks.agreement.tolerance / commanded * 100:.0f}'
+    if kind is CommandKind.TURN:
+        passing_error = math.floor(100 * checks.agreement.tolerance / command.angle)
+        values['passing_error'] = str(passing_error)
+        values['failing_error'] = str(passing_error + 1)
     return values
 
 
@@ -902,8 +903,8 @@ class DrawingSizes(NamedTuple):
     padding_px around the drawn area. nose is the length of the arrow from the axle's midpoint to
     the robot's front, with its head. command_heading is the length of the line from the
     command's cross in the command's heading. The grid's spacing is the smallest of grid_steps
-    that puts its lines at least grid_spacing_px apart. samples is the number of poses per drive
-    for the paths.
+    that puts its lines at least grid_spacing_px apart. intervals counts the steps between poses.
+    The paths include both endpoints, so they have one more pose than intervals.
     """
 
     aspect: float
@@ -921,7 +922,7 @@ class DrawingSizes(NamedTuple):
     axle_dot_radius_px: float
     grid_steps: Tuple[float, ...]
     grid_spacing_px: float
-    samples: int
+    intervals: int
 
 
 DRAWING = DrawingSizes(
@@ -940,7 +941,7 @@ DRAWING = DrawingSizes(
     axle_dot_radius_px=4,
     grid_steps=(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0),
     grid_spacing_px=22,
-    samples=150,
+    intervals=150,
 )
 DRAWING_TITLE = 'One drive from above: the command, the odometry and the true pose'
 # A path leaves out a point that lies at most this far (px) from the line between its neighbors
@@ -1219,8 +1220,9 @@ def static_drive_svg(drive: Drive, inputs: ModelInputs, scale: DrawingScale, ste
     )
 
 
-def static_drawing(example: Example) -> StaticDrawing:
-    """Return the end of an example's drive as a static drawing, in the live drawing's look."""
+def static_drawing() -> StaticDrawing:
+    """Return the first example at the end of its drive for print and the static page."""
+    example = EXAMPLES[0]
     robot = ROBOTS[EXAMPLE_ROBOT]
     inputs = model_inputs(robot, example.settings)
     drive = example_drive(example)
@@ -1235,7 +1237,7 @@ def static_drawing(example: Example) -> StaticDrawing:
     return StaticDrawing(
         static_drive_svg(drive, inputs, scale, step),
         grid_note=f'Grid: {round(step * 100)} cm',
-        time_note=f't = {COMMANDS[example.command].duration:.1f} s, the end',
+        time_note=f't = {COMMANDS[example.command].duration:.2f} s, the end',
         example_note=f"The first example at its drive's end: {robot.name}, {changes}",
         views=frozenset(views),
     )
@@ -1330,13 +1332,13 @@ CONFIGURATION_SLIDERS = (
         'radius_percent', '%', 80, 120, 1, 'Configured wheel radius',
         "<code>wheel_radius</code> in <code>geometry.yaml</code>, as a share of the robot's wheel"
         ' radius',
-        "100 %: the robot's own radius",
+        "{default} %: the robot's own radius",
     ),
     Slider(
         'separation_percent', '%', 80, 120, 1, 'Configured wheel separation',
         '<code>wheel_separation</code> in <code>geometry.yaml</code>, as a share of the distance'
         " between the robot's wheels",
-        "100 %: the robot's own separation",
+        "{default} %: the robot's own separation",
     ),
 )
 WHAT_IF_SLIDERS = (
@@ -1357,7 +1359,7 @@ WHAT_IF_SLIDERS = (
         'tracking_percent', '%', 70, 110, 1, 'Wheel speed reached',
         'The share of its commanded speed that each wheel reaches, the same for both wheels. A'
         ' fixed share, not a PID controller.',
-        '100 %: the commanded speed',
+        '{default} %: the commanded speed',
     ),
 )
 
@@ -1502,7 +1504,7 @@ def steps_html() -> str:
     examples = ''.join(example_item_html(example) for example in EXAMPLES)
     return ''.join([
         '<div class="ix-steps">',
-        f'<p><b>{NUMBER_WORDS[len(EXAMPLES)]} drives to try.</b> Each one changes a single value'
+        f'<p><b>{NUMBER_WORDS[len(EXAMPLES)]} examples to try.</b> Each one changes a single value'
         f' of {robot}. Make a prediction.<span data-live hidden> Press Play or move the time'
         ' slider to see how the three views compare.</span></p>',
         '<div class="ix-stepper" data-live hidden><button type="button"'
@@ -1546,8 +1548,7 @@ def plot_html(drawing: StaticDrawing) -> str:
         ' hidden></span><span class="ix-time" data-live hidden></span></p>',
         '<div class="ix-playbar" data-live hidden><button type="button"'
         ' class="ix-play">Play</button><input type="range" class="ix-scrub" min="0"'
-        f' max="{TIME_SLIDER_STEPS}" value="{TIME_SLIDER_STEPS}" aria-label="Time in the'
-        ' drive"></div>',
+        f' max="{DRAWING.intervals}" value="0" aria-label="Time in the drive"></div>',
     ])
 
 
@@ -1576,8 +1577,8 @@ def tables_html() -> str:
     """
     return ''.join([
         '<div class="ix-tables" data-live hidden>',
-        '<table class="ix-table"><caption>Motion at the end of the drive, from the start pose, as'
-        ' the test measures it</caption><thead><tr><th scope="col">View</th><th'
+        '<table class="ix-table"><caption>Motion at the end of the drive, relative to the start'
+        '</caption><thead><tr><th scope="col">View</th><th'
         ' scope="col">forward</th><th scope="col">left</th><th scope="col">turned</th></tr>'
         '</thead><tbody class="ix-motion-rows"></tbody></table>',
         '<table class="ix-table ix-checks"><caption>The test\'s checks, predicted for this'
@@ -1634,26 +1635,28 @@ def settings_html() -> str:
 def caption_html() -> str:
     """Return the figure's caption: what the drawing shows, and what the figure computes."""
     return (
-        '<figcaption><p>One drive from above. Solid orange: where the'
-        " robot really is, in this figure's model. Dashed blue: where the odometry says the robot"
-        ' is, drawn with the wheel radius and separation that the controller is configured with.'
-        ' Gray cross: where the command alone would put the robot. Faint: the start. Both frames'
-        ' are <code>base_footprint</code>.</p><p class="ix-model-note"><b>What this figure'
-        ' computes.</b> Kinematics only: the wheels roll without slipping and reach their speed'
-        ' at once, and the robot moves exactly as its wheel speeds and its geometry dictate.'
-        " Gazebo's true pose also depends on the motor control, the contacts and the timing of"
-        ' the commands, so the simulation test measures slightly different values. The browser'
-        " doesn't run the test: the checks are predicted with the test's tolerances. Geometry and"
-        f' tolerances: <a href="{SOURCE_URL}/diffbot_control/config"><code>geometry.yaml</code>'
-        f'</a> and <a href="{SOURCE_URL}/diffbot_gazebo/test/test_drive.py"><code>test_drive.py'
-        f'</code></a> at diffbot <code>{SOURCE_COMMIT[:7]}</code>.</p></figcaption>'
+        '<figcaption><p>The cross marks the command, the ring the odometry and the dot the'
+        ' true pose in the ideal model. The odometry has a dashed robot outline and a solid'
+        ' track. The faint outline marks the start.</p>'
+        '<p class="ix-model-note">The figure compares unrounded values. To allow for'
+        f' floating-point rounding, the figure adds {ROUNDING_ALLOWANCE:.9f} m or'
+        f' {ROUNDING_ALLOWANCE:.9f} rad to each tolerance. The simulation test uses the stated'
+        ' tolerances alone.'
+        ' The table shows extra digits when rounding would hide a failed check. See the'
+        f' <a href="{SOURCE_URL}/diffbot_gazebo/test/test_drive.py#L186-L223">checks in'
+        ' <code>test_drive.py</code></a>.</p>'
+        '<p class="ix-model-note">The wheel width comes from <code>length</code> in'
+        f' <a href="{SOURCE_URL}/diffbot_description/config/diffbot/front_wheel.yaml#L3">'
+        "DiffBot's <code>front_wheel.yaml</code></a> and"
+        f' <a href="{REMO_DESCRIPTION_URL}/config/remo/front_wheel.yaml#L3">'
+        "Remo's <code>front_wheel.yaml</code></a>.</p></figcaption>"
     )
 
 
 def motion_lab_include_html() -> str:
     """Return the include's HTML."""
     data = json.dumps(figure_data(), separators=(',', ':'))
-    drawing = static_drawing(EXAMPLES[0])
+    drawing = static_drawing()
     lines = [
         '<!-- Written by scripts/figures/motion_lab_figures.py -->',
         '<figure class="ix ix-motion" data-ix="motion-lab">',

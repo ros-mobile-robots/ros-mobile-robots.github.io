@@ -94,8 +94,8 @@ The test compares what the robot should do with what it did, seen in two ways:
 
 | View | Topic | Published by | What it is |
 |:--|:--|:--|:--|
-| The command | `/diffbot/mobile_base_controller/cmd_vel` | `test_drive.py` | A linear and an angular velocity. Sent for 3 s, they give the expected motion, for example 0.2 m/s for 3 s is 0.6 m |
-| The odometry | `/diffbot/mobile_base_controller/odom` | diff_drive_controller | The pose that the controller computes from the wheel angles, with the robot's wheel radius and separation from [`config/<model>/geometry.yaml`]({{ diffbot_repo_url }}/diffbot_control/config) |
+| The command | `/diffbot/mobile_base_controller/cmd_vel` | [`test_drive.py`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py) | A linear velocity $v$ and an angular velocity $\omega$ for a time $t$. For example, $v = 0.2$ m/s for $t = 3$ s gives a distance of 0.6 m |
+| The odometry | `/diffbot/mobile_base_controller/odom` | [`diff_drive_controller`](../theory/state-estimation/robot-motion.md#in-diff_drive_controller) | The pose computed from the wheel angles, the configured wheel radius $r_\text{cfg}$ and the configured wheel separation $b_\text{cfg}$ |
 | The true pose | `/gazebo/model_states` | Gazebo's ROS interface, not ros_control | The pose of every model in Gazebo's world, from the physics simulation |
 
 **Three comparisons.** The test compares each measurement with the expected motion, and the two measurements with each other:
@@ -106,13 +106,13 @@ The test compares what the robot should do with what it did, seen in two ways:
 | True pose and expected motion | Does the robot really drive it? | It turns the wrong way, drives off to the side, or drives a clearly wrong distance | Wide: it allows for how the drive responds to the command |
 | Odometry and true pose | Do the reported and the real motion agree? | They differ in distance or turn, for example because of the wheel geometry or slip | Narrower: based on how far apart they are in normal runs |
 
-The comparisons overlap, and a failed one doesn't name the cause. The agreement checks compare the distance in `test_forward()` and the turn in `test_turn()`. If no odometry arrives at all, for example because the controller didn't start, the test fails before it drives: `setUpClass()` waits for the first message ([Connecting to the robot][s3]).
+The comparisons overlap, and a failed one doesn't name the cause. The agreement checks compare the forward distances in [`test_forward()`](#4-test_forward) and the angles in [`test_turn()`][s5]. If no odometry arrives at all, for example because the controller didn't start, the test fails before the robot moves. [`setUpClass()`][s3] waits for the first message.
 
-**Why the odometry alone can miss configuration errors.** The controller uses its configuration twice: on the way out, to turn the command into wheel speeds, and on the way back, to turn the wheel angles into the odometry. A wrong wheel radius can cancel out:
+**Why the odometry alone can miss configuration errors.** The controller uses the configured radius $r_\text{cfg}$ to turn the command into wheel speeds. Follow the radius through the figure. The controller uses the same value again to convert wheel angles into distance.
 
 --8<-- "includes/simulation-test-wheel-radius.html"
 
-For a straight drive at $v$ for the time $t$, with the configured radius $r_\text{cfg}$ and the model's radius $r_\text{model}$, and assuming that the wheels follow their speed command exactly and don't slip, the wheels turn by the angle $\Delta\phi$ (rad), and:
+Suppose the wheels reach the commanded speed $v$ at once and roll straight ahead without slipping for time $t$. Each wheel turns through the angle $\Delta\phi$ (rad). The odometry uses $r_\text{cfg}$ to compute the distance $s_\text{odom}$. The true distance $s_\text{true}$ depends on the wheel radius $r_\text{model}$ in the robot's URDF model.
 
 $$
 \begin{aligned}
@@ -122,22 +122,30 @@ s_\text{true} &= r_\text{model}\,\Delta\phi = v\,t\,\frac{r_\text{model}}{r_\tex
 \end{aligned}
 $$
 
-A configured radius that's too big makes the controller command fewer wheel turns. Multiplied by the same too-big radius, they still give the expected distance in the odometry, while the model's smaller wheels roll less far. So the odometry still matches the expected motion, and only the two comparisons that involve the true pose can show the mistake: the true pose against the expected motion, and the odometry against the true pose. A wrong wheel separation cancels in the same way when the robot turns: the controller uses it to turn the commanded angular velocity into wheel speeds, and again to turn the wheels' distances into the odometry's angle. Swapped wheel joints cancel too: the controller sends the left wheel's command to the right wheel, so the robot turns right, but it also reads the right wheel's angle as the left one's, so its odometry still reports the commanded left turn.
+If $r_\text{cfg}$ is too big, the controller commands too few wheel turns. The error cancels in $s_\text{odom}$, but the robot travels less than the commanded distance. Only comparisons with the true pose can reveal that error.
 
-**Try it.** The figure below computes one drive in your browser: one of the test's two drives, or an arc. The test drives no arc, so the figure predicts the arc's motion and shows no checks for the arc. The figure's first example is the wheel radius that is too big. The other examples change the wheel separation, the place of `base_footprint`, where the wheels push on the ground ([Wheel Dynamics in Simulation](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground)) and the speed that the wheels reach. The figure uses the wheel geometry and the checks of the test at diffbot [`f5f282e`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_gazebo/test/test_drive.py), where `base_footprint` lies at the axle's midpoint and the turn may move it by 0.02 m at most. The [code walkthrough](#code-walkthrough) further down shows the earlier commit that this page pins. [Interactive Figures](interactive-figures.md) shows how the figure is built and what its tests check.
+A wrong separation $b_\text{cfg}$ can cancel in the same way. The controller uses it to set the difference between wheel speeds and again to compute the turn from the wheel angles. Swapped joints can also fool the odometry. The robot turns right on a left turn command, but the controller reads the right wheel's angle as the left one's.
+
+**Try the three views.** Start with Remo's wheel radius. Follow the cross for the command, the ring for the odometry and the dot for the predicted true pose. Change one value and compare the positions at time $t$.
 {: #try-the-three-views }
+
+The figure uses an ideal [differential drive model](../theory/modeling-control/modeling-differential-drive-robot.md). The wheels reach their speeds at once and roll without slipping. Gazebo also simulates motor control and contact forces. The figure predicts the checks for the straight drive and the turn. The arc is an extra example.
+
+The sliders use the wheel geometry in [Remo's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml) or [DiffBot's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/diffbot/geometry.yaml). In Remo's first example the controller uses a [`wheel_radius`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L14) $r_\text{cfg}$ that is too big. Another example changes [`wheel_separation`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L15) $b_\text{cfg}$. You can also move the robot's ground frame [`base_footprint`](../packages/imu/robot_localization.md#where-the-odom-frame-sits), shift [where the wheels push on the ground](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground) or change the wheel speeds.
+
+The figure uses the [turn check at diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). With `base_footprint` at the axle midpoint, the test allows at most 0.02 m between the start and end positions. The [code walkthrough](#code-walkthrough) uses [`7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217), where the frame lies behind the axle and the limit is 0.15 m. [Interactive Figures](interactive-figures.md) explains how to build and test the figure.
 
 --8<-- "includes/motion-lab.html"
 
 `/diffbot/joint_states`, published by `joint_state_controller`, has each wheel's angle (rad) and velocity (rad/s). The test doesn't use it: a pose computed from it with the same wheel radius, separation and joint names would repeat the same mistakes.
 
-**Why the agreement checks can be narrower.** Both measurements observe the same drive, so the timing and the wheel speed affect both. Their difference is usually smaller than either one's difference from the expected motion; the wheel geometry and slip still make them disagree ([Why the odometry and the true pose differ](#why-the-odometry-and-the-true-pose-differ)).
+**Why the agreement checks can be narrower.** Both measurements observe the same drive, so the timing and the wheel speed affect both. The two measurements usually agree more closely with each other than with the command. Wheel geometry and slip can still make them disagree ([Why the odometry and the true pose differ](#why-the-odometry-and-the-true-pose-differ)).
 
-**What a pass shows.** "True" means the pose of the robot model in Gazebo, not of the real robot. A passing test shows that the robot model and the controller configuration work together in the simulation; it doesn't calibrate the real robot. The tolerances allow what the robots measure in normal runs and reject the mistakes that were tried on purpose, but smaller mistakes may pass ([the checks][s-checks]).
+**What a pass shows.** "True" means the pose of the robot model in Gazebo, not of the real robot. A pass shows that the Gazebo model and the controller configuration work together. The test cannot calibrate the real robot. The tolerances allow what the robots measure in normal runs and reject the mistakes that were tried on purpose, but smaller mistakes may pass ([the checks][s-checks]).
 
 ### On the real robot
 
-Switch the figure to the second tab, *Real robot*. The tab shows Remo, whose Teensy commands the Adafruit FeatherWing. DiffBot's motor driver is wired to the Raspberry Pi instead, [through the Grove I2C hub](../power-supply.md#diffbot-four-alkaline-cells-and-the-grove-i2c-motor-driver). The node for that path, `motor_driver.py` of the separate `grove_motor_driver` package, is commented out as deprecated in [`minimal.launch`]({{ diffbot_repo_url }}/diffbot_bringup/launch/minimal.launch#L25-L28), so the launch files start no node that sends motor commands to it. The blue box stays the same: the controller manager with the two controllers, configured by [`diffbot_control.yaml`]({{ diffbot_repo_url }}/diffbot_control/config/diffbot_control.yaml) and the robot's `geometry.yaml` ([DiffBot]({{ diffbot_repo_url }}/diffbot_control/config/diffbot/geometry.yaml), [Remo]({{ diffbot_repo_url }}/diffbot_control/config/remo/geometry.yaml)). Only the hardware interface and what's below it change.
+Open the *Real robot* tab in [What runs in the simulation](#what-runs-in-the-simulation). The tab shows Remo, whose Teensy commands the Adafruit FeatherWing. DiffBot's motor driver is wired to the Raspberry Pi instead, [through the Grove I2C hub](../power-supply.md#diffbot-four-alkaline-cells-and-the-grove-i2c-motor-driver). The node for that path, `motor_driver.py` of the separate `grove_motor_driver` package, is commented out as deprecated in [`minimal.launch`]({{ diffbot_repo_url }}/diffbot_bringup/launch/minimal.launch#L25-L28), so the launch files start no node that sends motor commands to it. The blue box stays the same: the controller manager with the two controllers, configured by [`diffbot_control.yaml`]({{ diffbot_repo_url }}/diffbot_control/config/diffbot_control.yaml) and the robot's `geometry.yaml` ([DiffBot]({{ diffbot_repo_url }}/diffbot_control/config/diffbot/geometry.yaml), [Remo]({{ diffbot_repo_url }}/diffbot_control/config/remo/geometry.yaml)). Only the hardware interface and what's below it change.
 
 On the real robot, the [`diffbot_base`]({{ diffbot_repo_url }}/diffbot_base/src/diffbot_base.cpp) node takes Gazebo's place. It creates the hardware interface [`DiffBotHWInterface`]({{ diffbot_repo_url }}/diffbot_base/src/diffbot_hw_interface.cpp) and a controller manager, and runs the loop itself: `read()`, update the controllers, `write()`. Its [launch file]({{ diffbot_repo_url }}/diffbot_base/launch/diffbot.launch) loads the same `diffbot_control.yaml` and spawns the same two controllers. This hardware interface talks to the Teensy over ROS topics:
 
@@ -145,7 +153,7 @@ On the real robot, the [`diffbot_base`]({{ diffbot_repo_url }}/diffbot_base/src/
 - `write()` publishes the wheel velocity commands on `wheel_cmd_velocities`, and the Teensy's firmware runs a PID loop per wheel to reach them ([Base Hardware Interface](../packages/diffbot_base/index.md)).
 - The [rosserial](http://wiki.ros.org/rosserial) node relays both topics over USB.
 
-So the simulation test covers the robot model and the controller configuration that both share. It doesn't run `diffbot_base`, rosserial or the firmware; tests for these without the robot are planned in [diffbot#114](https://github.com/ros-mobile-robots/diffbot/issues/114). [ROS Control, An overview](https://fjp.at/posts/ros/ros-control/) explains ros_control in more detail.
+So the simulation test covers the robot model and the controller configuration that both share. The simulation leaves out `diffbot_base`, rosserial and the firmware. Tests for these without the robot are planned in [diffbot#114](https://github.com/ros-mobile-robots/diffbot/issues/114). [ROS Control, An overview](https://fjp.at/posts/ros/ros-control/) explains ros_control in more detail.
 
 ## Code walkthrough
 

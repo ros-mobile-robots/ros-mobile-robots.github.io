@@ -6,12 +6,12 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first; this file adds what an agent need
 
 Find your change in this list. Each line says what to run or check, and links the section with the details.
 
-- **Every change:** the unit tests, the strict build and the spelling check pass on your PC ([Commands](#commands)). Then look at which checks GitHub ran on your pull request: a stacked pull request and a pull request from a fork get fewer ([Checks on a pull request](#checks-on-a-pull-request)).
+- **Every change:** the unit tests, the strict build, the browser tests and the spelling check pass on your PC ([Commands](#commands)). Then look at which checks GitHub ran on your pull request: a stacked pull request and a pull request from a fork get fewer ([Checks on a pull request](#checks-on-a-pull-request)).
 - **A page:** every number, parameter, file name, command and link you write is checked against its source: the pinned code, the official documentation, or a measurement you can point to. Say in the pull request what you checked. A new page, and a page whose opening you change, opens with an introduction in full sentences ([Structure](#structure)). Every code excerpt has a full sentence before it, and every line range that the text names or walks through has its excerpt. In the sections you changed, `grep -n ';'` finds no sentence that two short ones would say better ([Writing rules](#writing-rules)).
 - **A page with figures or wide tables:** look at the page in light and dark, at 390 and 1440 px wide. Every label is readable and not cut off, and every box that scrolls sideways is scrolled to its end ([Structure](#structure)). A coding agent that can't open a browser says so in the pull request, so that a person looks at the page.
-- **A page that explains a feature:** the page links the feature's tests page, or is that page ([A feature's tests](#a-features-tests)). A feature without automated tests says so on its page, and says how it was checked.
+- **A page that explains a robot feature:** the page links the feature's tests page, or is that page ([A feature's tests](#a-features-tests)). A feature without automated tests says so on its page, and says how it was checked.
 - **A Python script, hook, macro or test:** the unit tests pass, new logic has a test, and flake8 and mypy report nothing in the code that you added or changed: a new file, a line at module level, and the whole of a function, a method or a test that you touched ([Check the Python style](#check-the-python-style)). After a change to a figure script, regenerate the script's includes and commit them with the script.
-- **The theme's JavaScript:** the rules for functions and names hold ([Code in this repository](#code-in-this-repository)). The browser job tests the interactive figure in headless Chromium. A computation that can run when the site is built belongs in Python, where a unit test reaches it. For other theme interactions, such as where a tooltip appears, record the manual browser checks in the pull request: which interaction you tried and what you saw. No tool checks the style of JavaScript here, so also look at a page that uses the script, with `venv/bin/mkdocs serve`.
+- **The theme's JavaScript:** the rules for functions and names hold ([Code in this repository](#code-in-this-repository)). The `browser` job tests the interactive figure in headless Chromium. A computation that can run when the site is built belongs in Python, where a unit test reaches it. For other theme interactions, such as where a tooltip appears, record the manual browser checks in the pull request: which interaction you tried and what you saw. No tool checks the style of JavaScript here, so also look at a page that uses the script, with `venv/bin/mkdocs serve`.
 - **The commits and the pull request:** one topic and signed commits ([Commits and pull requests](#commits-and-pull-requests)).
 
 ## What this is
@@ -24,19 +24,22 @@ On your PC, in the repository's root, with Python 3.12 as in CI:
 
 ```bash
 python3.12 -m venv venv && venv/bin/pip install -r requirements.txt codespell   # once
+venv/bin/pip install -r tests/browser/requirements.txt  # once
+venv/bin/python -m playwright install chromium          # once
 venv/bin/python -m unittest discover -s tests -v    # as in CI. The last line is "OK"
 venv/bin/mkdocs build --strict                      # as in CI. Ends with "Documentation built in … seconds"
+venv/bin/python -m unittest discover -s tests/browser -v  # opens the built site
 venv/bin/codespell                                  # as in CI. Prints nothing
 venv/bin/python scripts/figures/<name>_figures.py   # regenerate a figure script's includes
 ```
 
-Each of the three checks passes when its exit status is 0. The strict build downloads the pinned code excerpts, so it needs network access. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
+Each of the four checks passes when its exit status is 0. The strict build downloads the pinned code excerpts, so it needs network access. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
 
 ### Checks on a pull request
 
 GitHub runs up to three workflows by itself when a pull request is opened or gets a new commit. Which ones run depends on the branch that the pull request targets, and on whether its own branch is in this repository or in a fork:
 
-| Pull request | Documentation CI: unit tests and strict build | Lint: spelling | PR preview: strict build and the preview site |
+| Pull request | Documentation CI: `build` (unit tests and strict build) and `browser` (strict build and browser tests) | Lint: spelling | PR preview: strict build and the preview site |
 |:--|:--|:--|:--|
 | Branch of this repository, into `main` | Yes | Yes | Yes |
 | Branch of this repository, into another branch (a stacked pull request) | No | No | Yes |
@@ -49,7 +52,7 @@ Changing a pull request's target to `main` doesn't start the checks. They start 
 
 The preview site is at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`. The triggers are in `.github/workflows/ci.yml`, `lint.yml` and `preview.yml`.
 
-- **A check that didn't run hasn't passed:** run the three commands above on the commit you push. Say in the description which commit that was and what the commands printed.
+- **A check that didn't run hasn't passed:** run all four checks above on the commit you push. Say in the description which commit that was and what the commands printed.
 - **Stacked pull request from a branch of this repository:** ask a maintainer to [run Documentation CI and Lint by hand](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) on the pull request's branch. A manual run needs write access. It checks the newest commit that the branch has at that moment, so put the commit that each run shows into the description.
 - **Pull request from a fork:** GitHub publishes no preview for a fork, so look at the pages with `venv/bin/mkdocs serve`. A manual run takes a branch or a tag of this repository, never a fork's branch. For a fork's pull request into another branch than `main`, the results from your PC are therefore the only ones.
 
@@ -57,7 +60,7 @@ The preview site is at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`. 
 
 - **Code excerpts:** `--8<-- "{{ diffbot_src_raw }}/path:start:end"` includes lines from diffbot at the commit pinned by `diffbot_src_raw` and `diffbot_src_url` in `mkdocs.yml`. When you repin, check that every range still covers the code the text describes, including `hl_lines`.
 - **Figures:** `scripts/figures/*.py` write inline SVG to `includes/*.html`, with the site's light and dark colors. Edit the script and regenerate. A figure's example values can be defined in its script; measured data it plots goes in `scripts/figures/data/`.
-- **Interactive figures:** the same, plus behavior in `docs/custom_theme/js/interactive/` (ES modules, loaded by `docs/custom_theme/main.html` only on pages that have the figure's `data-ix` marker). The include carries the figure's values and a static version. Keep both working: the unit tests (`python -m unittest discover -s tests`) check the include against its script, and the browser tests (`tests/browser/`, see CONTRIBUTING.md) open the built page. Serve libraries from the site, pinned, never from another host.
+- **Interactive figures:** the same, plus behavior in `docs/custom_theme/js/interactive/` (ES modules, loaded by `docs/custom_theme/main.html` only on pages that have the figure's `data-ix` marker). The include carries the figure's values and a static version. Keep both working. The unit tests check the include against its script. The [browser tests](docs/development/interactive-figures.md#run-the-tests) open the built page in a separate run. Serve libraries from the site, pinned, never from another host.
 - **Glossary:** `includes/glossary.yml` feeds the hover definitions on every page (`hooks/glossary.py`) and the Glossary page. A term's `link` points to the page that explains it.
 - **Links:** `includes/links.md` is appended to every page and holds the reference definitions for part and book links (Amazon.com and Amazon.de). Reuse them, and mark such links as affiliate links on the page.
 - **Math** is KaTeX (`$…$`, `$$…$$`); diagrams are Mermaid fences.
@@ -145,8 +148,8 @@ The scripts (`scripts/`, `hooks/`, `macros/`), the tests (`tests/`) and the them
 - **Python:** PEP 8 with the settings of ROS 2's `ament_flake8`, PEP 257 docstrings (a function's first line is a command), type hints on every function, tests included (`-> None`). Python 3.12, as in CI.
 - **Figure scripts:** a new figure script takes its common helpers from `scripts/figures/board_drawings.py` instead of copying them: `escape()`, `style_element()`, `svg_element()` with its arrowhead marker or a figure's own markers, the class `Drawing` with `number_disc()` for a numbered disc, `figure_element()` for drawings side by side under one caption, `tab_set()` with `Tab` for a set of tabs, `svg_subscript()`, and the drawings of the robots' boards. A helper that a second script needs moves there too. `pid_figures.py`, `low_level_figures.py` and `firmware_unit_tests_figures.py` use the module. `localization_figures.py`, `control_systems_figures.py` and `geometry_test_figures.py` are older and still define their own `escape()`, `style_element()` and `Figure`. A new figure script starts each include that it writes with a comment that names the script. The older includes don't have one yet. Write text files with `encoding='utf-8'`.
 - **JavaScript:** the same rules for functions and names, and no new globals. Libraries are served from the site, each under a name with its version, such as `katex-0.19.0`.
-- **Tests:** a name says the subject, the observable result and the condition. Leave out the condition when the name is clear without it, as in `test_a_valid_catalog_has_no_errors`. One behavior per test, named values instead of bare numbers, and helpers that assert are called `assert_…`. Older tests keep their names until they change. `venv/bin/python -m unittest discover -s tests -v` runs the tests.
-- **Tests for new logic:** new logic in Python comes with a unit test that CI runs. CI runs the unit tests only for a pull request into `main` ([Checks on a pull request](#checks-on-a-pull-request)). For any other pull request, run them on your PC and put the result into the description. The browser job tests the interactive figure in headless Chromium. For other theme interactions, record the manual browser checks in the pull request.
+- **Tests:** a name says the subject, the observable result and the condition. Leave out the condition when the name is clear without it, as in `test_a_valid_catalog_has_no_errors`. One behavior per test, named values instead of bare numbers, and helpers that assert are called `assert_…`. Older tests keep their names until they change. `venv/bin/python -m unittest discover -s tests -v` runs the unit tests. Run the browser tests separately after the strict build ([Commands](#commands)).
+- **Tests for new logic:** new logic in Python comes with a unit test that CI runs. For pull requests, only those into `main` trigger both suites ([Checks on a pull request](#checks-on-a-pull-request)). On a stacked pull request, run both on your PC and report the results. The `browser` job tests the interactive figure in headless Chromium. For other theme interactions, record the manual browser checks in the pull request.
 
 ### Check the Python style
 

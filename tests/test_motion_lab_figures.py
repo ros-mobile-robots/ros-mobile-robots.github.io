@@ -10,14 +10,14 @@ import re
 import sys
 from typing import Any
 from typing import Dict
-from typing import List
-from typing import Tuple
+from typing import NamedTuple
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
 
 import motion_lab_figures as figures  # noqa: E402
+from motion_lab_figures import PixelPoint  # noqa: E402
 
 # The model's results are exact up to floating-point rounding
 PLACES = 9
@@ -88,11 +88,6 @@ def turned_check() -> figures.Check:
     return next(check for check in checks.each_view if check.quantity is figures.Quantity.TURNED)
 
 
-def pixel_points(*pairs: Tuple[float, float]) -> List[figures.PixelPoint]:
-    """Return the drawing's points of (x, y) pairs in px."""
-    return [figures.PixelPoint(x, y) for x, y in pairs]
-
-
 def simulate_remo_with_settings(command: figures.CommandKind, **settings: int) -> figures.Drive:
     """Return Remo's drive of a command with some settings changed."""
     return figures.simulate(REMO, figures.COMMANDS[command], figures.Settings(**settings))
@@ -128,7 +123,7 @@ class TestGuidedExamples(unittest.TestCase):
         example = example_with_key('offset')
         drive = figures.example_drive(example)
         offset = example.settings.offset_mm / 1000
-        # A point at the distance d from the pivot moves along a chord of 2 d sin(angle / 2)
+        # The point follows an arc. Its endpoints are a chord of 2 d sin(angle / 2) apart.
         chord = 2 * offset * math.sin(TURN.angle / 2)
         self.assertAlmostEqual(math.hypot(drive.model.forward, drive.model.left), chord,
                                places=PLACES)
@@ -241,6 +236,9 @@ class TestOtherDrives(unittest.TestCase):
 
     def test_a_frame_behind_the_axle_drives_as_far_as_the_axle(self) -> None:
         drive = other_drive(example_with_key('offset'))
+        axle = figures.relative_motion(drive.samples[0].axle, drive.samples[-1].axle)
+        self.assertAlmostEqual(drive.model.forward, axle.forward, places=PLACES)
+        self.assertAlmostEqual(drive.model.left, axle.left, places=PLACES)
         self.assertAlmostEqual(drive.model.forward, FORWARD.distance, places=PLACES)
         self.assertAlmostEqual(drive.model.left, 0.0, places=PLACES)
         self.assertEqual(figures.failing_checks(figures.CommandKind.FORWARD, drive), [])
@@ -385,13 +383,13 @@ class TestArcAnswerTexts(unittest.TestCase):
 
     COMMANDED_END = end_of_arc(ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
-    def test_the_radius_answer_states_the_smaller_angle_and_the_arc_that_is_left(self) -> None:
+    def test_the_radius_answer_states_the_smaller_angle_and_the_gap(self) -> None:
         example = example_with_key('radius')
         true_angle = ARC_ANGLE / (example.settings.radius_percent / 100)
-        left = math.dist(end_of_arc(ARC_CIRCLE_RADIUS, true_angle), self.COMMANDED_END)
+        gap = math.dist(end_of_arc(ARC_CIRCLE_RADIUS, true_angle), self.COMMANDED_END)
         answer = formatted_arc_answer(example)
-        self.assertIn(f'it turns {true_angle:.3f} rad instead of {ARC_ANGLE:.3f} rad', answer)
-        self.assertIn(f'which ends {left * 100:.1f} cm further on', answer)
+        self.assertIn(f'It turns {true_angle:.3f} rad instead of {ARC_ANGLE:.3f} rad', answer)
+        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
 
     def test_the_separation_answer_states_the_smaller_angle_and_the_gap(self) -> None:
         example = example_with_key('separation')
@@ -399,10 +397,11 @@ class TestArcAnswerTexts(unittest.TestCase):
         gap = math.dist(end_of_arc(ARC_CIRCLE_RADIUS / factor, ARC_ANGLE * factor),
                         self.COMMANDED_END)
         answer = formatted_arc_answer(example)
-        self.assertIn(f'that difference is {100 - example.settings.separation_percent} % too'
-                      ' small', answer)
-        self.assertIn(f'it turns {ARC_ANGLE * factor:.3f} rad instead of {ARC_ANGLE:.3f} rad and'
-                      f' ends {gap * 100:.1f} cm from where the odometry says', answer)
+        self.assertIn(f'wheel speeds is {100 - example.settings.separation_percent} % too small',
+                      answer)
+        self.assertIn(f'It turns {ARC_ANGLE * factor:.3f} rad instead of {ARC_ANGLE:.3f} rad',
+                      answer)
+        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
 
     def test_the_offset_answer_states_the_gap_and_the_angle_of_both_views(self) -> None:
         example = example_with_key('offset')
@@ -410,8 +409,8 @@ class TestArcAnswerTexts(unittest.TestCase):
         frame_end = turned_about(figures.GroundPoint(0.0, 0.0), center, ARC_ANGLE)
         gap = math.dist(frame_end, self.COMMANDED_END)
         answer = formatted_arc_answer(example)
-        self.assertIn(f'ends {gap * 100:.1f} cm from where the odometry says', answer)
-        self.assertIn(f'Only the angle agrees: {ARC_ANGLE:.3f} rad in both views.', answer)
+        self.assertIn(f'{gap * 100:.1f} cm from the position the odometry reports', answer)
+        self.assertIn(f'Both views show a turn of {ARC_ANGLE:.3f} rad.', answer)
 
     def test_the_contact_answer_states_both_separations_the_angle_and_the_gap(self) -> None:
         example = example_with_key('contact')
@@ -423,14 +422,15 @@ class TestArcAnswerTexts(unittest.TestCase):
         answer = formatted_arc_answer(example)
         self.assertIn(f'{contact_separation:.3f} m apart instead of {wheels.separation:.3f} m',
                       answer)
-        self.assertIn(f'The robot turns {ARC_ANGLE * share:.3f} rad instead of {ARC_ANGLE:.3f}'
-                      f' rad and ends {gap * 100:.1f} cm from where the odometry says', answer)
+        self.assertIn(f'turns {ARC_ANGLE * share:.3f} rad instead of the {ARC_ANGLE:.3f} rad'
+                      ' reported by the odometry', answer)
+        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
 
     def test_the_tracking_answer_states_the_share_of_the_arc_and_its_angle(self) -> None:
         example = example_with_key('tracking')
         share = example.settings.tracking_percent / 100
         answer = formatted_arc_answer(example)
-        self.assertIn(f'covers {example.settings.tracking_percent} % of the arc: it turns'
+        self.assertIn(f'covers {example.settings.tracking_percent} % of the arc. It turns'
                       f' {ARC_ANGLE * share:.3f} rad instead of {ARC_ANGLE:.3f} rad', answer)
 
 
@@ -474,14 +474,19 @@ class TestChecks(unittest.TestCase):
         self.assertGreater(abs(drive.model.forward - forward.expected), forward.tolerance)
         self.assertNotIn('forward, true pose', figures.failing_checks(kind, drive))
 
-    def test_the_turn_test_catches_a_separation_off_by_more_than_the_stated_share(self) -> None:
-        share = int(figures.check_text_values(figures.CommandKind.TURN)['agreement_share'])
+    def test_the_ideal_turn_agreement_passes_at_six_percent_error_and_fails_at_seven(
+        self,
+    ) -> None:
         agreement = 'odometry and true pose, turned'
         turn = figures.CommandKind.TURN
-        inside = simulate_remo_with_settings(turn, separation_percent=100 - (share - 1))
-        outside = simulate_remo_with_settings(turn, separation_percent=100 - share)
+        passing_error, failing_error = 6, 7
+        inside = simulate_remo_with_settings(turn, separation_percent=100 - passing_error)
+        outside = simulate_remo_with_settings(turn, separation_percent=100 - failing_error)
         self.assertNotIn(agreement, figures.failing_checks(turn, inside))
         self.assertIn(agreement, figures.failing_checks(turn, outside))
+        answer = formatted_answer(example_with_key('separation'))
+        self.assertIn(f'passes with a separation error of {passing_error} % and fails at'
+                      f' {failing_error} %', answer)
 
 
 class TestKinematics(unittest.TestCase):
@@ -557,25 +562,26 @@ class TestDrawing(unittest.TestCase):
     """The static drawing's helpers: straight runs, the reach and the grid."""
 
     def test_a_straight_run_keeps_only_its_ends(self) -> None:
-        points = pixel_points((0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 1.0))
-        self.assertEqual(
-            figures.without_straight_runs(points), pixel_points((0.0, 0.0), (2.0, 0.0), (3.0, 1.0))
-        )
+        start = PixelPoint(0.0, 0.0)
+        bend = PixelPoint(2.0, 0.0)
+        end = PixelPoint(3.0, 1.0)
+        points = [start, PixelPoint(1.0, 0.0), bend, end]
+        self.assertEqual(figures.without_straight_runs(points), [start, bend, end])
 
     def test_a_point_off_the_line_by_more_than_a_tenth_of_a_pixel_stays(self) -> None:
-        points = pixel_points((0.0, 0.0), (1.0, 0.2), (2.0, 0.0))
+        points = [PixelPoint(0.0, 0.0), PixelPoint(1.0, 0.2), PixelPoint(2.0, 0.0)]
         self.assertEqual(figures.without_straight_runs(points), points)
 
     def test_a_path_that_turns_back_keeps_its_turning_point(self) -> None:
-        points = pixel_points((0.0, 0.0), (2.0, 0.0), (1.0, 0.0))
+        points = [PixelPoint(0.0, 0.0), PixelPoint(2.0, 0.0), PixelPoint(1.0, 0.0)]
         self.assertEqual(figures.without_straight_runs(points), points)
 
     def test_a_path_that_returns_to_its_start_keeps_its_far_point(self) -> None:
-        points = pixel_points((0.0, 0.0), (1.0, 0.0), (0.0, 0.0))
+        points = [PixelPoint(0.0, 0.0), PixelPoint(1.0, 0.0), PixelPoint(0.0, 0.0)]
         self.assertEqual(figures.without_straight_runs(points), points)
 
     def test_a_single_point_stays_a_single_point(self) -> None:
-        point = pixel_points((0.0, 0.0))
+        point = [PixelPoint(0.0, 0.0)]
         self.assertEqual(figures.without_straight_runs(point), point)
 
     def test_the_reach_takes_in_the_outer_wheel_edge_of_a_wider_configured_outline(self) -> None:
@@ -615,6 +621,16 @@ def include_data(text: str) -> Dict[str, Any]:
         raise ValueError('the include has no data')
     data: Dict[str, Any] = json.loads(match.group(1))
     return data
+
+
+class PinnedCheck(NamedTuple):
+    """One comparison in test_drive.py at f5f282e, in the order the test runs it."""
+
+    view: str
+    quantity: str
+    expected: float
+    tolerance: float
+    unit: str
 
 
 class TestInclude(unittest.TestCase):
@@ -689,7 +705,47 @@ class TestInclude(unittest.TestCase):
             'allowed': '0.6 ± 0.1 m',
         })
 
-    def test_include_carries_no_expected_results_for_the_tests(self) -> None:
+    def test_all_check_targets_tolerances_and_units_match_test_drive_py(self) -> None:
+        # The loops in test_forward and test_turn compare odometry first, then the true pose.
+        views = ('odometry', 'model')
+        forward = [check for view in views for check in (
+            PinnedCheck(view, 'forward', 0.6, 0.1, 'm'),
+            PinnedCheck(view, 'left', 0.0, 0.1, 'm'),
+            PinnedCheck(view, 'turned', 0.0, 0.2, 'rad'),
+        )]
+        forward.append(PinnedCheck('agreement', 'forward', 0.0, 0.03, 'm'))
+        turn = [check for view in views for check in (
+            PinnedCheck(view, 'turned', 1.5, 0.3, 'rad'),
+            PinnedCheck(view, 'distance', 0.0, 0.02, 'm'),
+        )]
+        turn.append(PinnedCheck('agreement', 'turned', 0.0, 0.1, 'rad'))
+        checks = include_data(self.include)['checks']
+        for kind, expected in {'forward': forward, 'turn': turn}.items():
+            for row, check in zip(checks[kind], expected, strict=True):
+                with self.subTest(drive=kind, row=row['name']):
+                    self.assertEqual(row['view'], check.view)
+                    self.assertEqual(row['quantity'], check.quantity)
+                    self.assertAlmostEqual(row['expected'], check.expected, places=PLACES)
+                    self.assertEqual(row['tolerance'], check.tolerance)
+                    self.assertEqual(row['unit'], check.unit)
+
+    def test_the_time_slider_has_one_step_per_interval_between_poses(self) -> None:
+        for example in figures.EXAMPLES:
+            for kind in figures.CommandKind:
+                drive = figures.example_drive(example, kind)
+                self.assertIn(f'class="ix-scrub" min="0" max="{len(drive.samples) - 1}"',
+                              self.include)
+
+    def test_the_page_and_include_use_the_same_diffbot_revision(self) -> None:
+        config = (ROOT / 'mkdocs.yml').read_text(encoding='utf-8')
+        self.assertIn(f'  motion_lab_src_url: {figures.SOURCE_URL}', config.splitlines())
+        self.assertEqual(include_data(self.include)['source'], figures.SOURCE_COMMIT)
+
+    def test_the_caption_states_the_extra_allowance_in_both_units(self) -> None:
+        self.assertIn('adds 0.000000001 m or 0.000000001 rad to each tolerance', self.include)
+        self.assertIn('The simulation test uses the stated tolerances alone.', self.include)
+
+    def test_the_include_has_no_data_expected_attribute(self) -> None:
         self.assertNotIn('data-expected', self.include)
 
     def test_include_offers_the_arc_as_the_third_command(self) -> None:
@@ -711,12 +767,13 @@ class TestInclude(unittest.TestCase):
     def test_include_holds_the_hint_for_a_drive_without_checks_after_the_check_table(
         self,
     ) -> None:
-        hint = re.search(r'</tbody></table><p class="ix-no-checks" hidden>(.*?)</p></div>',
-                         self.include)
+        self.assertEqual(self.include.count('class="ix-no-checks"'), 1)
+        hint = re.search(r'<tbody class="ix-check-rows"></tbody></table>'
+                         r'<p class="ix-no-checks" hidden>(.*?)</p></div>', self.include)
         if hint is None:
             raise AssertionError('the include has no hint after the check table')
         self.assertIn('The simulation test drives no arc.', hint.group(1))
-        self.assertIn('its own prediction only, not a test', hint.group(1))
+        self.assertIn('The figure predicts the motion along the arc.', hint.group(1))
 
     def test_each_example_asks_about_the_arc_in_the_live_figure_only(self) -> None:
         for example in figures.EXAMPLES:
