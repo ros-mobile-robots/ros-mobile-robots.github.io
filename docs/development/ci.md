@@ -69,15 +69,19 @@ The [file selection step]({{ sim_video_src_url }}/.github/workflows/sim_video.ym
 
 How do the camera images become a checked video? Trace the saved JPEGs and the driver's start and end marks through simulation shutdown, encoding, checks and publication in the output folder.
 
+<figure markdown>
+
 ```mermaid
-flowchart TD
-    accTitle: From Gazebo frames to a checked video
+graph TD
     camera["Saved JPEGs"] --> stop["Stop simulation"]
     driver["Drive marks"] --> stop
     stop --> clip["Select and encode frames"]
     clip --> check["Check stream and decode"]
     check --> publish["Publish MP4, JSON and credit"]
 ```
+
+<figcaption>From Gazebo frames to a checked video</figcaption>
+</figure>
 
 The [main function of `record_drive_video.sh`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L352-L364) shows where the simulation stops and when the files become available.
 
