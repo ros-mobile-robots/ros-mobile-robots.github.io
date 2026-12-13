@@ -220,22 +220,38 @@ ros@fjp.at.
 _Are we allowed to use Insiders under the same terms and conditions as
 DiffBot and Remo?_
 
-Yes. Whether you're an individual or a company, you may use _DiffBot and Remo
-Insiders_ precisely under the same terms as DiffBot and Remo, which are given
-by the [BSD 3-Clause License], except for the wheel model described below. However, we kindly ask you to respect the following
-guidelines:
+Yes, for Insiders code covered by the [BSD 3-Clause License]. You may use
+that code in public, private or commercial projects under the terms of the
+license. The license doesn't cover the [wheel model](#wheel-model).
 
-- Please __don't distribute the source code__ of Insiders. You may freely use
-  it for public, private or commercial projects, except for the wheel model described below, privately fork or mirror it,
-  but please don't make the source code public, as it would counteract the 
-  sponsorware strategy.
+- You may fork or mirror the Insiders source code privately. Please
+  __don't distribute the source code__ so that sponsors get early access
+  to new features.
 
 - If you cancel your subscription, you're automatically removed as a
   collaborator and will miss out on all future updates of Insiders. However, you
   may __use the latest version__ that's available to you __as long as you like__.
   Just remember that [GitHub deletes private forks].
 
-The wheel model is an exception to the BSD 3-Clause License. It's the wheel of DiffBot and Remo, [Wheel D65x25](https://grabcad.com/library/wheel-d65x25-1) by KlimukVI from GrabCAD, in Insiders the file `meshes/components/wheel.stl`. GrabCAD's terms apply to it. You may share it for non-commercial use if you credit KlimukVI and link to the model. Commercial use of the wheel model needs KlimukVI's explicit permission and credit to both GrabCAD and KlimukVI ([How can models be used and shared?](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared)). This exception doesn't change the BSD permissions for the rest of Insiders. Sponsorship doesn't grant commercial rights to the wheel model.
+#### Wheel model
+
+DiffBot and Remo use [Wheel D65x25](https://grabcad.com/library/wheel-d65x25-1)
+by GrabCAD user KlimukVI. In Remo Insiders, the file is
+`meshes/components/wheel.stl`.
+
+Keep the Insiders STL and any model data made from it private. This includes
+meshes converted to other formats or embedded in other files. To show someone
+where to get the wheel, send a link to [DiffBot's public copy](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/meshes/components/wheel.stl).
+
+For non-commercial public use, such as showing a rendered image in a class
+presentation, [GrabCAD's terms](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared)
+require credit to the creator and a link to the original model.
+
+Commercial use of the wheel model requires the creator's explicit permission
+and credit to both GrabCAD and the creator. Sponsorship doesn't grant
+commercial rights to the wheel model.
+
+The wheel's terms leave the licenses of other files unchanged.
 
   [BSD 3-Clause License]: https://github.com/ros-mobile-robots/diffbot/blob/noetic-devel/LICENSE
   [GitHub deletes private forks]: https://docs.github.com/en/github/setting-up-and-managing-your-github-user-account/removing-a-collaborator-from-a-personal-repository
