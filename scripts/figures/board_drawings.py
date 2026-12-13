@@ -67,6 +67,11 @@ class Box(NamedTuple):
     width: float
     height: float
 
+    @property
+    def bottom(self) -> float:
+        """Return the y coordinate of the box's lower edge."""
+        return self.y + self.height
+
 
 def point_beyond(start: Point, end: Point, distance: float) -> Point:
     """Return the point that lies distance beyond end on the line from start to end."""

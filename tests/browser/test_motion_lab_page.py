@@ -101,11 +101,13 @@ MARKER_CENTERS = """figure => {
 # The number of parts that a reader sees: displayed, and not hidden by CSS visibility either
 VISIBLE_COUNT = """parts => parts.filter(
     (part) => part.checkVisibility({ visibilityProperty: true, opacityProperty: true })).length"""
-# Check the actual header boxes and their ancestors. A clipped header can have a normal width.
-VISIBLE_HEADERS = """headers => headers.filter(header => {
-    if (!header.checkVisibility({visibilityProperty: true, opacityProperty: true})) return false;
-    const box = header.getBoundingClientRect();
-    for (let parent = header.parentElement; parent; parent = parent.parentElement) {
+# Both the wide headings and the narrow cards must fit inside clipping ancestors.
+VISIBLE_BOX = """element => {
+    if (!element.checkVisibility({visibilityProperty: true, opacityProperty: true})) return false;
+    const box = element.getBoundingClientRect();
+    const ownStyle = getComputedStyle(element);
+    if (ownStyle.clip !== 'auto' || ownStyle.clipPath !== 'none') return false;
+    for (let parent = element.parentElement; parent; parent = parent.parentElement) {
         const style = getComputedStyle(parent);
         if (style.clip !== 'auto' || style.clipPath !== 'none') return false;
         // A reader can scroll the page to a table unless the dialog locks that axis.
@@ -124,14 +126,29 @@ VISIBLE_HEADERS = """headers => headers.filter(header => {
                 || box.bottom > top + parent.clientHeight + 1)) return false;
     }
     return box.width > 0 && box.height > 0;
-}).map(header => header.innerText.trim())"""
-# In the narrow layout the generated labels take the place of the clipped column headings.
-CARD_LABELS = """cells => cells.map(cell => {
-    const label = getComputedStyle(cell, '::before');
-    if (label.display !== 'block' || label.visibility !== 'visible' || label.opacity === '0'
-            || parseFloat(label.fontSize) === 0 || label.clip !== 'auto') return null;
-    return label.content.replace(/^"|"$/g, '');
-})"""
+}"""
+VISIBLE_HEADERS = """headers => headers.filter(""" + VISIBLE_BOX + """)
+    .map(header => header.innerText.trim())"""
+# A card's generated label is a block before the value. The gap above the value's first
+# text rectangle must hold the label even if the pseudo-element's computed height is auto.
+CARD_LABELS = """cells => {
+    const visibleBox = """ + VISIBLE_BOX + """;
+    return cells.map(cell => {
+        if (!visibleBox(cell) || cell.scrollHeight > cell.clientHeight + 1) return null;
+        const label = getComputedStyle(cell, '::before');
+        const fontSize = parseFloat(label.fontSize);
+        if (label.display !== 'block' || label.visibility !== 'visible' || label.opacity === '0'
+                || label.clip !== 'auto' || label.clipPath !== 'none' || !(fontSize > 0)
+                || parseFloat(label.height) < fontSize || parseFloat(label.width) <= 0) {
+            return null;
+        }
+        const value = document.createRange();
+        value.selectNodeContents(cell);
+        const labelSpace = value.getBoundingClientRect().top - cell.getBoundingClientRect().top;
+        if (labelSpace < fontSize) return null;
+        return label.content.replace(/^"|"$/g, '');
+    });
+}"""
 CUT_CELLS = """cells => cells.filter(cell => cell.scrollWidth > cell.clientWidth + 1)
     .map(cell => cell.innerText)"""
 # The text of the element that describes the live drawing for screen readers
@@ -405,6 +422,14 @@ def expected_description(drive: figures.Drive, kind: figures.CommandKind, sample
     )
 
 
+def live_drawing_scale(
+    page: Page, drive: figures.Drive, inputs: figures.ModelInputs
+) -> figures.DrawingScale:
+    """Map the drive's ground coordinates to pixels at the live drawing's width."""
+    width = page.eval_on_selector(f'{FIGURE} .ix-live-plot', 'svg => svg.viewBox.baseVal.width')
+    return figures.drawing_scale(width, drive.samples, figures.outline_reach_metres(inputs))
+
+
 def expected_marker_centers(
     page: Page, drive: figures.Drive, inputs: figures.ModelInputs, sample: int
 ) -> MarkerCenters:
@@ -412,8 +437,7 @@ def expected_marker_centers(
 
     The script's scale for the live drawing's width maps the sample's poses to pixels.
     """
-    width = page.eval_on_selector(f'{FIGURE} .ix-live-plot', 'svg => svg.viewBox.baseVal.width')
-    scale = figures.drawing_scale(width, drive.samples, figures.outline_reach_metres(inputs))
+    scale = live_drawing_scale(page, drive, inputs)
     shown = drive.samples[sample]
     return MarkerCenters(
         odometry=scale.to_pixels(shown.odometry.position),
@@ -512,8 +536,8 @@ class SimulationTestPageCase(unittest.TestCase):
         return opened
 
 
-class TestMotionLabPage(SimulationTestPageCase):
-    """The figure in the page: it starts, shows the script's numbers, and falls back."""
+class MotionLabPageCase(SimulationTestPageCase):
+    """Shared checks for the page tests grouped on Interactive Figures."""
 
     def shown_example_drives(self) -> Iterator[ShownDrive]:
         """Open the figure once and show each example's drives at their end, in turn.
@@ -579,8 +603,9 @@ class TestMotionLabPage(SimulationTestPageCase):
         cards = page.eval_on_selector(
             first_row, 'row => getComputedStyle(row).display === "grid"')
         if table != MOTION_TABLE and cards:
-            labels = page.eval_on_selector_all(f'{table.body} td[data-label]', CARD_LABELS)
-            self.assertEqual(labels, ['Allowed', 'This drive'] * table.row_count)
+            cells = f'{table.body} td:is(:nth-child(2), :nth-child(3))'
+            labels = page.eval_on_selector_all(cells, CARD_LABELS)
+            self.assertEqual(labels, list(table.headings[1:3]) * table.row_count)
         else:
             headers = f'{table.selector} thead th'
             self.assertEqual(page.eval_on_selector_all(headers, CUT_CELLS), [])
@@ -657,6 +682,10 @@ class TestMotionLabPage(SimulationTestPageCase):
             result = PASSES if figures.passes(row.check, value) else FAILS
             self.assertEqual(shown.result, result, f'{message}, {row.name}')
 
+
+class TestLoadingAndFallback(MotionLabPageCase):
+    """Loading and fallback in the interactive figure."""
+
     def test_figure_starts_without_page_errors(self) -> None:
         log = self.open_live_figure().log
         self.assertEqual(log.errors, [])
@@ -665,7 +694,7 @@ class TestMotionLabPage(SimulationTestPageCase):
         log = self.open_live_figure().log
         self.assertLessEqual(set(log.other_hosts), SITE_HOSTS)
 
-    def test_the_contributor_page_loads_neither_the_figure_module_nor_its_styles(self) -> None:
+    def test_the_guide_shows_the_flow_without_the_live_module_or_stylesheet_tags(self) -> None:
         opened = open_page(self.browser, self.base, '/development/interactive-figures/')
         self.addCleanup(opened.context.close)
         page = opened.page
@@ -677,6 +706,181 @@ class TestMotionLabPage(SimulationTestPageCase):
         page = self.open_live_figure().page
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-static'))
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-live-plot'))
+
+    def test_static_version_stays_without_javascript_also_on_paper(self) -> None:
+        page = self.open_simulation_test_page(javascript=False).page
+        for media in BOTH_MEDIA:
+            with self.subTest(media=media):
+                page.emulate_media(media=media)
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
+                self.assertEqual(
+                    page.eval_on_selector_all(f'{FIGURE} .ix-answer', VISIBLE_COUNT),
+                    len(figures.EXAMPLES))
+                self.assertEqual(
+                    page.eval_on_selector_all(f'{FIGURE} [data-live]', VISIBLE_COUNT), 0)
+                # The introduction asks for no control that the static version lacks
+                self.assertNotIn('Press Play', page.inner_text(f'{FIGURE} .ix-steps'))
+
+    def test_static_version_stays_when_a_script_fails_to_load(self) -> None:
+        for missing in ('motion-lab.js', 'diffdrive.js'):
+            with self.subTest(missing=missing):
+                opened = self.open_simulation_test_page(blocked=(missing,))
+                page = opened.page
+                # The page has asked for the file, and its modules have settled
+                page.wait_for_load_state('networkidle')
+                self.assertTrue(any(path.endswith(missing) for path in opened.log.blocked))
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
+                self.assertEqual(
+                    page.eval_on_selector_all(f'{FIGURE} .ix-answer', VISIBLE_COUNT),
+                    len(figures.EXAMPLES))
+
+    def test_paper_shows_the_static_drawing_with_its_own_notes(self) -> None:
+        # Printed after the reader moved on to an example whose drive draws the axle's midpoint
+        drawing = figures.static_drawing()
+        page = self.open_live_figure().page
+        open_example(page, 'offset')
+        page.emulate_media(media=PRINT)
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
+        self.assertFalse(page.is_visible(f'{FIGURE} .ix-live-plot'))
+        notes = page.inner_text(f'{FIGURE} .ix-plotnote')
+        for note in (drawing.grid_note, drawing.time_note, drawing.example_note):
+            self.assertIn(note, notes)
+        self.assertFalse(page.is_visible(f'{FIGURE} .ix-legend [data-view="axle"]'))
+        self.assertEqual(
+            page.eval_on_selector_all(f'{FIGURE} .ix-answer:not([data-live])', VISIBLE_COUNT),
+            len(figures.EXAMPLES))
+
+
+class TestNumbers(MotionLabPageCase):
+    """Numbers in the interactive figure."""
+
+    def test_shown_results_follow_a_changed_value(self) -> None:
+        slider = slider_for('radius_percent')
+        example = figures.EXAMPLES[0]
+        kind = example.command
+        changed = figures.simulate(
+            REMO, figures.COMMANDS[kind], example.settings._replace(radius_percent=slider.lowest)
+        )
+        rows = figures.check_rows(kind)
+        passing = len(rows) - len(figures.failing_checks(kind, changed))
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(f'{FIGURE} .ix-play')
+        open_settings(page)
+        set_slider(page, slider, slider.lowest)
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(LAST_SAMPLE))
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
+        summary = page.inner_text(f'{FIGURE} .ix-summary')
+        self.assertIn(f'In the model, the robot drives {shown_decimal(changed.model.forward)} m.',
+                      summary)
+        self.assertIn(f'{passing} of {len(rows)} checks pass.', summary)
+
+    def test_each_drive_shows_its_example_answer(self) -> None:
+        for shown in self.shown_example_drives():
+            answer = shown_prompt(shown.example, shown.kind).answer
+            self.assertTrue(shown.page.is_visible(f'{FIGURE} .ix-shown-answer'), shown.name)
+            self.assertTrue(answer, shown.name)
+            self.assertEqual(html_text(shown.page.inner_text(f'{FIGURE} .ix-shown-answer')),
+                             f'What happens: {answer}', shown.name)
+
+    def test_motion_table_matches_the_three_predicted_views(self) -> None:
+        for shown in self.shown_example_drives():
+            self.assert_motion_table_shows(shown.page, shown.drive, shown.name)
+
+    def test_check_table_shows_each_predicted_check(self) -> None:
+        for shown in self.shown_example_drives():
+            self.assert_check_table_shows(shown.page, shown.kind, shown.drive, shown.name)
+
+    def test_a_value_on_a_tolerance_boundary_passes(self) -> None:
+        turned = next(
+            check for check in figures.CHECKS[figures.CommandKind.TURN].each_view
+            if check.quantity is figures.Quantity.TURNED
+        )
+        boundary = turned.expected - turned.tolerance
+        # The wheels reach the share of their speed that ends the turn exactly on the boundary
+        tracking = round(boundary / figures.COMMANDS[figures.CommandKind.TURN].angle * 100)
+        slider = slider_for('tracking_percent')
+        # With reduced motion, Play shows the drive's end and its results at once
+        page = self.open_live_figure(reduced_motion='reduce').page
+        open_settings(page)
+        page.click(f'{FIGURE} .ix-reset')
+        page.click(f'{FIGURE} [data-command="turn"]')
+        set_slider(page, slider, tracking)
+        page.click(f'{FIGURE} .ix-play')
+        row = next(row for row in shown_check_rows(page) if row.name == 'turned, true pose')
+        self.assertEqual(row.value, f'{boundary:.3f} rad')
+        self.assertEqual(row.result, PASSES)
+
+    def test_a_value_that_rounding_puts_beyond_a_boundary_passes_as_in_the_script(self) -> None:
+        # A radius 20 % too big ends the drive at 0.5 m, a rounding error below 0.6 − 0.1 m. The
+        # script passes it with its rounding allowance, which the page takes from the include
+        kind = figures.CommandKind.FORWARD
+        radius = slider_for('radius_percent')
+        settings = figures.DEFAULT_SETTINGS._replace(radius_percent=BOUNDARY_RADIUS_PERCENT)
+        drive = figures.simulate(REMO, figures.COMMANDS[kind], settings)
+        self.assertNotIn('forward, true pose', figures.failing_checks(kind, drive))
+        page = self.open_live_figure(reduced_motion='reduce').page
+        open_settings(page)
+        set_slider(page, radius, BOUNDARY_RADIUS_PERCENT)
+        page.click(f'{FIGURE} .ix-play')
+        row = next(row for row in shown_check_rows(page) if row.name == 'forward, true pose')
+        self.assertEqual(row, ShownCheckRow('forward, true pose', '0.6 ± 0.1 m',
+                                            '0.500 m', PASSES))
+        self.assertIn('the robot drives 0.500 m.', page.inner_text(f'{FIGURE} .ix-summary'))
+
+    def test_offset_turn_distance_shows_why_fourteen_mm_passes_and_fifteen_fails(self) -> None:
+        page = self.open_live_figure().page
+        open_example(page, 'offset')
+        open_settings(page)
+        set_scrubber_step(page, LAST_SAMPLE)
+        page.clock.install(time=0)
+        page.clock.pause_at(CLOCK_STANDS_AT_MS)
+        name = 'distance from the start, true pose'
+        # Chord = 2 * offset * sin(0.75). At 15 mm three decimals would suggest equality.
+        cases = {
+            14: ShownCheckRow(name, '0 ± 0.02 m', '0.019 m', PASSES),
+            15: ShownCheckRow(name, '0 ± 0.02 m', '0.0204 m', FAILS),
+        }
+        for offset_mm, expected in cases.items():
+            with self.subTest(offset_mm=offset_mm):
+                slider = slider_for('offset_mm')
+                set_slider(page, slider, offset_mm)
+                page.dispatch_event(f'#{slider.element_id}', 'change')
+                page.clock.run_for(AFTER_ANNOUNCE_DELAY_MS)
+                self.assert_rows_visible(page, check_table(figures.CommandKind.TURN))
+                row = next(row for row in shown_check_rows(page) if row.name == name)
+                self.assertEqual(row, expected)
+                distance = f'base_footprint ends {expected.value} from its start.'
+                self.assertIn(distance, page.inner_text(f'{FIGURE} .ix-summary'))
+                self.assertIn(distance, live_region_text(page))
+                self.assertIn(f'base_footprint is {expected.value} from its starting point.',
+                              page.evaluate(DESCRIPTION, FIGURE))
+                self.assertEqual('Failing: distance from the start (true pose).'
+                                 in live_region_text(page), expected.result == FAILS)
+
+    def test_a_failed_agreement_shows_extra_digits_in_both_distances_and_the_gap(self) -> None:
+        # At 96 % speed the odometry reports 0.576 m. A radius 5 % too small gives
+        # 0.576 / 0.95 = 0.606315... m. Three decimals would put the gap at the limit.
+        page = self.open_live_figure(**SMALL_PHONE).page
+        open_settings(page)
+        settings = figures.Settings(radius_percent=95, tracking_percent=96)
+        set_all_sliders(page, settings)
+        page.clock.install(time=0)
+        page.clock.pause_at(CLOCK_STANDS_AT_MS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        page.clock.run_for(AFTER_ANNOUNCE_DELAY_MS)
+        self.assert_tables_cut_no_cell(page, figures.CommandKind.FORWARD)
+        positions = {row.view: row.forward for row in shown_motion_rows(page)}
+        self.assertEqual(positions['odometry'], '0.5760 m')
+        self.assertEqual(positions['true pose (model)'], '0.6063 m')
+        name = 'odometry and true pose, forward'
+        row = next(row for row in shown_check_rows(page) if row.name == name)
+        self.assertEqual(row, ShownCheckRow(name, 'at most 0.03 m apart', '0.0303 m', FAILS))
+        self.assertIn('0.0303 m apart', live_region_text(page))
+        self.assertIn('the robot drives 0.6063 m.', live_region_text(page))
+
+
+class TestDrawing(MotionLabPageCase):
+    """Drawing in the interactive figure."""
 
     def test_live_robot_outlines_and_markers_match_the_static_ones_at_the_reference_width(
         self,
@@ -707,20 +911,6 @@ class TestMotionLabPage(SimulationTestPageCase):
                 for live_value, static_value in zip(live_shape, static_shape, strict=True):
                     self.assertAlmostEqual(live_value, static_value, delta=DRAWN_ROUNDING,
                                            msg=str(key))
-
-    def test_every_example_opens_at_the_start_of_its_drive_with_its_results_waiting(
-        self,
-    ) -> None:
-        page = self.open_live_figure().page
-        for index, example in enumerate(figures.EXAMPLES):
-            if index:
-                page.click(f'{FIGURE} .ix-next')
-            self.assertEqual(page.inner_text(f'{FIGURE} .ix-step-count'),
-                             f'Example {index + 1} of {len(figures.EXAMPLES)}')
-            self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0', example.key)
-            for waiting in ('.ix-shown-answer', '.ix-summary', '.ix-motion-rows', '.ix-checks'):
-                self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'),
-                                 f'{example.key}, {waiting}')
 
     def test_the_time_slider_shows_the_examples_drive_before_its_answer(self) -> None:
         # The first example's configured wheel radius is too big: the odometry and the true pose
@@ -754,6 +944,24 @@ class TestMotionLabPage(SimulationTestPageCase):
         expected = expected_marker_centers(page, drive, inputs, LAST_SAMPLE)
         self.assert_markers_at(page, expected, 'at the end')
 
+
+class TestExamples(MotionLabPageCase):
+    """Examples in the interactive figure."""
+
+    def test_every_example_opens_at_the_start_of_its_drive_with_its_results_waiting(
+        self,
+    ) -> None:
+        page = self.open_live_figure().page
+        for index, example in enumerate(figures.EXAMPLES):
+            if index:
+                page.click(f'{FIGURE} .ix-next')
+            self.assertEqual(page.inner_text(f'{FIGURE} .ix-step-count'),
+                             f'Example {index + 1} of {len(figures.EXAMPLES)}')
+            self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0', example.key)
+            for waiting in ('.ix-shown-answer', '.ix-summary', '.ix-motion-rows', '.ix-checks'):
+                self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'),
+                                 f'{example.key}, {waiting}')
+
     def test_a_changed_value_keeps_the_time_and_the_results_waiting(self) -> None:
         slider = slider_for('radius_percent')
         page = self.open_live_figure().page
@@ -762,26 +970,6 @@ class TestMotionLabPage(SimulationTestPageCase):
         self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0')
         for waiting in ('.ix-summary', '.ix-motion-rows', '.ix-checks'):
             self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'), waiting)
-
-    def test_shown_results_follow_a_changed_value(self) -> None:
-        slider = slider_for('radius_percent')
-        example = figures.EXAMPLES[0]
-        kind = example.command
-        changed = figures.simulate(
-            REMO, figures.COMMANDS[kind], example.settings._replace(radius_percent=slider.lowest)
-        )
-        rows = figures.check_rows(kind)
-        passing = len(rows) - len(figures.failing_checks(kind, changed))
-        page = self.open_live_figure(reduced_motion='reduce').page
-        page.click(f'{FIGURE} .ix-play')
-        open_settings(page)
-        set_slider(page, slider, slider.lowest)
-        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(LAST_SAMPLE))
-        self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
-        summary = page.inner_text(f'{FIGURE} .ix-summary')
-        self.assertIn(f'In the model, the robot drives {shown_decimal(changed.model.forward)} m.',
-                      summary)
-        self.assertIn(f'{passing} of {len(rows)} checks pass.', summary)
 
     def test_another_value_hides_the_answer_and_the_examples_button_brings_it_back(self) -> None:
         example = figures.EXAMPLES[0]
@@ -794,62 +982,228 @@ class TestMotionLabPage(SimulationTestPageCase):
         page.click(f'{FIGURE} [data-example="{example.key}"]')
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-shown-answer'))
 
-    def test_changed_values_keep_the_drawing_and_the_controls_in_place(self) -> None:
-        radius = slider_for('radius_percent')
-        separation = slider_for('separation_percent')
-        offset = slider_for('offset_mm')
-        example = figures.EXAMPLES[0]
-        for size in ({'width': 1280, 'height': 900}, PHONE):
-            with self.subTest(width=size['width']):
-                page = self.open_live_figure(reduced_motion='reduce', **size).page
-                page.click(f'{FIGURE} [data-example="{example.key}"]')
-                open_settings(page)
-                plot = f'{FIGURE} .ix-plot'
-                control = f'#{separation.element_id}'
-                plot_top = document_top_px(page, plot)
-                control_top = document_top_px(page, control)
-                changes = {radius: [radius.lowest, radius.highest], offset: [offset.highest]}
-                for slider, values in changes.items():
-                    for value in values:
-                        set_slider(page, slider, value)
-                        self.assertEqual(page.input_value(f'#{slider.element_id}'), str(value))
-                        self.assertEqual(document_top_px(page, plot), plot_top)
-                        self.assertEqual(document_top_px(page, control), control_top)
-
-    def test_table_cells_show_their_whole_text(self) -> None:
-        # The offset turn includes a negative displacement in the left column.
-        for size in ({'width': 1440, 'height': 900}, {'width': 1024, 'height': 800},
-                     {'width': 768, 'height': 900}, {'width': 660, 'height': 900},
-                     PHONE, SMALL_PHONE):
-            with self.subTest(width=size['width']):
-                page = self.open_live_figure(reduced_motion='reduce', **size).page
-                page.click(f'{FIGURE} .ix-play')
-                self.assert_tables_cut_no_cell(page, figures.CommandKind.FORWARD)
-                open_example(page, 'offset')
-                page.click(f'{FIGURE} .ix-play')
-                true_pose = next(row for row in shown_motion_rows(page)
-                                 if row.view == 'true pose (model)')
-                self.assertEqual(true_pose.left, '−0.020 m')
-                self.assert_tables_cut_no_cell(page, figures.CommandKind.TURN)
-
-    def test_header_check_rejects_headings_hidden_by_the_viewport_or_a_container(self) -> None:
+    def test_each_drive_opens_with_its_own_visible_question_and_no_results(self) -> None:
         page = self.open_live_figure(reduced_motion='reduce').page
+        for index, example in enumerate(figures.EXAMPLES):
+            if index:
+                page.click(f'{FIGURE} .ix-next')
+            for kind in figures.example_drive_kinds(example):
+                with self.subTest(example=example.key, drive=kind.value):
+                    page.click(f'{FIGURE} [data-command="{kind.value}"]')
+                    questions = f'{FIGURE} .ix-question'
+                    self.assertEqual(page.eval_on_selector_all(questions, VISIBLE_DRIVES),
+                                     [kind.value])
+                    selected = f'{FIGURE} .ix-current .ix-question[data-drive="{kind.value}"]'
+                    self.assertTrue(page.is_visible(selected))
+                    question = shown_prompt(example, kind).question
+                    self.assertTrue(question)
+                    self.assertEqual(html_text(page.inner_text(selected)), question)
+                    self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0')
+                    for waiting in ('.ix-shown-answer', '.ix-summary'):
+                        self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'), waiting)
+                    self.assertFalse(page.is_visible(MOTION_TABLE.selector))
+                    self.assertFalse(page.is_visible(check_table(kind).selector))
+                    page.click(f'{FIGURE} .ix-play')
+
+    def test_show_what_happens_plays_the_examples_drive_before_revealing_its_answer(
+        self,
+    ) -> None:
+        page = self.open_live_figure().page
+        example = figures.EXAMPLES[0]
+        scrub = f'{FIGURE} .ix-scrub'
+        page.click(f'{FIGURE} [data-example="{example.key}"]')
+        # Right after the click, the drive plays from its start, and the answer and the results
+        # of the drive's end wait
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Pause')
+        self.assertLess(int(page.input_value(scrub)), LAST_SAMPLE)
+        for waiting in ('.ix-shown-answer', '.ix-summary', '.ix-motion-rows', '.ix-checks'):
+            self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'), waiting)
+        drive_ms = figures.COMMANDS[example.command].duration * MILLISECONDS_PER_SECOND
+        page.wait_for_selector(f'{FIGURE} .ix-shown-answer', state='visible',
+                               timeout=drive_ms + START_TIMEOUT_MS)
+        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Play')
+        for shown in ('.ix-summary', '.ix-motion-rows', '.ix-checks'):
+            self.assertTrue(page.is_visible(f'{FIGURE} {shown}'), shown)
+
+    def test_a_shown_answer_stays_when_the_drive_is_scrubbed_back(self) -> None:
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(f'{FIGURE} [data-example="{figures.EXAMPLES[0].key}"]')
+        set_scrubber_step(page, 0)
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-shown-answer'))
+
+    def test_another_drives_end_never_answers_the_examples_question(self) -> None:
+        # Reach the end with other values, go back to the middle, set the example's values again:
+        # the results show, but the question waits for its own drive's end. On each drive
+        example = figures.EXAMPLES[0]
+        slider = slider_for(next(iter(figures.changed_settings(example.settings))))
+        own = getattr(example.settings, slider.setting)
+        for kind in figures.example_drive_kinds(example):
+            with self.subTest(drive=kind.value):
+                page = self.open_live_figure().page
+                page.click(f'{FIGURE} [data-command="{kind.value}"]')
+                open_settings(page)
+                set_slider(page, slider, getattr(figures.DEFAULT_SETTINGS, slider.setting))
+                set_scrubber_step(page, LAST_SAMPLE)
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
+                set_scrubber_step(page, MIDDLE_SAMPLE)
+                set_slider(page, slider, own)
+                self.assertFalse(page.is_visible(f'{FIGURE} .ix-shown-answer'))
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-hint'))
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
+
+    def test_an_answered_example_opens_at_its_end_with_its_answer(self) -> None:
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(f'{FIGURE} [data-example="{figures.EXAMPLES[0].key}"]')
+        page.click(f'{FIGURE} .ix-next')
+        page.click(f'{FIGURE} .ix-previous')
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(LAST_SAMPLE))
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-shown-answer'))
+
+
+class TestPlayback(MotionLabPageCase):
+    """Playback in the interactive figure."""
+
+    def test_play_jumps_to_the_end_without_animation_with_reduced_motion(self) -> None:
+        example = figures.EXAMPLES[0]
+        drive = figures.example_drive(example)
+        page = self.open_live_figure(reduced_motion='reduce').page
+        scrub = f'{FIGURE} .ix-scrub'
+        set_scrubber_step(page, LAST_SAMPLE // 5)
         page.click(f'{FIGURE} .ix-play')
-        # Lock the page with the headings in view, without the dialog's own scroll area.
-        page.locator(f'{MOTION_TABLE.selector} thead').scroll_into_view_if_needed()
-        page.eval_on_selector('html', 'root => root.style.overflow = "hidden"')
-        headers = f'{MOTION_TABLE.selector} thead th'
-        self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS),
-                         list(MOTION_TABLE.headings))
-        # Each change leaves the headings at full size and passes checkVisibility.
-        for css in ('transform: translateY(100vh)', 'height: 1px; overflow: auto',
-                    'clip-path: inset(50%)'):
-            with self.subTest(css=css):
-                page.eval_on_selector(f'{FIGURE} .ix-tables',
-                                      '(tables, css) => tables.style.cssText = css', css)
-                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_COUNT),
-                                 len(MOTION_TABLE.headings))
-                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS), [])
+        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Play')
+        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
+
+    def test_play_at_the_drives_end_shows_its_start_with_reduced_motion(self) -> None:
+        # An example that was played opens at its drive's end. Play then has to show something:
+        # the start, and the next Play the end again. The drawing follows the time slider
+        page = self.open_live_figure(reduced_motion='reduce').page
+        scrub = f'{FIGURE} .ix-scrub'
+        last = len(figures.EXAMPLES) - 1
+        for _ in range(last):
+            page.click(f'{FIGURE} .ix-play')
+            page.click(f'{FIGURE} .ix-next')
+        page.click(f'{FIGURE} .ix-play')
+        page.click(f'{FIGURE} .ix-previous')
+        example = figures.EXAMPLES[last - 1]
+        drive = figures.example_drive(example)
+        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
+        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
+        page.click(f'{FIGURE} .ix-play')
+        self.assertEqual(page.input_value(scrub), '0')
+        self.assert_drawing_shows_sample(page, drive, example.command, FIRST_SAMPLE)
+        page.click(f'{FIGURE} .ix-play')
+        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
+        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
+
+    def test_pressing_the_shown_command_keeps_the_time(self) -> None:
+        example = figures.EXAMPLES[0]
+        page = self.open_live_figure().page
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        page.click(f'{FIGURE} [data-command="{example.command.value}"]')
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'),
+                         str(MIDDLE_SAMPLE))
+
+    def test_a_changed_value_mid_drive_redraws_the_same_time(self) -> None:
+        # Halfway through the first example's drive, the right radius puts the odometry back on
+        # the true pose, at the same time and with the answer still waiting
+        slider = slider_for('radius_percent')
+        page = self.open_live_figure().page
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        open_settings(page)
+        set_slider(page, slider, getattr(figures.DEFAULT_SETTINGS, slider.setting))
+        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'),
+                         str(MIDDLE_SAMPLE))
+        # With the robot's own values, both markers lie on each other, halfway along the drive
+        kind = figures.EXAMPLES[0].command
+        own_drive = figures.simulate(REMO, figures.COMMANDS[kind], figures.DEFAULT_SETTINGS)
+        inputs = figures.model_inputs(REMO, figures.DEFAULT_SETTINGS)
+        at_start = expected_marker_centers(page, own_drive, inputs, FIRST_SAMPLE)
+        halfway = expected_marker_centers(page, own_drive, inputs, MIDDLE_SAMPLE)
+        self.assertGreater(halfway.model.x, at_start.model.x + 1)
+        self.assertAlmostEqual(halfway.odometry.x, halfway.model.x, delta=DRAWN_ROUNDING)
+        self.assert_markers_at(page, halfway, 'halfway')
+        self.assert_drawing_shows_sample(page, own_drive, kind, MIDDLE_SAMPLE)
+        self.assertFalse(page.is_visible(f'{FIGURE} .ix-shown-answer'))
+
+    def test_pause_holds_the_time_and_play_goes_on_from_there(self) -> None:
+        # The page's clock stands still unless the test moves it, so each step's time is known
+        page = self.open_live_figure().page
+        scrub = f'{FIGURE} .ix-scrub'
+        page.clock.install(time=0)
+        page.clock.pause_at(CLOCK_STANDS_AT_MS)
+        page.click(f'{FIGURE} .ix-play')
+        page.clock.run_for(PLAY_BEFORE_PAUSE_MS)
+        page.click(f'{FIGURE} .ix-play')
+        paused = int(page.input_value(scrub))
+        drive_ms = figures.COMMANDS[figures.EXAMPLES[0].command].duration * MILLISECONDS_PER_SECOND
+        sample_ms = drive_ms / LAST_SAMPLE
+        elapsed_min = PLAY_BEFORE_PAUSE_MS - 2 * FRAME_INTERVAL_LIMIT_MS
+        self.assertGreaterEqual(paused, math.floor(elapsed_min / sample_ms))
+        self.assertLessEqual(paused, math.floor(PLAY_BEFORE_PAUSE_MS / sample_ms))
+        page.clock.run_for(PAUSE_OBSERVATION_MS)
+        self.assertEqual(int(page.input_value(scrub)), paused)
+        page.click(f'{FIGURE} .ix-play')
+        page.clock.run_for(RESUME_OBSERVATION_MS)
+        resumed = int(page.input_value(scrub))
+        self.assertGreater(resumed, paused)
+        max_advance = math.floor(RESUME_OBSERVATION_MS / sample_ms)
+        self.assertLessEqual(resumed, paused + max_advance)
+
+    def test_earlier_frame_times_never_reverse_or_stop_playback_even_after_resume(self) -> None:
+        opened = self.open_live_figure()
+        # In a single task, supply frame times on either side of the button handler's clock.
+        # An earlier first frame must establish the baseline, also after pausing.
+        observed = opened.page.eval_on_selector(FIGURE, """figure => {
+            const play = figure.querySelector('.ix-play');
+            const scrub = figure.querySelector('.ix-scrub');
+            const request = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
+            const now = performance.now;
+            let pending;
+            const firstFrameMs = 1000, resumeFrameMs = 2000;
+            const handlerDelayMs = 12, elapsedMs = 100, backwardStepMs = 50;
+            const driveDurationMs = 3000;
+            const runFrameAndReadSample = timestamp => {
+                const callback = pending;
+                pending = undefined;
+                callback(timestamp);
+                return Number(scrub.value);
+            };
+            try {
+                window.requestAnimationFrame = callback => { pending = callback; return 1; };
+                window.cancelAnimationFrame = () => { pending = undefined; };
+                performance.now = () => firstFrameMs + handlerDelayMs;
+                play.click();
+                const start = runFrameAndReadSample(firstFrameMs);
+                const moving = runFrameAndReadSample(firstFrameMs + elapsedMs);
+                const earlier = runFrameAndReadSample(firstFrameMs + elapsedMs - backwardStepMs);
+                play.click();
+                performance.now = () => resumeFrameMs + handlerDelayMs;
+                play.click();
+                const resumed = runFrameAndReadSample(resumeFrameMs);
+                const later = runFrameAndReadSample(resumeFrameMs + elapsedMs);
+                const end = runFrameAndReadSample(resumeFrameMs + driveDurationMs);
+                return {start, moving, earlier, resumed, later, end, button: play.textContent};
+            } finally {
+                window.requestAnimationFrame = request;
+                window.cancelAnimationFrame = cancel;
+                performance.now = now;
+            }
+        }""")
+        # Each 100 ms advances five 20 ms samples.
+        steps_per_interval = 5
+        self.assertEqual(observed, {
+            'start': FIRST_SAMPLE, 'moving': steps_per_interval, 'earlier': steps_per_interval,
+            'resumed': steps_per_interval, 'later': 2 * steps_per_interval,
+            'end': LAST_SAMPLE, 'button': 'Play',
+        })
+        self.assertTrue(opened.page.is_visible(f'{FIGURE} .ix-shown-answer'))
+        self.assertEqual(opened.log.errors, [])
+
+
+class TestValues(MotionLabPageCase):
+    """Values in the interactive figure."""
 
     def test_reset_next_to_the_examples_sets_every_slider_to_the_robots_own_value(self) -> None:
         page = self.open_live_figure().page
@@ -945,6 +1299,221 @@ class TestMotionLabPage(SimulationTestPageCase):
             with self.subTest(presses=name):
                 page.evaluate(touches, [f'#{slider.element_id}', presses])
                 self.assertEqual(page.input_value(f'#{slider.element_id}'), str(slider.lowest))
+
+    def test_values_other_than_the_examples_show_whole_under_the_sliders(self) -> None:
+        example = figures.EXAMPLES[0]
+        radius = slider_for('radius_percent')
+        offset = slider_for('offset_mm')
+        changes = f'{FIGURE} .ix-changes'
+        for size in (SMALL_PHONE, PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(**size).page
+                open_settings(page)
+                # With the example's own values, neither the list nor the note shows
+                self.assertFalse(page.is_visible(changes))
+                self.assertFalse(page.is_visible(f'{FIGURE} .ix-differs'))
+                # Another robot sets the sliders back: the two values change after it
+                page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
+                set_slider(page, radius, OTHER_SETTINGS.radius_percent)
+                set_slider(page, offset, OTHER_SETTINGS.offset_mm)
+                self.assertTrue(page.is_visible(changes))
+                # Under the play bar, a note in the answer's place points to the list
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-differs'))
+                self.assertFalse(page.is_visible(f'{FIGURE} .ix-hint'))
+                text = page.inner_text(changes)
+                for slider in (radius, offset):
+                    other = getattr(OTHER_SETTINGS, slider.setting)
+                    own = getattr(example.settings, slider.setting)
+                    self.assertIn(
+                        f'{other} {slider.unit} (the example: {own} {slider.unit})', text)
+                self.assertIn('DiffBot (the example: Remo)', text)
+                # The whole text shows: it wraps inside the figure, nothing is cut
+                cut = page.eval_on_selector(changes, 'line => line.scrollWidth > line.clientWidth'
+                                            ' || line.scrollHeight > line.clientHeight + 1')
+                self.assertFalse(cut)
+                self.assertEqual(page.inner_text(f'{FIGURE} .ix-current .ix-show'),
+                                 'Play the example')
+
+    def test_replay_restores_the_examples_robot_and_all_slider_values(self) -> None:
+        example = figures.EXAMPLES[0]
+        for size in (SMALL_PHONE, PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(**size).page
+                open_settings(page)
+                robot = f'{FIGURE} .ix-robot-select'
+                page.select_option(robot, 'diffbot')
+                set_all_sliders(page, OTHER_SETTINGS)
+                self.assertEqual(page.input_value(robot), 'diffbot')
+                self.assertEqual(shown_settings(page), OTHER_SETTINGS)
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-changes'))
+                self.assertTrue(page.is_visible(f'{FIGURE} .ix-differs'))
+                page.click(f'{FIGURE} .ix-current .ix-show')
+                self.assertEqual(page.input_value(robot), figures.EXAMPLE_ROBOT)
+                self.assertEqual(shown_settings(page), example.settings)
+                self.assertFalse(page.is_visible(f'{FIGURE} .ix-changes'))
+                self.assertFalse(page.is_visible(f'{FIGURE} .ix-differs'))
+
+    def test_another_robot_and_both_resets_set_every_slider_back_and_keep_the_time(self) -> None:
+        for change in ('robot', '.ix-stepper .ix-reset', '.ix-settings .ix-reset'):
+            with self.subTest(change=change):
+                page = self.open_live_figure().page
+                open_settings(page)
+                set_all_sliders(page, OTHER_SETTINGS)
+                set_scrubber_step(page, MIDDLE_SAMPLE)
+                if change == 'robot':
+                    page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
+                else:
+                    page.click(f'{FIGURE} {change}')
+                self.assertEqual(shown_settings(page), figures.DEFAULT_SETTINGS)
+                self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(MIDDLE_SAMPLE))
+
+
+class TestLayout(MotionLabPageCase):
+    """Layout in the interactive figure."""
+
+    def test_edits_preserve_the_vertical_positions_of_the_plot_and_separation_slider(self) -> None:
+        radius = slider_for('radius_percent')
+        separation = slider_for('separation_percent')
+        offset = slider_for('offset_mm')
+        example = figures.EXAMPLES[0]
+        for size in ({'width': 1280, 'height': 900}, PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(reduced_motion='reduce', **size).page
+                page.click(f'{FIGURE} [data-example="{example.key}"]')
+                open_settings(page)
+                plot = f'{FIGURE} .ix-plot'
+                control = f'#{separation.element_id}'
+                plot_top = document_top_px(page, plot)
+                control_top = document_top_px(page, control)
+                changes = {radius: [radius.lowest, radius.highest], offset: [offset.highest]}
+                for slider, values in changes.items():
+                    for value in values:
+                        set_slider(page, slider, value)
+                        self.assertEqual(page.input_value(f'#{slider.element_id}'), str(value))
+                        self.assertEqual(document_top_px(page, plot), plot_top)
+                        self.assertEqual(document_top_px(page, control), control_top)
+
+    def test_table_cells_show_their_whole_text(self) -> None:
+        # The offset turn includes a negative displacement in the left column.
+        for size in ({'width': 1440, 'height': 900}, {'width': 1024, 'height': 800},
+                     {'width': 768, 'height': 900}, {'width': 660, 'height': 900},
+                     PHONE, SMALL_PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(reduced_motion='reduce', **size).page
+                page.click(f'{FIGURE} .ix-play')
+                self.assert_tables_cut_no_cell(page, figures.CommandKind.FORWARD)
+                open_example(page, 'offset')
+                page.click(f'{FIGURE} .ix-play')
+                true_pose = next(row for row in shown_motion_rows(page)
+                                 if row.view == 'true pose (model)')
+                self.assertEqual(true_pose.left, '−0.020 m')
+                self.assert_tables_cut_no_cell(page, figures.CommandKind.TURN)
+
+    def test_header_check_rejects_headings_hidden_by_the_viewport_or_a_container(self) -> None:
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(f'{FIGURE} .ix-play')
+        # Lock the page with the headings in view, without the dialog's own scroll area.
+        page.locator(f'{MOTION_TABLE.selector} thead').scroll_into_view_if_needed()
+        page.eval_on_selector('html', 'root => root.style.overflow = "hidden"')
+        headers = f'{MOTION_TABLE.selector} thead th'
+        self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS),
+                         list(MOTION_TABLE.headings))
+        # Each change leaves the headings at full size and passes checkVisibility.
+        for css in ('transform: translateY(100vh)', 'height: 1px; overflow: auto',
+                    'clip-path: inset(50%)'):
+            with self.subTest(css=css):
+                page.eval_on_selector(f'{FIGURE} .ix-tables',
+                                      '(tables, css) => tables.style.cssText = css', css)
+                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_COUNT),
+                                 len(MOTION_TABLE.headings))
+                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS), [])
+
+    def test_play_button_keeps_its_height_when_it_says_pause(self) -> None:
+        page = self.open_live_figure().page
+        height = 'button => button.getBoundingClientRect().height'
+        height_before_play_px = page.eval_on_selector(f'{FIGURE} .ix-play', height)
+        page.click(f'{FIGURE} .ix-play')
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Pause')
+        self.assertEqual(page.eval_on_selector(f'{FIGURE} .ix-play', height),
+                         height_before_play_px)
+
+    def test_stepper_question_and_command_sit_above_the_drawing(self) -> None:
+        page = self.open_live_figure().page
+        drawing = document_top_px(page, f'{FIGURE} .ix-plot')
+        for part in ('.ix-stepper', '.ix-current .ix-question', '[data-command="turn"]',
+                     f'[data-command="{ARC.value}"]'):
+            self.assertTrue(page.is_visible(f'{FIGURE} {part}'), part)
+            bottom = page.eval_on_selector(
+                f'{FIGURE} {part}',
+                'element => element.getBoundingClientRect().bottom + window.scrollY',
+            )
+            self.assertLessEqual(bottom, drawing, part)
+
+    def test_drawing_stays_in_place_from_one_example_to_the_next(self) -> None:
+        page = self.open_live_figure(reduced_motion='reduce', **PHONE).page
+        first = document_top_px(page, f'{FIGURE} .ix-plot')
+        for index, example in enumerate(figures.EXAMPLES):
+            if index:
+                page.click(f'{FIGURE} .ix-next')
+                self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
+            page.click(f'{FIGURE} [data-example="{example.key}"]')
+            self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
+            # The other drives' questions share the place
+            for other in figures.example_drive_kinds(example)[1:]:
+                page.click(f'{FIGURE} [data-command="{other.value}"]')
+                self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first,
+                                 f'{example.key}, {other.value}')
+            page.click(f'{FIGURE} [data-command="{example.command.value}"]')
+
+    def test_the_initial_page_has_no_sideways_scrolling_on_a_320_px_screen(self) -> None:
+        page = self.open_live_figure(**SMALL_PHONE).page
+        self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
+
+    def test_initial_figure_controls_fit_a_320_px_viewport(self) -> None:
+        page = self.open_live_figure(**SMALL_PHONE).page
+        outside = page.evaluate(f"""(() => {{
+            const figure = document.querySelector('{FIGURE}').getBoundingClientRect();
+            return [...document.querySelectorAll('{FIGURE} *')].filter((element) => {{
+                const box = element.getBoundingClientRect();
+                const outside = box.right > figure.right + 1 || box.left < figure.left - 1;
+                return box.width > 0 && outside
+                    && !element.closest('svg') && !element.closest('.ix-announce');
+            }}).map((element) => element.className || element.tagName);
+        }})()""")
+        self.assertEqual(outside, [])
+
+    def test_wheel_speed_slider_keeps_its_position_when_its_value_crosses_the_examples(
+        self,
+    ) -> None:
+        # With many values changed, the list of changed values is long. The wheel-speed slider
+        # stays where it is from before its first change, through the example's value and back
+        tracking = slider_for('tracking_percent')
+        # Every other slider away from the example's value, so the list is as long as it gets
+        changes = {
+            setting: value for setting, value in OTHER_SETTINGS._asdict().items()
+            if setting != tracking.setting
+        }
+        for size in (SMALL_PHONE, PHONE):
+            with self.subTest(width=size['width']):
+                page = self.open_live_figure(**size).page
+                separation = open_example(page, 'separation')
+                own = separation.settings.tracking_percent
+                page.click(f'{FIGURE} [data-command="{figures.CommandKind.FORWARD.value}"]')
+                open_settings(page)
+                page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
+                for setting, value in changes.items():
+                    set_slider(page, slider_for(setting), value)
+                selector = f'#{tracking.element_id}'
+                self.assertEqual(page.input_value(selector), str(own))
+                initial_top = document_top_px(page, selector)
+                for value in (own - tracking.step, own, own + tracking.step):
+                    set_slider(page, tracking, value)
+                    self.assertEqual(page.input_value(selector), str(value))
+                    self.assertEqual(document_top_px(page, selector), initial_top)
+
+
+class TestEnlargedView(MotionLabPageCase):
+    """Enlarged view in the interactive figure."""
 
     def test_enlarged_figure_shows_question_drawing_results_and_values_in_one_window(
         self,
@@ -1049,334 +1618,9 @@ class TestMotionLabPage(SimulationTestPageCase):
         self.assertTrue(page.evaluate(
             '() => document.activeElement.checkVisibility()'))
 
-    def test_each_drive_shows_its_example_answer(self) -> None:
-        for shown in self.shown_example_drives():
-            answer = shown_prompt(shown.example, shown.kind).answer
-            self.assertTrue(shown.page.is_visible(f'{FIGURE} .ix-shown-answer'), shown.name)
-            self.assertTrue(answer, shown.name)
-            self.assertEqual(html_text(shown.page.inner_text(f'{FIGURE} .ix-shown-answer')),
-                             f'What happens: {answer}', shown.name)
 
-    def test_motion_table_matches_the_three_predicted_views(self) -> None:
-        for shown in self.shown_example_drives():
-            self.assert_motion_table_shows(shown.page, shown.drive, shown.name)
-
-    def test_check_table_shows_each_predicted_check(self) -> None:
-        for shown in self.shown_example_drives():
-            self.assert_check_table_shows(shown.page, shown.kind, shown.drive, shown.name)
-
-    def test_each_drive_opens_with_its_own_visible_question_and_no_results(self) -> None:
-        page = self.open_live_figure(reduced_motion='reduce').page
-        for index, example in enumerate(figures.EXAMPLES):
-            if index:
-                page.click(f'{FIGURE} .ix-next')
-            for kind in figures.example_drive_kinds(example):
-                with self.subTest(example=example.key, drive=kind.value):
-                    page.click(f'{FIGURE} [data-command="{kind.value}"]')
-                    questions = f'{FIGURE} .ix-question'
-                    self.assertEqual(page.eval_on_selector_all(questions, VISIBLE_DRIVES),
-                                     [kind.value])
-                    selected = f'{FIGURE} .ix-current .ix-question[data-drive="{kind.value}"]'
-                    self.assertTrue(page.is_visible(selected))
-                    question = shown_prompt(example, kind).question
-                    self.assertTrue(question)
-                    self.assertEqual(html_text(page.inner_text(selected)), question)
-                    self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), '0')
-                    for waiting in ('.ix-shown-answer', '.ix-summary', '.ix-table'):
-                        self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'), waiting)
-                    page.click(f'{FIGURE} .ix-play')
-
-    def test_values_other_than_the_examples_show_whole_under_the_sliders(self) -> None:
-        example = figures.EXAMPLES[0]
-        radius = slider_for('radius_percent')
-        offset = slider_for('offset_mm')
-        changes = f'{FIGURE} .ix-changes'
-        for size in (SMALL_PHONE, PHONE):
-            with self.subTest(width=size['width']):
-                page = self.open_live_figure(**size).page
-                open_settings(page)
-                # With the example's own values, neither the list nor the note shows
-                self.assertFalse(page.is_visible(changes))
-                self.assertFalse(page.is_visible(f'{FIGURE} .ix-differs'))
-                # Another robot sets the sliders back: the two values change after it
-                page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
-                set_slider(page, radius, OTHER_SETTINGS.radius_percent)
-                set_slider(page, offset, OTHER_SETTINGS.offset_mm)
-                self.assertTrue(page.is_visible(changes))
-                # Under the play bar, a note in the answer's place points to the list
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-differs'))
-                self.assertFalse(page.is_visible(f'{FIGURE} .ix-hint'))
-                text = page.inner_text(changes)
-                for slider in (radius, offset):
-                    other = getattr(OTHER_SETTINGS, slider.setting)
-                    own = getattr(example.settings, slider.setting)
-                    self.assertIn(
-                        f'{other} {slider.unit} (the example: {own} {slider.unit})', text)
-                self.assertIn('DiffBot (the example: Remo)', text)
-                # The whole text shows: it wraps inside the figure, nothing is cut
-                cut = page.eval_on_selector(changes, 'line => line.scrollWidth > line.clientWidth'
-                                            ' || line.scrollHeight > line.clientHeight + 1')
-                self.assertFalse(cut)
-                self.assertEqual(page.inner_text(f'{FIGURE} .ix-current .ix-show'),
-                                 'Play the example')
-                # Replay restores the robot and every slider, including those outside the list.
-                set_all_sliders(page, OTHER_SETTINGS)
-                self.assertEqual(shown_settings(page), OTHER_SETTINGS)
-                page.click(f'{FIGURE} .ix-current .ix-show')
-                self.assertEqual(page.input_value(f'{FIGURE} .ix-robot-select'),
-                                 figures.EXAMPLE_ROBOT)
-                self.assertEqual(shown_settings(page), example.settings)
-                self.assertFalse(page.is_visible(changes))
-                self.assertFalse(page.is_visible(f'{FIGURE} .ix-differs'))
-
-    def test_show_what_happens_plays_the_examples_drive_before_revealing_its_answer(
-        self,
-    ) -> None:
-        page = self.open_live_figure().page
-        example = figures.EXAMPLES[0]
-        scrub = f'{FIGURE} .ix-scrub'
-        page.click(f'{FIGURE} [data-example="{example.key}"]')
-        # Right after the click, the drive plays from its start, and the answer and the results
-        # of the drive's end wait
-        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Pause')
-        self.assertLess(int(page.input_value(scrub)), LAST_SAMPLE)
-        for waiting in ('.ix-shown-answer', '.ix-summary', '.ix-motion-rows', '.ix-checks'):
-            self.assertFalse(page.is_visible(f'{FIGURE} {waiting}'), waiting)
-        drive_ms = figures.COMMANDS[example.command].duration * MILLISECONDS_PER_SECOND
-        page.wait_for_selector(f'{FIGURE} .ix-shown-answer', state='visible',
-                               timeout=drive_ms + START_TIMEOUT_MS)
-        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
-        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Play')
-        for shown in ('.ix-summary', '.ix-motion-rows', '.ix-checks'):
-            self.assertTrue(page.is_visible(f'{FIGURE} {shown}'), shown)
-
-    def test_play_button_keeps_its_height_when_it_says_pause(self) -> None:
-        page = self.open_live_figure().page
-        height = 'button => button.getBoundingClientRect().height'
-        height_before_play_px = page.eval_on_selector(f'{FIGURE} .ix-play', height)
-        page.click(f'{FIGURE} .ix-play')
-        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Pause')
-        self.assertEqual(page.eval_on_selector(f'{FIGURE} .ix-play', height),
-                         height_before_play_px)
-
-    def test_a_shown_answer_stays_when_the_drive_is_scrubbed_back(self) -> None:
-        page = self.open_live_figure(reduced_motion='reduce').page
-        page.click(f'{FIGURE} [data-example="{figures.EXAMPLES[0].key}"]')
-        set_scrubber_step(page, 0)
-        self.assertTrue(page.is_visible(f'{FIGURE} .ix-shown-answer'))
-
-    def test_stepper_question_and_command_sit_above_the_drawing(self) -> None:
-        page = self.open_live_figure().page
-        drawing = document_top_px(page, f'{FIGURE} .ix-plot')
-        for part in ('.ix-stepper', '.ix-current .ix-question', '[data-command="turn"]',
-                     f'[data-command="{ARC.value}"]'):
-            self.assertTrue(page.is_visible(f'{FIGURE} {part}'), part)
-            bottom = page.eval_on_selector(
-                f'{FIGURE} {part}',
-                'element => element.getBoundingClientRect().bottom + window.scrollY',
-            )
-            self.assertLessEqual(bottom, drawing, part)
-
-    def test_drawing_stays_in_place_from_one_example_to_the_next(self) -> None:
-        page = self.open_live_figure(reduced_motion='reduce', **PHONE).page
-        first = document_top_px(page, f'{FIGURE} .ix-plot')
-        for index, example in enumerate(figures.EXAMPLES):
-            if index:
-                page.click(f'{FIGURE} .ix-next')
-                self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
-            page.click(f'{FIGURE} [data-example="{example.key}"]')
-            self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first, example.key)
-            # The other drives' questions share the place
-            for other in figures.example_drive_kinds(example)[1:]:
-                page.click(f'{FIGURE} [data-command="{other.value}"]')
-                self.assertEqual(document_top_px(page, f'{FIGURE} .ix-plot'), first,
-                                 f'{example.key}, {other.value}')
-            page.click(f'{FIGURE} [data-command="{example.command.value}"]')
-
-    def test_a_value_on_a_tolerance_boundary_passes(self) -> None:
-        turned = next(
-            check for check in figures.CHECKS[figures.CommandKind.TURN].each_view
-            if check.quantity is figures.Quantity.TURNED
-        )
-        boundary = turned.expected - turned.tolerance
-        # The wheels reach the share of their speed that ends the turn exactly on the boundary
-        tracking = round(boundary / figures.COMMANDS[figures.CommandKind.TURN].angle * 100)
-        slider = slider_for('tracking_percent')
-        # With reduced motion, Play shows the drive's end and its results at once
-        page = self.open_live_figure(reduced_motion='reduce').page
-        open_settings(page)
-        page.click(f'{FIGURE} .ix-reset')
-        page.click(f'{FIGURE} [data-command="turn"]')
-        set_slider(page, slider, tracking)
-        page.click(f'{FIGURE} .ix-play')
-        row = next(row for row in shown_check_rows(page) if row.name == 'turned, true pose')
-        self.assertEqual(row.value, f'{boundary:.3f} rad')
-        self.assertEqual(row.result, PASSES)
-
-    def test_a_value_that_rounding_puts_beyond_a_boundary_passes_as_in_the_script(self) -> None:
-        # A radius 20 % too big ends the drive at 0.5 m, a rounding error below 0.6 − 0.1 m. The
-        # script passes it with its rounding allowance, which the page takes from the include
-        kind = figures.CommandKind.FORWARD
-        radius = slider_for('radius_percent')
-        settings = figures.DEFAULT_SETTINGS._replace(radius_percent=BOUNDARY_RADIUS_PERCENT)
-        drive = figures.simulate(REMO, figures.COMMANDS[kind], settings)
-        self.assertNotIn('forward, true pose', figures.failing_checks(kind, drive))
-        page = self.open_live_figure(reduced_motion='reduce').page
-        open_settings(page)
-        set_slider(page, radius, BOUNDARY_RADIUS_PERCENT)
-        page.click(f'{FIGURE} .ix-play')
-        row = next(row for row in shown_check_rows(page) if row.name == 'forward, true pose')
-        self.assertEqual(row, ShownCheckRow('forward, true pose', '0.6 ± 0.1 m',
-                                            '0.500 m', PASSES))
-        self.assertIn('the robot drives 0.500 m.', page.inner_text(f'{FIGURE} .ix-summary'))
-
-    def test_offset_turn_distance_shows_why_fourteen_mm_passes_and_fifteen_fails(self) -> None:
-        page = self.open_live_figure().page
-        open_example(page, 'offset')
-        open_settings(page)
-        set_scrubber_step(page, LAST_SAMPLE)
-        page.clock.install(time=0)
-        page.clock.pause_at(CLOCK_STANDS_AT_MS)
-        name = 'distance from the start, true pose'
-        # Chord = 2 * offset * sin(0.75). At 15 mm three decimals would suggest equality.
-        cases = {
-            14: ShownCheckRow(name, '0 ± 0.02 m', '0.019 m', PASSES),
-            15: ShownCheckRow(name, '0 ± 0.02 m', '0.0204 m', FAILS),
-        }
-        for offset_mm, expected in cases.items():
-            with self.subTest(offset_mm=offset_mm):
-                slider = slider_for('offset_mm')
-                set_slider(page, slider, offset_mm)
-                page.dispatch_event(f'#{slider.element_id}', 'change')
-                page.clock.run_for(AFTER_ANNOUNCE_DELAY_MS)
-                self.assert_rows_visible(page, check_table(figures.CommandKind.TURN))
-                row = next(row for row in shown_check_rows(page) if row.name == name)
-                self.assertEqual(row, expected)
-                distance = f'base_footprint ends {expected.value} from its start.'
-                self.assertIn(distance, page.inner_text(f'{FIGURE} .ix-summary'))
-                self.assertIn(distance, live_region_text(page))
-                self.assertIn(f'base_footprint is {expected.value} from its starting point.',
-                              page.evaluate(DESCRIPTION, FIGURE))
-                self.assertEqual('Failing: distance from the start (true pose).'
-                                 in live_region_text(page), expected.result == FAILS)
-
-    def test_a_failed_agreement_shows_extra_digits_in_both_distances_and_the_gap(self) -> None:
-        # At 96 % speed the odometry reports 0.576 m. A radius 5 % too small gives
-        # 0.576 / 0.95 = 0.606315... m. Three decimals would put the gap at the limit.
-        page = self.open_live_figure(**SMALL_PHONE).page
-        open_settings(page)
-        settings = figures.Settings(radius_percent=95, tracking_percent=96)
-        set_all_sliders(page, settings)
-        page.clock.install(time=0)
-        page.clock.pause_at(CLOCK_STANDS_AT_MS)
-        set_scrubber_step(page, LAST_SAMPLE)
-        page.clock.run_for(AFTER_ANNOUNCE_DELAY_MS)
-        self.assert_tables_cut_no_cell(page, figures.CommandKind.FORWARD)
-        positions = {row.view: row.forward for row in shown_motion_rows(page)}
-        self.assertEqual(positions['odometry'], '0.5760 m')
-        self.assertEqual(positions['true pose (model)'], '0.6063 m')
-        name = 'odometry and true pose, forward'
-        row = next(row for row in shown_check_rows(page) if row.name == name)
-        self.assertEqual(row, ShownCheckRow(name, 'at most 0.03 m apart', '0.0303 m', FAILS))
-        self.assertIn('0.0303 m apart', live_region_text(page))
-        self.assertIn('the robot drives 0.6063 m.', live_region_text(page))
-
-    def test_the_initial_page_has_no_sideways_scrolling_on_a_320_px_screen(self) -> None:
-        page = self.open_live_figure(**SMALL_PHONE).page
-        self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
-
-    def test_initial_figure_controls_fit_a_320_px_viewport(self) -> None:
-        page = self.open_live_figure(**SMALL_PHONE).page
-        outside = page.evaluate(f"""(() => {{
-            const figure = document.querySelector('{FIGURE}').getBoundingClientRect();
-            return [...document.querySelectorAll('{FIGURE} *')].filter((element) => {{
-                const box = element.getBoundingClientRect();
-                const outside = box.right > figure.right + 1 || box.left < figure.left - 1;
-                return box.width > 0 && outside
-                    && !element.closest('svg') && !element.closest('.ix-announce');
-            }}).map((element) => element.className || element.tagName);
-        }})()""")
-        self.assertEqual(outside, [])
-
-    def test_static_version_stays_without_javascript_also_on_paper(self) -> None:
-        page = self.open_simulation_test_page(javascript=False).page
-        for media in BOTH_MEDIA:
-            with self.subTest(media=media):
-                page.emulate_media(media=media)
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
-                self.assertEqual(
-                    page.eval_on_selector_all(f'{FIGURE} .ix-answer', VISIBLE_COUNT),
-                    len(figures.EXAMPLES))
-                self.assertEqual(
-                    page.eval_on_selector_all(f'{FIGURE} [data-live]', VISIBLE_COUNT), 0)
-                # The introduction asks for no control that the static version lacks
-                self.assertNotIn('Press Play', page.inner_text(f'{FIGURE} .ix-steps'))
-
-    def test_static_version_stays_when_a_script_fails_to_load(self) -> None:
-        for missing in ('motion-lab.js', 'diffdrive.js'):
-            with self.subTest(missing=missing):
-                opened = self.open_simulation_test_page(blocked=(missing,))
-                page = opened.page
-                # The page has asked for the file, and its modules have settled
-                page.wait_for_load_state('networkidle')
-                self.assertTrue(any(path.endswith(missing) for path in opened.log.blocked))
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
-                self.assertEqual(
-                    page.eval_on_selector_all(f'{FIGURE} .ix-answer', VISIBLE_COUNT),
-                    len(figures.EXAMPLES))
-
-    def test_play_jumps_to_the_end_without_animation_with_reduced_motion(self) -> None:
-        example = figures.EXAMPLES[0]
-        drive = figures.example_drive(example)
-        page = self.open_live_figure(reduced_motion='reduce').page
-        scrub = f'{FIGURE} .ix-scrub'
-        set_scrubber_step(page, LAST_SAMPLE // 5)
-        page.click(f'{FIGURE} .ix-play')
-        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
-        self.assertEqual(page.inner_text(f'{FIGURE} .ix-play'), 'Play')
-        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
-
-    def test_play_at_the_drives_end_shows_its_start_with_reduced_motion(self) -> None:
-        # An example that was played opens at its drive's end. Play then has to show something:
-        # the start, and the next Play the end again. The drawing follows the time slider
-        page = self.open_live_figure(reduced_motion='reduce').page
-        scrub = f'{FIGURE} .ix-scrub'
-        last = len(figures.EXAMPLES) - 1
-        for _ in range(last):
-            page.click(f'{FIGURE} .ix-play')
-            page.click(f'{FIGURE} .ix-next')
-        page.click(f'{FIGURE} .ix-play')
-        page.click(f'{FIGURE} .ix-previous')
-        example = figures.EXAMPLES[last - 1]
-        drive = figures.example_drive(example)
-        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
-        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
-        page.click(f'{FIGURE} .ix-play')
-        self.assertEqual(page.input_value(scrub), '0')
-        self.assert_drawing_shows_sample(page, drive, example.command, FIRST_SAMPLE)
-        page.click(f'{FIGURE} .ix-play')
-        self.assertEqual(page.input_value(scrub), str(LAST_SAMPLE))
-        self.assert_drawing_shows_sample(page, drive, example.command, LAST_SAMPLE)
-
-    def test_another_drives_end_never_answers_the_examples_question(self) -> None:
-        # Reach the end with other values, go back to the middle, set the example's values again:
-        # the results show, but the question waits for its own drive's end. On each drive
-        example = figures.EXAMPLES[0]
-        slider = slider_for(next(iter(figures.changed_settings(example.settings))))
-        own = getattr(example.settings, slider.setting)
-        for kind in figures.example_drive_kinds(example):
-            with self.subTest(drive=kind.value):
-                page = self.open_live_figure().page
-                page.click(f'{FIGURE} [data-command="{kind.value}"]')
-                open_settings(page)
-                set_slider(page, slider, getattr(figures.DEFAULT_SETTINGS, slider.setting))
-                set_scrubber_step(page, LAST_SAMPLE)
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
-                set_scrubber_step(page, MIDDLE_SAMPLE)
-                set_slider(page, slider, own)
-                self.assertFalse(page.is_visible(f'{FIGURE} .ix-shown-answer'))
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-hint'))
-                self.assertTrue(page.is_visible(f'{FIGURE} .ix-summary'))
+class TestKeyboardAndAccessibleText(MotionLabPageCase):
+    """Keyboard and accessible text in the interactive figure."""
 
     def test_keyboard_seeking_reveals_results_only_at_the_last_sample_and_keeps_them(
         self,
@@ -1446,35 +1690,6 @@ class TestMotionLabPage(SimulationTestPageCase):
         for value in (end.odometry.forward, end.model.forward):
             self.assertNotIn(shown_decimal(value), at_start)
 
-    def test_wheel_speed_slider_keeps_its_position_when_its_value_crosses_the_examples(
-        self,
-    ) -> None:
-        # With many values changed, the list of changed values is long. The wheel-speed slider
-        # stays where it is from before its first change, through the example's value and back
-        tracking = slider_for('tracking_percent')
-        # Every other slider away from the example's value, so the list is as long as it gets
-        changes = {
-            setting: value for setting, value in OTHER_SETTINGS._asdict().items()
-            if setting != tracking.setting
-        }
-        for size in (SMALL_PHONE, PHONE):
-            with self.subTest(width=size['width']):
-                page = self.open_live_figure(**size).page
-                separation = open_example(page, 'separation')
-                own = separation.settings.tracking_percent
-                page.click(f'{FIGURE} [data-command="{figures.CommandKind.FORWARD.value}"]')
-                open_settings(page)
-                page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
-                for setting, value in changes.items():
-                    set_slider(page, slider_for(setting), value)
-                selector = f'#{tracking.element_id}'
-                self.assertEqual(page.input_value(selector), str(own))
-                initial_top = document_top_px(page, selector)
-                for value in (own - tracking.step, own, own + tracking.step):
-                    set_slider(page, tracking, value)
-                    self.assertEqual(page.input_value(selector), str(value))
-                    self.assertEqual(document_top_px(page, selector), initial_top)
-
     def test_the_live_region_contains_the_new_question_then_the_first_answer(self) -> None:
         page = self.open_live_figure().page
         page.click(f'{FIGURE} .ix-next')
@@ -1519,121 +1734,6 @@ class TestMotionLabPage(SimulationTestPageCase):
         self.assertEqual(live_region_text(page), answer)
         self.assertTrue(page.eval_on_selector(f'{FIGURE} .ix-shown-answer', HAS_FOCUS))
 
-    def test_pressing_the_shown_command_keeps_the_time(self) -> None:
-        example = figures.EXAMPLES[0]
-        page = self.open_live_figure().page
-        set_scrubber_step(page, MIDDLE_SAMPLE)
-        page.click(f'{FIGURE} [data-command="{example.command.value}"]')
-        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'),
-                         str(MIDDLE_SAMPLE))
-
-    def test_a_changed_value_mid_drive_redraws_the_same_time(self) -> None:
-        # Halfway through the first example's drive, the right radius puts the odometry back on
-        # the true pose, at the same time and with the answer still waiting
-        slider = slider_for('radius_percent')
-        page = self.open_live_figure().page
-        set_scrubber_step(page, MIDDLE_SAMPLE)
-        open_settings(page)
-        set_slider(page, slider, getattr(figures.DEFAULT_SETTINGS, slider.setting))
-        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'),
-                         str(MIDDLE_SAMPLE))
-        # With the robot's own values, both markers lie on each other, halfway along the drive
-        kind = figures.EXAMPLES[0].command
-        own_drive = figures.simulate(REMO, figures.COMMANDS[kind], figures.DEFAULT_SETTINGS)
-        inputs = figures.model_inputs(REMO, figures.DEFAULT_SETTINGS)
-        at_start = expected_marker_centers(page, own_drive, inputs, FIRST_SAMPLE)
-        halfway = expected_marker_centers(page, own_drive, inputs, MIDDLE_SAMPLE)
-        self.assertGreater(halfway.model.x, at_start.model.x + 1)
-        self.assertAlmostEqual(halfway.odometry.x, halfway.model.x, delta=DRAWN_ROUNDING)
-        self.assert_markers_at(page, halfway, 'halfway')
-        self.assert_drawing_shows_sample(page, own_drive, kind, MIDDLE_SAMPLE)
-        self.assertFalse(page.is_visible(f'{FIGURE} .ix-shown-answer'))
-
-    def test_pause_holds_the_time_and_play_goes_on_from_there(self) -> None:
-        # The page's clock stands still unless the test moves it, so each step's time is known
-        page = self.open_live_figure().page
-        scrub = f'{FIGURE} .ix-scrub'
-        page.clock.install(time=0)
-        page.clock.pause_at(CLOCK_STANDS_AT_MS)
-        page.click(f'{FIGURE} .ix-play')
-        page.clock.run_for(PLAY_BEFORE_PAUSE_MS)
-        page.click(f'{FIGURE} .ix-play')
-        paused = int(page.input_value(scrub))
-        drive_ms = figures.COMMANDS[figures.EXAMPLES[0].command].duration * MILLISECONDS_PER_SECOND
-        sample_ms = drive_ms / LAST_SAMPLE
-        elapsed_min = PLAY_BEFORE_PAUSE_MS - 2 * FRAME_INTERVAL_LIMIT_MS
-        self.assertGreaterEqual(paused, math.floor(elapsed_min / sample_ms))
-        self.assertLessEqual(paused, math.floor(PLAY_BEFORE_PAUSE_MS / sample_ms))
-        page.clock.run_for(PAUSE_OBSERVATION_MS)
-        self.assertEqual(int(page.input_value(scrub)), paused)
-        page.click(f'{FIGURE} .ix-play')
-        page.clock.run_for(RESUME_OBSERVATION_MS)
-        resumed = int(page.input_value(scrub))
-        self.assertGreater(resumed, paused)
-        max_advance = math.floor(RESUME_OBSERVATION_MS / sample_ms)
-        self.assertLessEqual(resumed, paused + max_advance)
-
-    def test_earlier_frame_times_never_reverse_or_stop_playback_even_after_resume(self) -> None:
-        opened = self.open_live_figure()
-        # In a single task, supply frame times on either side of the button handler's clock.
-        # An earlier first frame must establish the baseline, also after pausing.
-        observed = opened.page.eval_on_selector(FIGURE, """figure => {
-            const play = figure.querySelector('.ix-play');
-            const scrub = figure.querySelector('.ix-scrub');
-            const request = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
-            const now = performance.now;
-            let pending;
-            const frame = timestamp => {
-                const callback = pending;
-                pending = undefined;
-                callback(timestamp);
-                return Number(scrub.value);
-            };
-            try {
-                window.requestAnimationFrame = callback => { pending = callback; return 1; };
-                window.cancelAnimationFrame = () => { pending = undefined; };
-                performance.now = () => 1012;
-                play.click();
-                const start = frame(1000), moving = frame(1100), earlier = frame(1050);
-                play.click();
-                performance.now = () => 2012;
-                play.click();
-                const resumed = frame(2000), later = frame(2100), end = frame(5000);
-                return {start, moving, earlier, resumed, later, end, button: play.textContent};
-            } finally {
-                window.requestAnimationFrame = request;
-                window.cancelAnimationFrame = cancel;
-                performance.now = now;
-            }
-        }""")
-        # Each 100 ms advances five 20 ms samples.
-        self.assertEqual(observed, {'start': 0, 'moving': 5, 'earlier': 5, 'resumed': 5,
-                                    'later': 10, 'end': LAST_SAMPLE, 'button': 'Play'})
-        self.assertTrue(opened.page.is_visible(f'{FIGURE} .ix-shown-answer'))
-        self.assertEqual(opened.log.errors, [])
-
-    def test_another_robot_and_both_resets_set_every_slider_back_and_keep_the_time(self) -> None:
-        for change in ('robot', '.ix-stepper .ix-reset', '.ix-settings .ix-reset'):
-            with self.subTest(change=change):
-                page = self.open_live_figure().page
-                open_settings(page)
-                set_all_sliders(page, OTHER_SETTINGS)
-                set_scrubber_step(page, MIDDLE_SAMPLE)
-                if change == 'robot':
-                    page.select_option(f'{FIGURE} .ix-robot-select', 'diffbot')
-                else:
-                    page.click(f'{FIGURE} {change}')
-                self.assertEqual(shown_settings(page), figures.DEFAULT_SETTINGS)
-                self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(MIDDLE_SAMPLE))
-
-    def test_an_answered_example_opens_at_its_end_with_its_answer(self) -> None:
-        page = self.open_live_figure(reduced_motion='reduce').page
-        page.click(f'{FIGURE} [data-example="{figures.EXAMPLES[0].key}"]')
-        page.click(f'{FIGURE} .ix-next')
-        page.click(f'{FIGURE} .ix-previous')
-        self.assertEqual(page.input_value(f'{FIGURE} .ix-scrub'), str(LAST_SAMPLE))
-        self.assertTrue(page.is_visible(f'{FIGURE} .ix-shown-answer'))
-
     def test_show_what_happens_moves_the_keyboard_to_pause_or_to_the_answer(self) -> None:
         example = figures.EXAMPLES[0]
         for motion, focused in {None: '.ix-play', 'reduce': '.ix-shown-answer'}.items():
@@ -1668,21 +1768,9 @@ class TestMotionLabPage(SimulationTestPageCase):
         self.assertNotEqual(page.inner_text(output), shown)
         self.assertTrue(page.evaluate(FOCUS_IN_FIGURE, FIGURE))
 
-    def test_paper_shows_the_static_drawing_with_its_own_notes(self) -> None:
-        # Printed after the reader moved on to an example whose drive draws the axle's midpoint
-        drawing = figures.static_drawing()
-        page = self.open_live_figure().page
-        open_example(page, 'offset')
-        page.emulate_media(media=PRINT)
-        self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
-        self.assertFalse(page.is_visible(f'{FIGURE} .ix-live-plot'))
-        notes = page.inner_text(f'{FIGURE} .ix-plotnote')
-        for note in (drawing.grid_note, drawing.time_note, drawing.example_note):
-            self.assertIn(note, notes)
-        self.assertFalse(page.is_visible(f'{FIGURE} .ix-legend [data-view="axle"]'))
-        self.assertEqual(
-            page.eval_on_selector_all(f'{FIGURE} .ix-answer:not([data-live])', VISIBLE_COUNT),
-            len(figures.EXAMPLES))
+
+class TestArcAndCommandChanges(MotionLabPageCase):
+    """Arc and command changes in the interactive figure."""
 
     def test_the_arc_button_asks_the_examples_arc_question_from_the_drives_start(self) -> None:
         example = figures.EXAMPLES[0]
@@ -1749,27 +1837,76 @@ class TestMotionLabPage(SimulationTestPageCase):
             page.inner_text(f'{FIGURE} .ix-summary'),
             'Remo, drive 0.6 m along an arc while turning 1.5 rad. The odometry reports 0.399 m'
             ' forward, 0.372 m left and a turn of 1.500 rad. The model predicts'
-            ' 0.391 m forward, 0.318 m left and a turn of 1.364 rad. The simulation test'
-            ' drives no arc. These values are predictions.',
+            ' 0.391 m forward, 0.318 m left and a turn of 1.364 rad. These are predictions.'
+            ' The simulation test does not drive an arc.',
         )
 
+    def assert_curve_matches_samples(
+        self, drawn: List[figures.PixelPoint], expected: List[figures.PixelPoint]
+    ) -> None:
+        """Check the drawn points and distinguish the curved path from its chord."""
+        self.assertEqual(len(drawn), len(expected))
+        for actual, predicted in zip(drawn, expected, strict=True):
+            self.assertAlmostEqual(actual.x, predicted.x, delta=DRAWN_ROUNDING)
+            self.assertAlmostEqual(actual.y, predicted.y, delta=DRAWN_ROUNDING)
+        distance = figures.distance_to_segment(drawn[MIDDLE_SAMPLE], drawn[0], drawn[-1])
+        self.assertGreater(distance, DRAWN_ROUNDING)
+
+    def assert_path_ends_at_dot(
+        self, page: Page, view: figures.DrawingView, end: figures.PixelPoint
+    ) -> None:
+        """Compare a path's last point with the center of the corresponding dot."""
+        dot = '.ix-dot.ix-axle' if view is figures.DrawingView.AXLE else '.ix-dot:not(.ix-axle)'
+        marker = page.locator(f'{FIGURE} .ix-live-plot .ix-model {dot}')
+        self.assertTrue(marker.is_visible())
+        center = marker.evaluate('dot => ({x: dot.cx.baseVal.value, y: dot.cy.baseVal.value})')
+        self.assertAlmostEqual(end.x, center['x'], delta=DRAWN_ROUNDING)
+        self.assertAlmostEqual(end.y, center['y'], delta=DRAWN_ROUNDING)
+
+    def assert_arc_path(
+        self, page: Page, view: figures.DrawingView, expected: List[figures.PixelPoint]
+    ) -> None:
+        """Check a visible polyline against its predicted curve and its own end marker."""
+        with self.subTest(path=view.value):
+            path = page.locator(f'{FIGURE} .ix-live-plot polyline.ix-path.ix-{view.value}')
+            self.assertEqual(path.count(), 1)
+            self.assertTrue(path.evaluate("""line => {
+                const style = getComputedStyle(line);
+                return line.checkVisibility({visibilityProperty: true, opacityProperty: true})
+                    && style.stroke !== 'none' && parseFloat(style.strokeWidth) > 0
+                    && parseFloat(style.strokeOpacity) > 0 && style.clipPath === 'none';
+            }"""))
+            points = path.evaluate('line => Array.from(line.points, ({x, y}) => ({x, y}))')
+            drawn = [figures.PixelPoint(**point) for point in points]
+            self.assert_curve_matches_samples(drawn, expected)
+            self.assert_path_ends_at_dot(page, view, drawn[-1])
+
     def test_the_arcs_markers_follow_the_curve_that_the_scripts_model_computes(self) -> None:
-        example = figures.EXAMPLES[0]
-        drive = figures.example_drive(example, ARC)
-        inputs = figures.model_inputs(REMO, example.settings)
-        page = self.open_live_figure().page
-        page.click(ARC_BUTTON)
-        at_start = expected_marker_centers(page, drive, inputs, FIRST_SAMPLE)
-        self.assert_markers_at(page, at_start, 'at the start')
-        for sample in (MIDDLE_SAMPLE, LAST_SAMPLE):
-            with self.subTest(sample=sample):
-                set_scrubber_step(page, sample)
-                expected = expected_marker_centers(page, drive, inputs, sample)
-                # Ahead of the start and to its left: right and up in the drawing, whose y axis
-                # points down
-                self.assertGreater(expected.model.x, at_start.model.x + 1)
-                self.assertLess(expected.model.y, at_start.model.y - 1)
-                self.assert_markers_at(page, expected, f'step {sample}')
+        for key in ('radius', 'offset'):
+            with self.subTest(example=key):
+                page = self.open_live_figure().page
+                example = open_example(page, key)
+                drive = figures.example_drive(example, ARC)
+                inputs = figures.model_inputs(REMO, example.settings)
+                page.click(ARC_BUTTON)
+                at_start = expected_marker_centers(page, drive, inputs, FIRST_SAMPLE)
+                self.assert_markers_at(page, at_start, 'at the start')
+                minimum_motion_px = 1
+                for sample in (MIDDLE_SAMPLE, LAST_SAMPLE):
+                    set_scrubber_step(page, sample)
+                    expected = expected_marker_centers(page, drive, inputs, sample)
+                    # Forward and left on the ground means right and up in the drawing.
+                    self.assertGreater(expected.model.x, at_start.model.x + minimum_motion_px)
+                    self.assertLess(expected.model.y, at_start.model.y - minimum_motion_px)
+                    self.assert_markers_at(page, expected, f'step {sample}')
+                scale = live_drawing_scale(page, drive, inputs)
+                self.assert_arc_path(page, figures.DrawingView.MODEL, [
+                    scale.to_pixels(pose.frame.position) for pose in drive.samples
+                ])
+                if key == 'offset':
+                    self.assert_arc_path(page, figures.DrawingView.AXLE, [
+                        scale.to_pixels(pose.axle.position) for pose in drive.samples
+                    ])
 
     def test_the_keyboard_reaches_the_arc_button_after_the_turn_button_and_presses_it(
         self,
@@ -1796,7 +1933,7 @@ class TestMotionLabPage(SimulationTestPageCase):
 
     def test_the_live_region_contains_the_turn_question_without_the_arc_hint(self) -> None:
         example = figures.EXAMPLES[0]
-        other = figures.other_command(example.command)
+        other = figures.other_test_command(example.command)
         values = figures.example_text_values(example, other)
         question = html_text(example.other_prompt.question.format(**values))
         page = self.open_live_figure().page
@@ -1855,8 +1992,11 @@ class TestMotionLabPage(SimulationTestPageCase):
                 set_scrubber_step(page, LAST_SAMPLE)
                 self.assertTrue(page.is_visible(NO_CHECKS_HINT))
                 self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
-                self.assertFalse(page.eval_on_selector(
-                    NO_CHECKS_HINT, 'hint => hint.scrollWidth > hint.clientWidth'))
+                self.assertTrue(page.eval_on_selector(NO_CHECKS_HINT, """hint => {
+                    const box = hint.getBoundingClientRect();
+                    return box.left >= 0 && box.right <= document.documentElement.clientWidth
+                        && hint.scrollWidth <= hint.clientWidth;
+                }"""))
 
     def test_the_arcs_motion_table_cuts_no_cell_on_a_phone(self) -> None:
         for size in (SMALL_PHONE, PHONE):

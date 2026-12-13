@@ -12,10 +12,10 @@ from pathlib import Path
 import re
 import sys
 from typing import Dict
-from typing import FrozenSet
 from typing import List
 from typing import NamedTuple
 import unittest
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
@@ -29,38 +29,51 @@ MARKER = 'data-ix="motion-lab"'
 SCRIPT_NAME = 'interactive_figures_figures.py'
 INCLUDE_NAME = 'interactive-figures-flow.html'
 PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
-# The files with the interactive figure's tests, in the order of the page's tables that count
-# them: the unit tests, then the browser tests
-TEST_FILES = (
-    ROOT / 'tests' / 'test_motion_lab_figures.py',
-    ROOT / 'tests' / 'browser' / 'test_motion_lab_page.py',
-)
-# A text of the drawing with its CSS class and its baseline
-DRAWN_TEXT = re.compile(r'<text class="([^"]*)" x="[^"]+" y="([^"]+)"[^>]*>([^<]*)</text>')
-# An arrow of the drawing: a line straight down from one y to another
-DRAWN_ARROW = re.compile(r'<path class="arrow" d="M[^,]+,([^ ]+) V([^"]+)"')
-# A row of one of the page's tables of tests, which are HTML: its cells, a test class that a cell
-# names, and the last cell with the number of tests
-TABLE_ROW = re.compile(r'<tr><td>.*</td><td>(\d+)</td></tr>')
-CLASS_NAME = re.compile(r'<code>(Test\w+)</code>')
-# The page's sentence with the numbers of the figure's tests
+# The page names the two suites in the same order as the commands.
+TEST_FILES = {
+    'Unit tests': ROOT / 'tests' / 'test_motion_lab_figures.py',
+    'Browser tests': ROOT / 'tests' / 'browser' / 'test_motion_lab_page.py',
+}
 TEST_TOTALS = re.compile(r'The figure has (\d+) tests across both suites\. '
                          r'There are (\d+) unit tests and (\d+) browser tests\.')
 
 
+class Arrow(NamedTuple):
+    """The vertical endpoints of an arrow in the flow."""
+
+    start_y: float
+    end_y: float
+
+
 class TableRow(NamedTuple):
-    """A row of one of the page's tables of tests: its test classes and its number of tests.
+    """A test group, its test classes and the count printed on the page."""
 
-    A row that names no class is a group of the tests of its file's other classes.
-    """
-
-    classes: FrozenSet[str]
+    group: str
+    classes: List[str]
     test_count: int
 
 
-def unescaped(text: str) -> str:
-    """Return a text of the drawing as a reader sees it."""
-    return text.replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
+class SuiteTable(NamedTuple):
+    """A table's accessible name and its groups in order."""
+
+    name: str
+    rows: List[TableRow]
+
+
+def flow_text(*css_classes: str) -> List[str]:
+    """Read the selected SVG text elements in order of their baselines."""
+    svg = ElementTree.fromstring(figures.flow_svg())
+    labels = [label for label in svg.iter('text') if label.get('class') in css_classes]
+    labels.sort(key=lambda label: float(label.attrib['y']))
+    return [''.join(label.itertext()) for label in labels]
+
+
+def drawn_arrow(path: ElementTree.Element) -> Arrow:
+    """Read the vertical endpoints of a downward arrow in the SVG."""
+    endpoints = re.fullmatch(r'M[^,]+,([^ ]+) V(.+)', path.attrib['d'])
+    if endpoints is None:
+        raise AssertionError(f'expected a vertical arrow, got {path.attrib["d"]}')
+    return Arrow(start_y=float(endpoints[1]), end_y=float(endpoints[2]))
 
 
 def tests_per_class(test_file: Path) -> Dict[str, int]:
@@ -76,15 +89,24 @@ def tests_per_class(test_file: Path) -> Dict[str, int]:
     return counts
 
 
-def page_tables() -> List[List[TableRow]]:
-    """Return the page's tables of tests in their order, each as the rows of its body."""
-    tables: List[List[TableRow]] = []
-    for line in PAGE.read_text(encoding='utf-8').splitlines():
-        if line == '<table>':
-            tables.append([])
-        row = TABLE_ROW.fullmatch(line)
-        if row:
-            tables[-1].append(TableRow(frozenset(CLASS_NAME.findall(line)), int(row.group(1))))
+def group_row(row: ElementTree.Element) -> TableRow:
+    """Read all three cells of a group, including classes named in the description."""
+    group, description, count = row
+    name = ''.join(group.itertext()).strip()
+    classes = [''.join(code.itertext()).strip() for code in description.iter('code')]
+    # For the page tests the class name follows the group, e.g. TestLoadingAndFallback.
+    if not classes:
+        classes = ['Test' + ''.join(name.title().split())]
+    return TableRow(name, classes, int(''.join(count.itertext())))
+
+
+def page_tables(page: str) -> List[SuiteTable]:
+    """Read the complete HTML tables, including rows that span more than one line."""
+    tables = []
+    for markup in re.findall(r'<table\b.*?</table>', page, re.DOTALL):
+        table = ElementTree.fromstring(markup)
+        rows = [group_row(row) for row in table.findall('tbody/tr')]
+        tables.append(SuiteTable(table.attrib['aria-label'], rows))
     return tables
 
 
@@ -121,25 +143,16 @@ class TestFlow(unittest.TestCase):
             "Figure's module", 'The module draws the drive',
             'Live figure',
         ]
-        drawing, _ = figures.flow_drawing()
-        placed = sorted(
-            (float(baseline), unescaped(text))
-            for css_class, baseline, text in DRAWN_TEXT.findall(''.join(drawing.elements))
-            if css_class in ('role', 'step-label')
-        )
-        self.assertEqual([text for _, text in placed], expected)
+        self.assertEqual(flow_text('role', 'step-label'), expected)
 
     def test_the_steps_are_numbered_from_one_in_their_order(self) -> None:
-        numbers = [placed.step_number for stage in figures.placed_stages()
-                   for placed in stage.parts]
-        self.assertEqual(numbers, list(range(len(figures.steps()) + 1)))
+        self.assertEqual(flow_text('step-number'), ['1', '2', '3', '4', '5'])
 
     def test_each_arrow_leads_from_the_part_above_to_the_part_of_its_step(self) -> None:
         boxes = [placed.box for stage in figures.placed_stages() for placed in stage.parts]
-        drawing, _ = figures.flow_drawing()
-        arrows = [(float(start), float(end))
-                  for start, end in DRAWN_ARROW.findall(''.join(drawing.elements))]
-        self.assertEqual(arrows, [(above.bottom, below.y)
+        svg = ElementTree.fromstring(figures.flow_svg())
+        arrows = [drawn_arrow(path) for path in svg.findall('.//path[@class="arrow"]')]
+        self.assertEqual(arrows, [Arrow(start_y=above.bottom, end_y=below.y)
                                   for above, below in zip(boxes, boxes[1:])])
 
     def test_each_part_lies_inside_the_band_of_its_stage(self) -> None:
@@ -154,7 +167,7 @@ class TestFlow(unittest.TestCase):
 
     def test_the_bands_follow_each_other_within_the_drawing(self) -> None:
         bands = [stage.band for stage in figures.placed_stages()]
-        _, height = figures.flow_drawing()
+        height = figures.flow_drawing().height
         for above, below in zip(bands, bands[1:]):
             self.assertGreater(below.y, above.bottom)
         self.assertLess(bands[-1].bottom, height)
@@ -163,7 +176,7 @@ class TestFlow(unittest.TestCase):
 class TestNamedFiles(unittest.TestCase):
     """Each file that the figure names exists and does what the figure says of it."""
 
-    def read(self, part: figures.Part) -> str:
+    def read_part_source(self, part: figures.Part) -> str:
         """Return the text of a part's file."""
         return (ROOT / part.path).read_text(encoding='utf-8')
 
@@ -177,18 +190,18 @@ class TestNamedFiles(unittest.TestCase):
         self.assertEqual([part for part in figures.parts() if not part.path],
                          [figures.LIVE_FIGURE])
 
-    def test_the_generator_script_writes_the_named_include(self) -> None:
+    def test_the_include_path_and_script_credit_match_the_flow(self) -> None:
         self.assertEqual(motion_lab_figures.INCLUDE, ROOT / figures.FIGURE_INCLUDE.path)
-        self.assertEqual(self.read(figures.FIGURE_INCLUDE).splitlines()[0],
+        self.assertEqual(self.read_part_source(figures.FIGURE_INCLUDE).splitlines()[0],
                          f'<!-- Written by {figures.GENERATOR_SCRIPT.path} -->')
 
     def test_the_page_names_the_include_in_a_snippet_line(self) -> None:
         self.assertIn(f'--8<-- "{figures.FIGURE_INCLUDE.path}"',
-                      self.read(figures.PAGE).splitlines())
+                      self.read_part_source(figures.PAGE).splitlines())
 
     def test_the_include_has_the_marker_that_the_template_looks_for(self) -> None:
-        self.assertIn(MARKER, self.read(figures.FIGURE_INCLUDE))
-        self.assertIn(f"'{MARKER}' in page.content", self.read(figures.THEME_TEMPLATE))
+        self.assertIn(MARKER, self.read_part_source(figures.FIGURE_INCLUDE))
+        self.assertIn(f"'{MARKER}' in page.content", self.read_part_source(figures.THEME_TEMPLATE))
 
     def test_the_template_adds_the_figures_module(self) -> None:
         # The template names the module from the theme's folder, which the site serves as its root
@@ -196,10 +209,10 @@ class TestNamedFiles(unittest.TestCase):
         module = Path(figures.FIGURE_MODULE.path).relative_to(theme_folder)
         source = "{{ '" + module.as_posix() + "' | url }}"
         self.assertIn(f'<script type="module" src="{source}">',
-                      self.read(figures.THEME_TEMPLATE))
+                      self.read_part_source(figures.THEME_TEMPLATE))
 
     def test_the_module_imports_the_model_from_its_own_folder(self) -> None:
-        self.assertIn("from './diffdrive.js';", self.read(figures.FIGURE_MODULE))
+        self.assertIn("from './diffdrive.js';", self.read_part_source(figures.FIGURE_MODULE))
         self.assertTrue((ROOT / figures.FIGURE_MODULE.path).with_name('diffdrive.js').is_file())
 
 
@@ -209,7 +222,7 @@ class TestPage(unittest.TestCase):
     def setUp(self) -> None:
         self.page = PAGE.read_text(encoding='utf-8')
 
-    def test_the_flow_does_not_trigger_the_interactive_figures_loader(self) -> None:
+    def test_the_guide_and_flow_omit_the_interactive_figures_marker(self) -> None:
         flow = (ROOT / 'includes' / INCLUDE_NAME).read_text(encoding='utf-8')
         self.assertNotIn(MARKER, self.page)
         self.assertNotIn(MARKER, flow)
@@ -218,41 +231,40 @@ class TestPage(unittest.TestCase):
         self.assertIn(f'--8<-- "includes/{INCLUDE_NAME}"', self.page.splitlines())
 
     def test_the_numbered_list_has_the_steps_labels_in_their_order(self) -> None:
-        for number, step in enumerate(figures.steps(), start=1):
-            with self.subTest(step=number):
-                self.assertIn(f'\n{number}. **{step.label}:** ', self.page)
+        items = re.findall(r'^[ \t]*\d+\. .*', self.page, re.MULTILINE)
+        expected = [f'{number}. **{step.label}:** '
+                    for number, step in enumerate(figures.steps(), start=1)]
+        self.assertEqual(len(items), len(expected))
+        for item, label in zip(items, expected, strict=True):
+            self.assertTrue(item.lstrip().startswith(label), f'expected {label}in {item}')
 
     def test_the_page_has_a_table_for_the_unit_tests_and_one_for_the_browser_tests(self) -> None:
-        self.assertEqual(len(page_tables()), len(TEST_FILES))
+        self.assertEqual([table.name for table in page_tables(self.page)], list(TEST_FILES))
 
-    def test_a_row_that_names_classes_counts_the_tests_of_those_classes(self) -> None:
-        for rows, test_file in zip(page_tables(), TEST_FILES, strict=True):
-            counts = tests_per_class(test_file)
-            for row in rows:
-                if row.classes:
-                    with self.subTest(classes=sorted(row.classes)):
-                        self.assertEqual(row.test_count,
-                                         sum(counts[name] for name in row.classes))
+    def test_each_group_counts_the_tests_of_its_classes(self) -> None:
+        for table in page_tables(self.page):
+            counts = tests_per_class(TEST_FILES[table.name])
+            for row in table.rows:
+                with self.subTest(suite=table.name, group=row.group):
+                    self.assertEqual(row.test_count, sum(counts[name] for name in row.classes))
 
-    def test_the_rows_that_name_no_class_count_the_tests_of_the_other_classes(self) -> None:
-        for rows, test_file in zip(page_tables(), TEST_FILES, strict=True):
-            counts = tests_per_class(test_file)
-            named = {name for row in rows for name in row.classes}
-            other_tests = sum(count for name, count in counts.items() if name not in named)
-            with self.subTest(test_file=test_file.name):
-                self.assertEqual(sum(row.test_count for row in rows if not row.classes),
-                                 other_tests)
+    def test_each_class_contributes_to_exactly_one_group(self) -> None:
+        for table in page_tables(self.page):
+            named = [name for row in table.rows for name in row.classes]
+            with self.subTest(suite=table.name):
+                self.assertCountEqual(named, tests_per_class(TEST_FILES[table.name]).keys())
 
-    def test_no_test_class_stands_in_two_rows(self) -> None:
-        for rows in page_tables():
-            named = [name for row in rows for name in row.classes]
-            self.assertEqual(len(named), len(set(named)), named)
+    def test_each_group_name_appears_once_in_its_table(self) -> None:
+        for table in page_tables(self.page):
+            groups = [row.group for row in table.rows]
+            with self.subTest(suite=table.name):
+                self.assertEqual(len(groups), len(set(groups)), groups)
 
     def test_the_page_states_the_numbers_of_unit_and_browser_tests(self) -> None:
         totals = TEST_TOTALS.search(self.page)
         if totals is None:
             raise AssertionError('the page has no sentence with the numbers of tests')
-        unit, browser = (sum(tests_per_class(test_file).values()) for test_file in TEST_FILES)
+        unit, browser = (sum(tests_per_class(path).values()) for path in TEST_FILES.values())
         self.assertEqual([int(number) for number in totals.groups()],
                          [unit + browser, unit, browser])
 

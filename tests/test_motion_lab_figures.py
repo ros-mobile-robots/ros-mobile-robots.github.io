@@ -41,7 +41,7 @@ def example_with_key(example_key: str) -> figures.Example:
 
 def other_drive(example: figures.Example) -> figures.Drive:
     """Return a guided example's drive on the test's other command."""
-    return figures.example_drive(example, figures.other_command(example.command))
+    return figures.example_drive(example, figures.other_test_command(example.command))
 
 
 def formatted_answer(example: figures.Example) -> str:
@@ -75,11 +75,6 @@ def turned_about(
         center.x + cos * from_center_x - sin * from_center_y,
         center.y + sin * from_center_x + cos * from_center_y,
     )
-
-
-def end_position(motion: figures.Motion) -> figures.GroundPoint:
-    """Return where a motion ends, in the frame of its start."""
-    return figures.GroundPoint(motion.forward, motion.left)
 
 
 def turned_check() -> figures.Check:
@@ -336,7 +331,7 @@ class TestArcExamples(ArcTestCase):
         """Return an example's drive on the arc."""
         return figures.example_drive(example_with_key(example_key), figures.CommandKind.ARC)
 
-    def test_a_radius_too_big_stops_the_robot_early_on_the_commanded_circle(self) -> None:
+    def test_a_radius_too_big_shortens_the_arc_on_the_commanded_circle(self) -> None:
         drive = self.arc_drive('radius')
         factor = example_with_key('radius').settings.radius_percent / 100
         # Both wheels get 1 / factor of their turns: the same circle, 1 / factor of the angle
@@ -357,8 +352,20 @@ class TestArcExamples(ArcTestCase):
         # base_footprint starts at 0, 0, the axle's midpoint the offset ahead of it. The center of
         # the axle's circle lies the circle's radius to the left of the axle's midpoint
         center = figures.GroundPoint(offset, ARC_CIRCLE_RADIUS)
-        frame_end = turned_about(figures.GroundPoint(0.0, 0.0), center, ARC_ANGLE)
-        self.assert_ends_at(drive.model, frame_end, ARC_ANGLE)
+        start = figures.GroundPoint(0.0, 0.0)
+        last = len(drive.samples) - 1
+        for index in (0, last // 2, last):
+            with self.subTest(sample=index):
+                sample = drive.samples[index]
+                angle = ARC_ANGLE * index / last
+                frame = turned_about(start, center, angle)
+                self.assertAlmostEqual(sample.frame.x, frame.x, places=PLACES)
+                self.assertAlmostEqual(sample.frame.y, frame.y, places=PLACES)
+                self.assertAlmostEqual(sample.frame.theta, angle, places=PLACES)
+                self.assertAlmostEqual(sample.axle.x, sample.command.x + offset, places=PLACES)
+                self.assertAlmostEqual(sample.axle.y, sample.command.y, places=PLACES)
+                self.assertAlmostEqual(sample.axle.theta, angle, places=PLACES)
+        self.assert_ends_at(drive.model, turned_about(start, center, ARC_ANGLE), ARC_ANGLE)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_contact_at_the_outer_edges_widens_the_robots_circle(self) -> None:
@@ -388,8 +395,10 @@ class TestArcAnswerTexts(unittest.TestCase):
         true_angle = ARC_ANGLE / (example.settings.radius_percent / 100)
         gap = math.dist(end_of_arc(ARC_CIRCLE_RADIUS, true_angle), self.COMMANDED_END)
         answer = formatted_arc_answer(example)
+        self.assertIn('After 3 s the robot has covered only part of the commanded arc.', answer)
         self.assertIn(f'It turns {true_angle:.3f} rad instead of {ARC_ANGLE:.3f} rad', answer)
-        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
+        self.assertIn(f'The robot ends {gap * 100:.1f} cm from the position reported by'
+                      ' the odometry.', answer)
 
     def test_the_separation_answer_states_the_smaller_angle_and_the_gap(self) -> None:
         example = example_with_key('separation')
@@ -399,16 +408,23 @@ class TestArcAnswerTexts(unittest.TestCase):
         answer = formatted_arc_answer(example)
         self.assertIn(f'wheel speeds is {100 - example.settings.separation_percent} % too small',
                       answer)
-        self.assertIn(f'It turns {ARC_ANGLE * factor:.3f} rad instead of {ARC_ANGLE:.3f} rad',
-                      answer)
-        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
+        self.assertIn('The robot travels 0.6 m along a wider circle.', answer)
+        self.assertIn(f'It turns {ARC_ANGLE * factor:.3f} rad while the odometry reports'
+                      f' {ARC_ANGLE:.3f} rad', answer)
+        self.assertIn(f'The robot ends {gap * 100:.1f} cm from the position reported by'
+                      ' the odometry.', answer)
 
-    def test_the_offset_answer_states_the_gap_and_the_angle_of_both_views(self) -> None:
+    def test_the_offset_answer_explains_the_axle_shift_the_gap_and_the_shared_turn(self) -> None:
         example = example_with_key('offset')
         center = figures.GroundPoint(example.settings.offset_mm / 1000, ARC_CIRCLE_RADIUS)
         frame_end = turned_about(figures.GroundPoint(0.0, 0.0), center, ARC_ANGLE)
         gap = math.dist(frame_end, self.COMMANDED_END)
         answer = formatted_arc_answer(example)
+        self.assertIn(f"The axle's midpoint starts {example.settings.offset_mm / 10:g} cm"
+                      ' ahead of the command marker. It follows an arc of the same shape'
+                      ' from that starting point.', answer)
+        self.assertIn("the same center as the axle's midpoint, on a slightly larger circle.",
+                      answer)
         self.assertIn(f'{gap * 100:.1f} cm from the position the odometry reports', answer)
         self.assertIn(f'Both views show a turn of {ARC_ANGLE:.3f} rad.', answer)
 
@@ -424,7 +440,8 @@ class TestArcAnswerTexts(unittest.TestCase):
                       answer)
         self.assertIn(f'turns {ARC_ANGLE * share:.3f} rad instead of the {ARC_ANGLE:.3f} rad'
                       ' reported by the odometry', answer)
-        self.assertIn(f'The two end positions are {gap * 100:.1f} cm apart.', answer)
+        self.assertIn(f'The robot ends {gap * 100:.1f} cm from the position reported by'
+                      ' the odometry.', answer)
 
     def test_the_tracking_answer_states_the_share_of_the_arc_and_its_angle(self) -> None:
         example = example_with_key('tracking')
@@ -772,10 +789,12 @@ class TestInclude(unittest.TestCase):
                          r'<p class="ix-no-checks" hidden>(.*?)</p></div>', self.include)
         if hint is None:
             raise AssertionError('the include has no hint after the check table')
-        self.assertIn('The simulation test drives no arc.', hint.group(1))
-        self.assertIn('The figure predicts the motion along the arc.', hint.group(1))
+        self.assertIn('The simulation test only drives straight and turns in place.',
+                      hint.group(1))
+        self.assertIn('The arc shows the figure’s prediction.', hint.group(1))
+        self.assertIn('There are no test checks for this drive.', hint.group(1))
 
-    def test_each_example_asks_about_the_arc_in_the_live_figure_only(self) -> None:
+    def test_each_example_has_hidden_live_only_spans_for_the_arc_question_and_answer(self) -> None:
         for example in figures.EXAMPLES:
             item = re.search(rf'<li data-example-item="{example.key}">(.*?)</li>', self.include)
             if item is None:

@@ -423,7 +423,7 @@ function mountMotionLab(root) {
       model: relativeMotion(start.frame, end.frame),
     };
     const checks = predictChecks(data.checks[state.command], motion.odometry, motion.model,
-      data.modelLimits.roundingAllowance).map((check) => ({ ...check, digits: checkDecimals(check) }));
+      data.modelLimits.roundingAllowance).map((check) => ({ ...check, digits: decimalPlacesForCheck(check) }));
     return { kind: state.command, inputs, samples, motion, checks, reach: outlineReachMetres(inputs, sizes) };
   }
 
@@ -442,16 +442,17 @@ function mountMotionLab(root) {
     const command = relativeMotion(start.command, shownSample.command);
     const odometry = relativeMotion(start.odometry, shownSample.odometry);
     const model = relativeMotion(start.frame, shownSample.frame);
-    const shown = (view, quantity) => atEnd() ? formatEndValue(view, quantity)
+    const formatSampleValue = (view, quantity) => atEnd() ? formatEndValue(view, quantity)
       : formatDecimal(motionQuantityValue(quantity, { odometry, model }[view]));
     const timePrefix = `At ${shownSample.t.toFixed(2)} s of ${inputs.command.duration.toFixed(2)} s, `;
     const descriptions = {
       forward: () => `${timePrefix}the commanded distance is ${formatDecimal(command.forward)} m. The odometry reports`
-        + ` ${shown('odometry', 'forward')} m and the robot in the model has travelled ${shown('model', 'forward')} m.`,
+        + ` ${formatSampleValue('odometry', 'forward')} m and the robot in the model has travelled`
+        + ` ${formatSampleValue('model', 'forward')} m.`,
       turn: () => `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad.`
-        + ` The odometry reports ${shown('odometry', 'turned')} rad`
-        + ` and the robot in the model has turned ${shown('model', 'turned')} rad. Its base_footprint is`
-        + ` ${shown('model', 'distance')} m from its starting point.`,
+        + ` The odometry reports ${formatSampleValue('odometry', 'turned')} rad`
+        + ` and the robot in the model has turned ${formatSampleValue('model', 'turned')} rad. Its base_footprint is`
+        + ` ${formatSampleValue('model', 'distance')} m from its starting point.`,
       arc: () => `${timePrefix}the command gives ${formatPlace(command)}. The odometry reports ${formatPlace(odometry)}.`
         + ` The model predicts ${formatPlace(model)}.`,
     };
@@ -478,7 +479,7 @@ function mountMotionLab(root) {
 
   // --- Render: the numbers next to the drawing -----------------------------------------------
   /** Keep a rounded value on the same side of the limit as the full-precision result. */
-  function checkDecimals({ value, expected, tolerance, passes }) {
+  function decimalPlacesForCheck({ value, expected, tolerance, passes }) {
     let digits = MOTION_DECIMALS;
     let rounded = Number(value.toFixed(digits));
     while (rounded !== value && withinCheckTolerance(rounded, expected, tolerance,
@@ -500,8 +501,10 @@ function mountMotionLab(root) {
   function renderMotionTable() {
     const legendGlyphSvg = (view) => find(`.ix-legend [data-view="${view}"] svg`).outerHTML;
     find('.ix-motion-rows').innerHTML = Object.entries(data.viewNames).map(([view, name]) => {
-      const shown = (quantity) => formatEndValue(view, quantity);
-      return `<tr><th scope="row">${legendGlyphSvg(view)}${name}</th><td>${shown('forward')} m</td><td>${shown('left')} m</td><td>${shown('turned')} rad</td></tr>`;
+      const formatCellValue = (quantity) => formatEndValue(view, quantity);
+      return `<tr><th scope="row">${legendGlyphSvg(view)}${name}</th>`
+        + `<td>${formatCellValue('forward')} m</td><td>${formatCellValue('left')} m</td>`
+        + `<td>${formatCellValue('turned')} rad</td></tr>`;
     }).join('');
   }
 

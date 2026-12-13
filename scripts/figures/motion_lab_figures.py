@@ -611,9 +611,10 @@ EXAMPLES = (
             ),
             answer=(
                 'No. The controller reduces both wheel speeds by the same fraction. The robot'
-                ' stays on the circle but stops early. It turns {model_turned} rad instead of'
-                ' {command_turned} rad. The odometry uses the same oversized radius and reports'
-                ' the full arc. The two end positions are {gap_position_cm} cm apart.'
+                ' stays on the same circle. After {duration} s the robot has covered only part'
+                ' of the commanded arc. It turns {model_turned} rad instead of {command_turned}'
+                ' rad. The odometry uses the same oversized radius and reports the full arc.'
+                ' The robot ends {gap_position_cm} cm from the position reported by the odometry.'
             ),
         ),
     ),
@@ -651,9 +652,9 @@ EXAMPLES = (
             ),
             answer=(
                 'No. The difference between the commanded wheel speeds is {separation_error} %'
-                ' too small. The robot travels the same distance on a wider circle. It turns'
-                ' {model_turned} rad instead of {odometry_turned} rad. The two end positions are'
-                ' {gap_position_cm} cm apart.'
+                ' too small. The robot travels {command_distance} m along a wider circle.'
+                ' It turns {model_turned} rad while the odometry reports {odometry_turned} rad.'
+                ' The robot ends {gap_position_cm} cm from the position reported by the odometry.'
             ),
         ),
     ),
@@ -692,9 +693,11 @@ EXAMPLES = (
                 ' The command is to {command}. Does the frame follow the commanded arc?'
             ),
             answer=(
-                "No. The axle's midpoint follows the commanded arc. The frame traces a different"
-                ' circle around the same center. Its final position is {gap_position_cm} cm from'
-                ' the position the odometry reports. Both views show a turn of {model_turned} rad.'
+                "No. The axle's midpoint starts {offset_cm} cm ahead of the command marker."
+                ' It follows an arc of the same shape from that starting point. The origin of'
+                " <code>base_footprint</code> moves around the same center as the axle's midpoint,"
+                ' on a slightly larger circle. The frame ends {gap_position_cm} cm from the'
+                ' position the odometry reports. Both views show a turn of {model_turned} rad.'
             ),
         ),
     ),
@@ -708,11 +711,11 @@ EXAMPLES = (
                 ' told to {command}. How far does the robot turn?'
             ),
             answer=(
-                'The robot turns {model_turned} rad, {less_percent} % less, because its wheels'
-                ' push {contact_separation} m apart instead of {separation} m. The odometry still'
-                ' reports {odometry_turned} rad, so the check that compares the two fails. In the'
-                " simulation, the wheels' collision shapes are spheres, which touch the ground in"
-                ' the middle of the wheel.'
+                'The robot turns {model_turned} rad, {less_percent} % less than commanded.'
+                ' The contact points are {contact_separation} m apart instead of {separation} m.'
+                ' The odometry still reports {odometry_turned} rad, so the agreement check fails.'
+                " In the simulation, the wheels' collision shapes are spheres, which touch the"
+                ' ground in the middle of the wheel.'
             ),
         ),
         other_prompt=Prompt(
@@ -732,10 +735,10 @@ EXAMPLES = (
                 ' is to {command}. How does the path change?'
             ),
             answer=(
-                'The wheels push {contact_separation} m apart instead of {separation} m.'
+                'The contact points are {contact_separation} m apart instead of {separation} m.'
                 ' The robot follows a wider circle and turns {model_turned} rad instead of'
-                ' the {odometry_turned} rad reported by the odometry. The two end positions are'
-                ' {gap_position_cm} cm apart.'
+                ' the {odometry_turned} rad reported by the odometry. The robot ends'
+                ' {gap_position_cm} cm from the position reported by the odometry.'
             ),
         ),
     ),
@@ -796,11 +799,11 @@ DIFFERS_TEXT = (
 CHANGES_LEAD = 'Your values:'
 # In the place of the check table, while the figure shows a drive that the test doesn't have
 NO_CHECKS_HINT = (
-    '<b>The simulation test drives no arc.</b> The figure predicts the motion along the arc.'
-    ' The test has no checks for this drive.'
+    '<b>The simulation test only drives straight and turns in place.</b>'
+    ' The arc shows the figure’s prediction. There are no test checks for this drive.'
 )
 # The end of the summary for such a drive, in the place of the number of checks that pass
-NO_CHECKS_SUMMARY = 'The simulation test drives no arc. These values are predictions.'
+NO_CHECKS_SUMMARY = 'These are predictions. The simulation test does not drive an arc.'
 
 
 def changed_settings(settings: Settings) -> Dict[str, int]:
@@ -812,14 +815,14 @@ def changed_settings(settings: Settings) -> Dict[str, int]:
     }
 
 
-def other_command(kind: CommandKind) -> CommandKind:
+def other_test_command(kind: CommandKind) -> CommandKind:
     """Return the test's other drive, for one of the test's two drives."""
     return CommandKind.TURN if kind is CommandKind.FORWARD else CommandKind.FORWARD
 
 
 def example_drive_kinds(example: Example) -> Tuple[CommandKind, ...]:
     """Return an example's drives: the one it opens with, the test's other one, then the arc."""
-    return (example.command, other_command(example.command), CommandKind.ARC)
+    return (example.command, other_test_command(example.command), CommandKind.ARC)
 
 
 def example_prompt(example: Example, kind: CommandKind) -> Prompt:
@@ -874,6 +877,8 @@ def example_text_values(example: Example, kind: Optional[CommandKind] = None) ->
     return {
         **check_text_values(kind),
         'command': command_text(kind),
+        'duration': format_number(COMMANDS[kind].duration),
+        'command_distance': format_number(COMMANDS[kind].distance),
         'radius_error': f'{settings.radius_percent - 100}',
         'separation_error': f'{100 - settings.separation_percent}',
         'offset_cm': format_number(settings.offset_mm / 10),
@@ -1504,9 +1509,9 @@ def steps_html() -> str:
     examples = ''.join(example_item_html(example) for example in EXAMPLES)
     return ''.join([
         '<div class="ix-steps">',
-        f'<p><b>{NUMBER_WORDS[len(EXAMPLES)]} examples to try.</b> Each one changes a single value'
-        f' of {robot}. Make a prediction.<span data-live hidden> Press Play or move the time'
-        ' slider to see how the three views compare.</span></p>',
+        f'<p><b>{NUMBER_WORDS[len(EXAMPLES)]} examples to try.</b> Each example changes one'
+        f' setting for {robot} in the figure. Make a prediction.<span data-live hidden> Press'
+        ' Play or move the time slider to see how the three views compare.</span></p>',
         '<div class="ix-stepper" data-live hidden><button type="button"'
         ' class="ix-previous">Previous</button><span class="ix-step-count"></span><button'
         ' type="button" class="ix-next">Next</button><button'

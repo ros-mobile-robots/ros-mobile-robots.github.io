@@ -6,7 +6,7 @@
 
 ## Context and Problem Statement
 
-In [Try the three views](../development/simulation-test.md#try-the-three-views), a reader can change the wheel geometry and watch the predicted motion. The examples also need to work in print and when a script fails to load. How should the site support both uses of the [interactive figure](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/pull/96)?
+In [Try the three views](../development/simulation-test.md#try-the-three-views), a reader can change the controller's wheel settings and watch the predicted motion. The examples also need to work in print and when a script fails to load. How can the site support both uses in the [interactive figure proposal](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/pull/96)?
 
 ## Considered Options
 
@@ -21,5 +21,5 @@ Generate the static figure and its inputs together. Fixed examples alone cannot 
 ### Consequences
 
 - Readers can study the examples even if the controls never load.
-- Contributors maintain the calculation in Python and JavaScript. They share inputs through the generated figure and compare the results in [the figure tests](../development/interactive-figures.md#what-the-tests-check).
+- Contributors maintain the calculation in Python and JavaScript. Both implementations use the inputs supplied by the generator. [The figure tests](../development/interactive-figures.md#what-the-tests-check) compare their results.
 - [Documentation CI](../development/ci.md#this-documentation-site) builds the site again for the browser tests. Publishing waits for that job, so a browser failure can also delay unrelated pages.

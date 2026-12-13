@@ -60,7 +60,7 @@ The preview site is at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`. 
 
 - **Code excerpts:** `--8<-- "{{ diffbot_src_raw }}/path:start:end"` includes lines from diffbot at the commit pinned by `diffbot_src_raw` and `diffbot_src_url` in `mkdocs.yml`. When you repin, check that every range still covers the code the text describes, including `hl_lines`.
 - **Figures:** `scripts/figures/*.py` write inline SVG to `includes/*.html`, with the site's light and dark colors. Edit the script and regenerate. A figure's example values can be defined in its script; measured data it plots goes in `scripts/figures/data/`.
-- **Interactive figures:** the same, plus behavior in `docs/custom_theme/js/interactive/` (ES modules, loaded by `docs/custom_theme/main.html` only on pages that have the figure's `data-ix` marker). The include carries the figure's values and a static version. Keep both working. The unit tests check the include against its script. The [browser tests](docs/development/interactive-figures.md#run-the-tests) open the built page in a separate run. Serve libraries from the site, pinned, never from another host.
+- **Interactive figures:** the generator writes a static figure and the inputs for its browser controls into one include. On pages with the figure's `data-ix` marker, `docs/custom_theme/main.html` loads the matching JavaScript module from `docs/custom_theme/js/interactive/`. Check the static and interactive versions. The unit tests check the include against its script. The [browser tests](docs/development/interactive-figures.md#run-the-tests) open the built page in a separate run. Serve libraries from the site, pinned, never from another host.
 - **Glossary:** `includes/glossary.yml` feeds the hover definitions on every page (`hooks/glossary.py`) and the Glossary page. A term's `link` points to the page that explains it.
 - **Links:** `includes/links.md` is appended to every page and holds the reference definitions for part and book links (Amazon.com and Amazon.de). Reuse them, and mark such links as affiliate links on the page.
 - **Math** is KaTeX (`$…$`, `$$…$$`); diagrams are Mermaid fences.
@@ -112,6 +112,7 @@ A page is for a reader who is new to its topic. They should be able to follow it
 - **One home per explanation:** explain each thing in one place. Other sections and pages link that place instead of explaining it again.
 - **A changed heading:** change a heading when the page gets clearer, also when other pages link it. The strict build checks the links between the site's pages, not the links from other places. Search the robots' repositories for the page's address and the old anchor, fix their links there, and check that what they say about the section is still true.
 - **Figures:** a figure where a page explains a flow, a structure or a sequence over time. Give a figure one question to answer, and tell the reader what to trace in it. The sections' names and order follow the figure.
+
     - **Which kind:** a Mermaid diagram for relationships that an automatic layout shows clearly, such as who calls or includes whom. A generated figure (`scripts/figures/`) when geometry, timing, a controlled layout or values from the code or a measurement carry the explanation, or when board illustrations appear within a diagram. A photo or a render to show what a part looks like. An interactive figure when changing a value, a viewpoint or the time shows something that a still figure can't.
     - **One look for one thing:** related diagrams reuse one recognizable symbol for the same device, and a power line, a data line and a call each have their own line. Use a photo, a render or a detail view when the reader needs to identify a physical feature. Color never carries a meaning alone: a label or a line pattern carries it too.
     - **Words next to it:** a figure has a short accessible name, and the text or a table next to it says the relations that the figure shows.
@@ -124,14 +125,16 @@ A page is for a reader who is new to its topic. They should be able to follow it
 
 ### A feature's tests
 
-- **The walkthrough:** every feature's pages walk through its tests. A tests page (a sub page, several when the feature has several test files) explains each test in the order a reader would run it:
+- **The walkthrough:** each robot feature's pages walk through its tests. A tests page (a sub page, several when the feature has several test files) explains each test in the order a reader would run it:
+
     1. what the test sets up,
     2. what goes in,
     3. what the robot or the node does,
     4. what is checked, and with which tolerance.
 
     Each step has its code excerpt, and each test has one picture: a time line, the robot from above, or the inputs next to the expected output. The "Code walkthrough" of [Simulation Test](https://ros-mobile-robots.com/development/simulation-test/#code-walkthrough) shows the form.
-- **Which features:** the walkthrough is for the robots' features: diffbot's packages and tools, the firmware and the robot models. The tests of this site's own figures get no walkthrough and no picture per test. The contributor page [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/) lists them in groups: what each group checks and how many tests it has.
+
+- **Which features:** the rule covers diffbot's packages and robot tools, the firmware and the robot models. Tests for the site's own figures need no individual walkthrough or picture. [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/) groups the interactive figure's tests by what they check and gives each group's count.
 - **Without automated tests:** a feature that has none says so on its page, with how it was checked by hand and with which result. The pull request says it too.
 - **When:** plan the tests page with the code pull request, not after its review.
 

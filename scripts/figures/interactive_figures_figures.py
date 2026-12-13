@@ -19,6 +19,7 @@ from typing import NamedTuple
 from typing import Optional
 from typing import Tuple
 
+from board_drawings import Box
 from board_drawings import Drawing
 from board_drawings import style_element
 from board_drawings import svg_element
@@ -96,18 +97,18 @@ class Stage(NamedTuple):
     steps: Tuple[Step, ...]
 
 
-class Box(NamedTuple):
-    """A rectangle of the figure: its top left corner, its width and its height."""
+class PartLine(NamedTuple):
+    """A line of text in a part's box and its style."""
 
-    x: float
-    y: float
-    width: float
+    text: str
+    css_class: str
+
+
+class FlowDrawing(NamedTuple):
+    """The drawing and the height needed for its SVG element."""
+
+    drawing: Drawing
     height: float
-
-    @property
-    def bottom(self) -> float:
-        """Return the y coordinate of the box's lower edge."""
-        return self.y + self.height
 
 
 class PlacedPart(NamedTuple):
@@ -141,11 +142,11 @@ FIGURE_INCLUDE = Part(
     'JSON data, static drawing, answers and controls',
 )
 PAGE = Part(
-    'Page', 'docs/development/simulation-test.md', 'a snippet line names the include',
+    'Page', 'docs/development/simulation-test.md', 'names the HTML file for MkDocs to insert',
 )
 THEME_TEMPLATE = Part(
     'Theme template', 'docs/custom_theme/main.html',
-    'loads the module only for the marked figure',
+    'adds the module tag to pages with the marker',
 )
 FIGURE_MODULE = Part(
     "Figure's module", 'docs/custom_theme/js/interactive/motion-lab.js',
@@ -178,10 +179,10 @@ def parts() -> List[Part]:
     return [GENERATOR_SCRIPT] + [step.leads_to for step in steps()]
 
 
-def part_lines(part: Part) -> List[Tuple[str, str]]:
+def part_lines(part: Part) -> List[PartLine]:
     """Return a part's text lines, each with its CSS class: the role, the path and the note."""
-    lines = [(part.role, 'role'), (part.path, 'path'), (part.note, 'note')]
-    return [(text, css_class) for text, css_class in lines if text]
+    lines = [PartLine(part.role, 'role'), PartLine(part.path, 'path'), PartLine(part.note, 'note')]
+    return [line for line in lines if line.text]
 
 
 def part_height(part: Part) -> float:
@@ -189,15 +190,14 @@ def part_height(part: Part) -> float:
     return FIRST_BASELINE + (len(part_lines(part)) - 1) * LINE_HEIGHT + LAST_LINE_PADDING
 
 
-def stage_parts(stage_number: int) -> Iterator[Tuple[Part, str]]:
+def stage_parts(stage_number: int) -> Iterator[Step]:
     """Yield a stage's parts with the label of the step that leads to each.
 
     The first stage starts with the generator script, to which no step leads.
     """
     if stage_number == 0:
-        yield GENERATOR_SCRIPT, ''
-    for step in STAGES[stage_number].steps:
-        yield step.leads_to, step.label
+        yield Step('', GENERATOR_SCRIPT)
+    yield from STAGES[stage_number].steps
 
 
 def placed_stages() -> List[PlacedStage]:
@@ -211,12 +211,12 @@ def placed_stages() -> List[PlacedStage]:
     for stage_number, stage in enumerate(STAGES):
         y = top + BAND_NAME_HEIGHT
         placed = []
-        for part, step_label in stage_parts(stage_number):
-            if step_label:
+        for step in stage_parts(stage_number):
+            if step.label:
                 step_number += 1
                 y += ARROW_LENGTH
-            box = Box(PART_X, y, PART_WIDTH, part_height(part))
-            placed.append(PlacedPart(part, box, step_number if step_label else 0, step_label))
+            box = Box(PART_X, y, PART_WIDTH, part_height(step.leads_to))
+            placed.append(PlacedPart(step.leads_to, box, step_number, step.label))
             y = box.bottom
         band = Box(EDGE, top, WIDTH - 2 * EDGE, y + BAND_BOTTOM_PADDING - top)
         stages.append(PlacedStage(stage.name, band, tuple(placed)))
@@ -234,9 +234,9 @@ def draw_band(drawing: Drawing, stage: PlacedStage) -> None:
 def draw_part(drawing: Drawing, placed: PlacedPart) -> None:
     """Add a part's box with its text lines."""
     drawing.rect(*placed.box, 'part', 5)
-    for index, (text, css_class) in enumerate(part_lines(placed.part)):
-        drawing.text(PART_TEXT_X, placed.box.y + FIRST_BASELINE + index * LINE_HEIGHT, text,
-                     css_class)
+    for index, line in enumerate(part_lines(placed.part)):
+        baseline = placed.box.y + FIRST_BASELINE + index * LINE_HEIGHT
+        drawing.text(PART_TEXT_X, baseline, line.text, line.css_class)
 
 
 def draw_step(drawing: Drawing, start_y: float, placed: PlacedPart) -> None:
@@ -249,7 +249,7 @@ def draw_step(drawing: Drawing, start_y: float, placed: PlacedPart) -> None:
     drawing.text(STEP_LABEL_X, middle_y + 4, placed.step_label, 'step-label')
 
 
-def flow_drawing() -> Tuple[Drawing, float]:
+def flow_drawing() -> FlowDrawing:
     """Return the drawing of the flow and its height: the bands, then the arrows and the parts."""
     stages = placed_stages()
     drawing = Drawing()
@@ -261,13 +261,13 @@ def flow_drawing() -> Tuple[Drawing, float]:
             draw_step(drawing, above.box.bottom, placed)
         draw_part(drawing, placed)
         above = placed
-    return drawing, stages[-1].band.bottom + EDGE
+    return FlowDrawing(drawing, stages[-1].band.bottom + EDGE)
 
 
 def flow_svg() -> str:
     """Return the figure's SVG element."""
-    drawing, height = flow_drawing()
-    return svg_element('ifb', 'ifb', (WIDTH, height), TITLE, drawing.elements)
+    flow = flow_drawing()
+    return svg_element('ifb', 'ifb', (WIDTH, flow.height), TITLE, flow.drawing.elements)
 
 
 def flow_caption() -> str:
