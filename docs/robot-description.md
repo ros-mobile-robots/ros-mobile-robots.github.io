@@ -25,13 +25,16 @@ The `meshes` folder keeps the `meshes` that are included in the `urdf` file, and
 
 ### Robot Model
 
-To model the two wheeled differential drive robot we follow [REP-120](https://www.ros.org/reps/rep-0120.html#base-link).
-It states to use a `base_link` and a `base_footprint`. The resulting description files can be found in the [`diffbot_description`]({{ diffbot_repo_url }}/diffbot_description) package.
+A URDF describes a robot as a tree of [**links**](https://wiki.ros.org/urdf/XML/link) connected by **joints**. Each link has a **frame**, a coordinate system with an origin and three axes. A link can also describe a rigid part. Its visual shape tells RViz what to draw, often a mesh of triangles. Its collision shape tells a simulator where to check for contact. Its inertial values describe the mass, the center of mass and how the mass is distributed.
 
-A URDF describes a robot as **links**, its rigid parts, which **joints** connect. Each link can have three separate descriptions ([URDF link specification](https://wiki.ros.org/urdf/XML/link)): a visual shape, a collision shape, and its inertial values, which are its mass, its center of mass and its inertia. Each link also has a frame, the coordinate system in which its shapes and the joints to its child links are given. [Wheel Dynamics in Simulation](theory/modeling-control/wheel-dynamics-simulation.md#representing-a-wheel) explains why the three descriptions of a wheel differ.
+In the illustrated [`diffbot_description` package](https://github.com/ros-mobile-robots/diffbot/tree/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description), [`base_footprint`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L261-L269) lies on the ground directly below the midpoint of the drive axle. [`base_link`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L201-L206) lies straight above that point at chassis height. Remo makes the same choices for the [ground frame](https://github.com/ros-mobile-robots/remo_description/blob/0f25d6d2e33ad587e476adfa8139b8cabef38413/urdf/include/common_macros.urdf.xacro#L239-L247) and [base frame](https://github.com/ros-mobile-robots/remo_description/blob/0f25d6d2e33ad587e476adfa8139b8cabef38413/urdf/include/remo_base_macro.urdf.xacro#L24-L29). Both links serve only as frames. Neither has a shape or mass.
 
-**Explore the robot models.** The figure shows these descriptions for every link of DiffBot and Remo, in four steps. Open the 3D view, then choose a step or a link.
+[Wheel Dynamics in Simulation](theory/modeling-control/wheel-dynamics-simulation.md#representing-a-wheel) explains why a wheel needs different shapes for different jobs. [Geometry Test](development/geometry-test.md#what-it-compares) shows how the robot tests compare the wheel radius and separation with the controller settings and check which joints the controller drives.
+
+**Explore the robot models:** Open the 3D view and select the left drive wheel. Follow the four steps to compare the treaded tire, the sphere that determines contact and the box that represents the mass distribution. Then turn the wheel and follow its axes.
 {: #explore-the-robot-models }
+
+The explorer uses the two snapshots identified below the view. The [`check_urdf` example under Required Tools](#required-tools) shows a different link tree. If your browser lacks WebGL support for 3D graphics, open **All links as tables** for both robots.
 
 --8<-- "includes/urdf-explorer.html"
 

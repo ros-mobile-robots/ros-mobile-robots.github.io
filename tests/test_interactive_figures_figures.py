@@ -33,6 +33,8 @@ PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
 TEST_FILES = {
     'Unit tests': ROOT / 'tests' / 'test_motion_lab_figures.py',
     'Browser tests': ROOT / 'tests' / 'browser' / 'test_motion_lab_page.py',
+    'Explorer unit tests': ROOT / 'tests' / 'test_urdf_explorer.py',
+    'Explorer browser tests': ROOT / 'tests' / 'browser' / 'test_urdf_explorer_page.py',
 }
 TEST_TOTALS = re.compile(r'The figure has (\d+) tests across both suites\. '
                          r'There are (\d+) unit tests and (\d+) browser tests\.')
@@ -238,7 +240,8 @@ class TestPage(unittest.TestCase):
         for item, label in zip(items, expected, strict=True):
             self.assertTrue(item.lstrip().startswith(label), f'expected {label}in {item}')
 
-    def test_the_page_has_a_table_for_the_unit_tests_and_one_for_the_browser_tests(self) -> None:
+    def test_each_figure_has_a_table_for_each_test_suite(self) -> None:
+        """Check the four table names in page order."""
         self.assertEqual([table.name for table in page_tables(self.page)], list(TEST_FILES))
 
     def test_each_group_counts_the_tests_of_its_classes(self) -> None:
@@ -260,13 +263,16 @@ class TestPage(unittest.TestCase):
             with self.subTest(suite=table.name):
                 self.assertEqual(len(groups), len(set(groups)), groups)
 
-    def test_the_page_states_the_numbers_of_unit_and_browser_tests(self) -> None:
-        totals = TEST_TOTALS.search(self.page)
-        if totals is None:
-            raise AssertionError('the page has no sentence with the numbers of tests')
-        unit, browser = (sum(tests_per_class(path).values()) for path in TEST_FILES.values())
-        self.assertEqual([int(number) for number in totals.groups()],
-                         [unit + browser, unit, browser])
+    def test_each_figure_states_its_total_and_the_counts_for_both_suites(self) -> None:
+        """Match each section's count sentence to its two test files."""
+        for heading in ('Motion Lab', 'URDF explorer'):
+            with self.subTest(figure=heading):
+                section = self.page.split(f'### {heading}\n', 1)[1].split('\n### ', 1)[0]
+                unit_table, browser_table = page_tables(section)
+                unit = sum(tests_per_class(TEST_FILES[unit_table.name]).values())
+                browser = sum(tests_per_class(TEST_FILES[browser_table.name]).values())
+                self.assertEqual(TEST_TOTALS.findall(section),
+                                 [(str(unit + browser), str(unit), str(browser))])
 
 
 if __name__ == '__main__':

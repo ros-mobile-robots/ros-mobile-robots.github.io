@@ -18,9 +18,40 @@ const VIEWS = {
   top: [TARGET.x - 0.0001, TARGET.y, 0.52],
 };
 const COLORS = { collision: 0xe8590c, inertia: 0x7048e8, com: 0x0f8a5f, standIn: 0x9aa0a6, selected: 0x1f6fd0 };
+const AXIS_LENGTH = 0.03;  // Metres from the link origin to each labelled end
 
 const millimetres = (metres) => `${+(metres * 1000).toFixed(1)}`;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Describe the link's axes in the footprint frame, including intermediate wheel angles. */
+function orientation(link, axes) {
+  const descriptions = axes.map(({ name }, index) => {
+    const vector = new THREE.Vector3().setComponent(index, 1).transformDirection(link.matrixWorld);
+    const components = vector.toArray();
+    const aligned = components.findIndex((value) => Math.abs(value) > 1 - 1e-9);
+    if (aligned >= 0) {
+      const direction = components[aligned] > 0 ? axes[aligned].positive : axes[aligned].negative;
+      return `${name} points ${direction}`;
+    }
+    return `${name} points along (${components.map((value) => +value.toFixed(3)).join(', ')})`;
+  });
+  return descriptions.join('. ') + '.';
+}
+
+/** Separate labels when two axis tips project onto nearly the same point. */
+function separateLabels(points, spacing) {
+  for (const [index, point] of points.entries()) {
+    for (const other of points.slice(index + 1)) {
+      const offset = point.clone().sub(other);
+      const distance = offset.length();
+      if (distance >= spacing) continue;
+      if (distance === 0) offset.set(1, 0);
+      offset.setLength((spacing - distance) / 2);
+      point.add(offset);
+      other.sub(offset);
+    }
+  }
+}
 
 /** Share the part downloads between links and robots. A failed transfer can be retried. */
 function partLoader(dataUrl) {
@@ -126,10 +157,11 @@ function addInertia(link, size, content, parts) {
   content.inertia.push(box);
   parts.push(box);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.004, 16, 12),
-    new THREE.MeshBasicMaterial({ color: COLORS.com, depthTest: false }));
+    new THREE.MeshBasicMaterial({ color: COLORS.com, transparent: true, depthTest: false }));
   dot.renderOrder = 10;
   frame.add(dot);
   content.com.push(dot);
+  parts.push(dot);
 }
 
 function buildLayers(model, spec, layers) {
@@ -141,7 +173,7 @@ function buildLayers(model, spec, layers) {
     addShapes(link, content, parts);
     const size = spec.links[link.name].box;
     if (size) addInertia(link, size, content, parts);
-    const axes = new THREE.AxesHelper(0.03);
+    const axes = new THREE.AxesHelper(AXIS_LENGTH);
     axes.material.depthTest = false;
     axes.renderOrder = 15;
     link.add(axes);  // On the link itself, so the axes turn with the link
@@ -187,6 +219,13 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   const label = document.createElement('div');
   label.className = 'ix-frame-label';
   label.hidden = true;
+  const axisLabels = data.axes.map(({ name }) => {
+    const marker = document.createElement('span');
+    marker.className = 'ix-axis-label';
+    marker.textContent = name;
+    marker.hidden = true;
+    return marker;
+  });
   const hint = document.createElement('div');
   hint.className = 'ix-zoom-hint';
   hint.textContent = 'Hold Ctrl and scroll to zoom';
@@ -197,7 +236,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     animationRequest = 0;
     const moving = controls.update();
     renderer.render(scene, camera);
-    placeLabel();
+    placeLabels();
     if (moving && controls.enableDamping) requestRender();
   }
   function requestRender() {
@@ -265,13 +304,17 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     updateSelection();
   }
 
-  function showStep(step) {
+  function showExplanation(step) {
     state.step = step;
-    state.layers = new Set(step.layers);
     for (const button of findAll('[data-step]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.step === step.id));
+      button.setAttribute('aria-pressed', String(button.dataset.step === step?.id));
     }
-    for (const text of findAll('[data-step-text]')) text.hidden = text.dataset.stepText !== step.id;
+    for (const text of findAll('[data-step-text]')) text.hidden = text.dataset.stepText !== step?.id;
+  }
+
+  function showStep(step) {
+    showExplanation(step);
+    state.layers = new Set(step.layers);
     state.selected = step.select;
     applyLayers();
     showInfo();
@@ -282,6 +325,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     const link = state.selected && active.model.links[state.selected];
     selectionBox.visible = false;
     label.hidden = true;
+    for (const marker of axisLabels) marker.hidden = true;
     for (const button of findAll('.ix-tree button')) button.setAttribute('aria-pressed', String(button.dataset.link === state.selected));
     if (link) {
       scene.updateMatrixWorld(true);
@@ -296,13 +340,38 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     requestRender();
   }
 
-  function placeLabel() {
+  function project(point) {
+    point.project(camera);
+    return new THREE.Vector2((point.x + 1) * view.clientWidth / 2, (1 - point.y) * view.clientHeight / 2);
+  }
+
+  function placeAxisLabels(link, origin) {
+    for (const marker of axisLabels) marker.hidden = false;
+    const diameter = axisLabels[0].offsetWidth;
+    const points = axisLabels.map((marker, index) => {
+      const tip = new THREE.Vector3().setComponent(index, AXIS_LENGTH);
+      const end = project(link.localToWorld(tip));
+      return end.add(end.clone().sub(origin).setLength(diameter / 2));
+    });
+    separateLabels(points, diameter + 2);
+    axisLabels.forEach((marker, index) => {
+      marker.style.left = `${points[index].x}px`;
+      marker.style.top = `${points[index].y}px`;
+    });
+  }
+
+  function placeLabels() {
     const link = state.selected && active && active.model.links[state.selected];
     if (!link || label.hidden) return;
-    const point = link.getWorldPosition(new THREE.Vector3()).project(camera);
-    const x = (point.x + 1) / 2 * view.clientWidth, y = (1 - point.y) / 2 * view.clientHeight;
-    label.style.left = `${Math.min(Math.max(x + 8, 4), view.clientWidth - label.offsetWidth - 4)}px`;
-    label.style.top = `${Math.min(Math.max(y - label.offsetHeight - 6, 4), view.clientHeight - label.offsetHeight - 4)}px`;
+    const origin = project(link.getWorldPosition(new THREE.Vector3()));
+    if (state.layers.has('frames')) {
+      // Keep the link name clear of the three moving labels around the origin.
+      label.style.left = label.style.top = '4px';
+      placeAxisLabels(link, origin);
+      return;
+    }
+    label.style.left = `${Math.min(Math.max(origin.x + 8, 4), view.clientWidth - label.offsetWidth - 4)}px`;
+    label.style.top = `${Math.min(Math.max(origin.y - label.offsetHeight - 6, 4), view.clientHeight - label.offsetHeight - 4)}px`;
   }
 
   function select(name) {
@@ -316,30 +385,32 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     const link = state.selected && active.model.links[state.selected];
     if (!link) {
       info.innerHTML = '<p>Choose a link in the list, or click a part in the 3D view.</p>';
-      canvas.setAttribute('aria-label', `${active.spec.name}'s robot model in 3D. The list of links and the tables below give the same values as text.`);
+      canvas.setAttribute('aria-label', `${active.spec.name}'s robot model in 3D. The tables list each link’s parent, joint type, mass and shapes.`);
       return;
     }
     const rows = [];
+    const labels = data.linkLabels;
     const position = link.getWorldPosition(new THREE.Vector3());
-    rows.push(['Frame', `x ${millimetres(position.x)}, y ${millimetres(position.y)}, z ${millimetres(position.z)} mm from <code>${active.model.name}</code>`]);
+    rows.push([labels.frame, `x ${millimetres(position.x)}, y ${millimetres(position.y)}, z ${millimetres(position.z)} mm from <code>${active.model.name}</code>`]);
+    rows.push([labels.axes, `${orientation(link, data.axes)} Directions use x, y, z in <code>${active.model.name}</code>.`]);
     const joint = link.parent && link.parent.isURDFJoint ? link.parent : null;
     if (joint) {
       const axis = joint.jointType === 'fixed' ? '' : `, turns about ${joint.axis.toArray().map((value) => +value.toFixed(2)).join(' ')}`;
-      rows.push(['Joint', `<code>${joint.name}</code>, ${joint.jointType}${axis}, on <code>${joint.parent.name}</code>`]);
+      rows.push([labels.joint, `<code>${joint.name}</code>, ${joint.jointType}${axis}, on <code>${joint.parent.name}</code>`]);
     } else {
-      rows.push(['Joint', 'none: this is the root link']);
+      rows.push([labels.joint, 'none (root link)']);
     }
     const details = active.spec.links[link.name];
-    rows.push(['Visual', details.visual], ['Collision', details.collision]);
+    rows.push([labels.visual, details.visual], [labels.collision, details.collision]);
     if (details.box) {
       const { inertia, origin } = link.inertial;
       const offset = origin.xyz.some((value) => Math.abs(value) > 1e-9) ? `x ${millimetres(origin.xyz[0])}, y ${millimetres(origin.xyz[1])}, z ${millimetres(origin.xyz[2])} mm from the link's frame` : 'at the link’s frame';
-      rows.push(['Mass', details.mass], ['Center of mass', offset]);
+      rows.push([labels.mass, details.mass], [labels.center, offset]);
       const moments = [inertia.ixx, inertia.iyy, inertia.izz].map((value) => value.toExponential(2)).join(', ');
       const size = details.box.map(millimetres).join(' × ');
-      rows.push(['Inertia', `ixx, iyy, izz: ${moments} kg m². Box: ${size} mm`]);
+      rows.push([labels.inertia, `${labels.moments}: ${moments}. ${labels.sides}: ${size} mm.`]);
     } else {
-      rows.push(['Mass', 'none: a frame without a body']);
+      rows.push([labels.mass, 'none (a frame without a body)']);
     }
     info.innerHTML = `<p class="ix-link-name"><code>${link.name}</code></p><dl>${rows.map(([term, text]) => `<dt>${term}</dt><dd>${text}</dd>`).join('')}</dl>`;
     canvas.setAttribute('aria-label', `${active.spec.name}'s robot model in 3D, link ${link.name} selected. Its values are in the text next to the view.`);
@@ -415,9 +486,8 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     }
     for (const box of findAll('[data-layer]')) {
       box.addEventListener('change', () => {
-        state.step = null;
+        showExplanation(null);
         if (box.checked) state.layers.add(box.dataset.layer); else state.layers.delete(box.dataset.layer);
-        for (const button of findAll('[data-step]')) button.setAttribute('aria-pressed', 'false');
         applyLayers();
       });
     }
@@ -429,6 +499,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     wheels.closest('.ix-control').querySelector('output').textContent = `${angle}°`;
     wheels.setAttribute('aria-valuetext', `${angle} degrees`);
     updateSelection();
+    if (state.selected) showInfo();
   }
   function connectWheelControls() {
     wheels.addEventListener('input', turnWheels);
@@ -451,15 +522,23 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
       const box = canvas.getBoundingClientRect();
       const pointer = new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, -(event.clientY - box.top) / box.height * 2 + 1);
       ray.setFromCamera(pointer, camera);
-      const visible = [];
-      for (const layer of ['visual', 'collision', 'inertia']) {
-        for (const object of active.content[layer]) if (object.visible) object.traverse((mesh) => { if (mesh.isMesh) visible.push(mesh); });
-      }
-      const hit = ray.intersectObjects(visible, false)[0];
+      // Dots draw over the other shapes, so a visible dot gets the first chance at a hit.
+      const dots = active.content.com.filter((dot) => dot.visible);
+      const hit = ray.intersectObjects(dots, false)[0] ?? pickShape(ray);
       let link = hit ? hit.object : null;
       while (link && !link.isURDFLink) link = link.parent;
       select(link ? link.name : null);
     });
+  }
+
+  function pickShape(ray) {
+    const visible = [];
+    for (const layer of ['visual', 'collision', 'inertia']) {
+      for (const object of active.content[layer]) {
+        object.traverseVisible((mesh) => { if (mesh.isMesh) visible.push(mesh); });
+      }
+    }
+    return ray.intersectObjects(visible, false)[0];
   }
 
   // The robot select moves from the start box to the camera buttons
@@ -495,21 +574,31 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   root.append(dialog);
   const home = document.createComment('stage');
   const enlarge = find('.ix-enlarge');
-  enlarge.addEventListener('click', () => {
-    if (state.enlarged) { dialog.close(); return; }
+  function enlargeView() {
     stage.before(home);
     dialog.append(stage);
-    dialog.showModal();
     state.enlarged = true;
     enlarge.textContent = 'Close';
+    dialog.showModal();
+    enlarge.focus();
     resize();
-  });
-  dialog.addEventListener('close', () => {
+  }
+
+  function returnToPage() {
+    if (!state.enlarged) return;
+    const focused = stage.contains(document.activeElement) ? document.activeElement : enlarge;
+    dialog.close();
     home.replaceWith(stage);
     state.enlarged = false;
     enlarge.textContent = 'Enlarge';
     resize();
-  });
+    focused.focus();
+    if (document.activeElement !== focused) enlarge.focus();
+  }
+
+  enlarge.addEventListener('click', () => state.enlarged ? returnToPage() : enlargeView());
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); returnToPage(); });
+  window.addEventListener('beforeprint', returnToPage);
 
   function resize() {
     const width = view.clientWidth, height = view.clientHeight;
@@ -529,7 +618,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   });
 
   // --- Start ---------------------------------------------------------------------------------
-  view.append(canvas, label, hint);
+  find('.ix-render').append(canvas, label, ...axisLabels, hint);
   // The controls listen for the Ctrl key on the canvas's document, which they only find now
   // that the canvas is in the page. Connecting again also resets the touch behavior
   controls.disconnect();
@@ -552,12 +641,15 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   return {
     close() {
+      window.removeEventListener('beforeprint', returnToPage);
+      returnToPage();
       observer.disconnect();
       cancelAnimationFrame(animationRequest);
       controls.dispose();
       renderer.dispose();
-      canvas.remove(); label.remove(); hint.remove(); dialog.remove();
+      find('.ix-render').replaceChildren();
+      dialog.remove();
     },
-    debug: () => ({ ...active, state, camera, renderer, robots }),
+    debug: () => ({ ...active, state, camera, renderer, robots, selectionBox }),
   };
 }

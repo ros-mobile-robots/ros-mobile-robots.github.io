@@ -2,11 +2,11 @@
 
 [Try the three views](simulation-test.md#try-the-three-views) lets readers change the wheel radius and separation used by the controller. They can compare the commanded motion, the motion the controller calculates from wheel angles (odometry) and the motion predicted by the ideal model.
 
-If you change the figure, check both the static example and the version that responds to the controls. This page shows how to rebuild the figure and run those checks.
+The [URDF explorer](../robot-description.md#explore-the-robot-models) lets readers compare a wheel's appearance, collision shape, mass distribution and moving frame. For either figure, check the static example and the version that responds to the controls.
 
 ## How the figure is built
 
-Follow the numbered arrows from the Python script to the drawing in the browser. The [decision on interactive figures](../decisions/0002-interactive-figures.md) explains why the page includes a static drawing.
+Follow the numbered arrows from the Motion Lab script to the drawing in the browser. The [decision on interactive figures](../decisions/0002-interactive-figures.md) explains why the page includes a static drawing.
 
 --8<-- "includes/interactive-figures-flow.html"
 
@@ -25,7 +25,7 @@ venv/bin/pip install -r tests/browser/requirements.txt
 venv/bin/python -m playwright install chromium
 ```
 
-Run the first command below only if you changed the generator. The remaining three commands run the unit tests, build the site and run the browser tests.
+For the explorer, follow the [regeneration and poster instructions]({{ docs_repo_url }}/CONTRIBUTING.md#how-the-site-is-put-together). Run the first command below only if you changed the Motion Lab generator. The remaining three commands run the unit tests, build the site and run the browser tests for both figures.
 
 ```bash
 venv/bin/python scripts/figures/motion_lab_figures.py
@@ -40,7 +40,11 @@ After the checks pass, commit any generator changes and the regenerated include 
 
 ## What the tests check
 
-The figure has 168 tests across both suites. There are 73 unit tests and 95 browser tests. The tests check the figure without running ROS or Gazebo.
+The suites check [Motion Lab](#motion-lab) and the [URDF explorer](#urdf-explorer) without running ROS or Gazebo.
+
+### Motion Lab
+
+The figure has 168 tests across both suites. There are 73 unit tests and 95 browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare the Python model with results worked out by hand. The table names the test classes.
 
@@ -81,3 +85,37 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 </tbody>
 </table>
 </div>
+
+### URDF explorer
+
+The figure has 61 tests across both suites. There are 25 unit tests and 36 browser tests.
+
+The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed robot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
+
+<div class="readable-table">
+<table aria-label="Explorer unit tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The position calculation rejects a rotated joint.</td><td>6</td></tr>
+<tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>4</td></tr>
+<tr><td>Meshes</td><td>The part files and notices match the pinned release. Each mesh address maps to the expected part or has no replacement.</td><td>5</td></tr>
+<tr><td>Build inputs</td><td>Unused meshes, missing selections, blank lines and template markers stop the build.</td><td>3</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and both tables with expected rows. They check sources, tire dimensions, slider placement, markup and compression. The size estimate allows ±0.07 MB per robot.</td><td>7</td></tr>
+</tbody>
+</table>
+</div>
+
+The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py) checks the [explorer on Robot Description](../robot-description.md#explore-the-robot-models) and the files that the build supplies.
+
+<div class="readable-table">
+<table aria-label="Explorer browser tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares each robot description, its notices and the manifest with the source files.</td><td>1</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, switching robots, the four steps, picking, zoom, keyboard focus, print and the static picture and tables when the view cannot open.</td><td>34</td></tr>
+<tr><td>Setup</td><td><code>TestExplorerSetup</code> checks that the test server closes if Chromium fails to start.</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+
+The page tests compare frame positions to the nearest 0.1 mm and check the top view, inertia boxes and an offset center of mass. At +90° the left wheel's x axis points down in the drawing and text. At 390 px the wheel and its slider fit on one screen. The tests scroll both tables to the last column at 390 and 1440 px in both themes.

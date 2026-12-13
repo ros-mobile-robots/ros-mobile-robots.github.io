@@ -38,8 +38,8 @@ function prepare(root) {
       root.classList.remove('ix-is-live');
       find('.ix-explorer').hidden = true;
       open.disabled = false;
-      status.textContent = 'The 3D view couldn’t start. It needs WebGL in the browser and its files from this site. '
-        + 'The picture and the tables below show the same models.';
+      status.textContent = 'The 3D view couldn’t start. The picture shows DiffBot. '
+        + 'Open “All links as tables” below for DiffBot and Remo.';
     }
     select.disabled = false;
   });

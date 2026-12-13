@@ -193,7 +193,7 @@ class TestRobotFiles(unittest.TestCase):
             self.assertIn(f"{distances['radius'] * 1000:g} mm above the ground", text)
             self.assertIn(f"base_link is {distances['base'] * 1000:g} mm", text)
 
-    def test_a_rotated_parent_cannot_silently_change_the_axle_text(self) -> None:
+    def test_the_footprint_calculation_rejects_a_rotated_joint(self) -> None:
         """Reject rotation on a path that requires aligned axes."""
         joint = ET.fromstring('<joint><origin xyz="0 0 1" rpy="1 0 0"/></joint>')
         with self.assertRaisesRegex(ValueError, 'base_link.*aligned'):
@@ -376,15 +376,16 @@ class TestBuildInputs(unittest.TestCase):
 class TestInclude(unittest.TestCase):
     """MkDocs can insert the include, and its tables list every link."""
 
-    def test_include_has_no_blank_line_or_template_marker(self) -> None:
+    def test_the_include_has_no_blank_line_or_template_marker(self) -> None:
         """Check that the HTML stays in one block without template expressions."""
         text = build.INCLUDE.read_text(encoding='utf-8')
         self.assertNotIn('\n\n', text)
         for pair in ('{{', '{#', '{%'):
             self.assertNotIn(pair, text)
 
-    def test_size_next_to_the_button_counts_the_views_code_and_the_model_files(self) -> None:
+    def test_each_download_label_is_within_tolerance_of_the_local_gzip_estimate(self) -> None:
         """Compare the displayed estimate with the compressed size of the requested files."""
+        tolerance_mb = 0.07
         data = include_data()
         text = build.INCLUDE.read_text(encoding='utf-8')
         start = text.index('data-sizes="') + len('data-sizes="')
@@ -395,15 +396,46 @@ class TestInclude(unittest.TestCase):
             files += [build.DATA_DIR / 'meshes' / file for file in models]
             size = build.viewer_bytes()
             size += sum(build.transfer_bytes(file.read_bytes()) for file in files)
-            # Versions of the compression library differ by a few kB, so the text may be off by
-            # one in its last digit
+            # Allow for rounding to tenths of a MB and differences between gzip versions.
             megabytes = float(shown[key].split()[0])
             message = f'{key}: run scripts/urdf-explorer/build.py'
-            self.assertAlmostEqual(megabytes, size / 1e6, delta=0.07, msg=message)
+            self.assertAlmostEqual(megabytes, size / 1e6, delta=tolerance_mb, msg=message)
 
-    def test_compressed_size_is_smaller_for_text_that_repeats(self) -> None:
+    def test_gzip_reduces_the_repeated_link_text_to_under_100_bytes(self) -> None:
         """Check that the estimate accounts for compression."""
         self.assertLess(build.transfer_bytes(b'link ' * 1000), 100)
+
+    def test_the_figure_cites_both_snapshots_and_the_display_wheels_dimensions(self) -> None:
+        """Check the visible source labels and the two different heights above the ground."""
+        text = build.INCLUDE.read_text(encoding='utf-8')
+        notes = re.findall(r'<p class="ix-model-note">(.*?)</p>', text)
+        snapshots, visuals, wheels = notes
+        for robot in MANIFEST['robots'].values():
+            source = robot['source']
+            pin = source['commit']
+            self.assertIn(f'href="{source["repository"]}/tree/{pin}"', snapshots)
+            self.assertIn(f'<code>{pin[:7]}</code>', snapshots)
+        self.assertIn(f'href="{MODELS_REPOSITORY}/tree/{MODELS_COMMIT}"', visuals)
+        self.assertIn('sphere, radius 12 mm', visuals)
+        path = 'provenance/tt_motor_wheel_65mm.md#frame'
+        self.assertIn(f'href="{MODELS_REPOSITORY}/blob/{MODELS_COMMIT}/{path}"', wheels)
+        self.assertIn('66.6 mm across', wheels)
+        self.assertIn('DiffBot both are 33.3 mm, so the tire meets the ground', wheels)
+        self.assertIn('Remo both are 33.0 mm, so the tire extends about 0.3 mm below', wheels)
+
+    def test_frames_names_the_wheel_slider_between_the_view_and_the_panels(self) -> None:
+        """Check the instruction against the label of the always available control."""
+        text = build.INCLUDE.read_text(encoding='utf-8')
+        control = text.index('class="ix-wheels"')
+        self.assertLess(text.index('class="ix-view3d"'), control)
+        self.assertLess(control, text.index('class="ix-panels"'))
+        self.assertLess(control, text.index('class="ix-settings"'))
+        label = 'Turn the drive wheels'
+        self.assertIn(f'<label for="urdf-explorer-wheels">{label}</label>', text)
+        frames = re.search(r'<p data-step-text="frames".*?</p>', text)
+        if frames is None:
+            self.fail('Missing Frames instruction')
+        self.assertIn(label, frames.group())
 
     def test_each_captioned_table_matches_its_robots_link_records(self) -> None:
         """Compare all cells with the two independent fixtures in URDF link order."""

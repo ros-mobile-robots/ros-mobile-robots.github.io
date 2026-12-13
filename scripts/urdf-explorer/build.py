@@ -1,8 +1,8 @@
 """Build the data of the URDF explorer on docs/robot-description.md.
 
-The explorer shows DiffBot's and Remo's robot models in the browser: each link's visual shape,
-collision shape, mass and frame. This script collects what the page needs, from pinned commits
-of the robots' repositories:
+The explorer shows DiffBot's and Remo's frames and compares the appearance, collision shapes
+and mass distribution of their parts. This script collects what the page needs from pinned
+commits of the robots' repositories:
 
 - docs/resources/urdf-explorer/<robot>.urdf: the robot's xacro file, expanded;
 - docs/resources/urdf-explorer/notices/<robot>/: the package notices;
@@ -106,6 +106,7 @@ ROBOTS = {
 # robot_component_models 1.0.0
 MODELS_REPOSITORY = 'robot_component_models'
 MODELS_COMMIT = 'ab4c05f36979a23eb2be384674333d534634dd8c'
+TIRE_RADIUS = 0.0333  # Metres, from provenance/tt_motor_wheel_65mm.md at MODELS_COMMIT
 
 # The visual meshes that the URDFs name, and the part's glTF file that the explorer draws in
 # their place. The glTF files are in metres and in the frame of the mesh they stand for, so the
@@ -145,6 +146,19 @@ PART_NAMES = {
 
 STAND_IN = 'simple shape (the collision shape)'
 SELECTED_WHEEL = 'front_left_wheel'
+WHEEL_CONTROL = 'Turn the drive wheels'
+LINK_LABELS = {
+    'frame': 'Frame',
+    'axes': 'Link axes',
+    'joint': 'Joint',
+    'visual': 'Explorer visual',
+    'collision': 'Collision shape',
+    'mass': 'Mass',
+    'center': 'Center of mass',
+    'inertia': 'Inertia',
+    'moments': 'Moments about inertial x, y, z (ixx, iyy, izz) in kg m²',
+    'sides': 'Box sides along inertial x × y × z',
+}
 
 
 class Layer(StrEnum):
@@ -187,35 +201,40 @@ STEPS = [
     Step(
         Layer.VISUAL,
         'What you see',
-        'The <b>visual</b> shapes are what RViz and Gazebo draw. The physics engine never looks '
-        'at them. Parts with a model in <code>robot_component_models</code> show that model. '
-        'The other parts are drawn as simple shapes.',
+        'Select the left drive wheel and look at the raised blocks on the tire. '
+        'RViz would draw the mesh named in the URDF. The explorer uses a replacement mesh '
+        'for the wheel.',
         (Layer.VISUAL,), None,
     ),
     Step(
         Layer.COLLISION,
         'What collides',
-        'The <b>collision</b> shapes are what the physics engine checks for contact. They are '
-        'simple on purpose: boxes, cylinders and, for the drive wheels, spheres. A sphere '
-        'touches flat ground at one point, in the middle of the wheel.',
+        'Compare the treaded tire with the orange <b>collision sphere</b>. The simulator checks '
+        'the sphere for contact. On flat ground the sphere touches at one point directly '
+        'below the hub, in the center plane of the upright wheel.',
         (Layer.VISUAL, Layer.COLLISION), SELECTED_WHEEL,
     ),
     Step(
         Layer.INERTIA,
         'Where the mass is',
-        'Each physical link has a mass, a center of mass and an inertia. Links that are only '
-        'frames, such as <code>base_footprint</code>, have none. The dot is the center of mass. '
-        'The box is a uniform box with the same mass and the same inertia as the link, which is '
-        "how Gazebo draws inertia. It isn't the part's outline.",
+        'Compare the sphere with the uniform box. The box has the same mass and inertia as '
+        'the wheel. The dot marks the center of mass. The box sides follow the axes of '
+        'the inertial frame, the coordinate system for the moments of inertia. '
+        'Each moment describes how strongly the wheel resists a change in rotation. '
+        'A 90° rotation about wheel x puts inertial z along negative wheel y. '
+        'The wheel turns about y, so the axle moment is '
+        f'<a href="{GITHUB}/diffbot/blob/{ROBOTS["diffbot"].commit}/diffbot_description/'
+        'urdf/include/common_macros.urdf.xacro#L285-L292"><code>izz</code> on DiffBot</a> '
+        f'and <a href="{GITHUB}/remo_description/blob/{ROBOTS["remo"].commit}/urdf/include/'
+        'common_macros.urdf.xacro#L263-L270"><code>izz</code> on Remo</a>.',
         (Layer.VISUAL, Layer.INERTIA, Layer.COM), SELECTED_WHEEL,
     ),
     Step(
         Layer.FRAMES,
         'Frames',
-        'Every link has a frame of its own: red x, green y, blue z. <code>base_footprint</code> '
-        "lies on the ground under the midpoint of the drive wheels' axle, and "
-        '<code>base_link</code> straight above it. For both, x points forward, y to the left '
-        "and z up. Turn the wheels: a wheel's frame turns with its wheel.",
+        f'Use <b>{WHEEL_CONTROL}</b> to turn the left wheel to +90°. Follow the labels on '
+        'the selected frame. Its x axis turns from forward to down. The base frames stay '
+        'fixed with x forward, y left and z up.',
         (Layer.VISUAL, Layer.FRAMES), SELECTED_WHEEL,
     ),
 ]
@@ -247,7 +266,8 @@ class PreparedRobot(NamedTuple):
     urdf: str
     visuals: Dict[str, Optional[str]]
     links: List[Link]
-    derived: str
+    axle_midpoint: Vector
+    base_height: float
 
     @property
     def meshes(self) -> set[str]:
@@ -444,17 +464,22 @@ def footprint_position(name: str, joints: Dict[str, ET.Element]) -> Vector:
     return position
 
 
-def axle_text(robot: Robot, joints: Dict[str, ET.Element]) -> str:
-    """Describe the axle midpoint and base height in the footprint frame."""
+def axle_midpoint(robot: Robot, joints: Dict[str, ET.Element]) -> Vector:
+    """Find the point halfway between the drive hubs in the footprint frame."""
     children = {attribute(joint, 'name'): name for name, joint in joints.items()}
     left, right = (footprint_position(children[name], joints) for name in robot.wheel_joints)
-    base = footprint_position('base_link', joints)
+    return Vector((left.x + right.x) / 2, (left.y + right.y) / 2, (left.z + right.z) / 2)
+
+
+def axle_text(robot: Robot, prepared: PreparedRobot) -> str:
+    """Describe the axle midpoint and base height in the footprint frame."""
+    midpoint = prepared.axle_midpoint
     return (
         f"In {robot.name}'s model, the midpoint between the two drive wheels is "
-        f'{millimetres((left.x + right.x) / 2)} mm ahead of base_footprint, '
-        f'{millimetres((left.y + right.y) / 2)} mm to its left and '
-        f'{millimetres((left.z + right.z) / 2)} mm above the ground. '
-        f'base_link is {millimetres(base.z)} mm above the ground.'
+        f'{millimetres(midpoint.x)} mm ahead of base_footprint, '
+        f'{millimetres(midpoint.y)} mm to its left and '
+        f'{millimetres(midpoint.z)} mm above the ground. '
+        f'base_link is {millimetres(prepared.base_height)} mm above the ground.'
     )
 
 
@@ -468,7 +493,8 @@ def prepare_robot(robot: Robot, urdf: str) -> PreparedRobot:
     ]
     uris = {mesh_uri(attribute(mesh, 'filename')) for mesh in root.iter('mesh')}
     visuals = {uri: VISUALS.get(uri) for uri in sorted(uris)}
-    return PreparedRobot(urdf, visuals, links, axle_text(robot, joints))
+    base = footprint_position('base_link', joints)
+    return PreparedRobot(urdf, visuals, links, axle_midpoint(robot, joints), base.z)
 
 
 def transfer_bytes(data: bytes) -> int:
@@ -498,7 +524,8 @@ def sha256(data: bytes) -> str:
 
 def table(name: str, rows: List[Link]) -> str:
     """Return the HTML table of a robot's links."""
-    columns = ('Link', 'Parent link', 'Joint', 'Mass', 'Visual', 'Collision shape')
+    columns = ['Link', 'Parent link']
+    columns.extend(LINK_LABELS[key] for key in ('joint', 'mass', 'visual', 'collision'))
     head = ''.join(f'<th scope="col">{column}</th>' for column in columns)
     body = ''
     for row in rows:
@@ -506,8 +533,9 @@ def table(name: str, rows: List[Link]) -> str:
         body += f'<tr><th scope="row"><code>{html.escape(row.name)}</code></th>'
         body += ''.join(f'<td>{html.escape(cell)}</td>' for cell in cells) + '</tr>'
     return (
+        f'<div class="ix-table-scroll" tabindex="0" role="region" aria-label="{name} links">'
         f'<table class="ix-table"><caption>{name}: {len(rows)} links</caption>'
-        f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+        f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
     )
 
 
@@ -541,7 +569,7 @@ def robot_data(key: str, prepared: PreparedRobot) -> dict[str, object]:
             for uri, file in prepared.visuals.items()
         },
         'source': f'{robot.repository} at {robot.commit[:7]}',
-        'derived': prepared.derived,
+        'derived': axle_text(robot, prepared),
         'links': {
             link.name: {
                 'visual': link.visual, 'collision': link.collision,
@@ -552,12 +580,61 @@ def robot_data(key: str, prepared: PreparedRobot) -> dict[str, object]:
     }
 
 
+def model_notes(robots: Dict[str, PreparedRobot], models_commit: str) -> str:
+    """Identify the snapshots, the visual replacements and the drive wheels' ground clearance."""
+    sources = ' and '.join(
+        f'<a href="{GITHUB}/{robot.repository}/tree/{robot.commit}">{robot.name} at '
+        f'<code>{robot.commit[:7]}</code></a>'
+        for robot in ROBOTS.values()
+    )
+    models = f'{GITHUB}/{MODELS_REPOSITORY}'
+    tire = f'{models}/blob/{models_commit}/provenance/tt_motor_wheel_65mm.md#frame'
+    diffbot_height = robots['diffbot'].axle_midpoint.z
+    remo_height = robots['remo'].axle_midpoint.z
+    caster = next(link for link in robots['remo'].links if link.name == 'rear_caster_wheel_link')
+    return (
+        f'<p class="ix-model-note"><b>URDF snapshots:</b> {sources} supply the frames, joints, '
+        'collision shapes, masses, centers of mass and moments of inertia. The explorer '
+        'moves joints without simulating forces.</p>\n'
+        '<p class="ix-model-note"><b>Explorer visuals:</b> The explorer replaces each URDF '
+        f'mesh with a part from <a href="{models}/tree/{models_commit}">'
+        f'<code>{MODELS_REPOSITORY}</code></a> when available. These parts use binary glTF '
+        'files (GLB). For other meshes the explorer draws the collision shape in gray. '
+        'Remo’s rear caster wheel uses its URDF visual '
+        f'directly ({caster.visual}).</p>\n'
+        '<p class="ix-model-note"><b>Drive wheels:</b> The 65 mm name is nominal. '
+        f'The <a href="{tire}">displayed tire</a> is {millimetres(2 * TIRE_RADIUS)} mm across. '
+        'The hub height equals the collision radius on each robot. On DiffBot both are '
+        f'{diffbot_height * 1000:.1f} mm, so the tire meets the ground. On Remo both are '
+        f'{remo_height * 1000:.1f} mm, so the tire extends about '
+        f'{millimetres(TIRE_RADIUS - remo_height)} mm below the ground.</p>'
+    )
+
+
+def wheel_control() -> str:
+    """Return the labelled slider and its angle readout next to the canvas."""
+    return (
+        '<div class="ix-control">'
+        f'<label for="urdf-explorer-wheels">{WHEEL_CONTROL}</label>'
+        '<output for="urdf-explorer-wheels">0°</output><input type="range" '
+        'id="urdf-explorer-wheels" class="ix-wheels" min="-180" max="180" step="5" value="0" '
+        'aria-describedby="urdf-explorer-wheels-help"><small id="urdf-explorer-wheels-help">'
+        'Both wheels turn in place. The robot stays still.</small></div>'
+    )
+
+
 def include(
     robots: Dict[str, PreparedRobot], sizes: Dict[str, int], models_commit: str,
 ) -> str:
     """Return the figure, its lesson data and the tables of all links."""
     data = {
         'robots': {key: robot_data(key, robot) for key, robot in robots.items()},
+        'axes': [
+            {'name': 'x', 'positive': 'forward', 'negative': 'backward'},
+            {'name': 'y', 'positive': 'left', 'negative': 'right'},
+            {'name': 'z', 'positive': 'up', 'negative': 'down'},
+        ],
+        'linkLabels': LINK_LABELS,
         'layers': [{'id': control.layer, 'label': control.label} for control in LAYERS],
         'steps': [
             {'id': step.layer, 'title': step.title, 'layers': step.layers, 'select': step.select}
@@ -581,11 +658,6 @@ def include(
         f'<label><input type="checkbox" data-layer="{control.layer}"> {control.label}</label>'
         for control in LAYERS
     )
-    sources = ', '.join(
-        f'<a href="{GITHUB}/{robot.repository}/tree/{robot.commit}">{robot.name} at '
-        f'<code>{robot.commit[:7]}</code></a>'
-        for robot in ROBOTS.values()
-    )
     lines = [
         '<!-- Generated by scripts/urdf-explorer/build.py -->',
         '<figure class="ix ix-urdf" data-ix="urdf-explorer">',
@@ -593,20 +665,22 @@ def include(
         f'{json.dumps(data, separators=(",", ":"))}</script>',
         '<div class="ix-stage">',
         '<div class="ix-view3d">',
-        f'<img class="ix-poster off-glb" src="{DATA_URL}/poster-diffbot.webp" width="1200" '
-        'height="800" alt="DiffBot\'s model from the front left: two yellow drive wheels, a '
+        f'<img class="ix-poster ix-static off-glb" src="{DATA_URL}/poster-diffbot.webp" '
+        'width="1200" height="800" alt="DiffBot from the front left with two drive wheels, a '
         'small caster wheel at the back and the laser scanner on top" loading="lazy">',
         '<div class="ix-view3d-start" data-live hidden>'
         f'<label>Robot <select class="ix-robot-select">{options}</select></label>'
         '<button type="button" class="ix-open">Open the 3D view</button>'
         f'<small class="ix-download" data-sizes="{html.escape(json.dumps(shown_sizes))}" '
-        'title="The code of the 3D view and the robot\'s model files, compressed as this site '
-        'sends them"></small>'
+        'title="Estimated download for the viewer scripts and the chosen robot’s files '
+        'with gzip compression"></small>'
         '</div>',
-        '<p class="ix-status" role="status" hidden></p>',
+        '<p class="ix-status" role="status" data-live hidden></p>',
+        '<div class="ix-render" data-live></div>',
         '</div>',
-        '<div class="ix-explorer" hidden>',
+        '<div class="ix-explorer" data-live hidden>',
         view_buttons(),
+        wheel_control(),
         f'<div class="ix-steps" role="group" aria-label="Four steps">{steps}</div>',
         f'<div class="ix-step-texts">{texts}'
         f'<p class="ix-derived" data-step-text="{Layer.FRAMES}" hidden></p></div>',
@@ -618,26 +692,17 @@ def include(
         '<details class="ix-settings"><summary>Choose the layers yourself</summary>'
         '<div class="ix-controls">',
         f'<div class="ix-layers">{layers}</div>',
-        '<div class="ix-control"><label for="urdf-explorer-wheels">Turn the drive wheels</label>'
-        '<output for="urdf-explorer-wheels">0°</output><input type="range" '
-        'id="urdf-explorer-wheels" class="ix-wheels" min="-180" max="180" step="5" value="0" '
-        'aria-describedby="urdf-explorer-wheels-help"><small id="urdf-explorer-wheels-help">'
-        "Turning a joint moves the link and its frame. The robot doesn't drive: nothing is "
-        'simulated here.</small></div>',
         '<div><button type="button" class="ix-reset">Reset</button></div>',
         '</div></details>',
         '</div>',
         '</div>',
-        '<figcaption>The robot models as their URDF files describe them.<span '
-        'class="ix-view-hint" hidden> Orange: collision shapes. One finger or the mouse turns '
-        'the view. Two fingers or Ctrl and the mouse wheel zoom.</span></figcaption>',
+        '<figcaption><span class="ix-static-only">The fixed picture shows DiffBot from the '
+        'front left.</span><span class="ix-view-hint" data-live hidden>Drag sideways to turn '
+        'the view. Pinch or hold Ctrl and scroll to zoom.</span></figcaption>',
+        model_notes(robots, models_commit),
         '<details class="ix-link-tables"><summary>All links as tables</summary>',
         *(table(ROBOTS[key].name, robots[key].links) for key in ROBOTS),
         '</details>',
-        '<p class="ix-model-note"><b>What this figure shows.</b> The values of the URDF files, '
-        f'not measurements: {sources}. Nothing moves by itself and no physics is computed. The '
-        f'parts\' models are those of <a href="{GITHUB}/{MODELS_REPOSITORY}/tree/{models_commit}">'
-        '<code>robot_component_models</code></a>.</p>',
         '</figure>',
     ]
     return '\n'.join(lines) + '\n'

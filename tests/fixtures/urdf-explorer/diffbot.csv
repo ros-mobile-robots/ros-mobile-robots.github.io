@@ -1,4 +1,4 @@
-Link,Parent link,Joint,Mass,Visual,Collision shape
+Link,Parent link,Joint,Mass,Explorer visual,Collision shape
 base_footprint,none: the root,,none,none,none
 base_link,base_footprint,fixed,none,none,none
 chassis_link,base_link,fixed,771 g,simple shape (the collision shape),box 195 × 80 × 5 mm

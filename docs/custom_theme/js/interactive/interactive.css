@@ -161,12 +161,15 @@
 .ix .ix-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .ix .ix-view3d-start { position: absolute; left: 50%; bottom: .8rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em .8em; width: max-content; max-width: calc(100% - 1rem); padding: .5em .8em; background: var(--md-default-bg-color); border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
 .ix .ix-view3d-start label { font-weight: 700; }
-.md-typeset .ix .ix-status { position: absolute; left: .5rem; right: .5rem; top: .5rem; margin: 0; padding: .4em .6em; background: var(--md-default-bg-color); border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
+.md-typeset .ix .ix-status { position: absolute; z-index: 1; left: .5rem; right: .5rem; top: .5rem; margin: 0; padding: .4em .6em; background: var(--md-default-bg-color); border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
 .ix .ix-frame-label { position: absolute; padding: 0 .3em; font: .64rem var(--md-code-font-family, monospace); color: var(--md-default-fg-color); background: var(--md-default-bg-color); border: 1px solid var(--ix-odometry); border-radius: .15rem; pointer-events: none; white-space: nowrap; }
+.ix .ix-axis-label { position: absolute; transform: translate(-50%, -50%); width: 1.3em; line-height: 1.3; font-size: .7rem; font-weight: 700; text-align: center; color: var(--md-default-fg-color); background: var(--md-default-bg-color); border-radius: 50%; pointer-events: none; }
 .ix .ix-zoom-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .3em .7em; font-size: .7rem; color: var(--md-default-bg-color); background: var(--md-default-fg-color); border-radius: .2rem; pointer-events: none; }
 .ix .ix-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: .3em; margin: .4em 0 0; }
 .ix .ix-viewbar label { margin-right: .4em; font-size: .7rem; font-weight: 700; }
 .ix .ix-viewbar .ix-enlarge { margin-left: auto; }
+.ix.ix-urdf .ix-control { margin: .6em 0; font-size: .8rem; }
+.ix.ix-urdf .ix-control output { min-width: 5ch; }
 .ix.ix-urdf .ix-steps { display: flex; flex-wrap: wrap; gap: .3em; margin: .8em 0 0; }
 .md-typeset .ix .ix-step-texts p { margin: .5em 0 0; min-height: 0; }
 .md-typeset .ix .ix-step-texts .ix-derived { color: var(--md-default-fg-color--light); font-size: .7rem; }
@@ -186,9 +189,14 @@
 .ix .ix-layers { display: flex; flex-wrap: wrap; gap: .3em 1.2em; }
 .ix .ix-layers label { display: inline-flex; align-items: center; gap: .3em; }
 .md-typeset .ix details.ix-link-tables { margin: 1em 0 0; }
-.md-typeset .ix .ix-link-tables .ix-table { margin: .4em 0 1em; }
-.md-typeset .ix .ix-link-tables .ix-table td { white-space: normal; }
-.ix .ix-link-tables { overflow-x: auto; }
+/* Keep each link table's horizontal scrolling independent of the other table and summary. */
+.ix .ix-table-scroll { overflow-x: auto; margin: .4em 0 1em; }
+.md-typeset .ix .ix-table-scroll .ix-table { margin: 0; table-layout: auto; min-width: 62em; }
+.md-typeset .ix.ix-urdf .ix-table-scroll .ix-table thead th:first-child { width: auto; }
+.md-typeset .ix .ix-table-scroll .ix-table td { white-space: normal; }
+.md-typeset .ix .ix-table-scroll .ix-table th,
+.md-typeset .ix .ix-table-scroll .ix-table code,
+.md-typeset .ix .ix-table-scroll .ix-table td:first-of-type { white-space: nowrap; }
 /* Enlarged: the stage fills the window */
 .ix-urdf > dialog.ix-dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; padding: .6rem; border: 0; color: var(--md-default-fg-color); background: var(--md-default-bg-color); overflow: auto; }
 .ix-urdf > dialog.ix-dialog .ix-view3d { aspect-ratio: auto; height: min(62dvh, 100vw); }
@@ -215,6 +223,7 @@
 
 /* On paper: the static drawing with its own notes and legend, and every example's answer */
 @media print {
+  .ix-urdf .ix-view3d { break-inside: avoid; }
   .md-typeset .ix [data-live], .md-typeset .ix .ix-live-plot { display: none !important; }
   .md-typeset .ix.ix-is-live .ix-static, .md-typeset .ix .ix-answer[hidden]:not([data-live]) { display: block !important; }
   .ix .ix-question { visibility: visible !important; }
