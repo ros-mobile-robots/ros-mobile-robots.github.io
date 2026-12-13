@@ -123,6 +123,7 @@ A page is for a reader who is new to its topic. They should be able to follow it
     4. what is checked, and with which tolerance.
 
     Each step has its code excerpt, and each test has one picture: a time line, the robot from above, or the inputs next to the expected output. The "Code walkthrough" of [Simulation Test](https://ros-mobile-robots.com/development/simulation-test/#code-walkthrough) shows the form.
+- **Which features:** the walkthrough is for the robots' features: diffbot's packages and tools, the firmware and the robot models. The tests of this site's own figures get no walkthrough and no picture per test. The contributor page [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/) lists them in groups: what each group checks and how many tests it has.
 - **Without automated tests:** a feature that has none says so on its page, with how it was checked by hand and with which result. The pull request says it too.
 - **When:** plan the tests page with the code pull request, not after its review.
 

@@ -360,6 +360,7 @@ nav:
   - Contributing:
     - development/index.md
     - Testing and CI: development/ci.md
+    - Interactive Figures: development/interactive-figures.md
     - Firmware Unit Tests: development/firmware-unit-tests.md
     - Geometry Test: development/geometry-test.md
     - Simulation Test: development/simulation-test.md
