@@ -228,10 +228,10 @@ license. The license doesn't cover the [wheel model](#wheel-model).
   __don't distribute the source code__ so that sponsors get early access
   to new features.
 
-- If you cancel your subscription, you're automatically removed as a
-  collaborator and will miss out on all future updates of Insiders. However, you
-  may __use the latest version__ that's available to you __as long as you like__.
-  Just remember that [GitHub deletes private forks].
+- If you cancel, you keep access until the end of the billing cycle. After
+  that, you lose access to the private repository and future updates. You may
+  keep using the last version you obtained for as long as you like. Just
+  remember that [GitHub deletes private forks].
 
 #### Wheel model
 
@@ -245,7 +245,7 @@ where to get the wheel, send a link to [DiffBot's public copy](https://github.co
 
 For non-commercial public use, such as showing a rendered image in a class
 presentation, [GrabCAD's terms](https://help.grabcad.com/article/246-how-can-models-be-used-and-shared)
-require credit to the creator and a link to the original model.
+require you to credit the creator and link to the original model on GrabCAD.
 
 Commercial use of the wheel model requires the creator's explicit permission
 and credit to both GrabCAD and the creator. Sponsorship doesn't grant
