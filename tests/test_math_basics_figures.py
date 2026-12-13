@@ -76,14 +76,14 @@ INCLUDE_NAMES = sorted(NOISE_INCLUDE_NAMES + [PROBABILITY_INCLUDE_NAME, QUATERNI
 # write come from scripts/figures/imu_noise_figures.py: the readings during a turn, the
 # readings at rest against time, the three readings of the worked example and their squares in
 # "The noise of one value", the bells during a turn and the histogram in "The noise as a normal
-# distribution", and the correction in "What the EKF does with a variance"
+# distribution", and the correction and next reading in "What the EKF does with a variance"
 NOISE_PAGE_INCLUDES = [
     'imu-noise-turn.html', 'imu-noise-trace.html', 'imu-noise-three-readings.html',
     'imu-noise-squares.html', SIMULATED_NOISE_INCLUDE_NAME, 'imu-noise-bells.html',
     'imu-noise-histogram.html', 'math-covariance-signs.html', 'math-covariance-spread.html',
     'math-correlation-range.html', 'math-covariance-scatter.html', 'math-covariance-shapes.html',
     'math-covariance-path.html', 'math-covariance-distance.html', 'math-covariance-shares.html',
-    'math-covariance-axes.html', 'imu-noise-ekf-correction.html']
+    'math-covariance-axes.html', 'imu-noise-ekf-correction.html', 'imu-noise-next-reading.html']
 OTHER_SCRIPTS_INCLUDES = [name for name in NOISE_PAGE_INCLUDES if name not in NOISE_INCLUDE_NAMES]
 OTHER_SCRIPTS_COMMENT = '<!-- Written by scripts/figures/imu_noise_figures.py -->\n'
 # A row of the page's table of the shares inside: the distance d in standard deviations, then the
@@ -427,9 +427,10 @@ class TestIncludes(unittest.TestCase):
         """Compare the page's include lines, in their order, with the expected list."""
         self.assertEqual(page_include_names(), NOISE_PAGE_INCLUDES)
 
-    def test_pages_other_includes_are_the_seven_that_the_imu_noise_script_writes(self) -> None:
+    def test_pages_other_includes_are_the_eight_that_the_imu_noise_script_writes(self) -> None:
         """Read the first line of each include that this script doesn't write."""
-        self.assertEqual(len(OTHER_SCRIPTS_INCLUDES), 7)
+        imu_figure_count = 8
+        self.assertEqual(len(OTHER_SCRIPTS_INCLUDES), imu_figure_count)
         for include_name in OTHER_SCRIPTS_INCLUDES:
             text = (ROOT / 'includes' / include_name).read_text(encoding='utf-8')
             self.assertTrue(text.startswith(OTHER_SCRIPTS_COMMENT), include_name)

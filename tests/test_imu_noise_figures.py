@@ -24,6 +24,7 @@ from typing import Set
 from typing import Tuple
 from typing import TYPE_CHECKING
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,14 +62,18 @@ CLASS_LIST_ENTRY = re.compile(
     r'- \*\*(?:\[(?P<names>[^\]]+)\]\([^)]*\)|(?P<plain>`Test[^*]*?)), '
     r'(?P<counts>[\d +]+) tests:\*\*')
 # The includes whose figure has a narrow and a wide layout
+MAGNITUDES_INCLUDE = 'imu-noise-magnitudes.html'
+NEXT_READING_INCLUDE = 'imu-noise-next-reading.html'
 REPORT_TO_EKF_INCLUDE = 'imu-noise-report-to-ekf.html'
 TWO_LAYOUT_INCLUDES = ['imu-noise-ekf-correction.html', 'imu-noise-histogram.html',
-                       REPORT_TO_EKF_INCLUDE, 'imu-noise-squares.html', 'imu-noise-stamps.html',
+                       MAGNITUDES_INCLUDE, NEXT_READING_INCLUDE, REPORT_TO_EKF_INCLUDE,
+                       'imu-noise-squares.html', 'imu-noise-stamps.html',
                        'imu-noise-test-flow.html', 'imu-noise-test-intervals.html',
                        'imu-noise-test-stamps-back.html', 'imu-noise-three-readings.html',
                        'imu-noise-tilt.html', 'imu-noise-trace.html', 'imu-noise-turn.html']
 INCLUDE_NAMES = ['imu-noise-bells.html', 'imu-noise-ekf-correction.html',
-                 'imu-noise-histogram.html', REPORT_TO_EKF_INCLUDE, 'imu-noise-squares.html',
+                 'imu-noise-histogram.html', MAGNITUDES_INCLUDE, NEXT_READING_INCLUDE,
+                 REPORT_TO_EKF_INCLUDE, 'imu-noise-squares.html',
                  'imu-noise-stamps.html', 'imu-noise-test-flow.html',
                  'imu-noise-test-gravity.html',
                  'imu-noise-test-intervals.html', 'imu-noise-test-measured.html',
@@ -201,6 +206,7 @@ EXPECTED_SAMPLE_RATE_HZ = 50
 MEASURED_DATA = 'scripts/figures/data'
 # The page's section about the figure, and the equation in it that squares the setting
 REPORT_TO_EKF_SECTION = 'From the report to the EKF'
+NEXT_READING_SECTION = 'The next IMU reading'
 PAGE_SETTING_EQUATION = re.compile(
     r'\((?P<standard_deviation>[\d.]+) rad/s\)² = (?P<decimal_variance>[\d.]+) \(rad/s\)² = '
     r'(?P<variance>\d+ · 10\S+) \(rad/s\)²')
@@ -468,16 +474,16 @@ EXPECTED_CONNECTIONS = (
 )
 
 
-def report_to_ekf_include() -> ElementTree.Element:
-    """Return the repository's include from the report to the EKF, under one root element."""
-    text = (ROOT / 'includes' / REPORT_TO_EKF_INCLUDE).read_text(encoding='utf-8')
+def figure_include(include_name: str) -> ElementTree.Element:
+    """Return a generated include under one root element."""
+    text = (INCLUDES / include_name).read_text(encoding='utf-8')
     return ElementTree.fromstring(f'<root>{text}</root>')
 
 
-def report_to_ekf_drawings() -> Dict[str, ElementTree.Element]:
-    """Return the drawings of the include from the report to the EKF, by their layout's class."""
+def layout_drawings(include_name: str) -> Dict[str, ElementTree.Element]:
+    """Return the drawings of an include by their layout's class."""
     drawings = {}
-    for drawing in report_to_ekf_include().findall('./div/figure/svg'):
+    for drawing in figure_include(include_name).findall('./div/figure/svg'):
         classes = (drawing.get('class') or '').split()
         layouts = [layout for layout in LAYOUT_WIDTHS if layout in classes]
         if len(layouts) != 1:
@@ -486,9 +492,14 @@ def report_to_ekf_drawings() -> Dict[str, ElementTree.Element]:
     return drawings
 
 
+def report_to_ekf_drawings() -> Dict[str, ElementTree.Element]:
+    """Return both layouts of the figure from the report to the EKF."""
+    return layout_drawings(REPORT_TO_EKF_INCLUDE)
+
+
 def report_to_ekf_caption() -> str:
     """Return the caption of the include from the report to the EKF."""
-    caption = report_to_ekf_include().find('./div/figure/figcaption')
+    caption = figure_include(REPORT_TO_EKF_INCLUDE).find('./div/figure/figcaption')
     if caption is None:
         raise ReadError('the include has no caption')
     return ''.join(caption.itertext())
@@ -798,17 +809,18 @@ def drawn_connections(drawing: ElementTree.Element, layout: str) -> List[DrawnCo
                   for arrow in drawn_line_arrows(drawing))
 
 
-def page_section(heading: str) -> str:
-    """Return the text of the IMU page's section with this heading, up to the next heading."""
-    page = DRIVER_PAGE.read_text(encoding='utf-8')
-    section = re.search(rf'^#+ {re.escape(heading)}\n(?P<text>.*?)(?=^#+ |\Z)', page,
-                        re.MULTILINE | re.DOTALL)
-    if section is None:
-        raise ReadError(f'the page has no section {heading!r}')
-    return section['text']
+def page_section(heading: str, page_path: Path = DRIVER_PAGE) -> str:
+    """Return the heading and its whole section, including subordinate headings."""
+    page = page_path.read_text(encoding='utf-8')
+    start = re.search(rf'^(#+) {re.escape(heading)}$', page, re.MULTILINE)
+    if start is None:
+        raise ReadError(f'{page_path} has no section {heading!r}')
+    rank = len(start[1])
+    end = re.compile(rf'^#{{1,{rank}}} ', re.MULTILINE).search(page, start.end())
+    return page[start.start():end.start() if end else len(page)]
 
 
-def rendered_report_to_ekf_section() -> ElementTree.Element:
+def rendered_section(page_path: Path, heading: str) -> ElementTree.Element:
     """Render the section with MkDocs' Python-Markdown extensions and local includes."""
     from mkdocs.config import load_config
     from mkdocs.structure.files import get_files
@@ -817,9 +829,9 @@ def rendered_report_to_ekf_section() -> ElementTree.Element:
     config = load_config(str(ROOT / 'mkdocs.yml'), plugins=[], hooks=[])
     config.mdx_configs['pymdownx.snippets'].update(base_path=[str(ROOT)], url_download=False)
     files = get_files(config)
-    page = Page(None, files.src_uris[DRIVER_PAGE.relative_to(DOCS).as_posix()], config)
+    page = Page(None, files.src_uris[page_path.relative_to(DOCS).as_posix()], config)
     # Resolve the firmware links without running the site's macros plugin.
-    text = page_section(REPORT_TO_EKF_SECTION)
+    text = page_section(heading, page_path)
     page.markdown = text.replace('{{ imu_noise_src_url }}', config.extra['imu_noise_src_url'])
     page.render(config, files)
     return ElementTree.fromstring(f'<section>{page.content}</section>')
@@ -873,11 +885,19 @@ class PageSetting(NamedTuple):
     variance: str  # such as "4 · 10⁻⁴", in (rad/s)²
 
 
+def report_opening() -> List[ElementTree.Element]:
+    """Return the rendered blocks before the report section's first subheading."""
+    section = rendered_section(DRIVER_PAGE, REPORT_TO_EKF_SECTION)
+    first_heading = next(index for index, block in enumerate(section) if block.tag == 'h4')
+    return section[:first_heading]
+
+
 def page_setting() -> PageSetting:
-    """Return the quantities of the equation with which the page's section squares the setting."""
-    equation = PAGE_SETTING_EQUATION.search(page_section(REPORT_TO_EKF_SECTION))
+    """Read the three quantities from the equation in the report's opening paragraphs."""
+    paragraphs = [''.join(block.itertext()) for block in report_opening() if block.tag == 'p']
+    equation = PAGE_SETTING_EQUATION.search('\n'.join(paragraphs))
     if equation is None:
-        raise ReadError(f'the section {REPORT_TO_EKF_SECTION!r} has no equation of the setting')
+        raise ReadError('the setting equation is missing before the first report subheading')
     return PageSetting(equation['standard_deviation'], equation['decimal_variance'],
                        equation['variance'])
 
@@ -2721,7 +2741,7 @@ class TestEkfCorrection(unittest.TestCase):
         self.assertEqual(swapped_gain, 1 - EXPECTED_GAIN)
         self.assertEqual(figures.corrected_estimate(measurement, prediction),
                          figures.corrected_estimate(prediction, measurement))
-        self.assertIn(f'$K_k$ is 1/76 ≈ {float(swapped_gain):.3f}',
+        self.assertIn(f'$K_{{k-1}}$ is 1/76 ≈ {float(swapped_gain):.3f}',
                       NOISE_PAGE.read_text(encoding='utf-8'))
 
     def test_estimates_density_is_a_normal_bell_with_its_peak_at_its_value(self) -> None:
@@ -3392,38 +3412,66 @@ class TestReportToEkfFigure(unittest.TestCase):
                                     and whole_drawing.holds(SvgPoint(box.right, box.bottom)),
                                     f'{box} in {layout}')
 
-    def test_layouts_are_300_and_540_units_wide(self) -> None:
-        """Read the width of each drawing's viewBox."""
-        widths = {layout: int((drawing.get('viewBox') or '').split()[2])
-                  for layout, drawing in report_to_ekf_drawings().items()}
-        self.assertEqual(widths, LAYOUT_WIDTHS)
+    def assert_figure_in_blocks(self, blocks: Sequence[ElementTree.Element],
+                                include_name: str) -> None:
+        """Identify a rendered figure by the SVG title IDs of its two layouts."""
+        name = Path(include_name).stem
+        title_ids = [{title.get('id') for title in figure.findall('svg/title')}
+                     for block in blocks for figure in block.findall('figure')]
+        self.assertIn({f'{name}-title', f'{name}-wide-title'}, title_ids)
 
-    def test_each_drawing_has_a_short_accessible_name(self) -> None:
-        """Follow aria-labelledby to the drawing's one title and count the title's words."""
-        for layout, drawing in report_to_ekf_drawings().items():
-            reference = drawing.get('aria-labelledby')
-            self.assertTrue(reference, layout)
-            titles = [title for title in drawing.iter('title') if title.get('id') == reference]
-            self.assertEqual(len(titles), 1, layout)
-            word_count = len((titles[0].text or '').split())
-            self.assertGreater(word_count, 0, layout)
-            self.assertLessEqual(word_count, LONGEST_NAME_WORDS, layout)
+    def test_the_report_figure_precedes_the_first_subheading(self) -> None:
+        """Find the report figure in the opening of the rendered section."""
+        self.assert_figure_in_blocks(report_opening(), REPORT_TO_EKF_INCLUDE)
 
-    def test_pages_section_embeds_the_include(self) -> None:
-        """Find the line that includes the figure in the section about the EKF."""
-        self.assertIn(f'\n--8<-- "includes/{REPORT_TO_EKF_INCLUDE}"\n',
-                      page_section(REPORT_TO_EKF_SECTION))
+    def test_the_report_section_renders_five_subheadings_in_figure_order(self) -> None:
+        """Check the parent anchor and all five headings in the rendered section."""
+        section = rendered_section(DRIVER_PAGE, REPORT_TO_EKF_SECTION)
+        self.assertIsNotNone(section.find("h3[@id='from-the-report-to-the-ekf']"))
+        self.assertEqual([heading.text for heading in section.findall('h4')], [
+            'What the report shows', 'Why the configured variance is larger',
+            'What the IMU message carries', 'How the EKF weighs a reading',
+            'Before changing the setting'])
+        self.assertIsNone(section.find('ol'))
 
-    def test_the_section_renders_four_steps_with_bullets_under_the_first_two(self) -> None:
-        """Check the steps, their nested lists and the separate list after the steps."""
-        section = rendered_report_to_ekf_section()
-        lists = [child.tag for child in section if child.tag in ('ol', 'ul')]
-        self.assertEqual(lists, ['ol', 'ul'])
-        steps = section.findall('ol/li')
-        bullets_per_step = [3, 2, 0, 0]  # Report, firmware, message and EKF
-        self.assertEqual([len(step.findall('ul/li')) for step in steps], bullets_per_step)
-        closing_points = 4
-        self.assertEqual(len(section.findall('ul/li')), closing_points)
+    def test_the_summary_links_to_the_setting_weight_and_driving_check(self) -> None:
+        """Follow the local links from the summary to the headings that supply their IDs."""
+        section = rendered_section(DRIVER_PAGE, REPORT_TO_EKF_SECTION)
+        links = section.findall("./div[@class='admonition abstract']//a")
+        targets = [link.attrib['href'][1:] for link in links
+                   if link.attrib['href'].startswith('#')]
+        self.assertEqual(targets, ['why-the-configured-variance-is-larger',
+                                   'how-the-ekf-weighs-a-reading', 'before-changing-the-setting'])
+        for target in targets:
+            self.assertIsNotNone(section.find(f"h4[@id='{target}']"), target)
+
+    def test_the_worked_example_links_to_the_next_reading_on_the_theory_page(self) -> None:
+        """Check the destination of the rendered link and the matching heading on the page."""
+        driver = rendered_section(DRIVER_PAGE, REPORT_TO_EKF_SECTION)
+        theory = rendered_section(NOISE_PAGE, NEXT_READING_SECTION)
+        link = next(link for link in driver.iter('a') if link.text == 'worked example')
+        theory_url = '../../../theory/preliminaries/noise-and-covariance/'
+        self.assertEqual(link.get('href'), theory_url + '#the-next-imu-reading')
+        self.assertIsNotNone(theory.find("h3[@id='the-next-imu-reading']"))
+
+    def test_the_magnitudes_follow_the_specifications_before_the_folded_example(self) -> None:
+        """Look between the specifications and the arithmetic under the second subheading."""
+        section = rendered_section(DRIVER_PAGE, REPORT_TO_EKF_SECTION)
+        headings = [index for index, block in enumerate(section) if block.tag == 'h4']
+        comparison = section[headings[1] + 1:headings[2]]
+        specifications, = [index for index, block in enumerate(comparison) if block.tag == 'ul']
+        self.assertEqual([label.text for label in comparison[specifications].findall('li/strong')],
+                         ['The zero-rate offset:', 'The output noise:'])
+        example, = [index for index, block in enumerate(comparison)
+                    if block.tag == 'details' and block.get('class') == 'example']
+        self.assert_figure_in_blocks(comparison[specifications + 1:example], MAGNITUDES_INCLUDE)
+
+    def test_the_variance_plot_follows_the_next_imu_reading_heading_in_theory(self) -> None:
+        """Find the time plot in the rendered section for the next IMU reading."""
+        section = rendered_section(NOISE_PAGE, NEXT_READING_SECTION)
+        self.assertEqual(section[0].tag, 'h3')
+        self.assertEqual(section[0].text, NEXT_READING_SECTION)
+        self.assert_figure_in_blocks(section[1:], NEXT_READING_INCLUDE)
 
     def test_measured_record_has_the_values_of_the_pages_table_for_the_teensy_4_0(self) -> None:
         """Compare the record that the script reads with the page's table and its column.
@@ -3552,6 +3600,229 @@ def straight_lines(svg: ElementTree.Element, css_class: str) -> List[Segment]:
             start_x, start_y, end_x, end_y = (float(value) for value in found.groups())
             lines.append(Segment(SvgPoint(start_x, start_y), SvgPoint(end_x, end_y)))
     return lines
+
+
+def label_bounds(text: DrawnText) -> DrawnBox:
+    """Estimate a label's extent with half an em per character plus room for bold text."""
+    character_width = 6.5  # SVG units at the drawings' 12 px font size
+    width = character_width * len(text.content)
+    left = text.position.x - width * {'start': 0, 'middle': 0.5, 'end': 1}[text.anchor]
+    # Reserve extra space for the math font's superscripts and subscripts.
+    ascent, descent = 13, 5
+    return DrawnBox(text.content, left, text.position.y - ascent, width, ascent + descent)
+
+
+class TestReportFigureLayouts(unittest.TestCase):
+    """The report, magnitude and time plots have two layouts with short accessible names."""
+
+    def test_layouts_are_300_and_540_units_wide(self) -> None:
+        """Read the width of each drawing's viewBox."""
+        for name in (REPORT_TO_EKF_INCLUDE, MAGNITUDES_INCLUDE, NEXT_READING_INCLUDE):
+            widths = {layout: int(drawing.attrib['viewBox'].split()[2])
+                      for layout, drawing in layout_drawings(name).items()}
+            self.assertEqual(widths, LAYOUT_WIDTHS, name)
+
+    def test_each_drawing_has_a_short_accessible_name(self) -> None:
+        """Follow aria-labelledby to the drawing's one title and count the title's words."""
+        for name in (REPORT_TO_EKF_INCLUDE, MAGNITUDES_INCLUDE, NEXT_READING_INCLUDE):
+            for layout, drawing in layout_drawings(name).items():
+                reference = drawing.attrib['aria-labelledby']
+                titles = [title for title in drawing.iter('title') if title.get('id') == reference]
+                self.assertEqual(len(titles), 1, layout)
+                word_count = len((titles[0].text or '').split())
+                self.assertGreater(word_count, 0, layout)
+                self.assertLessEqual(word_count, LONGEST_NAME_WORDS, layout)
+
+    def test_magnitude_and_time_labels_clear_the_marks_and_one_another(self) -> None:
+        """Check estimated label extents in each layout against adjacent labels and dots."""
+        for name in (MAGNITUDES_INCLUDE, NEXT_READING_INCLUDE):
+            for layout, drawing in layout_drawings(name).items():
+                labels = [label_bounds(text) for text in drawn_texts(drawing)]
+                for index, label in enumerate(labels):
+                    for other in labels[:index]:
+                        self.assertTrue(label.right <= other.x or other.right <= label.x
+                                        or label.bottom <= other.y or other.bottom <= label.y,
+                                        f'{label} and {other} in {layout}')
+                    for dot in drawing.iter('circle'):
+                        center = SvgPoint(float(dot.attrib['cx']), float(dot.attrib['cy']))
+                        self.assertFalse(label.grown(float(dot.attrib['r'])).holds(center),
+                                         f'{label} and {center} in {layout}')
+
+
+class TestMagnitudesFigure(unittest.TestCase):
+    """The measured spread, specifications and setting share one linear axis."""
+
+    def test_each_dot_has_its_own_label_and_value_in_order_from_top_to_bottom(self) -> None:
+        """Read the rows by height, independently of the order of the SVG elements."""
+        expected = [
+            ('Remo at rest, measured s', '0.00073'),
+            ('Estimated noise at 32 Hz', '≈ 0.00138'),
+            ('Typical RMS noise at 47 Hz', '≈ 0.00175'),
+            ('Typical uncorrected offset', '≈ 0.01745'),
+            ('Configured σ', '0.02')]
+        for layout, drawing in layout_drawings(MAGNITUDES_INCLUDE).items():
+            dots = sorted(circles_of(drawing, 'imu-dot'), key=lambda dot: dot.y)
+            self.assertEqual(len(dots), len(expected), layout)
+            for dot, (label, value) in zip(dots, expected):
+                name_at = one_text_position(drawing, label)
+                row_values = [text.content for text in drawn_texts(drawing)
+                              if text.position.y == name_at.y and text.position.x > name_at.x]
+                self.assertEqual(row_values, [value], layout)
+                self.assertLessEqual(abs(name_at.y - dot.y), TEXT_ASCENT + TEXT_DESCENT, label)
+
+    def test_each_dot_uses_the_same_linear_scale_from_zero_to_sigma(self) -> None:
+        """Compare positions with the report, datasheet and firmware values before rounding."""
+        figures = load_script()
+        sigma = math.sqrt(figures.FIRMWARE_ANGULAR_VELOCITY_VARIANCE)
+        density_deg_per_s_per_sqrt_hz = 0.014
+        bandwidth_hz = 32
+        rms_noise_deg_per_s = 0.1
+        offset_deg_per_s = 1
+        values = [figures.remo_yaw_rate_at_rest().standard_deviation,
+                  math.radians(density_deg_per_s_per_sqrt_hz * math.sqrt(bandwidth_hz)),
+                  math.radians(rms_noise_deg_per_s), math.radians(offset_deg_per_s), sigma]
+        for layout, drawing in layout_drawings(MAGNITUDES_INCLUDE).items():
+            self.assertIn('Magnitude (rad/s)', texts_of(drawing))
+            ticks = tick_positions(drawing)
+            self.assertEqual(ticks[0], one_text_position(drawing, '0').x)
+            scale = (ticks[-1] - ticks[0]) / sigma
+            self.assertGreater(scale, 0, layout)
+            for tick in ticks:
+                label, = [text.content for text in drawn_texts(drawing)
+                          if text.css_class == 'note' and text.position.x == tick]
+                self.assertAlmostEqual(tick, ticks[0] + float(label) * scale,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout)
+            dots = sorted(circles_of(drawing, 'imu-dot'), key=lambda dot: dot.y)
+            for dot, value in zip(dots, values):
+                self.assertAlmostEqual(dot.x, ticks[0] + value * scale,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout)
+
+    def test_the_estimated_noise_halves_when_the_bandwidth_falls_to_8_hz(self) -> None:
+        """Check the estimate and its label at a quarter of the nominal bandwidth."""
+        figures = load_script()
+        bandwidth_hz = 8
+        expected_rad_per_s = 0.000691115
+        with patch.object(figures, 'IMU_BANDWIDTH', bandwidth_hz):
+            rows = figures.yaw_rate_magnitudes(figures.remo_yaw_rate_at_rest())
+        estimate = rows[1]
+        self.assertEqual(estimate.label, f'Estimated noise at {bandwidth_hz} Hz')
+        self.assertAlmostEqual(estimate.value, expected_rad_per_s, places=9)
+
+
+def measurement_arrow(drawing: ElementTree.Element) -> DrawnArrow:
+    """Return the single arrow carrying the IMU measurement variance."""
+    arrow, = [arrow for arrow in drawn_line_arrows(drawing) if arrow.line_class == 'imu-line']
+    return arrow
+
+
+class TestNextReadingFigure(unittest.TestCase):
+    """One prediction spans two IMU time stamps and the correction takes no extra time."""
+
+    def test_the_next_variances_keep_the_exact_fractions_of_both_corrections(self) -> None:
+        """Use the product over the sum for each correction and the nominal IMU period."""
+        figures = load_script()
+        wheel = figures.CORRECTION_PREDICTION.variance
+        imu = figures.CORRECTION_MEASUREMENT.variance
+        previous = wheel * imu / (wheel + imu)
+        process_noise_rad2_per_s3 = Fraction(2, 100)
+        prediction = previous + process_noise_rad2_per_s3 / EXPECTED_SAMPLE_RATE_HZ
+        variances = figures.next_reading_variances()
+        self.assertEqual(variances.previous, previous)
+        self.assertEqual(variances.prediction, prediction)
+        self.assertEqual(variances.measurement, imu)
+        self.assertEqual(variances.corrected, prediction * imu / (prediction + imu))
+
+    def test_halving_process_noise_halves_the_prediction_increase_at_50_hz(self) -> None:
+        """Distinguish the variance added over 20 ms from the fixed input variance."""
+        figures = load_script()
+        process_noise_rad2_per_s3 = Fraction(1, 100)
+        increase_rad2_per_s2 = Fraction(1, 5000)
+        measurement_rad2_per_s2 = Fraction(1, 2500)
+        self.assertEqual(figures.SAMPLE_RATE, EXPECTED_SAMPLE_RATE_HZ)
+        with patch.object(figures, 'YAW_RATE_PROCESS_NOISE', process_noise_rad2_per_s3):
+            variances = figures.next_reading_variances()
+        self.assertEqual(variances.prediction - variances.previous, increase_rad2_per_s2)
+        self.assertEqual(variances.measurement, measurement_rad2_per_s2)
+
+    def test_the_prediction_and_correction_share_the_second_stamp_on_a_linear_scale(self) -> None:
+        """Check the stamps and read all three estimates and the input on one variance scale."""
+        variances = load_script().next_reading_variances()
+        unit = 1e-4  # (rad/s)²
+        for layout, drawing in layout_drawings(NEXT_READING_INCLUDE).items():
+            self.assertIn('Yaw-rate variance in 10⁻⁴ (rad/s)²', texts_of(drawing))
+            first_x = one_text_position(drawing, 'tk−1').x
+            next_x = one_text_position(drawing, 'tk').x
+            self.assertLess(first_x, next_x, layout)
+            ticks = [path_start(path) for path in drawing.iter('path')
+                     if path.get('class') == 'tick' and path_start(path).x < first_x]
+            zero_y = max(tick.y for tick in ticks)
+            top_y = min(tick.y for tick in ticks)
+            top_value = 8
+            scale = (zero_y - top_y) / top_value
+            self.assertGreater(scale, 0, layout)
+            for tick in ticks:
+                label = str(round((zero_y - tick.y) / scale))
+                self.assertLess(abs(one_text_position(drawing, label).y - tick.y), TEXT_ASCENT)
+            previous, prediction, corrected = sorted(circles_of(drawing, 'estimate-dot'))
+            self.assertEqual([previous.x, prediction.x, corrected.x], [first_x, next_x, next_x],
+                             layout)
+            for mark, variance in ((previous, variances.previous),
+                                   (prediction, variances.prediction),
+                                   (corrected, variances.corrected),
+                                   (measurement_arrow(drawing).tip, variances.measurement)):
+                with self.subTest(layout=layout, variance=variance):
+                    self.assertAlmostEqual(mark.y, zero_y - float(variance) / unit * scale,
+                                           delta=SVG_COORDINATE_TOLERANCE)
+
+    def test_each_estimate_has_its_role_and_formula_above_or_below_its_dot(self) -> None:
+        """Read both labels above the prediction and below each correction at its stamp."""
+        for layout, drawing in layout_drawings(NEXT_READING_INCLUDE).items():
+            previous, prediction, corrected = sorted(circles_of(drawing, 'estimate-dot'))
+            first_role, last_role = sorted(text_positions(drawing, 'Correction'))
+            prediction_role = one_text_position(drawing, 'Prediction')
+            for dot, role, formula in ((previous, first_role, 'Pk−1 ≈ 3.947'),
+                                       (prediction, prediction_role, 'Pk⁻ ≈ 7.947'),
+                                       (corrected, last_role, 'Pk ≈ 2.661')):
+                for label in (role, one_text_position(drawing, formula)):
+                    with self.subTest(layout=layout, formula=formula, label=label):
+                        self.assertEqual(label.x, dot.x)
+                        if dot == prediction:
+                            self.assertLess(label.y, dot.y)
+                        else:
+                            self.assertGreater(label.y, dot.y)
+
+    def test_one_sloping_arrow_spans_the_interval_and_the_other_points_straight_down(self) -> None:
+        """Follow both arrows from dot to dot and find the elapsed time between the stamps."""
+        for layout, drawing in layout_drawings(NEXT_READING_INCLUDE).items():
+            previous, prediction, corrected = sorted(circles_of(drawing, 'estimate-dot'))
+            elapsed = one_text_position(drawing, 'Δtk = 20 ms')
+            self.assertLess(previous.x, elapsed.x, layout)
+            self.assertLess(elapsed.x, prediction.x, layout)
+            arrows = [arrow for arrow in drawn_line_arrows(drawing)
+                      if arrow.line_class == 'estimate-line']
+            rise, drop = sorted(arrows, key=lambda arrow: arrow.start.x)
+            self.assertEqual(rise.start, previous)
+            self.assertEqual(drop.start, prediction)
+            self.assertEqual(drop.tip.x, corrected.x)
+            self.assertGreater(drop.tip.y, prediction.y)
+            radius, = {float(circle.attrib['r']) for circle in drawing.iter('circle')}
+            for tip, mark in ((rise.tip, prediction), (drop.tip, corrected)):
+                self.assertAlmostEqual(math.dist(tip, mark), radius,
+                                       delta=SVG_COORDINATE_TOLERANCE, msg=layout)
+
+    def test_the_measurement_variance_enters_beside_the_vertical_correction(self) -> None:
+        """Follow the arrow from the IMU input box to the correction between the marks."""
+        for layout, drawing in layout_drawings(NEXT_READING_INCLUDE).items():
+            box = box_with_text(drawing, 'IMU input')
+            self.assertTrue(box.holds(one_text_position(drawing, 'Rk = 4')))
+            _, prediction, corrected = sorted(circles_of(drawing, 'estimate-dot'))
+            arrow = measurement_arrow(drawing)
+            self.assertTrue(box.has_on_its_edge(arrow.start), layout)
+            self.assertGreater(arrow.start.x, arrow.tip.x)
+            self.assertEqual(arrow.start.y, arrow.tip.y, layout)
+            self.assertLess(prediction.y, arrow.tip.y)
+            self.assertLess(arrow.tip.y, corrected.y)
+            self.assertAlmostEqual(arrow.tip.x, prediction.x, delta=ARROW_LABEL_REACH)
 
 
 class TestStampsFigure(unittest.TestCase):

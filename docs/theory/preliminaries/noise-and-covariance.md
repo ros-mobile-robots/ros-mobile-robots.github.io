@@ -525,7 +525,7 @@ In this example, the wheel odometry reports a yaw rate of 0.50 rad/s with the va
 
 The EKF carries its estimate and its covariance from one measurement to the next. A filter's state is the set of values that it estimates, such as the robot's position and its heading $\theta$, the direction that the robot faces on the floor. The estimate holds the filter's best value for each quantity of the state, and the covariance holds the estimate's uncertainty. When a measurement's time stamp is later than the time of the filter's estimate, the filter first predicts its estimate forward to that time stamp, and the result is called the prediction. Then, or at once when the time stamp isn't later, the filter corrects the estimate with the measurement, which is called the correction.
 
-In the example, the wheel odometry's value plays the prediction, and the IMU's value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as the paragraph on the prediction below explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the IMU:
+In the example, the wheel odometry's value plays the prediction, and the IMU's value is the measurement. In the running filter, the prediction is the filter's own estimate with its own variance, as [The next IMU reading](#the-next-imu-reading) explains. The figure draws the prediction, the measurement and the corrected estimate as bells, each a normal distribution around its value. A narrow bell stands for a small variance. Follow the arrow left from the dot at 0.50 to the dashed centerline. The inset shows the gap that remains to the IMU:
 
 --8<-- "includes/imu-noise-ekf-correction.html"
 
@@ -551,33 +551,39 @@ $$
 
     Both forms give the same number. The product over the sum is smaller than either positive input variance. So the corrected estimate is more certain than the prediction and more certain than the measurement.
 
-With the example's values, the calculation keeps the gain as the fraction 75/76 and rounds only the results:
+Call the correction in the figure step $k-1$, at time $t_{k-1}$. The calculation keeps the gain as the fraction 75/76 and rounds only the results.
 
 $$
 \begin{aligned}
-K_k &= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
-\hat x_k &= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
+K_{k-1} &= \frac{0.03}{0.03 + 0.0004} = \frac{75}{76} \approx 0.987 \\
+\hat x_{k-1} &= 0.50 + \frac{75}{76} \cdot (0.46 - 0.50) \\
 &\approx 0.4605\ \text{rad/s} \\
-P_k &= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
+P_{k-1} &= \left(1 - \frac{75}{76}\right) \cdot 0.03 = \frac{0.03}{76} \\
 &\approx 3.95 \cdot 10^{-4}\ (\text{rad/s})^2
 \end{aligned}
 $$
 
-The gain is the figure's 75/76 of the way. With the roles swapped, the IMU's 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, $K_k$ is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same $P_k$. So for these two values at the same time, with no prediction between them, the order doesn't change the result.
+The gain is the figure's 75/76 of the way. With the roles swapped, the IMU's 0.46 rad/s as the prediction and the wheel odometry's 0.50 rad/s as the measurement, $K_{k-1}$ is 1/76 ≈ 0.013, and the correction gives the same 0.4605 rad/s and the same $P_{k-1}$. So for these two values at the same time, with no prediction between them, the order doesn't change the result.
 
 robot_localization calculates the same three formulas with matrices, because one measurement can carry several values. [The correction in the code](../../packages/imu/robot_localization.md#the-correction-in-the-code) on the Localization page walks through that code and lists the code's names beside this section's symbols.
 
-**The prediction:** in the running filter, the prediction comes from the step before. The filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time $\Delta t_k = t_k - t_{k-1}$. robot_localization's motion model keeps the yaw rate as it was, so the prediction $\hat x_k^-$ is the last corrected estimate $\hat x_{k-1}$. The prediction's variance is the variance after the last correction, $P_{k-1}$, plus the process noise for the elapsed time:
+### The next IMU reading
+
+Suppose the next input after the correction at $t_{k-1}$ is an IMU reading stamped $t_k$, 20 ms later. At step $k$, the filter predicts each value forward with its motion model, the equations that say how the state changes in the elapsed time $\Delta t_k = t_k - t_{k-1}$. robot_localization's motion model keeps the yaw rate as it was, so the prediction $\hat x_k^-$ is the last corrected estimate $\hat x_{k-1}$, about 0.4605 rad/s in the example. The prediction's variance is the variance after the last correction, $P_{k-1}$, plus the process noise for the elapsed time:
 
 $$
 P_k^- = P_{k-1} + \Delta t_k\,q
 $$
 
-The process noise $q$ is the uncertainty that the motion model adds per second. The motion model carries the last yaw rate forward, although the robot may start or stop turning in the meantime. The filter allows for that by adding variance for each second that passes. The robots use robot_localization's default for the yaw rate, $q$ = 0.02 (rad/s)² per second. If 20 ms elapse before the next prediction, as nominally between two readings of the IMU, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². A prediction adds uncertainty to the yaw rate, and a correction takes some away. [The covariance in the prediction](../../packages/imu/robot_localization.md#the-covariance-in-the-prediction) on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.
+The process noise $q$ is the uncertainty that the motion model adds per second. The motion model carries the last yaw rate forward, although the robot may start or stop turning in the meantime. The filter allows for that by adding variance for each second that passes. The robots use robot_localization's default for the yaw rate, $q$ = 0.02 (rad/s)² per second. Over the nominal interval $\Delta t_k$ of 20 ms between IMU readings, the prediction adds 0.02 s · 0.02 (rad/s)²/s = 4 · 10⁻⁴ (rad/s)². A prediction adds uncertainty to the yaw rate, and a correction takes some away. [The covariance in the prediction](../../packages/imu/robot_localization.md#the-covariance-in-the-prediction) on the Localization page shows this step and the default in robot_localization's code, for all values of the state at once.
 
-The firmware's 0.02 rad/s is a different setting: a standard deviation that the firmware assumes for one IMU reading. The firmware stores its square, the variance 4 · 10⁻⁴ (rad/s)², which the correction takes as the measurement's variance $R_k$, as [From the report to the EKF](../../packages/imu/driver-bno055.md#from-the-report-to-the-ekf) on the BNO055's page explains. This variance happens to equal the 4 · 10⁻⁴ (rad/s)² that the prediction adds over these 20 ms.
+The Teensy sends a fixed variance $\sigma^2$ = 4 · 10⁻⁴ (rad/s)² for each yaw-rate reading. Its square root is a standard deviation $\sigma$ of 0.02 rad/s. As [From the report to the EKF](../../packages/imu/driver-bno055.md#from-the-report-to-the-ekf) explains, the EKF uses $\sigma^2$ as the measurement variance $R_k$. With this process noise $q$ and an interval of 20 ms, the variance $q\,\Delta t_k$ added in prediction happens to equal $R_k$.
 
-**The next step:** if the next filter input is another IMU reading 20 ms later, with the same variance, the prediction raises the yaw rate's variance from 3.95 · 10⁻⁴ to 7.95 · 10⁻⁴ (rad/s)². The correction with that reading has the gain 0.6652 and lowers the variance to 2.66 · 10⁻⁴ (rad/s)². The gain falls from the example's 0.987, because this prediction's variance is the filter's own, carried forward from the last correction, and far smaller than 0.03 (rad/s)².
+Trace the variance from the last correction to the prediction, then down to the corrected value at the same timestamp.
+
+--8<-- "includes/imu-noise-next-reading.html"
+
+**The next step:** the prediction raises the yaw-rate variance from $P_{k-1} \approx 3.947 \cdot 10^{-4}$ (rad/s)² at $t_{k-1}$ to $P_k^- \approx 7.947 \cdot 10^{-4}$ (rad/s)² at $t_k$. The correction at $t_k$ uses the reading's variance $R_k$ and lowers the estimate's variance to $P_k \approx 2.661 \cdot 10^{-4}$ (rad/s)². The gain falls from $K_{k-1} \approx 0.987$ to $K_k \approx 0.6652$ because the prediction's variance is much smaller than the 0.03 (rad/s)² used at step $k-1$.
 
 ??? info "Why the filter is called extended"
     Suppose the first estimate is normal, and the motion and the measurements are linear, with added normal errors that are independent of each other and of the first estimate. Linear means that each predicted value and each expected measurement is a sum of multiples of the state's values, and that the multiples are fixed for that step and don't depend on the state. The Kalman filter then gives the exact distribution of the state, given the measurements so far. A robot's motion isn't linear: when the robot drives 1 m straight ahead, its $x$ changes by 1 m · $\cos\theta$, which is 1 m at the heading $\theta$ = 0 and 0 m at 90°. The extended Kalman filter, the EKF, predicts the uncertainty with a local linear approximation: close to its current estimate, the filter treats the motion as linear, with the multiples that fit at that estimate. Chapter 3 of *Probabilistic Robotics*, in [Further reading](#further-reading), derives both filters.

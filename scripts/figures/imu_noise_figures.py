@@ -6,9 +6,9 @@ the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository,
 docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests, and
 docs/packages/imu/driver-bno055.md, the BNO055's page. The tool's page shows the figures of the
 stamps and of the tilt, the tests page the figure of the three readings and the includes whose
-names contain "test", the BNO055's page the figure from the report to the EKF, and the theory
-page the others. The script writes these includes, which follow the site's light and dark
-colors:
+names contain "test", the BNO055's page the figures from the report to the EKF and of the
+magnitudes, and the theory page the others. The script writes these includes, which follow the
+site's light and dark colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
   the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
@@ -40,6 +40,8 @@ colors:
   values, as three bells on the yaw rate's axis: the prediction's wide one, the IMU's narrow one
   and the corrected estimate's, with an arrow from the prediction's middle to the corrected
   estimate and an inset of the small gap that remains to the IMU's value.
+- includes/imu-noise-next-reading.html: the example's yaw-rate variance from that correction
+  to the prediction and correction at the next IMU reading's time stamp.
 - includes/imu-noise-stamps.html: what a header stamp holds, as a time line with example times.
   The microcontroller stamps each read with the ROS time when the read starts, and the robot's
   computer stores each message in the bag. A read that starts late makes a long interval between
@@ -69,16 +71,17 @@ colors:
   with the index of each element, and the EKF, which reads index 8. Its wide layout puts the two
   values left of the intervals and the EKF right of the covariance. The measured row is read
   from scripts/figures/data/imu-noise-remo-yaw-rate-at-rest.json.
+- includes/imu-noise-magnitudes.html: the spread in that row, two noise levels, the typical
+  uncorrected offset magnitude and the configured standard deviation on one linear scale.
 
 Every drawing is 300 units wide and carries short labels only, so that its text is readable on a
 phone. The trace figure, the turn figure, both drawings of the bells figure, the histogram, the
 figures of the three readings, of the squares, of the EKF's correction, of the tilt and from the
-report to the EKF, the flow figure and the three stamp figures also have a wide layout of 540
-units, which the CSS of LAYOUT_RULES in localization_figures.py shows where the text column has
-room for it. Explanations are HTML text below a drawing. Figure, the CSS rules and the functions
-that write an include come from localization_figures.py. normal_values(), the random values of the
-synthetic recording, tab_set(), the bells figure's set of tabs, and hatch_pattern(), the hatch of
-the bells and of the squares, come from board_drawings.py.
+report to the EKF, the flow figure, the three stamp figures, the magnitudes and the next reading
+also have a wide layout of 540 units. The CSS of LAYOUT_RULES in localization_figures.py shows
+that layout where the text column has room for it. Explanations are HTML text below a drawing.
+Figure, the CSS rules and the functions that write an include come from localization_figures.py.
+The geometry helpers, normal_values(), tab_set() and hatch_pattern() come from board_drawings.py.
 
 The tests' values are copied here, each with the name of its constant in
 diffbot_bringup/test/test_imu_noise_at_rest.py, because this repository can't import the tests.
@@ -108,6 +111,8 @@ from board_drawings import Drawing
 from board_drawings import hatch_pattern
 from board_drawings import hatch_pattern_id
 from board_drawings import normal_values
+from board_drawings import Point as BoardPoint
+from board_drawings import point_beyond
 from board_drawings import style_element
 from board_drawings import Tab
 from board_drawings import tab_set
@@ -417,7 +422,7 @@ class TraceLayout(NamedTuple):
 
 
 class PlotLayout(NamedTuple):
-    """One of the two layouts of a stamp figure: the wide one has its x positions stretched."""
+    """One of two plot layouts, with more room along the horizontal axis in the wide one."""
 
     name_end: str  # added to the drawing's name, which is unique on the page
     css_class: str  # NARROW_LAYOUT or WIDE_LAYOUT, by which the CSS shows one layout
@@ -3770,6 +3775,196 @@ def write_report_to_ekf() -> None:
         report_to_ekf_caption(measured), FIGURE_RULES + REPORT_TO_EKF_RULES)
 
 
+# BNO055 datasheet, revision 1.8, table 0-2. The offset is specified with correction off.
+TYPICAL_OFFSET = math.radians(1)  # magnitude in rad/s
+TYPICAL_RMS_NOISE = math.radians(0.1)  # rad/s at the specified bandwidth
+NOISE_BANDWIDTH = 47  # Hz
+GYROSCOPE_NOISE_DENSITY = math.radians(0.014)  # rad/s per √Hz
+# Table 3-7 gives the gyroscope bandwidth in fusion modes, including IMU mode.
+IMU_BANDWIDTH = 32  # Hz
+MAGNITUDE_NAME_BELOW = 35  # room below the tick labels for the axis title
+MAGNITUDE_TICK_INTERVALS = 4  # between zero and the configured standard deviation
+
+
+class Magnitude(NamedTuple):
+    """One labelled dot on the shared scale in rad/s."""
+
+    label: str
+    value: float
+    approximate: bool
+
+
+def yaw_rate_magnitudes(measured: ReportRow) -> Sequence[Magnitude]:
+    """Return the five rows, estimating the noise for equal noise variance per hertz."""
+    estimated_noise = GYROSCOPE_NOISE_DENSITY * math.sqrt(IMU_BANDWIDTH)
+    return (
+        Magnitude(f'{measured.robot} at rest, measured s', measured.standard_deviation, False),
+        Magnitude(f'Estimated noise at {IMU_BANDWIDTH} Hz', estimated_noise, True),
+        Magnitude(f'Typical RMS noise at {NOISE_BANDWIDTH} Hz', TYPICAL_RMS_NOISE, True),
+        Magnitude('Typical uncorrected offset', TYPICAL_OFFSET, True),
+        Magnitude('Configured σ', FIRMWARE_STANDARD_DEVIATION, False),
+    )
+
+
+def add_magnitude_axis(figure: Figure, plot: Box) -> None:
+    """Draw the shared scale with the last tick at the configured standard deviation."""
+    figure.path(f'M{plot.x},{plot.bottom} H{plot.right + 10}', 'axis')
+    for index in range(MAGNITUDE_TICK_INTERVALS + 1):
+        share = index / MAGNITUDE_TICK_INTERVALS
+        tick_x = plot.x + share * plot.width
+        figure.path(f'M{tick_x:.1f},{plot.bottom - 4} v8', 'tick')
+        figure.text(tick_x, plot.bottom + AXIS_TICK_LABEL_BELOW,
+                    f'{share * FIRMWARE_STANDARD_DEVIATION:g}', 'note', 'middle')
+    figure.text(plot.middle_x, plot.bottom + MAGNITUDE_NAME_BELOW, 'Magnitude (rad/s)',
+                anchor='middle')
+
+
+def magnitudes_figure(layout: PlotLayout, rows: Sequence[Magnitude]) -> Figure:
+    """Place the labels above each row on a phone and beside the row in a wide column."""
+    wide = layout.css_class == WIDE_LAYOUT
+    width = round(DRAWING_WIDTH * layout.stretch)
+    row_height = 32 if wide else 42
+    left, right = (186, width - 84) if wide else (10, width - 20)
+    plot = Box(left, 18 if wide else 30, right - left, (len(rows) - 1) * row_height + 18)
+    figure = Figure(f'imu-noise-magnitudes{layout.name_end}',
+                    'Yaw-rate noise and uncorrected offset compared with σ',
+                    int(plot.bottom) + MAGNITUDE_NAME_BELOW + PANEL_BOTTOM_PADDING,
+                    width, layout.css_class)
+    for index, row in enumerate(rows):
+        dot_y = plot.y + index * row_height
+        label_y = dot_y + 4 if wide else dot_y - 12
+        value = f'≈ {row.value:.5f}' if row.approximate else f'{row.value:g}'
+        figure.text(6, label_y, row.label)
+        figure.text(width - 6, label_y, value, 'strong', 'end')
+        figure.path(f'M{plot.x},{dot_y} H{plot.right + 10}', 'level')
+        dot_x = plot.x + plot.width * row.value / FIRMWARE_STANDARD_DEVIATION
+        figure.circle(dot_x, dot_y, 5, 'imu-dot')
+    add_magnitude_axis(figure, plot)
+    return figure
+
+
+def write_magnitudes() -> None:
+    """Write the comparison of yaw-rate magnitudes in its two layouts."""
+    rows = yaw_rate_magnitudes(remo_yaw_rate_at_rest())
+    write_layout_figure(
+        'includes/imu-noise-magnitudes.html',
+        [magnitudes_figure(layout, rows) for layout in PLOT_LAYOUTS],
+        'The typical uncorrected offset is much closer to σ than any of the noise values.')
+
+
+# robot_localization ef5ad3c, src/filter_base.cpp:128 and src/ekf.cpp:383.
+# Prediction adds the default yaw-rate process noise times the elapsed time in seconds.
+YAW_RATE_PROCESS_NOISE = Fraction(2, 100)  # (rad/s)² per second
+VARIANCE_EXPONENT = -4
+VARIANCE_SCALE = Fraction(1, 10 ** -VARIANCE_EXPONENT)  # (rad/s)² per unit on the vertical axis
+VARIANCE_TICKS = range(0, 9, 2)
+VARIANCE_DOT_RADIUS = 5
+VARIANCE_LABEL_SPACING = 20  # leave room for both superscripts and subscripts
+
+
+class ReadingVariances(NamedTuple):
+    """The estimate's variances at two time stamps and the IMU input, in (rad/s)²."""
+
+    previous: Fraction
+    prediction: Fraction
+    corrected: Fraction
+    measurement: Fraction
+
+
+def next_reading_variances() -> ReadingVariances:
+    """Carry the worked correction forward one IMU period, keeping the fractions exact."""
+    previous = corrected_estimate(CORRECTION_PREDICTION, CORRECTION_MEASUREMENT)
+    prediction = Estimate(previous.value, previous.variance + YAW_RATE_PROCESS_NOISE / SAMPLE_RATE)
+    # Only the measurement variance enters the gain. No second yaw rate is needed.
+    gain = kalman_gain(prediction, CORRECTION_MEASUREMENT)
+    return ReadingVariances(previous.variance, prediction.variance,
+                            (1 - gain) * prediction.variance, CORRECTION_MEASUREMENT.variance)
+
+
+def variance_y(plot: Box, variance: Fraction) -> float:
+    """Return the height of a variance on the linear scale, with zero at the bottom."""
+    return plot.bottom - plot.height * float(variance / VARIANCE_SCALE / VARIANCE_TICKS[-1])
+
+
+def add_variance_axes(figure: Figure, plot: Box) -> None:
+    """Label the variance scale and mark the two time stamps under the estimates."""
+    axis_x = 24
+    scale = '10' + str(VARIANCE_EXPONENT).translate(SUPERSCRIPT_DIGITS)
+    figure.text(6, 16, f'Yaw-rate variance in {scale} (rad/s)²', 'strong')
+    figure.path(f'M{axis_x},{plot.y - 12} V{plot.bottom} H{figure.width - 8}', 'axis')
+    for tick in VARIANCE_TICKS:
+        tick_y = variance_y(plot, tick * VARIANCE_SCALE)
+        figure.path(f'M{axis_x - 4},{tick_y:.1f} h4', 'tick')
+        figure.text(axis_x - 8, tick_y + 4, str(tick), 'note', 'end')
+    for stamp_x, index in ((plot.x, 'k−1'), (plot.right, 'k')):
+        figure.path(f'M{stamp_x},{plot.bottom} v5', 'tick')
+        symbol(figure, stamp_x, plot.bottom + 20, 't', index, True)
+    figure.text(figure.width - 8, plot.bottom + 20, 'Time', anchor='end')
+
+
+def add_variance_mark(figure: Figure, point: BoardPoint, variance: Fraction,
+                      index: str, prediction: bool = False) -> None:
+    """Label a variance above the prediction or below a correction."""
+    figure.circle(point.x, point.y, VARIANCE_DOT_RADIUS, 'estimate-dot')
+    label_y = point.y - 15 - VARIANCE_LABEL_SPACING if prediction else point.y + 21
+    label = 'Prediction' if prediction else 'Correction'
+    figure.text(point.x, label_y, label, 'strong', 'middle')
+    value = float(variance / VARIANCE_SCALE)
+    superscript = '⁻' if prediction else ''
+    figure.rich_text(point.x, label_y + VARIANCE_LABEL_SPACING,
+                     (Span('P', 'variable'), Span(index, 'subscript index'),
+                      Span(f'{superscript} ≈ {value:.3f}')), 'middle')
+
+
+def add_measurement_input(figure: Figure, plot: Box, variance: Fraction) -> None:
+    """Show the IMU variance as an input beside the correction at the second time stamp."""
+    input_y = variance_y(plot, variance)
+    box = Box(plot.right + 24, input_y - 24, 76, 48)
+    figure.rect(box.x, box.y, box.width, box.height, 'item', corner_radius=5)
+    label_y = input_y - 6
+    figure.text(box.middle_x, label_y, 'IMU input', 'strong', 'middle')
+    figure.rich_text(box.middle_x, label_y + VARIANCE_LABEL_SPACING,
+                     (Span('R', 'variable'), Span('k', 'subscript index'),
+                      Span(f' = {float(variance / VARIANCE_SCALE):g}')), 'middle')
+    figure.arrow(box.x, input_y, plot.right + 2, input_y, 'imu')
+
+
+def next_reading_figure(layout: PlotLayout, variances: ReadingVariances) -> Figure:
+    """Connect the corrections through a prediction at the second time stamp."""
+    width = round(DRAWING_WIDTH * layout.stretch)
+    figure = Figure(f'imu-noise-next-reading{layout.name_end}',
+                    'Yaw-rate variance at two successive IMU readings',
+                    306, width, layout.css_class)
+    # The left and right edges are the two time stamps. Leave room for the IMU input.
+    plot = Box(78, 76, width - 78 - 108, 200)
+    add_variance_axes(figure, plot)
+    previous = BoardPoint(plot.x, variance_y(plot, variances.previous))
+    prediction = BoardPoint(plot.right, variance_y(plot, variances.prediction))
+    corrected = BoardPoint(plot.right, variance_y(plot, variances.corrected))
+    tip = point_beyond(previous, prediction, -VARIANCE_DOT_RADIUS)
+    figure.arrow(previous.x, previous.y, tip.x, tip.y, 'estimate')
+    figure.rich_text(plot.middle_x - 20, (previous.y + prediction.y) / 2 - 26,
+                     (Span('Δt', 'variable'), Span('k', 'subscript index'),
+                      Span(f' = {READ_PERIOD} ms')), 'middle')
+    figure.arrow(prediction.x, prediction.y, corrected.x, corrected.y - VARIANCE_DOT_RADIUS,
+                 'estimate')
+    add_variance_mark(figure, previous, variances.previous, 'k−1')
+    add_variance_mark(figure, prediction, variances.prediction, 'k', prediction=True)
+    add_variance_mark(figure, corrected, variances.corrected, 'k')
+    add_measurement_input(figure, plot, variances.measurement)
+    return figure
+
+
+def write_next_reading() -> None:
+    """Write the variance at two successive IMU readings in both layouts."""
+    variances = next_reading_variances()
+    write_layout_figure(
+        'includes/imu-noise-next-reading.html',
+        [next_reading_figure(layout, variances) for layout in PLOT_LAYOUTS],
+        'The sloping arrow shows the variance added during prediction. The vertical arrow '
+        'shows the correction at the same time stamp as the prediction.')
+
+
 if __name__ == '__main__':
     write_turn()
     write_bells()
@@ -3778,6 +3973,7 @@ if __name__ == '__main__':
     write_squares()
     write_histogram()
     write_ekf_correction()
+    write_next_reading()
     write_variance_test()
     write_intervals()
     write_stamps_back()
@@ -3787,3 +3983,4 @@ if __name__ == '__main__':
     write_gravity()
     write_flow()
     write_report_to_ekf()
+    write_magnitudes()
