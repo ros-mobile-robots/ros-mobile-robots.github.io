@@ -1,0 +1,111 @@
+<!-- Written by scripts/figures/coordinate_frames_figures.py -->
+<style>
+.md-typeset figure.imu-figure{margin:1em auto;width:100%;max-width:none}
+.md-typeset .imu-tabs figure.imu-figure{margin:.6em auto 0}
+.imu-figure .imu-panels{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.8rem 1.6rem}
+.imu-figure .imu-panel{flex:1 1 var(--imu-basis,300px);max-width:var(--imu-max,400px)}
+.md-typeset .imu-figure .imu-panel p{margin:.3em 0 0;font-size:.7rem;text-align:left}
+.md-typeset .imu-figure figcaption{max-width:36rem}
+.imu-fig{display:block;width:100%;height:auto;--imu-x:#d32f2f;--imu-y:#2e7d32;--imu-z:#1565c0;--imu-board:#9db9e6;--imu-gravity:#546e7a;--imu-acceleration:#e65100;--imu-reading:#7b1fa2;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .imu-fig{--imu-x:#ff7b72;--imu-y:#6fcf73;--imu-z:#6cb2ff;--imu-board:#3d5a8c;--imu-gravity:#a7b6be;--imu-acceleration:#ffa94d;--imu-reading:#d79bea}
+.imu-fig text{fill:var(--md-default-fg-color);font-size:12px}
+.imu-fig .title{font-size:13px;font-weight:700}
+.imu-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:11.5px}
+.imu-fig .note{font-size:11.5px;fill:var(--md-default-fg-color--light)}
+.imu-fig .strong{font-weight:700}
+.imu-fig .sub{font-size:10px}
+.imu-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3.5px;stroke-linejoin:round}
+.imu-fig .body{fill:var(--md-default-fg-color--lightest);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .wheel{fill:var(--md-default-fg-color--lighter);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .part{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--lighter);stroke-width:1}
+.imu-fig .board{fill:var(--imu-board);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .floor{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.imu-fig .joint{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6;stroke-dasharray:5 3}
+.imu-fig .guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:2 3}
+.imu-fig .lens{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .inset{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.imu-fig .dot{fill:var(--md-default-fg-color)}
+.imu-fig .x{stroke:var(--imu-x);fill:var(--imu-x)}
+.imu-fig .y{stroke:var(--imu-y);fill:var(--imu-y)}
+.imu-fig .z{stroke:var(--imu-z);fill:var(--imu-z)}
+.imu-fig .gravity{stroke:var(--imu-gravity);fill:var(--imu-gravity)}
+.imu-fig .acceleration{stroke:var(--imu-acceleration);fill:var(--imu-acceleration)}
+.imu-fig .reading{stroke:var(--imu-reading);fill:var(--imu-reading)}
+.imu-fig .motion{stroke:var(--md-default-fg-color--light);fill:var(--md-default-fg-color--light)}
+.imu-fig .context{opacity:.62}
+.imu-fig .shaft{fill:none;stroke-width:2.4;stroke-linecap:round}
+.imu-fig .turn{stroke-width:2}
+.imu-fig .thin{stroke-width:1.5}
+.imu-fig .accent{stroke-width:1.3}
+.imu-fig .dashed{stroke-dasharray:4 3}
+.imu-fig .head{stroke:none}
+.imu-fig .ring{fill:var(--md-default-bg-color);stroke-width:1.8}
+.imu-fig text.x,.imu-fig text.y,.imu-fig text.z,.imu-fig text.gravity,.imu-fig text.acceleration,.imu-fig text.reading{stroke:none;font-weight:700}
+.imu-fig text.halo{stroke:var(--md-default-bg-color)}
+.imu-fig .shaft.vector{stroke:var(--imu-acceleration)}
+.imu-fig .head.vector{fill:var(--imu-acceleration)}
+.imu-fig text.vector{fill:var(--imu-acceleration);font-weight:700}
+.imu-fig .shaft.from-imu{stroke:var(--imu-reading)}
+.imu-fig .head.from-imu{fill:var(--imu-reading)}
+.imu-fig text.from-imu{fill:var(--imu-reading);font-weight:700}
+.imu-fig .shaft.offset{stroke:var(--md-default-fg-color)}
+.imu-fig .head.offset{fill:var(--md-default-fg-color)}
+.imu-fig text.offset{fill:var(--md-default-fg-color);font-weight:700}
+.imu-fig .shaft.yaw{stroke:var(--md-default-fg-color)}
+.imu-fig .head.yaw{fill:var(--md-default-fg-color)}
+.imu-fig text.yaw{fill:var(--md-default-fg-color);font-weight:700}
+.imu-fig .shaft.wide{stroke-width:3}
+</style>
+<figure class="imu-figure" markdown="block" style="--imu-basis:300px;--imu-max:400px">
+<div class="imu-panels">
+<div class="imu-panel">
+<svg class="imu-fig" viewBox="0 0 340 420" role="img" aria-labelledby="frames-point-title" aria-describedby="frames-point-description"><title id="frames-point-title">A point P, measured from the origins of two frames</title><desc id="frames-point-description">Remo from above, with its front at the top, with chassis_link at the center of the base plate and imu_link at the IMU board. A point P lies just above the breadboard, to the right of the IMU board. Three arrows form a triangle: t from the origin of chassis_link to the origin of imu_link, one arrow from the origin of imu_link to P, and one arrow from the origin of chassis_link to P. In chassis_link, t is (−4.01, 2.34, 1.3) cm. P is (5, 2, 0) cm in imu_link and (−2.01, −2.66, 1.3) cm in chassis_link.</desc>
+<text class="title" x="10" y="18" text-anchor="start">One point, measured from two origins</text>
+<text class="note" x="170" y="52" text-anchor="middle">front</text>
+<rect class="wheel" x="17.9" y="65.8" width="45" height="118.8" rx="4"/>
+<rect class="wheel" x="277.1" y="65.8" width="45" height="118.8" rx="4"/>
+<rect class="body" x="89" y="64" width="162" height="252" rx="5"/>
+<rect class="part" x="98" y="212.5" width="144" height="99" rx="2"/>
+<rect class="board" x="103.6" y="244.2" width="48.6" height="36" rx="1.5"/>
+<g class="context">
+<polyline class="shaft x" points="170.00,190.00 170.00,162.40"/>
+<polygon class="head x" points="170.00,156.00 173.36,164.00 166.64,164.00"/>
+<text class="x halo" x="170" y="151" text-anchor="middle">x</text>
+<polyline class="shaft y" points="170.00,190.00 142.40,190.00"/>
+<polygon class="head y" points="136.00,190.00 144.00,186.64 144.00,193.36"/>
+<text class="y halo" x="136" y="182" text-anchor="middle">y</text>
+<circle class="ring z" cx="170" cy="190" r="5.5"/>
+<circle class="head z" cx="170" cy="190" r="2"/>
+<text class="z halo" x="181" y="183" text-anchor="middle">z</text>
+<polyline class="shaft x" points="127.88,262.18 155.48,262.18"/>
+<polygon class="head x" points="161.88,262.18 153.88,265.54 153.88,258.82"/>
+<text class="x halo" x="165.9" y="277.2" text-anchor="middle">x</text>
+<polyline class="shaft y" points="127.88,262.18 127.88,234.58"/>
+<polygon class="head y" points="127.88,228.18 131.24,236.18 124.52,236.18"/>
+<text class="y halo" x="117.9" y="234.2" text-anchor="middle">y</text>
+<circle class="ring z" cx="127.9" cy="262.2" r="5.5"/>
+<circle class="head z" cx="127.9" cy="262.2" r="2"/>
+<text class="z halo" x="115.9" y="278.2" text-anchor="middle">z</text>
+</g>
+<polyline class="shaft offset" points="170.00,190.00 131.11,256.65"/>
+<polygon class="head offset" points="127.88,262.18 129.01,253.58 134.81,256.96"/>
+<polyline class="shaft from-imu" points="127.88,262.18 211.94,228.56"/>
+<polygon class="head from-imu" points="217.88,226.18 211.70,232.27 209.20,226.03"/>
+<polyline class="shaft vector" points="170.00,190.00 212.77,222.32"/>
+<polygon class="head vector" points="217.88,226.18 209.47,224.04 213.52,218.68"/>
+<circle class="dot" cx="217.9" cy="226.2" r="3.6"/>
+<text class="strong halo" x="226.9" y="231.2" text-anchor="start">P</text>
+<text class="offset halo" x="142.9" y="218.1" text-anchor="end">t</text>
+<text class="from-imu halo" x="168.9" y="234.2" text-anchor="middle">p<tspan class="sub" dy="3">imu</tspan></text>
+<text class="vector halo" x="201.9" y="202.1" text-anchor="start">p<tspan class="sub" dy="3">chassis</tspan></text>
+<text class="mono halo" x="186" y="168" text-anchor="start">chassis_link</text>
+<text class="mono halo" x="101.9" y="250.2" text-anchor="end">imu_link</text>
+<text class="note" x="170" y="352" text-anchor="middle">t = (−4.01, 2.34, 1.3) cm, in <tspan class="mono">chassis_link</tspan></text>
+<text class="note" x="170" y="370" text-anchor="middle">p<tspan class="sub" dy="3">imu</tspan><tspan dy="-3">​</tspan> = (5, 2, 0) cm, in <tspan class="mono">imu_link</tspan></text>
+<text class="note" x="170" y="388" text-anchor="middle">R p<tspan class="sub" dy="3">imu</tspan><tspan dy="-3">​</tspan> = (2, −5, 0) cm: the same arrow, in <tspan class="mono">chassis_link</tspan></text>
+<text class="note" x="170" y="406" text-anchor="middle">p<tspan class="sub" dy="3">chassis</tspan><tspan dy="-3">​</tspan> = R p<tspan class="sub" dy="3">imu</tspan><tspan dy="-3">​</tspan> + t = (−2.01, −2.66, 1.3) cm</text>
+</svg>
+</div>
+</div>
+<figcaption markdown="span">Remo from above, to scale. P is an example point at the IMU’s height, just above the breadboard. The arrow $\mathbf t$ leads from the origin of `chassis_link` to the origin of `imu_link`, and the other two arrows lead from each origin to P. The third number of each column is a height, out of the drawing.</figcaption>
+</figure>

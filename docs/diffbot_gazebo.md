@@ -5,6 +5,8 @@ categories: [robotics]
 tags: [2wd, differential drive, robot, ros, noetic, raspberry, pi, autonomous, ubuntu, focal, package, gazebo, simulation]
 ---
 
+The [`diffbot_gazebo` package]({{ imu_sim_src_url }}/diffbot_gazebo/package.xml) lets you try DiffBot or Remo without hardware in Gazebo, a robot simulator. Its [launch file]({{ imu_sim_src_url }}/diffbot_gazebo/launch/diffbot.launch) loads a world, spawns the selected robot and starts its controllers. Send a velocity command to drive the wheels. If the simulated robot drives differently from the real one, the [tuning steps](#tuning-the-simulated-robot) show which settings to check first. The [simulation section](#simulate-diffbot-in-gazebo) introduces the robot and its simulated sensors. [Troubleshooting](#troubleshooting) shows how to check the conversion from the robot description to Gazebo's model format.
+
 !!! tip "Simulation test"
     CI drives DiffBot and Remo in this simulation on every pull request, without a display. [Simulation Test](development/simulation-test.md) shows how Gazebo, `gazebo_ros_control` and the controllers work together.
 
@@ -266,8 +268,7 @@ See the source of the [`gazebo_ros_range`](https://github.com/ros-simulation/gaz
 
 #### Inertial Measurement Unit (IMU)
 
-This section follows Gazebo tutorial [Adding an IMU](http://gazebosim.org/tutorials?tut=ros_gzplugins#IMU(GazeboRosImu). Note use GazeboRosImuSensor?
-
+Both robots' URDF models have a simulated IMU. It publishes [`/diffbot/imu/data_raw`](packages/imu/simulation/index.md#what-the-simulated-imu-publishes) at 50 Hz and keeps the message contract of the [BNO055 firmware on the real robot](packages/imu/driver-bno055.md#what-the-firmware-publishes): the same topic, message type and frame, and the orientation marked unavailable. So the [EKF](packages/imu/robot_localization.md) and its IMU sample validator run with the same configuration in the simulation as on the robot. The covariances differ, so the EKF trusts the simulated yaw rate more than the real one. [IMU: Simulation](packages/imu/simulation/index.md) shows what the IMU publishes, and [the simulation and the real robot](packages/imu/simulation/index.md#the-simulation-and-the-real-robot) compares the two. Its sub pages show [where the IMU sits on each robot](packages/imu/simulation/position-and-axes.md), [how a sample becomes a message](packages/imu/simulation/measurement-to-message.md), [why the robots have their own Gazebo plugin](packages/imu/simulation/plugin.md) and [how the IMU is tested](packages/imu/simulation/tests.md).
 
 ## Troubleshooting
 
