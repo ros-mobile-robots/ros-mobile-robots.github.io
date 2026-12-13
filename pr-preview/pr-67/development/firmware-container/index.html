@@ -5192,6 +5192,8 @@
       
         
       
+        
+      
     
     
     
@@ -5261,6 +5263,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5865,11 +5895,11 @@
 <p>The build arguments <code>USER_UID</code> and <code>USER_GID</code> have no default value. A build without both stops with an error, instead of quietly creating the user with the ID 1000, which may not be yours.</p>
 </div>
 <h3 id="your-user-id-and-the-other-containers">Your user ID, and the other containers</h3>
-<p>The ID travels in four steps: the script takes <code>id -u</code>, Compose passes it to the build as <code>USER_UID</code>, the Dockerfile creates the user <code>pio</code> with it, and the container runs as that ID. Files that the build writes into your clone, such as <code>firmware.hex</code>, then belong to your user, not to root or another ID.</p>
-<p>The other containers solve the same problem differently:</p>
+<p>The firmware build uses your numeric user and group IDs for <a href="https://github.com/ros-mobile-robots/diffbot/blob/3541965496d50ce629e00054e8d3acd12e4beed5/.docker/firmware/Dockerfile#L29-L34"><code>pio</code></a>. By default, <a href="https://github.com/ros-mobile-robots/diffbot/blob/3541965496d50ce629e00054e8d3acd12e4beed5/.docker/firmware/run.sh#L31-L32"><code>run.sh</code></a> reads the IDs with <code>id -u</code> and <code>id -g</code>. <a href="https://github.com/ros-mobile-robots/diffbot/blob/3541965496d50ce629e00054e8d3acd12e4beed5/.docker/firmware/compose.yaml#L22-L25">Compose</a> passes them to the build as <code>USER_UID</code> and <code>USER_GID</code> and runs the container with those IDs. Files the build writes into your clone, such as <code>firmware.hex</code>, then belong to your user.</p>
+<p>The dev and robot containers also use numeric IDs to control access to files on the host.</p>
 <ul>
-<li><strong>The <a href="../dev-container-internals/">dev container</a></strong> creates its user <code>ros</code> with 1000, the usual ID of the first user on Linux. VS Code changes that user to your user and group IDs when it creates the container (<a href="https://containers.dev/implementors/json_reference/#-general-devcontainerjson-properties-"><code>updateRemoteUserUID</code></a>, on by default on Linux). The firmware container runs without VS Code, so it gets your user and group IDs at build time instead.</li>
-<li><strong>The <a href="../../processing_units/robot-container/">robot container</a></strong> runs as <code>ros</code> with 1000 on the Raspberry Pi, the robot's first user. The planned published image (<a href="https://github.com/ros-mobile-robots/diffbot/pull/151">diffbot#151</a>) is built once per architecture with the IDs 1000, not for each robot's user. <a href="../../processing_units/robot-container/setup/#8-the-folder-for-logs">Setup</a> covers a robot whose first user has another ID.</li>
+<li><strong>The <a href="../dev-container-internals/">dev container</a>:</strong> the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.devcontainer/noetic/Dockerfile#L40-L47">image build</a> gives <code>ros</code> user and group IDs of 1000 by default. On Linux, with <a href="https://containers.dev/implementors/json_reference/#-general-devcontainerjson-properties-"><code>updateRemoteUserUID</code></a> enabled (the default), VS Code adjusts the IDs of <code>ros</code> to match the host user's IDs when creating the container.</li>
+<li><strong>The <a href="../../processing_units/robot-container/">robot container</a>:</strong> the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/Dockerfile#L49-L56">image build</a> gives <code>ros</code> user and group IDs of 1000 on both architectures. <a href="../../processing_units/robot-container/setup/#8-the-folder-for-logs">Setup</a> covers a Raspberry Pi whose first user has another ID.</li>
 </ul>
 <h3 id="in-ci">In <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr></h3>
 <p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/3541965496d50ce629e00054e8d3acd12e4beed5/.github/workflows/firmware.yml">Firmware workflow</a> builds each board through the same script, <a href="https://github.com/ros-mobile-robots/diffbot/blob/3541965496d50ce629e00054e8d3acd12e4beed5/.github/workflows/firmware.yml#L20-L46">lines 20–46</a>:</p>

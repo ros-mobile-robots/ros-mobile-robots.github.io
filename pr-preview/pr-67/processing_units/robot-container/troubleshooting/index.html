@@ -1652,10 +1652,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-first-check-does-the-registry-answer" class="md-nav__link">
+  <a href="#does-the-registry-answer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The first check: does the registry answer?
+        Does the registry answer?
       
     </span>
   </a>
@@ -1663,10 +1663,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docker-compose-up-or-pull-stops-with-not-found-or-manifest-unknown" class="md-nav__link">
+  <a href="#which-operation-failed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        docker compose up or pull stops with not found or manifest unknown
+        Which operation failed?
       
     </span>
   </a>
@@ -1674,10 +1674,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docker-compose-up-or-pull-stops-with-denied" class="md-nav__link">
+  <a href="#try-a-download-without-saved-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        docker compose up or pull stops with denied
+        Try a download without saved credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-a-local-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a local build
       
     </span>
   </a>
@@ -1844,6 +1855,17 @@
     <span class="md-ellipsis">
       
         No /diffbot/scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-a-registered-publisher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check a registered publisher
       
     </span>
   </a>
@@ -5361,6 +5383,8 @@
       
         
       
+        
+      
     
     
     
@@ -5430,6 +5454,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5524,10 +5576,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#the-first-check-does-the-registry-answer" class="md-nav__link">
+  <a href="#does-the-registry-answer" class="md-nav__link">
     <span class="md-ellipsis">
       
-        The first check: does the registry answer?
+        Does the registry answer?
       
     </span>
   </a>
@@ -5535,10 +5587,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docker-compose-up-or-pull-stops-with-not-found-or-manifest-unknown" class="md-nav__link">
+  <a href="#which-operation-failed" class="md-nav__link">
     <span class="md-ellipsis">
       
-        docker compose up or pull stops with not found or manifest unknown
+        Which operation failed?
       
     </span>
   </a>
@@ -5546,10 +5598,21 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#docker-compose-up-or-pull-stops-with-denied" class="md-nav__link">
+  <a href="#try-a-download-without-saved-credentials" class="md-nav__link">
     <span class="md-ellipsis">
       
-        docker compose up or pull stops with denied
+        Try a download without saved credentials
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-a-local-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start a local build
       
     </span>
   </a>
@@ -5716,6 +5779,17 @@
     <span class="md-ellipsis">
       
         No /diffbot/scan
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#check-a-registered-publisher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check a registered publisher
       
     </span>
   </a>
@@ -5890,53 +5964,72 @@
 
 
 <h1 id="troubleshooting">Troubleshooting</h1>
-<p>This page collects the problems that can come up while you set up or start the <a href="../">robot container</a>. Each entry says what you see, how to check the cause and how to fix the problem. Find the step that failed, then the heading with the message that you see:</p>
+<p>This page collects the problems that can come up while you set up or start the <a href="../">robot container</a>. Each entry says what you see, how to check the cause and how to fix the problem. Start with the step that failed.</p>
 <ol>
 <li><a href="#the-download-fails">The download fails</a>: <code>docker compose up</code> or <code>pull</code> can't get the robot's Docker image.</li>
 <li><a href="#the-containers-dont-start">The containers don't start</a>: the image is there, but Compose or the bringup stops.</li>
 <li><a href="#the-robot-runs-but-data-is-missing">The robot runs, but data is missing</a>: the containers are <code>Up</code>, but a topic stays empty.</li>
 <li><a href="#logging-in-and-dockers-permissions">Logging in and Docker's permissions</a>: SSH or the <code>docker</code> command itself fails.</li>
 </ol>
-<p>The commands run on the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, unless a step says <em>on the PC</em>. Each entry ends with what you see once the fix worked.</p>
+<p>The commands run on the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, unless a step names the PC. Run ROS commands on the PC in the <a href="../../../development/dev-container/">dev container</a> with the <a href="../setup/#3-fixed-ip-addresses">PC's network settings</a>.</p>
+<p>Before each restart, <a href="../usage/#all-commands">check the selected image</a> in the starting shell. For a local build or an offline start, use <code>docker compose up -d --pull never</code> wherever a fix below calls for <code>docker compose up -d</code>.</p>
 <h2 id="the-download-fails">The download fails</h2>
-<p>The first start, and every update, downloads the robot's Docker image from GitHub's registry, <code>ghcr.io</code>. Start with the registry itself. Then the message of the failed download says what to check: the image's name, or the access to the package.</p>
-<h3 id="the-first-check-does-the-registry-answer">The first check: does the registry answer?</h3>
-<p>This command sends one request to the registry and prints the number of the registry's answer:</p>
+<p>First check which image Compose selected. The <a href="../image/#how-its-tested">automated tests</a> check the build and the <a href="../image/#the-publish-scripts-tests">publisher's response to simulated errors</a>. Only a real download checks access from your Raspberry Pi.</p>
+<p>Run <code>docker compose config --images</code> in the same shell as the failed command. The <a href="../versions/#versions">default</a> is <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>. For an unexpected name, check <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> in the shell and <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. An exported shell variable takes precedence. For <code>diffbot-robot:noetic</code>, check for <a href="../usage/#a-clone-from-before-the-published-image">an older clone</a>. For <code>diffbot-robot:local</code>, skip the registry checks and <a href="#start-a-local-build">start the local build</a>.</p>
+<h3 id="does-the-registry-answer">Does the registry answer?</h3>
+<p>This command asks GitHub's registry for the status of its API endpoint. The request names no image.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">curl -sS -o /dev/null -w '%{http_code}\n' https://ghcr.io/v2/</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><code>401</code>:</strong> the registry answers. 401 means "log in first", which is the registry's normal answer to a request without a login. Docker handles that step by itself for a public image. So the network is fine: go on with the entry below that has the message of your failed download.</li>
-<li><strong><code>000</code> and an error, such as <em>Could not resolve host</em> or <em>Connection timed out</em>:</strong> the Raspberry Pi doesn't reach the registry. Connect the Raspberry Pi to the internet: check the Wi-Fi or the cable, and the router.</li>
-<li><strong>Then:</strong> the command prints <code>401</code>.</li>
+<li><strong><code>401</code>:</strong> the endpoint answered with an authentication challenge. Docker can request a token for a public image without a saved login. The daemon, token request and layer downloads can still fail.</li>
+<li><strong><code>000</code> with an error:</strong> curl received no HTTP response. For <em>Could not resolve host</em>, check name resolution. For a timeout, check the Raspberry Pi's connection and router. Repeat the check before retrying the download.</li>
 </ul>
-<h3 id="docker-compose-up-or-pull-stops-with-not-found-or-manifest-unknown"><code>docker compose up</code> or <code>pull</code> stops with <em>not found</em> or <em>manifest unknown</em></h3>
-<p>The registry answered, but it has no version under the name that Compose asked for.</p>
+<h3 id="which-operation-failed">Which operation failed?</h3>
+<p>Read the full error from <code>docker compose pull</code> or <code>docker compose up</code>. Words such as <em>not found</em> and <em>denied</em> alone leave several possibilities.</p>
 <ul>
-<li><strong>Check:</strong> <code>docker compose config --images</code> prints the image name that Compose uses, once per service. Without <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, that's <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>. The <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package's page</a> lists the versions that exist.</li>
-<li><strong>Fix:</strong> correct the name or the version in <code>ROBOT_IMAGE</code>, or remove the line for the newest version (<a href="../versions/#versions">Versions</a>).</li>
-<li><strong>Then:</strong> <code>docker compose pull</code> ends without an error, and <code>docker compose up -d</code> starts the containers.</li>
+<li><strong>Missing manifest:</strong> if the registry explicitly reports <em>manifest unknown</em> for the requested image, compare the full name and requested tag or digest with the versions on the <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package page</a>. A manifest describes an image. Correct the name or <a href="../versions/#run-one-fixed-version">choose a published version</a>.</li>
+<li><strong>Local credentials:</strong> if Docker names a missing <code>docker-credential-…</code> executable, check the helper configured in <code>~/.docker/config.json</code> and restore the missing program. For <em>permission denied</em> while opening that file, check that your user can read the file. Neither error tells you whether the tag exists.</li>
+<li><strong>Token request:</strong> if fetching a token failed, check the host, status and connection error in that request. A 404 there says nothing about the image's manifest. For a refusal such as 403, <a href="#try-a-download-without-saved-credentials">try a download without saved credentials</a>.</li>
+<li><strong>Registry refusal:</strong> if the registry denies access to the repository or manifest, check the full image name and try the same anonymous download. A wrong name, restricted access or a saved login can each cause a refusal.</li>
 </ul>
-<h3 id="docker-compose-up-or-pull-stops-with-denied"><code>docker compose up</code> or <code>pull</code> stops with <em>denied</em></h3>
-<p>The registry answered, but it doesn't let a reader without a login download the image. That happens for a name that the registry doesn't have at all, and for a package that isn't public.</p>
+<p>After correcting the cause, run <code>docker compose config --images</code> again in the starting shell. Retry with <code>docker compose pull --policy always &amp;&amp; docker compose up -d</code> only after every line matches the full image name, including the tag or digest. Check <a href="../usage/#1-the-containers-run">the container status</a>.</p>
+<h3 id="try-a-download-without-saved-credentials">Try a download without saved credentials</h3>
+<p>On the Raspberry Pi, use a temporary Docker client configuration with an empty entry for <code>ghcr.io</code>. Substitute the exact published image name from <code>docker compose config --images</code> if you chose a <a href="../versions/#run-one-fixed-version">fixed version</a>. The pull can update the local image. The commands leave your usual Docker login and running containers alone.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span>
+<span class="normal">3</span>
+<span class="normal">4</span>
+<span class="normal">5</span>
+<span class="normal">6</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">(</span>
+<span class="go">  config=$(mktemp -d) || exit 1</span>
+<span class="go">  trap 'rm -f "$config/config.json" &amp;&amp; rmdir "$config"' EXIT</span>
+<span class="go">  printf '%s\n' '{"auths":{"ghcr.io":{}}}' &gt; "$config/config.json" || exit 1</span>
+<span class="go">  docker --config "$config" pull ghcr.io/ros-mobile-robots/diffbot-robot:noetic</span>
+<span class="go">)</span>
+</code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong>Check:</strong> <code>docker compose config --images</code> prints the image name that Compose uses. If the name is the expected one, <code>ghcr.io/ros-mobile-robots/diffbot-robot</code> with a tag, open the <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package's page</a> in a browser that isn't logged in to GitHub. A public package shows its versions there.</li>
-<li><strong>Fix:</strong> correct a wrong name in <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a>. If the name is right and the page doesn't show the package, the image isn't published for everyone yet: report that in the <a href="https://github.com/ros-mobile-robots/diffbot/issues">diffbot repository's issues</a>. Until then, <a href="../versions/#your-own-build">your own build</a> runs the robot.</li>
-<li><strong>Then:</strong> <code>docker compose pull</code> ends without an error.</li>
+<li><strong>The download succeeds:</strong> with the same image selected, run <code>docker compose up -d --pull never</code> and <a href="../usage/#1-the-containers-run">check the containers</a>. Check the usual client's login and credential helper before the next update. Logging out of <code>ghcr.io</code> would remove a login that other pulls may need.</li>
+<li><strong>Access is still denied:</strong> check the <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package page</a> while signed out. If the expected version is unavailable to anonymous readers, report the image name and failing operation in the <a href="https://github.com/ros-mobile-robots/diffbot/issues">diffbot repository's issues</a>. Leave out credentials. You can <a href="#start-a-local-build">start a local build</a> while access is unavailable.</li>
 </ul>
+<h3 id="start-a-local-build">Start a local build</h3>
+<p><a href="../versions/#before-you-choose-an-image">Check the Raspberry Pi's Compose files</a>, then <a href="../versions/#your-own-build">build or transfer the image</a> without starting the containers. In the Pi's starting shell, complete only steps 1 and 2 of <a href="../versions/#start-your-own-build">Start your own build</a>. Once every line of <code>docker compose config --images</code> matches <code>diffbot-robot:local</code>, use the command below to start without a registry pull and check the result.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d --pull never &amp;&amp; docker compose ps -a</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Look for <code>Up</code> for <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> and, if enabled, <code>lidar</code>. Continue with the <a href="../usage/#check">output and topic checks</a>.</p>
 <h2 id="the-containers-dont-start">The containers don't start</h2>
 <h3 id="compose-stops-with-bind-source-path-does-not-exist">Compose stops with <em>bind source path does not exist</em></h3>
-<p>The folder for ROS's log files is missing.</p>
+<p>The host folder for ROS logs must exist before Compose starts the containers.</p>
 <ul>
-<li><strong>Check:</strong> <code>ls -ld ~/robot-data</code></li>
-<li><strong>Fix:</strong> <code>mkdir -p ~/robot-data</code>, or set <a href="../setup/#all-settings"><code>ROBOT_DATA</code></a> to the folder that you use (<a href="../setup/#8-the-folder-for-logs">step 8</a>).</li>
+<li><strong>Check:</strong> in <code>docker compose config</code>, find the <code>source</code> for <code>/home/ros/.ros</code> under <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> → <code>volumes</code>. Check that path with <code>ls -ld</code>.</li>
+<li><strong>Fix:</strong> create the dedicated folder as in <a href="../setup/#8-the-folder-for-logs">step 8</a>, for example <code>mkdir -p ~/robot-data</code> for the default. For another location, set <a href="../setup/#all-settings"><code>ROBOT_DATA</code></a> to the dedicated folder and check the resolved path again.</li>
 <li><strong>Then:</strong> <code>docker compose up -d</code> creates the containers.</li>
 </ul>
 <h3 id="compose-stops-with-error-gathering-device-information-for-devteensy-or-devrplidar">Compose stops with <em>error gathering device information</em> for <code>/dev/teensy</code> or <code>/dev/rplidar</code></h3>
-<p>A serial device that the settings name isn't there.</p>
+<p>Compose maps each host serial device to a name inside the container. Host names can differ from the defaults in the heading.</p>
 <ul>
-<li><strong>Check:</strong> <code>ls -l /dev/teensy /dev/rplidar</code> and <code>lsusb</code></li>
-<li><strong>Fix:</strong> plug the device in, and install the udev rules (<a href="../setup/#7-stable-device-names">step 7</a>). On a robot without a lidar, remove <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a> from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>.</li>
-<li><strong>Then:</strong> <code>ls -l</code> shows each name as a link to the kernel's device, and <code>docker compose up -d</code> creates the containers.</li>
+<li><strong>Check:</strong> under each service's <code>devices</code> in <code>docker compose config</code>, find the host <code>source</code> for the relevant <code>target</code>. The <a href="../setup/#how-composeyaml-uses-the-settings">mapping</a> uses <code>/dev/ttyACM0</code> for the Teensy and <code>/dev/ttyUSB0</code> for the lidar inside the containers. Run <code>ls -l</code> on the host path and check <code>lsusb</code>.</li>
+<li><strong>Fix:</strong> connect the device. For the default names, install the <a href="../setup/#7-stable-device-names">udev rules</a>. For custom paths, correct <a href="../setup/#all-settings"><code>TEENSY_DEVICE</code></a> or <code>LIDAR_DEVICE</code>. On a robot without a lidar, remove <code>COMPOSE_PROFILES=lidar</code> from <a href="../setup/#when-compose-reads-env"><code>.env</code></a> and clear any shell override.</li>
+<li><strong>Then:</strong> each selected host path resolves to a device and <code>docker compose up -d</code> creates the containers.</li>
 </ul>
 <h3 id="a-setting-in-env-has-no-effect">A setting in <code>.env</code> has no effect</h3>
 <p>A variable with the same name in the Raspberry Pi's shell wins over <a href="../setup/#9-settings"><code>.env</code></a> (<a href="../setup/#when-compose-reads-env">When Compose reads <code>.env</code></a>).</p>
@@ -5946,19 +6039,22 @@
 <li><strong>Then:</strong> <code>docker compose config --environment</code> shows the value from <code>.env</code>. Run <code>docker compose up -d</code> to apply it.</li>
 </ul>
 <h3 id="the-bringups-output-shows-permission-denied-for-devttyacm0">The bringup's output shows <em>Permission denied</em> for <code>/dev/ttyACM0</code></h3>
-<p>The user in the container isn't in the group that owns the Teensy's device (<a href="../setup/#why-dialout_gid-is-a-number">Why <code>DIALOUT_GID</code> is a number</a>).</p>
-<ul>
-<li><strong>Check:</strong> <code>stat -Lc %g /dev/teensy</code> prints the group's number.</li>
-<li><strong>Fix:</strong> write that number into <code>DIALOUT_GID</code> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, then run <code>docker compose up -d</code>.</li>
-<li><strong>Then:</strong> the bringup's output goes on with <em>Requesting topics...</em> after <em>Connecting to /dev/ttyACM0</em>.</li>
-</ul>
+<p>The <a href="../setup/#why-dialout_gid-is-a-number">serial device group</a> applies to both containers. Changing the group to fix one device can cut off access to the other.</p>
+<ol>
+<li>In <code>docker compose config</code>, find the host <code>source</code> for <code>/dev/ttyACM0</code> under <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> → <code>devices</code>. With the lidar enabled, also find the <code>source</code> for <code>/dev/ttyUSB0</code> under <code>lidar</code> → <code>devices</code>.</li>
+<li>Run <code>stat -Lc '%g %A'</code> on each host path. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. If needed, have the Pi's administrator correct the device rules. If the rules changed, reconnect the affected devices and repeat the <code>stat</code> checks.</li>
+<li>Set <a href="../setup/#all-settings"><code>DIALOUT_GID</code></a> to the common group number if needed. Clear any shell override with <code>unset DIALOUT_GID</code>. In <code>docker compose config</code>, check <code>group_add</code> for every enabled service.</li>
+<li>Restarting bringup starts a new odometry estimate. End the measurement run before taking the containers down. If you reconnected a device or <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/minimal.launch#L20-L22">rosserial</a> exited while <code>bringup</code> stayed up, run <code>docker compose down</code>. The launch file disables automatic restart for rosserial. Then use the <a href="../usage/#all-commands">start command for your image</a>.</li>
+</ol>
+<p>In <code>docker compose logs bringup</code>, <em>Requesting topics...</em> shows an attempt to contact the Teensy. Look for <a href="../usage/#2-the-containers-output-shows-no-error">publisher or subscriber setup</a> according to the topic's direction. Then <a href="../usage/#3-the-topics-carry-data">check that encoder messages arrive</a>. If the lidar is enabled, check for scans too.</p>
 <h3 id="the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog">The bringup stops with <em>cannot create log directory</em> and <em>Permission denied</em> for <code>/home/ros/.ros/log</code></h3>
-<p>The user in the container, with the user ID 1000, can't write into the folder for logs.</p>
-<ul>
-<li><strong>Check:</strong> <code>ls -ldn ~/robot-data ~/robot-data/log</code>. UID 1000 must be able to write, for example as the owner <code>1000</code> with <code>drwx</code>.</li>
-<li><strong>Fix:</strong> <code>sudo chown -R 1000:1000 ~/robot-data</code>, then <code>sudo chmod -R u+rwX ~/robot-data</code>, then <code>docker compose up -d</code>.</li>
-<li><strong>Then:</strong> <code>docker compose ps -a</code> shows the bringup as <code>Up</code>.</li>
-</ul>
+<p>ROS needs permission to create or write the <code>log</code> folder. The container runs as <a href="../setup/#8-the-folder-for-logs">user ID 1000</a>.</p>
+<ol>
+<li>In <code>docker compose config</code>, find the <code>source</code> for <code>/home/ros/.ros</code> under <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> → <code>volumes</code>. Check the owner and permissions with <code>ls -ldn</code> on that host folder. If the folder is shared, leave its ownership alone. Create a dedicated folder, point <a href="../setup/#all-settings"><code>ROBOT_DATA</code></a> there and check the resolved path again.</li>
+<li>Give UID 1000 access to the dedicated folder first. For the default, if needed, run <code>sudo chown 1000:1000 ~/robot-data</code> and <code>sudo chmod u+rwx ~/robot-data</code>. Use the resolved folder for a custom path.</li>
+<li>If <code>log</code> is missing, let ROS create the directory. If <code>log</code> already exists, check with <code>ls -ldn</code> that <code>log</code> is a dedicated directory and isn't a symbolic link. Only then correct its owner and permissions if needed. For the default, the commands are <code>sudo chown 1000:1000 ~/robot-data/log</code> and <code>sudo chmod u+rwx ~/robot-data/log</code>. Leave the contents alone.</li>
+<li>Run <code>docker compose up -d</code>. Check that <code>docker compose ps -a</code> shows <code>bringup</code> as <code>Up</code> and that the <a href="../usage/#ross-log-files">ROS logs</a> appear under the resolved folder.</li>
+</ol>
 <h3 id="the-bringup-or-the-lidar-stops-with-unable-to-contact-ros-master">The bringup or the lidar stops with <em>unable to contact ROS master</em></h3>
 <p>No ROS master answers at the address in <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a>.</p>
 <ul>
@@ -5980,62 +6076,81 @@
 <li><strong>Then:</strong> the command prints the list of topics.</li>
 </ul>
 <h3 id="the-lidar-still-runs-after-removing-compose_profileslidar">The lidar still runs after removing <code>COMPOSE_PROFILES=lidar</code></h3>
-<p>Without the profile, Compose no longer stops the lidar container.</p>
+<p>A running lidar container can remain after you disable the profile. A shell override can also keep the profile enabled.</p>
 <ul>
-<li><strong>Check:</strong> <code>docker compose ps -a</code> still lists the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a>.</li>
-<li><strong>Fix:</strong> <code>docker compose --profile lidar down</code>, then <code>docker compose up -d</code>.</li>
-<li><strong>Then:</strong> <code>docker compose ps -a</code> lists the bringup alone.</li>
+<li><strong>Check:</strong> compare <code>docker compose ps -a</code> with <code>docker compose config --services</code>. The first shows the existing containers and the second shows the services selected for startup.</li>
+<li><strong>Fix:</strong> run <code>docker compose --profile lidar down</code>. Remove <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a> from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, run <code>unset COMPOSE_PROFILES</code> in the same shell and repeat the <a href="../usage/#all-commands">start command for your image</a>.</li>
+<li><strong>Then:</strong> <code>docker compose ps -a</code> should list the bringup alone.</li>
 </ul>
-<p>After every change of <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, run <code>docker compose up -d</code> again: Compose recreates the containers whose settings changed. To switch the lidar off, run <code>docker compose down</code> first, while <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a> is still set.</p>
 <h2 id="the-robot-runs-but-data-is-missing">The robot runs, but data is missing</h2>
 <h3 id="rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet"><code>rostopic hz</code> prints <em>no new messages</em> or <em>does not appear to be published yet</em></h3>
-<p>No message arrives on the topic. Either no node publishes the topic, or a node does and the messages don't reach the PC. A topic can be listed without a publisher, because a node that only waits for the topic is enough to list it.</p>
-<ul>
-<li>
-<p><strong>Check:</strong> this command shows who publishes the topic, here for the wheel encoders. On the PC, in the dev container:</p>
+<p>A topic can appear in the <a href="../usage/#the-ros-master">ROS master</a> because a subscriber is waiting. Even a listed publisher can be unreachable or have stopped. Press <code>Ctrl+C</code> to end the rate check. For scans, see <a href="#no-diffbotscan">No <code>/diffbot/scan</code></a>. For the wheel encoders, ask the master which nodes registered for <a href="../../../packages/imu/robot_localization/#how-it-fits-together"><code>/diffbot/measured_joint_states</code></a>. Run this command in the PC's dev container.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic info /diffbot/measured_joint_states</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The command gives one of three answers, each with its own next step.</p>
-</li>
-<li>
-<p><strong>If the output is <code>ERROR: Unknown topic</code>:</strong> the ROS master that the PC asks doesn't know the topic at all. On the PC, <code>rosnode list</code> has to list <a href="../../../packages/diffbot_base/"><code>/diffbot/diffbot_base</code></a>. If the node is missing, check on the Raspberry Pi that the bringup is <code>Up</code> (<code>docker compose ps -a</code>) and that the bringup's output shows <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a> with the address of the PC that runs <a href="../usage/#the-ros-master"><code>roscore</code></a> (<a href="../usage/#2-the-containers-output-shows-no-error">The containers' output shows no error</a>). On the PC, <code>echo $ROS_MASTER_URI</code> prints the address that the PC's tools ask. If the bringup is <code>Up</code> and the two addresses agree, the node <code>diffbot_base</code> itself may have stopped while the bringup went on. <code>docker compose logs bringup</code> then has a line with <code>diffbot_base</code> and <em>process has died</em> or <em>process has finished</em>. Stop the containers and start them again.</p>
-</li>
-<li><strong>If the output says <code>Publishers: None</code>:</strong> no node publishes the topic. This topic comes from the Teensy, through <a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a>. Look at the bringup's output for the Teensy's connection, with <code>docker compose logs bringup</code>, and at the two entries about the Teensy: <a href="#the-bringups-output-shows-permission-denied-for-devttyacm0"><em>Permission denied</em> for <code>/dev/ttyACM0</code></a> and <a href="#the-bringups-output-shows-unable-to-sync-with-device"><em>Unable to sync with device</em></a>.</li>
-<li><strong>If the output lists a publisher:</strong> check whether the messages arrive on the robot itself. On the Raspberry Pi: <code>docker compose exec bringup /entrypoint.sh rostopic hz /diffbot/measured_joint_states</code><ul>
-<li><strong>Messages arrive on the robot, but not on the PC:</strong> the direct connection between the two machines fails. Check that <a href="../setup/#3-fixed-ip-addresses"><code>ROS_IP</code></a> on each machine is that machine's own address. Both directions must work (<a href="../../ros-network-setup/">ROS Network Setup</a>).</li>
-<li><strong>No message arrives on the robot either:</strong> the publisher is registered, but it doesn't send. Look at the bringup's output for rosserial and the Teensy, with <code>docker compose logs bringup</code>.</li>
-</ul>
-</li>
-<li><strong>Then:</strong> on the PC, <code>rostopic hz /diffbot/measured_joint_states</code> prints lines with <code>average rate:</code>.</li>
-</ul>
-<h3 id="the-bringups-output-shows-unable-to-sync-with-device">The bringup's output shows <em>Unable to sync with device</em></h3>
-<p><a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a> opened the serial port, but the Teensy doesn't answer.</p>
 <ul>
-<li><strong>Check:</strong> the Teensy has the firmware, and the USB cable carries data, not only power.</li>
-<li><strong>Fix:</strong> flash the firmware (<a href="../../teensy-mcu/">Microcontroller</a>), then run <code>docker compose down</code> and <code>docker compose up -d</code>.</li>
-<li><strong>Then:</strong> the bringup's output shows a line <em>Setup publisher on …</em> for each topic of the firmware.</li>
+<li><strong><code>ERROR: Unknown topic</code>:</strong> compare <code>echo "$ROS_MASTER_URI"</code> on the PC with <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a> in the bringup's output on the Raspberry Pi. Check <code>docker compose ps -a</code> and <code>docker compose logs bringup</code> for a stopped container or node.</li>
+<li><strong><code>Publishers: None</code>:</strong> the master lists no publisher. Check <code>docker compose logs bringup</code> for the <a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a> connection to the Teensy. Look for <a href="#the-bringups-output-shows-permission-denied-for-devttyacm0"><em>Permission denied</em></a> or <a href="#the-bringups-output-shows-unable-to-sync-with-device"><em>Unable to sync with device</em></a>.</li>
+<li><strong>A publisher is listed:</strong> <a href="#check-a-registered-publisher">check the publisher on both machines</a>. If neither receives messages, check the bringup log for a rosserial exit, lost sync or a USB error. Check the Teensy's cable and firmware before restarting the containers.</li>
+</ul>
+<p>After the fix, <code>rostopic hz /diffbot/measured_joint_states</code> on the PC should print repeated <code>average rate:</code> lines.</p>
+<h3 id="the-bringups-output-shows-unable-to-sync-with-device">The bringup's output shows <em>Unable to sync with device</em></h3>
+<p><a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a> opened the serial port but couldn't complete a valid exchange with the Teensy. The error alone doesn't tell you whether any bytes arrived.</p>
+<ul>
+<li><strong>Check:</strong> look up the board and firmware version in your <a href="../versions/#what-a-test-report-needs">record of the last flash</a>. The Teensy can't report the commit. If you're unsure what was flashed, follow the flashing steps below. Use a USB data cable.</li>
+<li><strong>Fix:</strong> on the Raspberry Pi, run <code>docker compose down</code>, so that rosserial releases the serial port. Connect the Teensy to the PC and flash the firmware, as <a href="../../../development/firmware-container/#use-it">Firmware Container</a> shows. Then connect the Teensy to the Raspberry Pi again and repeat the <a href="../usage/#all-commands">start command for your image</a>.</li>
+<li><strong>Then:</strong> look for <em>Setup publisher on …</em> for each topic the firmware sends and <em>Setup subscriber on …</em> for each topic the firmware receives. <a href="../usage/#3-the-topics-carry-data">Check for encoder messages</a> to confirm delivery.</li>
 </ul>
 <h3 id="no-diffbotscan">No <code>/diffbot/scan</code></h3>
-<p>The lidar container doesn't run, or the lidar driver stopped. Skip the scan check on a robot without a lidar, and also when the ROS master runs on the Raspberry Pi: no lidar container runs in either case, and none should.</p>
-<p>The rest of this entry is for a robot with a lidar and with the ROS master on the PC.</p>
+<p>Check for scans only with a lidar and the <a href="../usage/#the-ros-master">ROS master</a> on the PC. The driver <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L200">advertises <code>scan</code></a> before <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L241-L257">opening the serial port and checking the lidar's health</a>. Registration alone can't show that the driver receives data.</p>
+<ol>
+<li>On the Raspberry Pi, run <code>docker compose ps -a</code>. If <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a> is missing, confirm that <code>roscore</code> is running in the PC's dev container. On the Pi, restore the <a href="../setup/#3-fixed-ip-addresses">network settings</a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a> and set <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a>. For this IP setup, remove any <code>ROS_HOSTNAME</code> from <code>.env</code> and clear conflicting exports. In <code>docker compose config</code>, verify both services, the PC's master address in <code>ROS_MASTER_URI</code> and the Pi's address in <code>ROS_IP</code> before you <a href="../usage/#all-commands">start the containers</a>.</li>
+<li>If the status is <code>Exited</code> or <code>Up</code>, run <code>docker compose logs lidar</code> on the Pi. <code>Up</code> describes the container. Check for a driver exit or a serial port error, then look for the <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L122-L150">serial number and health status</a>. A failure to start scanning appears as <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L294-L307"><em>Can not start scan</em></a> after those checks.</li>
+<li>In the PC's dev container, run <code>rostopic info /diffbot/scan</code>. If the topic or publisher is missing, compare the ROS master addresses and check the driver log. For a listed publisher, <a href="#check-a-registered-publisher">check reachability and delivery on both machines</a>.</li>
+<li>If neither machine receives scans, run the device checks and Compose commands on the Raspberry Pi. Check the USB connection and the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L64-L70">device mapping</a>. Verify that the host device selected by <code>LIDAR_DEVICE</code> maps to <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/rplidar.launch#L4-L6"><code>/dev/ttyUSB0</code></a>. Check the <a href="../setup/#why-dialout_gid-is-a-number">shared group and permissions</a> on both the lidar and the Teensy. After correcting the connection or settings, run <code>docker compose down</code>, then repeat the start command for your image.</li>
+</ol>
+<p>On the PC, check for repeated <code>average rate:</code> lines from <code>rostopic hz /diffbot/scan</code>, then <a href="../usage/#3-the-topics-carry-data">compare two scans</a>.</p>
+<h3 id="check-a-registered-publisher">Check a registered publisher</h3>
+<p>Use the node name under <code>Publishers</code> in <code>rostopic info</code>. The table shows the expected names for <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/minimal.launch#L18-L22">rosserial</a> and the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/smoke_test.sh#L40-L43">lidar driver</a>. Run each check in the PC's dev container and again on the Raspberry Pi. On the Raspberry Pi, prefix each command with <a href="../usage/#on-the-robot-alone"><code>docker compose exec bringup /entrypoint.sh</code></a>. Use <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosnode"><code>rosnode ping</code></a> to check for a reply, then <code>rostopic hz</code> to check delivery.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">Topic source</th>
+<th style="text-align: left;">Does the node answer?</th>
+<th style="text-align: left;">Do messages arrive?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">Teensy</td>
+<td style="text-align: left;"><code>rosnode ping -c 1 /diffbot/rosserial_base_controller</code></td>
+<td style="text-align: left;"><code>rostopic hz /diffbot/measured_joint_states</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Lidar</td>
+<td style="text-align: left;"><code>rosnode ping -c 1 /diffbot/rplidarNode</code></td>
+<td style="text-align: left;"><code>rostopic hz /diffbot/scan</code></td>
+</tr>
+</tbody>
+</table>
+<p>A reply alone doesn't establish message delivery. Look for repeated <code>average rate:</code> lines on each machine. Press <code>Ctrl+C</code> to end each rate check.</p>
 <ul>
-<li><strong>Check:</strong> <code>docker compose ps -a</code> lists the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a> with the status <code>Up</code>.</li>
-<li><strong>Fix:</strong> if the list has no <code>lidar</code>, first make sure that the ROS master runs on the PC: <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore"><code>roscore</code></a> is started there, and <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a> has the PC's address (<a href="../usage/#the-ros-master">The ROS master</a>). Then set <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a> in <code>.env</code> and run <code>docker compose up -d</code>. If the list shows <code>lidar</code> as <code>Exited</code>, <code>docker compose logs lidar</code> prints why.</li>
-<li><strong>Then:</strong> on the PC, <code>rostopic hz /diffbot/scan</code> prints lines with <code>average rate:</code>.</li>
+<li><strong>No reply:</strong> check for a stopped node in the container logs and verify the node's address. A stale registration can outlive a process.</li>
+<li><strong>Only the Raspberry Pi receives messages:</strong> check <a href="../setup/#3-fixed-ip-addresses"><code>ROS_IP</code></a> on each machine and <a href="../../ros-network-setup/">network access in both directions</a>.</li>
+<li><strong>Neither receives messages:</strong> check the addresses even if the node answers. Follow the device checks for the <a href="#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet">Teensy</a> or <a href="#no-diffbotscan">lidar</a>.</li>
 </ul>
 <h2 id="logging-in-and-dockers-permissions">Logging in and Docker's permissions</h2>
 <h3 id="ssh-cant-connect">SSH can't connect</h3>
 <ul>
-<li><strong>Check:</strong> the router lists the Raspberry Pi. The first boot takes a few minutes.</li>
+<li><strong>Check:</strong> the router lists the Raspberry Pi. The first boot takes a few minutes. The SSH commands of this section run on the PC.</li>
 <li><strong>Fix:</strong> wait. If the Raspberry Pi never appears, check the Wi-Fi name and password in Imager and write the card again.</li>
 <li><strong>Then:</strong> <code>ssh &lt;user&gt;@&lt;robot-ip&gt;</code> asks for the password.</li>
 </ul>
 <h3 id="ssh-finds-the-ip-address-but-not-the-name-that-ends-in-local">SSH finds the IP address, but not the name that ends in <code>.local</code></h3>
-<p>The Raspberry Pi announces its name with the service Avahi, which the first boot installs. Without a network at the first boot, that installation fails, and <code>cloud-init status --wait</code> ends with <code>status: error</code>.</p>
+<p>The Raspberry Pi uses Avahi to announce its hostname. If the network was unavailable at first boot, cloud-init may have failed to install Avahi.</p>
 <ul>
-<li><strong>Check:</strong> <code>ssh &lt;user&gt;@&lt;robot-ip&gt;</code> works with the IP address from the router's list.</li>
-<li><strong>Fix:</strong> log in with the IP address and install the service: <code>sudo apt install avahi-daemon</code></li>
-<li><strong>Then:</strong> <code>ssh &lt;user&gt;@&lt;hostname&gt;.local</code> connects, from PCs that look up <code>.local</code> names.</li>
+<li><strong>Check:</strong> on the PC, <code>ssh &lt;user&gt;@&lt;robot-ip&gt;</code> works with the IP address from the router's list.</li>
+<li><strong>Fix:</strong> log in with the IP address. If <a href="../setup/#2-first-login-and-updates">cloud-init reported an error</a>, check which task failed. If Avahi is missing, run <code>sudo apt install avahi-daemon</code> on the Pi once connected.</li>
+<li><strong>Then:</strong> try <code>ssh &lt;user&gt;@&lt;hostname&gt;.local</code> from a PC that can look up <code>.local</code> names.</li>
 </ul>
 <h3 id="docker-commands-fail-with-permission-denied-for-dockersock"><code>docker</code> commands fail with <em>permission denied</em> for <code>docker.sock</code></h3>
 <p>Your user isn't in the group <code>docker</code> yet, or the login is older than the group.</p>
@@ -6044,7 +6159,7 @@
 <li><strong>Fix:</strong> log out and in again after the <code>usermod</code> command of <a href="../setup/#5-docker-engine">step 5</a>.</li>
 <li><strong>Then:</strong> <code>docker run --rm hello-world</code> prints <em>Hello from Docker!</em></li>
 </ul>
-<p><a href="../usage/#logs">Logs</a> explains where to find the robot's messages.</p>
+<p><a href="../usage/#logs">Logs</a> explains where to find the robot's diagnostic logs.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->

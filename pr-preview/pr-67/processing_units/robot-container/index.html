@@ -5068,6 +5068,8 @@
       
         
       
+        
+      
     
     
     
@@ -5137,6 +5139,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5375,28 +5405,29 @@
 
 
 <h1 id="robot-container">Robot Container</h1>
-<p>The robot's computer, a Raspberry Pi 4 B, can run ROS Noetic in a <a href="https://docs.docker.com/get-started/docker-overview/">Docker</a> container instead of a native installation. The robot's software comes ready-made: <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> builds and tests the container's Docker image, and the Raspberry Pi downloads the image. Nothing is compiled on the robot.</p>
+<p>A <a href="https://docs.docker.com/get-started/docker-overview/">Docker</a> image packages ROS Noetic and the robot's compiled software. Docker starts a container from that image on the robot's Raspberry Pi 4 B. By default, the Pi downloads the image from GitHub's registry if the image is missing. You can also <a href="versions/#your-own-build">build your own image</a> to run changes from your clone.</p>
 <ul>
 <li><strong>To set up a new Raspberry Pi:</strong> <a href="setup/">Set Up the Raspberry Pi</a>, once, from the empty microSD card to the settings.</li>
 <li><strong>To start a Raspberry Pi that is set up:</strong> <a href="usage/">Start, Check and Stop</a>, each time you use the robot.</li>
 </ul>
-<p>ROS Noetic needs Ubuntu 20.04, whose standard support ended in May 2025 (<a href="../ros-setup/">ROS Setup</a>). With the container, the Raspberry Pi runs a current operating system, Ubuntu Server 24.04, and the container brings Ubuntu 20.04 and ROS Noetic along. Ubuntu 24.04 is also the OS of ROS 2 Jazzy, the planned next ROS version for the robots (<a href="https://github.com/ros-mobile-robots/diffbot/issues/136">diffbot#136</a>), so the SD card doesn't have to be set up again for it.</p>
+<p>This image runs ROS Noetic on Ubuntu 20.04, whose standard support ended in May 2025 (<a href="../ros-setup/">ROS Setup</a>). The Raspberry Pi itself runs Ubuntu Server 24.04, which also supports the proposed move to ROS 2 Jazzy (<a href="https://github.com/ros-mobile-robots/diffbot/issues/136">diffbot#136</a>).</p>
 <div class="admonition note">
 <p class="admonition-title">ROS Noetic itself gets no more updates</p>
-<p>The container doesn't make ROS Noetic supported again. Noetic reached its end of life on 31 May 2025, and its packages get no more updates. What gets updates is the operating system around it, Ubuntu Server 24.04 on the Raspberry Pi.</p>
+<p>Noetic reached its end of life on 31 May 2025. Its packages receive no more updates. Updates to Ubuntu Server 24.04 on the Pi leave the container's Noetic installation unchanged.</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Experimental: checked on a stand, not yet on the floor</p>
 <ul>
-<li><strong>What <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> checks:</strong> <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> builds the robot's Docker image for arm64, the Raspberry Pi's processor architecture, and tests the image without hardware (<a href="image/#how-its-tested">How it's tested</a>).</li>
-<li><strong>What ran on a robot:</strong> on 31 October 2026, Remo's Raspberry Pi 4 B, with Ubuntu Server 24.04.5, Docker Engine 29.9.2 and Docker Compose v5.6.1, built the image itself from the diffbot repository's commit <a href="https://github.com/ros-mobile-robots/diffbot/commit/3541965496d50ce629e00054e8d3acd12e4beed5"><code>3541965</code></a>, in 14 min 20 s. The bringup container, which runs the robot's nodes, then connected to a Teensy 3.2, the robot's <a href="../teensy-mcu/">microcontroller</a>, with the <a href="usage/#the-ros-master">ROS master</a> on the Raspberry Pi. With Remo on a stand and its wheels off the ground, driving commands sent by hand, called teleop, turned the wheels forward, backward, left and right, as <a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">the bench checks' results in diffbot#160</a> record.</li>
-<li><strong>How the card was written:</strong> from Ubuntu's preinstalled server image, with a cloud-init file for the first-boot settings (hostname, user, SSH, time zone and keyboard), not with Raspberry Pi Imager.</li>
-<li><strong>What is still open:</strong> the download of the published image on a Raspberry Pi, an SD card written with Raspberry Pi Imager, the lidar's scans, and a drive on the floor. No lidar was connected. The robot test with teleop and the lidar is <a href="https://github.com/ros-mobile-robots/diffbot/issues/109">diffbot#109</a>.</li>
+<li><strong>What <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> checks:</strong> <a href="../../development/ci/">continuous integration (<abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>)</a> tests the arm64 and amd64 builds without hardware (<a href="image/#how-its-tested">How it's tested</a>).</li>
+<li><strong>What ran on a robot:</strong> on 31 October 2026, Remo's Raspberry Pi 4 B, with Ubuntu Server 24.04.5, Docker Engine 29.9.2 and Docker Compose v5.6.1, built the image itself from the diffbot repository's commit <a href="https://github.com/ros-mobile-robots/diffbot/commit/3541965496d50ce629e00054e8d3acd12e4beed5"><code>3541965</code></a>, in 14 min 20 s. The bringup container, which runs the robot's nodes, then connected to a Teensy 3.2, the robot's <a href="../teensy-mcu/">microcontroller</a>, with the <a href="usage/#the-ros-master">ROS master</a> on the Raspberry Pi. With Remo raised on a stand, the wheels responded to forward, reverse, left-turn and right-turn commands sent by hand (teleop), as <a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">the bench checks in diffbot#160</a> record.</li>
+<li><strong>How the card was written:</strong> the test used Ubuntu's preinstalled server image with a cloud-init file for the first-boot settings (hostname, user, SSH, time zone and keyboard).</li>
+<li><strong>What remains untested:</strong> the registry download on the Raspberry Pi, setup with Raspberry Pi Imager, lidar scans and driving on the floor. No lidar was connected. <a href="https://github.com/ros-mobile-robots/diffbot/issues/109">diffbot#109</a> tracks the robot test with teleop and the lidar.</li>
 </ul>
 <p>The native setup, <a href="../rpi-setup/">Raspberry Pi Setup</a> and <a href="../ros-setup/">ROS Setup</a>, stays documented as the alternative.</p>
 </div>
 <h2 id="where-the-robots-software-comes-from">Where the robot's software comes from</h2>
-<p>The figure follows the robot's software from the top to the bottom: from a change in the diffbot repository, through GitHub's registry, to the containers on the Raspberry Pi.</p>
+<p>Trace the default path down the figure, from a qualifying change in the diffbot repository through GitHub's registry to the containers on the Raspberry Pi.</p>
+<figure>
 <div class="mermaid">graph TB
   subgraph GH [GitHub]
     BUILD[CI builds the image twice:&lt;br/&gt;for arm64 and for amd64]
@@ -5404,23 +5435,26 @@
     BUILD --&gt; TEST
   end
   REG[GitHub's registry:&lt;br/&gt;both builds under&lt;br/&gt;one image name]
-  PULL[Raspberry Pi, at the start:&lt;br/&gt;docker compose up&lt;br/&gt;downloads the arm64 build]
+  PULL[Raspberry Pi:&lt;br/&gt;docker compose up]
   B[bringup&lt;br/&gt;container]
-  L[lidar container,&lt;br/&gt;optional]
-  TEST --&gt;|on noetic-devel,&lt;br/&gt;if both passed| REG
-  REG --&gt;|download| PULL
+  L[lidar container]
+  TEST --&gt;|Eligible push or manual&lt;br/&gt;run on noetic-devel&lt;br/&gt;after both builds pass| REG
+  REG --&gt;|download arm64&lt;br/&gt;if missing| PULL
   PULL --&gt;|starts| B
-  PULL --&gt;|starts| L</div>
-<p>The five steps of the figure:</p>
+  PULL --&gt;|only with the&lt;br/&gt;lidar profile| L</div>
+<figcaption>The robot's software, from the repository to the Raspberry Pi</figcaption>
+</figure>
+<p>The default path has five steps.</p>
 <ol>
-<li><strong><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> builds the image twice:</strong> <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> runs when a change touches the image or the packages in it. A Docker image is a package with a program and everything the program needs to run: here Ubuntu 20.04, ROS Noetic and the robot's compiled packages. A Raspberry Pi and a PC have different processor architectures, arm64 and amd64, and each needs its own build of the image. <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> is the set of automated checks that GitHub runs for the diffbot repository (<a href="../../development/ci/">Testing and <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr></a>).</li>
-<li><strong><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> tests each build without hardware:</strong> the smoke test starts the bringup in the image and checks that both controllers run (<a href="image/#how-its-tested">How it's tested</a>).</li>
-<li><strong><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> publishes both builds under one name:</strong> that happens only on the branch <code>noetic-devel</code>, for a change that is merged into it or for a run that a maintainer starts by hand, and only when both builds passed. The name is <code>ghcr.io/ros-mobile-robots/diffbot-robot</code>. A registry is a server that stores Docker images, and <code>ghcr.io</code> is GitHub's registry.</li>
-<li><strong>The Raspberry Pi downloads its build:</strong> at the first start, <code>docker compose up</code> asks the registry for the image, and Docker picks the arm64 build by itself. Later starts use the downloaded image (<a href="usage/#start">Start</a>).</li>
-<li><strong>Docker starts the containers:</strong> a container is a running copy of the image. The bringup container runs the robot's nodes. The lidar container runs the lidar driver, if the robot has a lidar.</li>
+<li><strong><a href="../../development/ci/"><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr></a> builds one image for each processor architecture:</strong> arm64 for the Raspberry Pi and amd64 for a PC. The <a href="image/#how-its-tested">workflow</a> selects changes by file path and also runs on request.</li>
+<li><strong><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> tests each build without hardware:</strong> the <a href="image/#the-smoke-test">smoke test</a> starts Remo's bringup and looks for two lines reporting running controllers.</li>
+<li><strong>The publisher labels both builds:</strong> only a qualifying push or manual run on <code>noetic-devel</code> can <a href="image/#how-its-published">publish</a>, and both builds must pass first. GitHub's registry stores the images under <a href="versions/#versions"><code>ghcr.io/ros-mobile-robots/diffbot-robot</code></a>. A tag is a label for an image version. The publisher gives both builds a <a href="versions/#run-one-fixed-version">shared tag containing the commit ID</a>.</li>
+<li><strong>The Raspberry Pi downloads its build if missing:</strong> by default, the Pi requests the version labeled <code>noetic</code>. If publication stops before that label moves, the Pi can still download the earlier version. <a href="usage/#start"><code>docker compose up</code></a> downloads the arm64 image only if the Pi has no copy. Later starts reuse that copy until you <a href="versions/#update-the-default-image">update the image</a>.</li>
+<li><strong>Docker starts the containers:</strong> the bringup container runs the robot's nodes. With the <a href="setup/#9-settings">lidar profile</a> enabled, a second container runs the lidar driver.</li>
 </ol>
 <h2 id="how-it-fits-together">How it fits together</h2>
-<p>The second figure shows what is connected to what while the robot runs: your PC, the two containers on the Raspberry Pi, the Teensy and the lidar.</p>
+<p>The figure shows a robot with the lidar profile enabled and the ROS master on the PC. Trace the path from the dev container over the network to the bringup container, then over USB to the Teensy.</p>
+<figure>
 <div class="mermaid">graph TB
   subgraph PC [Your PC]
     DEV[Dev container:&lt;br/&gt;roscore, RViz,&lt;br/&gt;teleop, navigation]
@@ -5435,8 +5469,10 @@
   DEV ---|ROS| L
   B ---|USB| T
   L ---|USB| S</div>
-<p>The robot is Remo or DiffBot, with its Raspberry Pi, its Teensy and, if it has one, its lidar. The Raspberry Pi runs Ubuntu Server 24.04 and Docker, and two containers, both from the same Docker image: the bringup and the lidar. They talk ROS with your PC over the network, in both directions, and to the Teensy and the lidar over USB. The Teensy's firmware isn't part of the container: you flash it from the PC.</p>
-<p>What runs where, and which page explains it:</p>
+<figcaption>What is connected to what while the robot runs</figcaption>
+</figure>
+<p>On Remo and DiffBot, the Raspberry Pi runs Ubuntu Server 24.04 and Docker. The bringup container connects to the Teensy over USB. With the <a href="setup/#9-settings">lidar profile</a> enabled, a second container from the same image connects to the lidar over USB. The containers exchange ROS messages with your PC in both directions. Use the PC to flash the Teensy separately.</p>
+<p>The table lists the software on each device and where to find its setup instructions.</p>
 <table>
 <thead>
 <tr>
@@ -5464,7 +5500,7 @@
 <tr>
 <td style="text-align: left;">The Teensy</td>
 <td style="text-align: left;">The firmware that drives the motors and reads the encoders</td>
-<td style="text-align: left;"><a href="../teensy-mcu/">Microcontroller</a>: flash it from the PC before the first start</td>
+<td style="text-align: left;"><a href="../../development/firmware-container/#use-it">Firmware Container</a>: build and flash it from the PC before the first start</td>
 </tr>
 </tbody>
 </table>
@@ -5479,9 +5515,9 @@
 <h2 id="limitations-and-planned-work">Limitations and planned work</h2>
 <ul>
 <li><strong>The camera:</strong> the Raspberry Pi camera driver, <a href="../../packages/raspicam_node/"><code>raspicam_node</code></a>, needs the Raspberry Pi's legacy camera stack, which current operating systems no longer have. A driver for libcamera is planned in <a href="https://github.com/ros-mobile-robots/diffbot/issues/111">diffbot#111</a>.</li>
-<li><strong><abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> and <abbr title="General-purpose input/output. Pins of a single-board computer or microcontroller that software can read or switch.">GPIO</abbr> on the Raspberry Pi</strong> aren't passed into the containers yet. The current robots don't need them: the motor driver and the optional <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> connect to the Teensy, which reaches the Raspberry Pi over USB (<a href="../">Processing Units</a>). Parts on the Raspberry Pi's own pins wouldn't work in the containers yet, such as the Grove motor driver of earlier DiffBot versions or the ultrasonic ranger (<a href="../hardware-interfaces/">Hardware Interfaces</a>).</li>
-<li><strong>Starting at boot:</strong> for now, start the robot with the commands in <a href="usage/#start">Start, Check and Stop</a> after logging in. An automatic start needs the Teensy, the network, the synchronized clock and the PC's ROS master when the Raspberry Pi boots. Docker's restart policy alone can't handle a missing device, so this needs its own tests.</li>
-<li><strong>A smaller Docker image:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_description/package.xml#L64-L67"><code>diffbot_description</code></a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/package.xml#L60"><code>remo_description</code></a> declare RViz as a dependency, because they have launch files that open RViz. So the image contains RViz with its graphics libraries, about 0.7 GB, which the robot never shows (<a href="image/#what-takes-the-space">What takes the space</a>). Husky, for example, keeps its RViz launch files in a package of their own, <a href="https://github.com/husky/husky/blob/noetic-devel/husky_viz/package.xml"><code>husky_viz</code></a>, and its description package doesn't declare RViz. The same split here would leave RViz out of the image.</li>
+<li><strong><abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> and <abbr title="General-purpose input/output. Pins of a single-board computer or microcontroller that software can read or switch.">GPIO</abbr> on the Raspberry Pi:</strong> the containers don't get the Raspberry Pi's <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> bus and <abbr title="General-purpose input/output. Pins of a single-board computer or microcontroller that software can read or switch.">GPIO</abbr> pins yet. The current robots don't need them: the motor driver and the optional <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> connect to the Teensy, which reaches the Raspberry Pi over USB (<a href="../">Processing Units</a>). Parts on the Raspberry Pi's own pins wouldn't work in the containers yet, such as the Grove motor driver of earlier DiffBot versions or the ultrasonic ranger (<a href="../hardware-interfaces/">Hardware Interfaces</a>).</li>
+<li><strong>Starting at boot:</strong> start the robot after logging in, as in <a href="usage/#start">Start, Check and Stop</a>. For automatic startup with a PC master, the Pi would need to wait for the devices, network, clock synchronization and the master. Docker's restart policy alone can't handle a missing device. Automatic startup needs its own tests.</li>
+<li><strong>A smaller Docker image:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_description/package.xml#L64-L67"><code>diffbot_description</code></a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/package.xml#L60"><code>remo_description</code></a> declare RViz as a dependency, because they have launch files that open RViz. The <a href="image/#what-takes-the-space">image includes RViz and its graphics libraries</a> even though RViz runs on the PC. Husky, for example, keeps its RViz launch files in a package of their own, <a href="https://github.com/husky/husky/blob/noetic-devel/husky_viz/package.xml"><code>husky_viz</code></a>, and its description package doesn't declare RViz. A similar split would let both description packages drop their direct RViz dependencies. Other dependencies could still bring in RViz. Check the full dependency tree of the resulting image to find out.</li>
 </ul>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->

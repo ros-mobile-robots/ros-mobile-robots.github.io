@@ -1624,10 +1624,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#update-to-the-newest-version" class="md-nav__link">
+  <a href="#before-you-choose-an-image" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Update to the newest version
+        Before you choose an image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#update-the-default-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Update the default image
       
     </span>
   </a>
@@ -1722,6 +1733,17 @@
     <span class="md-ellipsis">
       
         On your PC, for the Raspberry Pi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-your-own-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start your own build
       
     </span>
   </a>
@@ -5228,6 +5250,8 @@
       
         
       
+        
+      
     
     
     
@@ -5297,6 +5321,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5391,10 +5443,21 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#update-to-the-newest-version" class="md-nav__link">
+  <a href="#before-you-choose-an-image" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Update to the newest version
+        Before you choose an image
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#update-the-default-image" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Update the default image
       
     </span>
   </a>
@@ -5489,6 +5552,17 @@
     <span class="md-ellipsis">
       
         On your PC, for the Raspberry Pi
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#start-your-own-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Start your own build
       
     </span>
   </a>
@@ -5624,10 +5698,10 @@
 
 
 <h1 id="versions-and-your-own-build">Versions and Your Own Build</h1>
-<p>This page is about the Docker image of the <a href="../">robot container</a>: which version runs, how to update the image or stay on one version, what a test report notes, and how to build the image yourself. One fixed version lets you repeat a test with the same software, or go back to an image that worked. You don't need this page to start the robot. <a href="../usage/">Start, Check and Stop</a> covers that.</p>
+<p>The <a href="../">robot container</a> runs the robot's software from a Docker image. This page shows how to identify the running image, update the default, choose a fixed version or build your own. To repeat a test, record the image along with the robot's other settings and software. For everyday use, see <a href="../usage/">Start, Check and Stop</a>.</p>
 <p>The commands run on the Raspberry Pi, in the folder <code>~/diffbot/.docker/robot</code>, unless a step names your PC.</p>
 <h2 id="versions">Versions</h2>
-<p>A version is one build of the robot's Docker image, from one commit of the diffbot repository. The image's full name says where the image is stored and which version is meant:</p>
+<p>A published version combines the arm64 and amd64 builds from one commit of the diffbot repository. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L28">default image name</a> identifies the registry, image and tag.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic
 </code></pre></div></td></tr></tbody></table></div>
 <table>
@@ -5647,11 +5721,12 @@
 <td style="text-align: left;">The image, in the organization ros-mobile-robots. The <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package's page</a> lists its versions</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>noetic</code>, after the colon</td>
-<td style="text-align: left;">The tag: a label that chooses one version. The table below has the two kinds of tags</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/publish_image.sh#L179-L206"><code>noetic</code></a>, after the colon</td>
+<td style="text-align: left;">The tag, a label that selects one version</td>
 </tr>
 </tbody>
 </table>
+<p>Choose a tag according to whether you want updates or a repeatable version.</p>
 <table>
 <thead>
 <tr>
@@ -5662,16 +5737,17 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>noetic</code></td>
-<td style="text-align: left;">The newest version that <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> published from the branch <code>noetic-devel</code>. This tag moves to each new version</td>
+<td style="text-align: left;">The version most recently promoted to the default. Promotion means pointing this tag at a version. Once set, the tag moves only to a descendant, a commit whose history includes the current commit</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>noetic-&lt;commit&gt;</code></td>
-<td style="text-align: left;">The version that was built from that commit, with the commit's full 40 characters. This tag never moves</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/publish_image.sh#L158-L177"><code>noetic-&lt;commit&gt;</code></a></td>
+<td style="text-align: left;">A fixed version named with the full 40 characters of the commit used for the build. A repeat run checks and reuses an existing version</td>
 </tr>
 </tbody>
 </table>
-<p>The registry only stores the versions. A version runs on the robot after a pull: Docker downloads the version from the registry and keeps it on the Raspberry Pi. The setting <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L39-L45"><code>ROBOT_IMAGE</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a> holds the name that Compose pulls and starts (<a href="../setup/#all-settings">All settings</a>). Without this setting, the name is the one above, with the tag <code>noetic</code>.</p>
-<p>That gives three choices, from the most frequent to the rarest:</p>
+<p>A <a href="../image/#how-its-tested">workflow run</a> can cover several commits in one push. The <a href="../image/#how-its-published">publisher</a> can create a fixed tag even if promotion fails. <a href="../../../decisions/0002-robot-image-tags/"><abbr title="Architecture decision record. A short page that records one lasting choice of the project, with the problem, the options, the choice and its reason, and what follows from it.">ADR</abbr>-0002</a> explains why the robot image has both kinds of tags.</p>
+<p>Compose selects the image from <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> in the shell or <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. Without an override, the first download gets the default. Moving <code>noetic</code> in the registry leaves the Raspberry Pi's copy and running containers unchanged. <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L2-L5"><code>docker compose pull</code></a> downloads an image. <code>docker compose up -d</code> starts the containers and recreates them if their image changed.</p>
+<p>For an older clone or a change of image, <a href="#before-you-choose-an-image">check the Raspberry Pi's Compose files</a> first. Then choose the version you want.</p>
 <table>
 <thead>
 <tr>
@@ -5681,53 +5757,84 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Start the robot with the version that is on the Raspberry Pi</td>
-<td style="text-align: left;"><code>docker compose up -d</code>, as in <a href="../usage/#start">Start</a>. The command doesn't ask the registry again once a version is downloaded</td>
+<td style="text-align: left;">Start with the downloaded default</td>
+<td style="text-align: left;"><a href="../usage/#start">Start</a> reuses the Raspberry Pi's copy</td>
 </tr>
 <tr>
-<td style="text-align: left;">Get the newest version</td>
-<td style="text-align: left;"><a href="#update-to-the-newest-version">Update to the newest version</a></td>
+<td style="text-align: left;">Get the version that <code>noetic</code> points to in the registry</td>
+<td style="text-align: left;"><a href="#update-the-default-image">Update the default image</a></td>
 </tr>
 <tr>
 <td style="text-align: left;">Run one exact version, for example to repeat a test</td>
 <td style="text-align: left;"><a href="#run-one-fixed-version">Run one fixed version</a></td>
 </tr>
+<tr>
+<td style="text-align: left;">Run code from your clone</td>
+<td style="text-align: left;"><a href="#your-own-build">Build on the Raspberry Pi or transfer a build from your PC</a></td>
+</tr>
 </tbody>
 </table>
-<h3 id="update-to-the-newest-version">Update to the newest version</h3>
-<p>Without <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a>, the robot runs the tag <code>noetic</code>. To update, on the Raspberry Pi:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">git pull &amp;&amp; docker compose pull --policy always &amp;&amp; docker compose up -d</span>
-</code></pre></div></td></tr></tbody></table></div>
+<h3 id="before-you-choose-an-image">Before you choose an image</h3>
+<p>Use the same checks for the default, a fixed version and your own build. The <a href="../usage/#a-clone-from-before-the-published-image">older Compose file</a> ignores <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> even if the image you want is already on the Raspberry Pi.</p>
 <ol>
-<li><code>git pull</code> updates your clone of the repository, with <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> and the udev rules.</li>
-<li><code>docker compose pull --policy always</code> asks the registry for <code>noetic</code> again, and downloads the image if there's a newer one.</li>
-<li><code>docker compose up -d</code> recreates the containers with the downloaded image.</li>
-</ol>
-<p><code>&amp;&amp;</code> runs the next command only if the command before it succeeded. So a failed download stops the update. Without <code>&amp;&amp;</code>, the last command would run anyway and start the version that was on the Raspberry Pi before, and the update would look finished. <a href="#which-version-runs">Which version runs</a> shows how to check the result.</p>
-<h3 id="run-one-fixed-version">Run one fixed version</h3>
-<p>Each published version also has a tag with the full commit it was built from: <code>noetic-&lt;commit&gt;</code>. The <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package's page</a> lists these tags. The page also lists two tags per version that end in <code>-amd64</code> and <code>-arm64</code>. They are the version's two builds, one per processor architecture. Use the tag without such an ending: Docker then picks the build for the Raspberry Pi by itself.</p>
-<p>To stay on one version, or to go back to an earlier one, copy that version's whole tag from the package's page and set the name in <a href="../setup/#when-compose-reads-env"><code>.env</code></a>:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROBOT_IMAGE</span><span class="o">=</span>ghcr.io/ros-mobile-robots/diffbot-robot:noetic-&lt;commit&gt;
+<li>
+<p><strong>Update an older clone:</strong> on the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, run <code>git pull</code> while connected. If the update fails, resolve the error before continuing. If the udev rules changed, <a href="../setup/#7-stable-device-names">install the rules again</a>.</p>
+</li>
+<li>
+<p><strong>Check both files:</strong> run these commands on the Raspberry Pi. The first temporarily clears the <code>ROBOT_IMAGE</code> override to test the default in <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>. The second checks the fixed local name in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml"><code>compose.build.yaml</code></a>. Neither command changes your saved selection or starts a container.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">ROBOT_IMAGE= docker compose config --images</span>
+<span class="go">docker compose -f compose.build.yaml config --images</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Then download that version and restart the containers. On the Raspberry Pi:</p>
+<p>The first command lists the images for the enabled services. Every line must match <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>. The second must print <code>diffbot-robot:local</code>. If either check fails, verify that the clone tracks <code>noetic-devel</code> and has both current files before continuing.</p>
+</li>
+</ol>
+<p>After choosing an image, run <code>docker compose config --images</code> again in the starting shell, without the temporary <code>ROBOT_IMAGE=</code> assignment. With the lidar enabled, the name can appear twice. Every line must match the full image name you chose. If any name differs, check the shell and <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, then repeat the check. Continue only when all names match.</p>
+<p>If you use the <a href="../usage/#the-ros-master">ROS master on the PC</a>, start the master before starting the containers.</p>
+<h3 id="update-the-default-image">Update the default image</h3>
+<ol>
+<li>
+<p><a href="#before-you-choose-an-image">Check the Compose files</a> on the Raspberry Pi. Remove any <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> setting from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>.</p>
+</li>
+<li>
+<p>Clear any shell override and check the selection in the same shell.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">unset ROBOT_IMAGE</span>
+<span class="go">docker compose config --images</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Every line must match <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>.</p>
+</li>
+<li>
+<p>Ask the registry for the default even if the Raspberry Pi has a copy. With <code>&amp;&amp;</code>, the shell runs <code>docker compose up -d</code> only if <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/README.md#L29-L35"><code>docker compose pull</code> succeeds</a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose pull --policy always &amp;&amp; docker compose up -d</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>To go back to the newest version, remove the line from <code>.env</code> and run the same command again. Removing the line alone changes nothing that runs.</p>
+</li>
+</ol>
+<p><a href="#which-version-runs">Check which version runs</a> after the start.</p>
+<h3 id="run-one-fixed-version">Run one fixed version</h3>
+<p>Choose the fixed tag <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/publish_image.sh#L16-L17"><code>noetic-&lt;commit&gt;</code></a>, with <code>noetic-</code> followed by the full 40-character commit ID. The <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot">package's page</a> also lists tags ending in <code>-amd64</code> and <code>-arm64</code> for the individual builds. Choose the tag without either suffix so Docker can select the Raspberry Pi's build.</p>
+<p>First <a href="#before-you-choose-an-image">check the Compose files</a> on the Raspberry Pi. Copy the whole tag from the package's page. In <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, set <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> to the full name, replacing <code>noetic-&lt;commit&gt;</code> with that tag.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROBOT_IMAGE</span><span class="o">=</span>ghcr.io/ros-mobile-robots/diffbot-robot:noetic-&lt;commit&gt;
+</code></pre></div></td></tr></tbody></table></div>
+<p>On the Raspberry Pi, run <code>unset ROBOT_IMAGE</code>, then <code>docker compose config --images</code>. Every line must match the full name in <code>.env</code>, including the commit. Only then download that version and start the containers in the same shell.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose pull --policy always &amp;&amp; docker compose up -d</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p><a href="#which-version-runs">Check which version runs</a>. To return to the default, follow <a href="#update-the-default-image">Update the default image</a>, including the check after clearing both overrides. Editing <code>.env</code> alone leaves the running containers unchanged.</p>
 <details class="info">
 <summary>Even more exact: the digest</summary>
-<p>A digest is a checksum of a Docker image's content: <code>sha256:</code> followed by 64 characters. If one byte of the image changes, the digest changes. So a digest names exactly one content, whatever names point to it (<a href="https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier">Docker's reference on pulling by digest</a>).</p>
-<p><code>noetic-&lt;commit&gt;</code> is enough to stay on one version, because a published version is never replaced (<a href="../image/#how-its-published">How it's published</a>). The digest is for a record that has to be exact. The package's page shows the digest of each version. In <code>.env</code>, <code>@</code> and the digest replace <code>:</code> and the tag:</p>
+<p>The combined index lists the images for both architectures. Its <a href="https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier">digest</a> is a checksum that identifies that exact index even if a tag moves.</p>
+<p>The <a href="../image/#how-its-published">publisher</a> reuses the fixed version when the tag already exists. To record the exact index, copy the digest of the combined <code>noetic-&lt;commit&gt;</code> index from the package's page. In <code>.env</code>, replace the colon and tag with <code>@</code> and the digest. In this example, replace <code>&lt;digest&gt;</code> with the 64 hexadecimal digits after <code>sha256:</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROBOT_IMAGE</span><span class="o">=</span>ghcr.io/ros-mobile-robots/diffbot-robot@sha256:&lt;digest&gt;
 </code></pre></div></td></tr></tbody></table></div>
-<p>Use the digest that the package's page shows for <code>noetic-&lt;commit&gt;</code> itself, not the digest of one architecture's image. On the Raspberry Pi, <code>docker images --digests ghcr.io/ros-mobile-robots/diffbot-robot</code> lists the downloaded versions with their digests, in the column <code>DIGEST</code>.</p>
+<p>Repeat the shell and image checks above with the full name ending in <code>@sha256:&lt;digest&gt;</code> before downloading and starting. On the Raspberry Pi, <code>docker images --digests ghcr.io/ros-mobile-robots/diffbot-robot</code> lists the downloaded versions with their digests in the column <code>DIGEST</code>.</p>
 </details>
 <h3 id="which-version-runs">Which version runs</h3>
-<p><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> writes the commit that a version was built from into the image, as a label. This command prints the label of the image that the running bringup container uses. On the Raspberry Pi, while the robot runs:</p>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.github/workflows/robot_container.yml#L100-L104">build job</a> records the source commit in the image's <code>org.opencontainers.image.revision</code> label. On the Raspberry Pi, this command reads the label from the running <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> container.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' $(docker compose ps -q bringup)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The command prints the commit's 40 characters. After an update, that's the commit of the newest published version, which the package's page shows in the tag <code>noetic-&lt;commit&gt;</code>. With a fixed version, it's the commit in the tag that you set. For your own build, the command prints an empty line, because only <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> writes this label. <a href="#what-to-note-about-your-own-build">What to note about your own build</a> says what identifies your own build instead.</p>
+<p>For a published image, the result is the 40-character commit of the version in use. Compare the result with the commit in the <a href="#run-one-fixed-version">fixed tag</a> you selected or the version that <a href="#versions"><code>noetic</code></a> named when you pulled. A later promotion can move the registry tag while the same container keeps running. The local build commands on this page omit the label. <a href="#what-to-note-about-your-own-build">What to note about your own build</a> explains how to identify those builds.</p>
 <h3 id="what-a-version-covers">What a version covers</h3>
-<p>A version covers the Docker image, and nothing else. Three more parts decide what the robot does, and each has a state of its own:</p>
+<p>An image version identifies only the image. To repeat a run, record all four parts below.</p>
 <table>
 <thead>
 <tr>
@@ -5739,8 +5846,8 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><strong>The Docker image:</strong> ROS Noetic, the robot's compiled packages and the entrypoint script</td>
-<td style="text-align: left;">The registry, in the version that <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> names</td>
-<td style="text-align: left;"><a href="#which-version-runs">Which version runs</a> prints the image's commit</td>
+<td style="text-align: left;">The registry or your own build</td>
+<td style="text-align: left;">Read the <a href="#which-version-runs">published image's revision label</a> or record the <a href="#what-to-note-about-your-own-build">source of your own build</a></td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>Your clone, <code>~/diffbot</code>:</strong> <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> and the udev rules</td>
@@ -5748,9 +5855,9 @@
 <td style="text-align: left;"><a href="#a-clones-commit-and-its-local-changes">A clone's commit and its local changes</a></td>
 </tr>
 <tr>
-<td style="text-align: left;"><strong><a href="../setup/#when-compose-reads-env"><code>.env</code></a>:</strong> your settings</td>
-<td style="text-align: left;">You. Nothing else changes <code>.env</code></td>
-<td style="text-align: left;"><code>cat ~/diffbot/.docker/robot/.env</code></td>
+<td style="text-align: left;"><strong>The settings:</strong> the image name, devices, network and other options</td>
+<td style="text-align: left;">Defaults, <a href="../setup/#when-compose-reads-env"><code>.env</code></a> and shell overrides</td>
+<td style="text-align: left;">Save the <a href="#what-a-test-report-needs">resolved Compose configuration</a> in the shell that started the containers</td>
 </tr>
 <tr>
 <td style="text-align: left;"><strong>The Teensy's firmware:</strong> the program that drives the motors and reads the encoders</td>
@@ -5761,44 +5868,44 @@
 </table>
 <p>udev uses the copy of the rules that <a href="../setup/#7-stable-device-names">step 7</a> of the setup installed, not the file in your clone. After a <code>git pull</code> that changed the rules, install them again.</p>
 <h3 id="a-clones-commit-and-its-local-changes">A clone's commit and its local changes</h3>
-<p>Two of the parts above come from a Git clone: <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> from the clone on the Raspberry Pi, and the firmware from the clone on your PC. A commit describes a clone only if no file in the clone differs from that commit. So note two things. Run these two commands in the clone:</p>
+<p>Record the Raspberry Pi's clone when starting the containers, the build computer's clone when building a local image and the PC's firmware clone when flashing the Teensy. Run these commands in the root of each clone.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">git rev-parse HEAD</span>
 <span class="go">git status --short</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><code>git rev-parse HEAD</code>:</strong> prints the commit that the clone is at. The command prints the same commit after you changed a file without committing the change.</li>
-<li><strong><code>git status --short</code>:</strong> lists the files that differ from that commit. No output means that no file that Git tracks differs from the commit. Git ignores <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, your settings, on purpose. The test report records them on their own.</li>
+<li><strong><code>git rev-parse HEAD</code>:</strong> identifies the checked-out commit. Local edits leave this ID unchanged.</li>
+<li><strong><code>git status --short</code>:</strong> shows staged and unstaged changes and, by default, untracked files outside Git's ignore rules. Git <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.gitignore#L60-L61">ignores the Pi's settings file</a>, <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. Record the resolved settings separately.</li>
 </ul>
-<p>If <code>git status --short</code> lists files, keep the changes with your notes. This command writes them to a file:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">git diff --binary HEAD &gt; local-changes.patch</span>
+<p>Choose an unused path outside the clone for each run and each computer. Use distinct names for the build, startup and firmware records, even on the same computer. A patch inside the clone can become part of the <a href="#on-the-raspberry-pi">image build</a>. For example, on the Raspberry Pi, save tracked changes for the first run with this command.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">git diff --binary HEAD &gt; ~/pi-run-1.patch</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The file doesn't hold new files that Git doesn't track yet. <code>git status --short</code> marks them with <code>??</code>. Keep a copy of each of them too. The simple way around all this is to commit your changes first.</p>
+<p>The patch saves the net changes to tracked files since <code>HEAD</code>. Copy any untracked inputs marked <code>??</code> separately, also outside the clone.</p>
 <h3 id="what-a-test-report-needs">What a test report needs</h3>
-<p>A test report, for example for the robot test in <a href="https://github.com/ros-mobile-robots/diffbot/issues/109">diffbot#109</a>, says what ran, so that someone else can repeat the test. That takes four notes, one for each part in <a href="#what-a-version-covers">the table above</a>. The first three are taken on the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, while the robot runs.</p>
+<p>A test report, for example for the robot test in <a href="https://github.com/ros-mobile-robots/diffbot/issues/109">diffbot#109</a>, needs four notes so that someone else can repeat the test. Run the Raspberry Pi commands in <code>~/diffbot/.docker/robot</code>.</p>
 <ol>
 <li>
-<p><strong>The Docker image's commit:</strong> this commit says which code the containers run. <a href="#which-version-runs">Which version runs</a> has the command that prints it.</p>
+<p><strong>The image:</strong> for a published image, record the commit from the <a href="#which-version-runs">running container's revision label</a>. The local build commands omit that label. For <a href="#what-to-note-about-your-own-build">your own build</a>, record the source commit and local changes on the build computer at build time, even if you transfer the image to the Raspberry Pi.</p>
 </li>
 <li>
-<p><strong>The clone's commit and local changes:</strong> they say which <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> was used. The same holds for the udev rules, if the installed rules are the clone's (<a href="#what-a-version-covers">What a version covers</a>). These commands print the commit and list the changed files of the clone in <code>~/diffbot</code>:</p>
+<p><strong>The Raspberry Pi's clone:</strong> record the commit and local changes when you start the containers. They identify <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> and the udev rules if the installed copy matches the clone (<a href="#what-a-version-covers">What a version covers</a>). These commands check the Pi's clone in <code>~/diffbot</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">git -C ~/diffbot rev-parse HEAD</span>
 <span class="go">git -C ~/diffbot status --short</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>If the second command lists files, save the changes with the report, as <a href="#a-clones-commit-and-its-local-changes">A clone's commit and its local changes</a> shows.</p>
+<p><a href="#a-clones-commit-and-its-local-changes">Save the changes</a> outside the clone with a new filename for this run, for example <code>~/pi-run-1.patch</code>.</p>
 </li>
 <li>
-<p><strong>The settings:</strong> what Compose made of them. <code>docker compose config</code> prints <code>compose.yaml</code> with every setting filled in, from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>, from variables in the shell and from the defaults. Run <code>docker compose config</code> right after the start, in the same shell. The output then shows what the containers were started with. This command saves the output for the report:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose config &gt; ~/robot-settings.yaml</span>
+<p><strong>The settings:</strong> save the configuration that Compose resolved from <code>compose.yaml</code>, the defaults, <a href="../setup/#when-compose-reads-env"><code>.env</code></a> and shell overrides. On the Raspberry Pi, use the same shell immediately after startup, before changing any settings. Choose an unused path alongside the patch, as in this example.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose config &gt; ~/pi-run-1-settings.yaml</span>
 </code></pre></div></td></tr></tbody></table></div>
 </li>
 <li>
-<p><strong>The firmware's commit and local changes:</strong> they say which firmware the Teensy runs. The Teensy can't report them later, so note them when you flash. Run the two commands of <a href="#a-clones-commit-and-its-local-changes">A clone's commit and its local changes</a> on your PC, in the clone that you flash from, and save the changes if there are any.</p>
+<p><strong>The firmware:</strong> when you flash a Teensy, record the board model and the commit of the firmware clone on your PC. The Teensy can't report the commit later. Run the same two Git checks in the clone you flash from and save any changes separately, for example in <code>~/firmware-run-1.patch</code>.</p>
 </li>
 </ol>
 <h2 id="your-own-build">Your own build</h2>
-<p>You need a build of your own only to run packages that you changed. For everything else, the published Docker image is enough.</p>
+<p>Build your own image to run changed packages or to use the robot when the published image is unavailable. <a href="#what-to-note-about-your-own-build">Record the source</a> on the computer that builds the image.</p>
 <p>The image has to be built for arm64, the Raspberry Pi's processor architecture. There are two places to build the image:</p>
 <table>
 <thead>
@@ -5816,14 +5923,13 @@
 </tr>
 <tr>
 <td style="text-align: left;"><a href="#on-your-pc-for-the-raspberry-pi">On your PC</a></td>
-<td style="text-align: left;">Under emulation, on a PC with an amd64 processor. The emulator QEMU runs the arm64 programs of the build on that processor</td>
+<td style="text-align: left;">Natively on arm64 or with the QEMU emulator on amd64</td>
 <td style="text-align: left;">Not tested yet. The build time isn't measured</td>
 </tr>
 </tbody>
 </table>
-<p>For comparison: <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> builds the published image natively, on an arm64 computer of GitHub, in about two minutes (<a href="../image/#how-its-tested">How it's tested</a>).</p>
 <h3 id="on-the-raspberry-pi">On the Raspberry Pi</h3>
-<p><a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>, the file that runs the robot, never builds an image. A second file next to it, <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml"><code>compose.build.yaml</code></a>, holds the build. These lines of the file define the build's one service (<a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L11-L17">lines 11–17</a>):</p>
+<p>First <a href="#before-you-choose-an-image">check the Compose files</a>. <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> only runs the robot. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L11-L17">service in <code>compose.build.yaml</code></a> defines the build and fixes the image name.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">compose.build.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">11</span>
 <span class="normal">12</span>
 <span class="normal">13</span>
@@ -5839,46 +5945,29 @@
 <span class="w">      </span><span class="nt">dockerfile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">.docker/robot/Dockerfile</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L12"><code>robot-image</code></a></strong> (line 12): the service's name. The build has a service of its own, apart from <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> and <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a> in <code>compose.yaml</code>.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L13"><code>image</code></a></strong> (line 13): the build's name, <code>diffbot-robot:local</code>. The name is fixed in this file, and <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> doesn't change it. So your build never gets the name of the published image, and a later start can't take your build for a published version.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L14-L17"><code>build</code></a></strong> (lines 14–17): tells Compose how to build the image, from the <a href="../image/#how-the-image-is-built">Dockerfile</a> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot"><code>.docker/robot</code></a>. Its <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L16"><code>context</code></a> is the whole repository, the folder whose files the Dockerfile can copy into the image.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L12"><code>robot-image</code></a> (line 12):</strong> the service's name. The build has a service of its own, apart from <code>bringup</code> and <code>lidar</code> in <code>compose.yaml</code>.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L13"><code>image</code></a> (line 13):</strong> this build file always tags the result <code>diffbot-robot:local</code>. <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> selects what to run and has no effect on that build tag.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L14-L17"><code>build</code></a> (lines 14–17):</strong> tells Compose how to build the image, from the <a href="../image/#how-the-image-is-built">Dockerfile</a> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot"><code>.docker/robot</code></a>. The repository root is the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.build.yaml#L16">build context</a>, the folder Docker can copy from. Docker excludes paths listed in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.dockerignore#L1-L8"><code>.dockerignore</code></a>.</li>
 </ul>
-<p>Three steps build the image and run it:</p>
-<ol>
-<li>
-<p><strong>Build the image from your clone:</strong> <code>-f</code> names the Compose file to read, here the file with the build alone. On the Raspberry Pi:</p>
+<p>Run the build on the Raspberry Pi. The <code>-f</code> option selects the build file alone.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose -f compose.build.yaml build</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The first build downloads the official ROS Docker image and compiles the robot's packages. Later builds reuse the steps whose input didn't change, so they're usually much faster.</p>
-</li>
-<li>
-<p><strong>Choose your build in <a href="../setup/#when-compose-reads-env"><code>.env</code></a>:</strong></p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROBOT_IMAGE</span><span class="o">=</span>diffbot-robot:local
-</code></pre></div></td></tr></tbody></table></div>
-</li>
-<li>
-<p><strong>Start the containers with your build:</strong> on the Raspberry Pi, run this command.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d --pull never</span>
-</code></pre></div></td></tr></tbody></table></div>
-<p><code>--pull never</code> keeps Compose from looking for <code>diffbot-robot:local</code> in a registry.</p>
-</li>
-</ol>
-<p>After another change of the code, repeat steps 1 and 3. To go back to the published versions, remove the line from <code>.env</code> and run <code>docker compose pull --policy always &amp;&amp; docker compose up -d</code>.</p>
+<p>The first build fetches missing base images and compiles the selected packages. Later builds can reuse steps whose inputs stayed the same. After a successful build, continue with <a href="#start-your-own-build">Start your own build</a>. For offline preparation or download recovery, complete only steps 1 and 2.</p>
 <h3 id="on-your-pc-for-the-raspberry-pi">On your PC, for the Raspberry Pi</h3>
 <div class="admonition warning">
 <p class="admonition-title">Not tested yet</p>
-<p>These steps follow Docker's documentation for a build under emulation. They haven't been run with the robot's Docker image yet, and their build time isn't measured. <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> doesn't check them either: it builds and tests the arm64 image natively, on GitHub's arm64 runner. Setting up the builder may need a privileged container, or an emulator registered on the PC. So use a computer where that is allowed.</p>
+<p>These PC build and transfer steps haven't been tested with the robot's Docker image. The build time hasn't been measured. <a href="../image/#how-its-tested"><abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr></a> builds and tests the arm64 image natively on GitHub's arm64 runner. Setting up the builder may require a privileged container or an emulator registered on the PC. Use a computer where that is allowed.</p>
 </div>
-<p>A PC with an amd64 processor can build the arm64 Docker image too, as an emulated build. That's one of the three ways to a multi-platform build that Docker's guide names (<a href="https://docs.docker.com/build/building/multi-platform/#strategies">the guide's section on the strategies</a>). An emulated build isn't cross compilation, where a compiler on the PC would produce arm64 programs. Here the compiler is an arm64 program itself, and the emulator QEMU runs the compiler on the PC's processor. So the <a href="../image/#how-the-image-is-built">Dockerfile</a> needs no change, but the build steps can run much slower than on an arm64 computer. A computer with an arm64 processor needs no emulation and builds the image natively.</p>
-<p>This page offers the emulated build because that build uses the Dockerfile as the file is (<a href="https://docs.docker.com/build/building/multi-platform/#qemu">the guide's section on QEMU</a>). The Dockerfile installs the packages with apt and <a href="../image/#how-the-image-is-built">rosdep</a> and compiles the workspace with <a href="../../ros-setup/#build-tool-catkin_tools">catkin</a>, all inside the image that is being built. So all of these programs are arm64 programs. Cross compilation would need another Dockerfile: one with a build stage that runs on the PC's own architecture, and with a compiler that is told to produce arm64 programs (<a href="https://docs.docker.com/build/building/multi-platform/#cross-compilation">the guide's section on cross-compilation</a>). The robot's Dockerfile has no such stage.</p>
+<p><a href="#before-you-choose-an-image">Check the Compose files</a> on the Raspberry Pi before building on your PC. On an arm64 PC, build natively. On an amd64 PC, <a href="https://docs.docker.com/build/building/multi-platform/#qemu">QEMU</a> runs the arm64 build tools, including the compiler. Emulation lets you use the same <a href="../image/#how-the-image-is-built">Dockerfile</a> but can take much longer than a native build.</p>
+<p>Docker's <a href="https://docs.docker.com/build/building/multi-platform/#strategies">build strategies</a> also include <a href="https://docs.docker.com/build/building/multi-platform/#cross-compilation">cross-compilation</a>. That approach would need a separate stage with a compiler running on the PC's architecture and targeting arm64. The robot's Dockerfile runs apt, rosdep and <a href="../../ros-setup/#build-tool-catkin_tools">catkin</a> inside the arm64 image.</p>
 <ol>
 <li>
-<p><strong>Check for emulation:</strong> the builder that Docker uses on the PC has to support arm64. This command lists the builders with their platforms, and marks the selected one with <code>*</code>. On your PC:</p>
+<p><strong>Check the builder:</strong> on your PC, list the builders and their platforms. The <code>*</code> marks the selected builder.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker buildx ls</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The selected builder has to list <code>linux/arm64</code> among its platforms. Docker Desktop's builder does. With Docker Engine on Linux, Docker's guide names two ways to get there:</p>
+<p>Before proceeding, check that the selected builder lists <code>linux/arm64</code>. If support is missing on an amd64 Linux PC, Docker's guide describes two options.</p>
 <ul>
-<li><strong>A builder with the <a href="https://github.com/docker/buildx/blob/v0.30.1/docs/reference/buildx_create.md#docker-container-driver"><code>docker-container</code></a> driver:</strong> its <a href="https://github.com/moby/buildkit/blob/v0.26.1/docs/multi-platform.md">BuildKit</a> image brings the emulator along, so nothing is registered on the PC (<a href="https://docs.docker.com/build/building/multi-platform/#custom-builder">the guide's section on a custom builder</a>). Buildx starts this builder as a privileged container (<a href="https://github.com/docker/buildx/blob/v0.30.1/driver/docker-container/driver.go">the driver's source</a>). The builder doesn't end with the build: Docker starts the builder again after a restart, until you remove the builder with <code>docker buildx rm</code> and the builder's name (<a href="https://docs.docker.com/build/builders/drivers/docker-container/">Docker's page on this driver</a>).</li>
+<li><strong>A builder with the <a href="https://github.com/docker/buildx/blob/v0.30.1/docs/reference/buildx_create.md#docker-container-driver"><code>docker-container</code></a> driver:</strong> the driver uses a <a href="https://github.com/docker/buildx/blob/v0.30.1/driver/docker-container/driver.go">privileged</a> <a href="https://github.com/moby/buildkit/blob/v0.26.1/docs/multi-platform.md">BuildKit</a> container that can persist after the build. A <a href="https://docs.docker.com/build/building/multi-platform/#custom-builder">custom builder</a> can provide the emulator. <a href="https://docs.docker.com/build/builders/drivers/docker-container/">Docker's driver guide</a> describes how to manage the builder.</li>
 <li><strong>QEMU registered on the PC:</strong> the guide registers the emulator with the PC's kernel, through a privileged container (<a href="https://docs.docker.com/build/building/multi-platform/#qemu">the guide's section on QEMU</a>).</li>
 </ul>
 </li>
@@ -5886,7 +5975,7 @@
 <p><strong>Build the image for arm64:</strong> this command builds the image from the files of your clone. Run the command on your PC, in the root folder of your clone of the diffbot repository:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker buildx build --platform linux/arm64 -f .docker/robot/Dockerfile -t diffbot-robot:local --load .</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>--platform linux/arm64</code> names the processor architecture to build for. <code>--load</code> puts the result into the PC's Docker, next to the PC's other images.</p>
+<p><code>--platform linux/arm64</code> names the processor architecture to build for. <code>--load</code> imports the resulting image into the PC's Docker image store.</p>
 </li>
 <li>
 <p><strong>Copy the image to the Raspberry Pi:</strong> this command sends the image over SSH. Run the command on your PC, with the Raspberry Pi's user name and address:</p>
@@ -5895,11 +5984,32 @@
 <p><code>docker save</code> writes the image as an archive, <code>gzip</code> compresses the archive, <code>ssh</code> sends the archive to the Raspberry Pi, and <code>docker load</code> reads the archive into the Raspberry Pi's Docker.</p>
 </li>
 <li>
-<p><strong>Start the copied image:</strong> set <a href="../setup/#all-settings"><code>ROBOT_IMAGE=diffbot-robot:local</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. Then start the containers with the copied image. On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>:</p>
+<p><strong>Check which image Compose will start:</strong> after <code>docker load</code> succeeds, continue with <a href="#start-your-own-build">Start your own build</a> on the Raspberry Pi. Repeat the name check after each transfer. For offline preparation or download recovery, complete only steps 1 and 2.</p>
+</li>
+</ol>
+<h3 id="start-your-own-build">Start your own build</h3>
+<p>Use these steps after every build or transfer. Run the commands in <code>~/diffbot/.docker/robot</code> on the Raspberry Pi with the <a href="#before-you-choose-an-image">current Compose files</a>.</p>
+<ol>
+<li>
+<p>Set <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a> to the name of the local image.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROBOT_IMAGE</span><span class="o">=</span>diffbot-robot:local
+</code></pre></div></td></tr></tbody></table></div>
+</li>
+<li>
+<p>Clear any shell override and check the image name in the shell you will use to start the containers.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">unset ROBOT_IMAGE</span>
+<span class="go">docker compose config --images</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Every line must match <code>diffbot-robot:local</code>. If you're <a href="../usage/#without-any-pc">preparing for an offline start</a> or <a href="../troubleshooting/#start-a-local-build">recovering from a failed download</a>, return to those instructions now.</p>
+</li>
+<li>
+<p>Once the name matches, start the containers. The <code>--pull never</code> option prevents a registry download. With the wrong name selected, Compose could still start another cached image.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d --pull never</span>
 </code></pre></div></td></tr></tbody></table></div>
 </li>
 </ol>
+<p>Check the <a href="../usage/#1-the-containers-run">container status</a>. To return to the published version, <a href="#update-the-default-image">update the default image</a>.</p>
 <h3 id="what-to-note-about-your-own-build">What to note about your own build</h3>
 <p>Your own build has no commit written into the image. So note where the build comes from, at the time of the build and on the computer that builds: the commit and the local changes of the clone that you build from. <a href="#a-clones-commit-and-its-local-changes">A clone's commit and its local changes</a> has the commands.</p>
 <!-- Mechanical parts and tools -->

@@ -5200,6 +5200,8 @@
       
         
       
+        
+      
     
     
     
@@ -5269,6 +5271,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5592,7 +5622,7 @@
 <span class="go">  -o imu_still --duration=180 \</span>
 <span class="go">  /diffbot/imu/data_raw</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>-w /home/ros/.ros</code> runs the command in this folder of the container, so the recording ends up in <code>~/robot-data</code> on the Raspberry Pi, or in the folder that the variable <a href="../../../processing_units/robot-container/setup/#all-settings"><code>ROBOT_DATA</code></a> names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without <code>-w</code>, the file would be saved inside the container and be gone after <code>docker compose down</code>. The box "Running a command in a container" in <a href="../../../processing_units/robot-container/usage/#all-commands">Start, Check and Stop → All commands</a> explains <code>docker compose exec</code> and <code>/entrypoint.sh</code>.</p>
+<p><code>-w /home/ros/.ros</code> runs the command in this folder of the container, so the recording ends up in <code>~/robot-data</code> on the Raspberry Pi, or in the folder that the variable <a href="../../../processing_units/robot-container/setup/#all-settings"><code>ROBOT_DATA</code></a> names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without <code>-w</code>, the file would be saved inside the container and be gone after <code>docker compose down</code>. <a href="../../../processing_units/robot-container/usage/#on-the-robot-alone">Start, Check and Stop → On the robot alone</a> explains <code>docker compose exec</code> and <code>/entrypoint.sh</code>.</p>
 </div>
 <div class="tabbed-block">
 <p>On a robot with a native ROS installation (<a href="../../../processing_units/ros-setup/">ROS Setup</a>), with the bringup running, as <a href="../../../processing_units/#overview-of-ros-nodes-and-topics-for-the-remo-robot">Overview of ROS nodes and topics for the Remo robot</a> starts it, in the folder where the recording should be saved:</p>
@@ -5641,31 +5671,46 @@
 <p>Git lists the copy as an untracked file of your clone. Delete the copy after the check, or leave it out of your commits.</p>
 <p><strong>What was checked:</strong> <code>sftp</code> fetched a recording from an SSH server on a PC, also from a folder with a space in its name, but not yet from a Raspberry Pi.</p>
 <h2 id="run-the-tool">Run the tool</h2>
-<p><strong>You need:</strong> the recording, and a terminal that is in the recording's folder and has the diffbot workspace built and sourced:</p>
+<p>Choose where you want to analyze the recording. Follow that tab to open a shell with the diffbot workspace loaded and reach the bag's directory.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="2:3"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio"><input id="__tabbed_2_2" name="__tabbed_2" type="radio"><input id="__tabbed_2_3" name="__tabbed_2" type="radio"><div class="tabbed-labels"><label for="__tabbed_2_1">Robot container</label><label for="__tabbed_2_2">Native ROS</label><label for="__tabbed_2_3">Dev container on the PC</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, open a shell in the bringup's container:</p>
+<p>On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, open a shell in the running bringup container. This command loads ROS and the workspace and opens <code>/home/ros/.ros</code>, where the <a href="#record-the-imu-at-rest">robot container recording step</a> saved the bag by default. If you saved the recording in a subdirectory, change to that directory.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose exec \</span>
 <span class="go">  -w /home/ros/.ros bringup \</span>
 <span class="go">  /entrypoint.sh bash</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The shell starts in the recording's folder, with ROS and the workspace loaded. <code>exit</code> closes the shell.</p>
-<p>In an image that was built before the tool was added, <code>rosrun</code> doesn't find <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/scripts/imu_noise_at_rest.py"><code>imu_noise_at_rest.py</code></a>. Then update the code and build the image again, with the two commands in the row "Update the code" of the command table in <a href="../../../processing_units/robot-container/usage/#all-commands">Start, Check and Stop → All commands</a>.</p>
+<details class="help">
+<summary>If the command below cannot find the tool</summary>
+<ol>
+<li>
+<p>Type <code>exit</code> to return to the Pi's host shell in <code>~/diffbot/.docker/robot</code>. If you want to keep the current image running, <a href="#copy-the-recording-to-the-pc-if-needed">copy the recording to your PC</a>, use the <em>Dev container on the PC</em> tab and stop here. To analyze the recording on the Pi, continue with step 2.</p>
+</li>
+<li>
+<p>Update the Pi's clone with <code>git pull</code>. After the update succeeds, <a href="../../../processing_units/robot-container/versions/#before-you-choose-an-image">check both Compose files</a>. Check that your clone contains <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/scripts/imu_noise_at_rest.py"><code>imu_noise_at_rest.py</code></a> and its <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_bringup/CMakeLists.txt#L170-L174">installation rule</a>. If either is missing, skip steps 3 and 4. Copy the recording to the PC and use the <em>Dev container on the PC</em> tab.</p>
+</li>
+<li>
+<p>If both are present, <a href="../../../processing_units/robot-container/versions/#on-the-raspberry-pi">rebuild on the Raspberry Pi</a> and <a href="../../../processing_units/robot-container/versions/#start-your-own-build">switch to the local image</a>. The tool's presence in a published image hasn't been verified.</p>
+</li>
+<li>
+<p>Wait for the bringup to run again. Repeat the <code>docker compose exec</code> command above, return to the bag's directory and retry the tool.</p>
+</li>
+</ol>
+</details>
 </div>
 <div class="tabbed-block">
 <p>On the robot, open a terminal in the folder in which you ran <a href="#record-the-imu-at-rest"><code>rosbag record</code></a>. On the ROS Setup page, <a href="../../../processing_units/ros-setup/#command-overview-of-catkin_tools">Command Overview of <code>catkin_tools</code></a> shows how to build the workspace, and <a href="../../../processing_units/ros-setup/#environment-setup">Environment Setup</a> how to source it.</p>
 </div>
 <div class="tabbed-block">
-<p>In a terminal of the dev container, change to the clone, into which the copy step fetched the recording, or to the subfolder of the clone that holds your recording:</p>
+<p>In the dev container, change to the directory where you copied the recording. If you copied the bag to the root of your diffbot clone, use this command.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cd /home/ros/catkin_ws/src/diffbot</span>
 </code></pre></div></td></tr></tbody></table></div>
 </div>
 </div>
 </div>
-<p>Then run the tool, with the name of your recording in place of the example's:</p>
+<p>Run the tool in the bag's directory. Replace the example filename with yours.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rosrun diffbot_bringup \</span>

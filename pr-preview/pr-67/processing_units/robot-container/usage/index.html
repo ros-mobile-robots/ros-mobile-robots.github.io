@@ -1844,10 +1844,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#all-nodes-messages-live" class="md-nav__link">
+  <a href="#live-diagnostic-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        All nodes' messages, live
+        Live diagnostic logs
       
     </span>
   </a>
@@ -5371,6 +5371,8 @@
       
         
       
+        
+      
     
     
     
@@ -5440,6 +5442,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5762,10 +5792,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#all-nodes-messages-live" class="md-nav__link">
+  <a href="#live-diagnostic-logs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        All nodes' messages, live
+        Live diagnostic logs
       
     </span>
   </a>
@@ -5890,32 +5920,37 @@
 
 
 <h1 id="start-check-and-stop">Start, Check and Stop</h1>
-<p>The <a href="../">robot container</a> runs the robot's ROS nodes on the Raspberry Pi. This page shows how to start the container, check that the robot's nodes run, drive the robot and stop the container, each time you use the robot. Once the Raspberry Pi is <a href="../setup/">set up</a>, two commands start the robot: one on your PC, then one on the Raspberry Pi. The robot's nodes then run on the Raspberry Pi, and the ROS tools on your PC see the robot's topics.</p>
+<p>The <a href="../">robot container</a> runs the robot's ROS nodes on the Raspberry Pi. This page shows how to start the containers, check that sensor messages arrive, drive the robot and stop the containers. With the <a href="../setup/">Raspberry Pi set up</a>, two commands start the robot in the usual configuration. The PC starts the ROS master and the Raspberry Pi starts the containers. A separate status check shows which containers are running.</p>
 <h2 id="start">Start</h2>
-<p>Before the first start, flash the Teensy's firmware from your PC (<a href="../../teensy-mcu/">Microcontroller</a>). Connect the Teensy to one of the Raspberry Pi's USB ports, and the lidar too if your robot has one.</p>
+<p>Before the first start, flash the Teensy's firmware from your PC, as <a href="../../../development/firmware-container/#use-it">Firmware Container</a> shows for each board. Connect the Teensy to the Raspberry Pi over USB and connect the lidar if you use one. After connecting the devices, <a href="../setup/#7-stable-device-names">check the default links</a>. For custom device paths, check the <a href="../setup/#why-dialout_gid-is-a-number">host sources shown by Compose</a> instead.</p>
+<p>These steps use the <a href="#the-ros-master">ROS master on the PC</a>. For a master on the Raspberry Pi, follow <a href="#without-any-pc">Without any PC</a> instead.</p>
 <ol>
 <li>
-<p><strong>On your PC:</strong> in the <a href="../../../development/dev-container/">dev container</a>, start the ROS master.</p>
+<p><strong>On your PC:</strong> in a terminal of the <a href="../../../development/dev-container/">dev container</a> with the PC's <a href="../setup/#3-fixed-ip-addresses"><code>ROS_MASTER_URI</code></a> and <code>ROS_IP</code> set, start the ROS master.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">roscore</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Leave <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore"><code>roscore</code></a> running in its terminal. <a href="#the-ros-master">The ROS master</a> explains what this program does. Without a running <code>roscore</code>, the robot's containers stop with <em>unable to contact ROS master</em>.</p>
+<p>Leave <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore"><code>roscore</code></a> running in its terminal. When the Raspberry Pi is configured to contact the PC's master and no master answers, the containers can stop with <em>unable to contact ROS master</em>.</p>
 </li>
 <li>
-<p><strong>On the Raspberry Pi:</strong> in an SSH session, start the robot's containers. If this Raspberry Pi was set up before the published image, check first which image its clone starts (<a href="#a-clone-from-before-the-published-image">A clone from before the published image</a>).</p>
+<p><strong>On the Raspberry Pi:</strong> in an SSH session, change to the Compose folder and check which image each enabled service would use.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cd ~/diffbot/.docker/robot</span>
-<span class="go">docker compose up -d</span>
+<span class="go">docker compose config --images</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The first start downloads the robot's Docker image, so the first start takes a while. Later starts use the downloaded image.</p>
+<p>If you see <code>diffbot-robot:noetic</code>, follow the <a href="#a-clone-from-before-the-published-image">older-clone instructions</a>. Start your chosen image there and return to step 3.</p>
+<p>For your own build, follow <a href="../versions/#start-your-own-build">Start your own build</a> and continue with step 3.</p>
+<p>For a published image, every line must match the full name you chose. The <a href="../versions/#versions">default</a> is <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>. Once the names match, start the containers in the same shell.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>With the default settings, the first start downloads the image if needed. Later starts reuse the local copy until you <a href="../versions/#update-the-default-image">update the image</a>.</p>
 </li>
 <li>
 <p><strong>On the Raspberry Pi:</strong> list the containers.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose ps -a</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The bringup runs when the line of the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> shows <code>Up</code> under <code>STATUS</code>. With the lidar switched on in the settings, a second line shows <code>Up</code> for the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a>. <a href="#1-the-containers-run">The containers run</a> shows the list and what a stopped container looks like.</p>
+<p>Look for <code>Up</code> under <code>STATUS</code> for the <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> container and, if enabled, the <code>lidar</code> container. <a href="#1-the-containers-run">The containers run</a> shows the list. Check the <a href="#2-the-containers-output-shows-no-error">output</a> and <a href="#3-the-topics-carry-data">messages</a> separately.</p>
 </li>
 </ol>
-<p>Without a PC, the robot starts alone, with the ROS master on the Raspberry Pi: <a href="#without-any-pc">Without any PC</a>.</p>
 <h3 id="what-the-start-command-does">What the start command does</h3>
 <p>The parts of <code>docker compose up -d</code>:</p>
 <ul>
@@ -5923,18 +5958,14 @@
 <li><strong><code>up</code>:</strong> creates and starts the containers that <code>compose.yaml</code> describes. That's the bringup, and the lidar if <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L19-L25"><code>COMPOSE_PROFILES=lidar</code></a> is set (<a href="../setup/#9-settings">Settings</a>).</li>
 <li><strong><code>-d</code>:</strong> short for <code>--detach</code>. The containers run in the background, and you get the prompt back.</li>
 </ul>
-<p>The command never builds anything. The command downloads the robot's Docker image, <a href="https://github.com/orgs/ros-mobile-robots/packages/container/package/diffbot-robot"><code>ghcr.io/ros-mobile-robots/diffbot-robot</code></a>, which <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> built and tested, with the robot's packages already compiled (<a href="../#where-the-robots-software-comes-from">Where the robot's software comes from</a>). If the download fails, the command stops with the registry's error (<a href="../troubleshooting/#the-download-fails">Troubleshooting</a>).</p>
-<p>The amd64 image, the one for PCs, is a download of about 0.7 GB. The arm64 image, which the Raspberry Pi downloads, isn't measured yet.</p>
+<p>The current <code>compose.yaml</code> has no build step. By default, <code>up</code> uses the local copy of <a href="../versions/#versions"><code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code></a> or downloads the image if missing. The <a href="../image/#how-its-tested">automated checks</a> run before publication. If the download fails, read the <a href="../troubleshooting/#the-download-fails">full error</a>.</p>
+<p>The size of the download on the Raspberry Pi isn't measured yet.</p>
 <h3 id="a-clone-from-before-the-published-image">A clone from before the published image</h3>
-<p>A clone of the diffbot repository from before the published image has a <a href="https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51"><code>compose.yaml</code></a> that starts an image built on the Raspberry Pi. This command prints which image your clone starts. On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose config --images</span>
-</code></pre></div></td></tr></tbody></table></div>
-<ul>
-<li><strong><code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>:</strong> the clone starts the published image. Nothing to do.</li>
-<li><strong><code>diffbot-robot:noetic</code>:</strong> the clone starts an image that was built on this Raspberry Pi. <a href="../versions/#update-to-the-newest-version">Update to the newest version</a> gets the current <code>compose.yaml</code> and the published image.</li>
-</ul>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L47-L51">older <code>compose.yaml</code></a> builds the image on the Raspberry Pi under the <a href="https://github.com/ros-mobile-robots/diffbot/blob/7044c2beef568d2372e49f74705c8f992d473c59/.docker/robot/compose.yaml#L19">local name <code>diffbot-robot:noetic</code></a>. That file ignores <a href="../setup/#all-settings"><code>ROBOT_IMAGE</code></a>.</p>
+<p>If <code>docker compose config --images</code> shows <code>diffbot-robot:noetic</code>, <a href="../versions/#before-you-choose-an-image">update the clone and check both Compose files</a>. Follow the steps to select and start the <a href="../versions/#update-the-default-image">published default</a>, a <a href="../versions/#run-one-fixed-version">fixed version</a> or <a href="../versions/#your-own-build">your own build</a>. Then return to step 3 of <a href="#start">Start</a>.</p>
 <h2 id="where-the-commands-run">Where the commands run</h2>
-<p>The commands run in two places: in an SSH session on the Raspberry Pi, and in the <a href="../../../development/dev-container/">dev container</a> on your PC.</p>
+<p>Run Compose in an SSH session on the Raspberry Pi and the ROS tools in the <a href="../../../development/dev-container/">dev container</a> on your PC. Trace the numbered lines in the figure. The Raspberry Pi's bringup nodes and the PC's ROS tools first register with the ROS master on the PC. Then the nodes and tools exchange messages directly.</p>
+<figure>
 <div class="mermaid">graph TB
   subgraph PI [Raspberry Pi]
     C[docker compose:&lt;br/&gt;up, ps, logs, down]
@@ -5948,6 +5979,8 @@
   B ---|2. messages,&lt;br/&gt;directly| T
   B --&gt;|1. registers| M
   T --&gt;|1. registers| M</div>
+<figcaption>Where the commands run, and how the ROS tools reach the robot's nodes</figcaption>
+</figure>
 <table>
 <thead>
 <tr>
@@ -5964,26 +5997,20 @@
 </tr>
 <tr>
 <td style="text-align: left;">On your PC, in the dev container</td>
-<td style="text-align: left;"><a href="#the-ros-master"><code>roscore</code></a>, <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic"><code>rostopic</code></a>, <a href="https://github.com/ros/ros/blob/1.15.10/tools/rosbash/scripts/rosrun"><code>rosrun</code></a> and <a href="#all-nodes-messages-live"><code>rqt_console</code></a></td>
+<td style="text-align: left;"><a href="#the-ros-master"><code>roscore</code></a>, <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic"><code>rostopic</code></a>, <a href="https://github.com/ros/ros/blob/1.15.10/tools/rosbash/scripts/rosrun"><code>rosrun</code></a> and <a href="#live-diagnostic-logs"><code>rqt_console</code></a></td>
 <td style="text-align: left;">ROS's own tools</td>
 </tr>
 </tbody>
 </table>
-<p>Only the names inside these commands belong to this project:</p>
-<ul>
-<li><strong>The services <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> and <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a>:</strong> defined in the repository's <code>compose.yaml</code>.</li>
-<li><strong>The settings:</strong> in your <a href="../setup/#when-compose-reads-env"><code>.env</code></a>.</li>
-<li><strong>The script <a href="#on-the-robot-alone"><code>/entrypoint.sh</code></a>:</strong> part of the robot's Docker image.</li>
-</ul>
-<p>Compose reads <code>compose.yaml</code> and <code>.env</code> from the folder where Compose is started. So run the <code>docker compose</code> commands in the folder <code>~/diffbot/.docker/robot</code>.</p>
-<p>The ROS tools run on the PC because the PC has the screen. The robot's Docker image has ROS's command-line tools but no <a href="https://github.com/ros-visualization/rqt/tree/0.5.5">rqt</a>, and the Raspberry Pi runs without a screen. The tools on the PC see the robot's topics because the PC and the robot use the same ROS master. <a href="#on-the-robot-alone">On the robot alone</a> shows how to run the command-line tools on the Raspberry Pi instead.</p>
+<p>The diffbot repository defines the services <code>bringup</code> and <code>lidar</code>, their defaults and the image's entrypoint script <a href="#on-the-robot-alone"><code>/entrypoint.sh</code></a>. Run Compose in <code>~/diffbot/.docker/robot</code> on the Raspberry Pi so that Compose reads <code>compose.yaml</code> and your settings file <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. Variables exported in that shell take precedence over the file.</p>
+<p>The PC runs graphical tools such as <a href="https://github.com/ros-visualization/rqt/tree/0.5.5">rqt</a>. You can run ROS command-line tools on the PC or inside the bringup container on the Raspberry Pi. A shared ROS master lets the PC list the robot's topics. To receive messages, the PC's tools and the robot's nodes also need <a href="../../ros-network-setup/">network access in both directions</a>.</p>
 <h3 id="the-ros-master">The ROS master</h3>
 <p>The ROS master is the program that every ROS node registers with when the node starts (<a href="https://wiki.ros.org/Master">the ROS wiki's page on the Master</a>). The ROS master tells the nodes where the other nodes are. After that, the nodes send their messages to each other directly, as the figure above shows. The command <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch/scripts/roscore"><code>roscore</code></a> starts the ROS master.</p>
-<p>The robot and the PC have to use the same ROS master. One setting decides where the ROS master runs: <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L13-L16"><code>ROS_MASTER_URI</code></a> in the robot's <a href="../setup/#when-compose-reads-env"><code>.env</code></a> (<a href="../setup/#9-settings">Settings</a>).</p>
+<p>The Raspberry Pi's nodes and the PC's tools must reach the same master. On the Raspberry Pi, run <code>docker compose config</code> in the shell you use to start the containers. Check <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L13-L16"><code>ROS_MASTER_URI</code></a> under <code>bringup</code> → <code>environment</code> and compare the services with the master setup you chose. An exported variable in that shell overrides <a href="../setup/#when-compose-reads-env"><code>.env</code></a>.</p>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;"><code>ROS_MASTER_URI</code> in <code>.env</code></th>
+<th style="text-align: left;">Raspberry Pi's effective <code>ROS_MASTER_URI</code></th>
 <th style="text-align: left;">Where the ROS master runs</th>
 <th style="text-align: left;">Who starts the ROS master</th>
 </tr>
@@ -6001,7 +6028,7 @@
 </tr>
 </tbody>
 </table>
-<p>This page uses the first row, the ROS master on the PC. Only this arrangement can run the lidar too, with <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a>. The second row is for <a href="#on-the-robot-alone">the robot alone</a>, with the bringup and without the lidar (<a href="#without-any-pc">Without any PC</a> says why).</p>
+<p>With a PC master you can run with or without a lidar. Set <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a> on the Raspberry Pi only if you use a lidar. With a Pi master, disable the profile in both <code>.env</code> and the shell to <a href="#without-any-pc">run the bringup alone</a>.</p>
 <h2 id="check">Check</h2>
 <p>Check three things, in this order: the containers run, their output shows no error, and the robot's topics carry data.</p>
 <div class="admonition note">
@@ -6012,21 +6039,21 @@
 <p>The third step of <a href="#start">Start</a> lists the containers of the project. On the Raspberry Pi:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose ps -a</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>On a robot without a lidar, the list has one container, the bringup, with the status <code>Up</code>:</p>
+<p>With the lidar profile disabled, look for one container, the bringup, with the status <code>Up</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code>NAME                      IMAGE                  COMMAND                  SERVICE   CREATED          STATUS          PORTS
 diffbot-robot-bringup-1   diffbot-robot:noetic   "/entrypoint.sh rosl…"   bringup   26 seconds ago   Up 26 seconds
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><code>IMAGE</code>:</strong> on your robot, this column shows the published Docker image's full name, <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>.</li>
-<li><strong><code>-a</code>:</strong> short for <code>--all</code>. The list then also has containers that stopped. A stopped container shows <code>Exited</code> and a number, the exit code. The output of the stopped container tells why.</li>
-<li><strong>With the lidar:</strong> a second line follows, for the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a>.</li>
+<li><strong><code>IMAGE</code>:</strong> this recording used <code>diffbot-robot:noetic</code>. For <a href="../versions/#start-your-own-build">your own build</a>, expect <code>diffbot-robot:local</code>. For a published image, compare the name with your selection. The <a href="../versions/#versions">default</a> is <code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code>.</li>
+<li><strong><code>-a</code>:</strong> short for <code>--all</code>. The list then also has containers that stopped. A stopped container shows <code>Exited</code> and a number, the exit code. If a container exited, inspect its <a href="#2-the-containers-output-shows-no-error">logs</a> for clues.</li>
+<li><strong>With the lidar profile enabled:</strong> look for a second line for the service <a href="../setup/#how-composeyaml-uses-the-settings"><code>lidar</code></a>.</li>
 </ul>
 <h3 id="2-the-containers-output-shows-no-error">2. The containers' output shows no error</h3>
 <p><code>docker compose logs</code> is Docker Compose's own command for the output of a project's containers (<a href="https://docs.docker.com/reference/cli/docker/compose/logs/"><code>docker compose logs</code></a>). <code>-f</code> is short for <code>--follow</code>: the command keeps running and prints new lines as they come. On the Raspberry Pi:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose logs -f</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Each line starts with the name of the container that printed the line. <code>Ctrl+C</code> ends the command, and the robot keeps running. The bringup's output starts like the following lines. Each <code>...</code> stands for lines that are left out here:</p>
+<p>Each line starts with the name of the container that printed the line. <code>Ctrl+C</code> ends the command, and the robot keeps running. This recording from a PC without hardware shows the start of the bringup. Each <code>...</code> marks omitted lines.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 1</span>
 <span class="normal"> 2</span>
 <span class="normal"> 3</span>
@@ -6065,66 +6092,70 @@ bringup-1  | [INFO] [1793227440.919570252]: ... Done Initializing DiffBot Hardwa
 ...
 bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 baud
 </code></pre></div></td></tr></tbody></table></div>
-<p>What to look for in this output:</p>
+<p>For a robot using the PC as master, check these lines in your own output.</p>
 <ul>
-<li><strong><code>started roslaunch server</code></strong> with the Raspberry Pi's address: the bringup got <a href="../setup/#all-settings"><code>ROS_IP</code></a>.</li>
-<li><strong><a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a></strong> with the PC's address: the bringup uses the ROS master on the PC.</li>
-<li><strong><code>NODES</code> and the <code>started</code> lines:</strong> the four nodes of <a href="../../../packages/imu/robot_localization/#on-the-real-robot"><code>bringup.launch</code></a> run. They are <a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a>, the hardware interface <a href="../../../packages/diffbot_base/"><code>diffbot_base</code></a>, the controller spawner and the robot state publisher.</li>
-<li><strong><code>Connecting to /dev/ttyACM0</code>:</strong> rosserial opens the Teensy's serial port.</li>
+<li><strong><code>started roslaunch server</code>:</strong> look for the address the Raspberry Pi advertises, for example the IP address set in <a href="../setup/#all-settings"><code>ROS_IP</code></a>.</li>
+<li><strong><code>ROS_MASTER_URI</code>:</strong> look for the <a href="#the-ros-master">ROS master's URI</a> on the PC, for example <code>http://192.168.1.10:11311</code>.</li>
+<li><strong><code>NODES</code> and the <code>started</code> lines:</strong> <a href="../../../packages/imu/robot_localization/#on-the-real-robot"><code>bringup.launch</code></a> lists the nodes, and the <code>started</code> lines report process starts. Look for <a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a>, the hardware interface <a href="../../../packages/diffbot_base/"><code>diffbot_base</code></a>, the controller spawner and the robot state publisher. Check later lines for any process that exited.</li>
+<li><strong><code>Connecting to /dev/ttyACM0</code>:</strong> rosserial tries to open the Teensy's serial port. This line can appear even without a Teensy, as in this output.</li>
 </ul>
-<p>With a Teensy connected, rosserial then prints <em>Requesting topics...</em>, and a line <em>Setup publisher on …</em> or <em>Setup subscriber on …</em> for each topic of the firmware. The controller spawner ends with <em>Started controllers: joint_state_controller, mobile_base_controller</em>.</p>
+<p><em>Requesting topics...</em> means rosserial has asked the Teensy about its topics. Look for <em>Setup publisher on …</em> for topics the firmware sends and <em>Setup subscriber on …</em> for topics the firmware receives. The controller spawner reports <em>Started controllers: joint_state_controller, mobile_base_controller</em>. Check message delivery separately below.</p>
 <h3 id="3-the-topics-carry-data">3. The topics carry data</h3>
-<p>A topic that's listed but has no messages isn't enough. So check that messages arrive. Each of these checks is one command on your PC, in the dev container.</p>
+<p>A listed topic can be silent. Check for messages on your PC, in a terminal of the dev container with the <a href="../setup/#3-fixed-ip-addresses">PC's network settings</a>. Use <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic"><code>rostopic</code></a> to check the arrival rate or read a message.</p>
 <ol>
 <li>
 <p><strong>The wheel encoders:</strong> the topic <a href="../../../packages/imu/robot_localization/#how-it-fits-together"><code>/diffbot/measured_joint_states</code></a> comes from the Teensy. This command prints how many messages per second arrive:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic hz /diffbot/measured_joint_states</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong>It works when:</strong> a line with <code>average rate:</code> appears every second, with a steady rate. On Remo's bench check, the rate was 20 Hz (<a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">the bench record</a>). Then <a href="../../teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a> talks with the firmware, and the encoders are read.</li>
-<li><strong>It doesn't work when:</strong> the command prints <em>does not appear to be published yet</em> and waits, or it prints <em>no new messages</em>. Both mean that no message arrives. <a href="../troubleshooting/#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet">Troubleshooting</a> shows how to find out whether a node publishes the topic at all.</li>
-<li><strong>To end the command:</strong> press <code>Ctrl+C</code>.</li>
+<li><strong>Messages arrive:</strong> look for repeated <code>average rate:</code> lines. Remo's <a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">bench check</a> measured 20 Hz. The rate alone can't tell you whether the encoder values are right. Press <code>Ctrl+C</code>, then use <code>rostopic echo -n 1 /diffbot/measured_joint_states</code> to inspect one message's positions and velocities.</li>
+<li><strong>No messages:</strong> if the command waits with <em>does not appear to be published yet</em> or reports <em>no new messages</em>, press <code>Ctrl+C</code> and <a href="../troubleshooting/#rostopic-hz-prints-no-new-messages-or-does-not-appear-to-be-published-yet">check the publisher and the connection</a>.</li>
 </ul>
 </li>
 <li>
-<p><strong>The odometry:</strong> the topic <a href="../../../packages/imu/robot_localization/#how-it-fits-together"><code>/diffbot/mobile_base_controller/odom</code></a> comes from the controller. This command prints one message:</p>
+<p><strong>The odometry:</strong> the controller publishes <code>/diffbot/mobile_base_controller/odom</code>. This command waits for one message.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic echo -n 1 /diffbot/mobile_base_controller/odom</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong>It works when:</strong> the command prints one message, with the robot's <a href="https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html"><code>pose</code></a> and <a href="https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html"><code>twist</code></a>, and ends by itself.</li>
+<li><strong>It works when:</strong> the command prints one message, with the robot's <a href="https://docs.ros.org/en/noetic/api/nav_msgs/html/msg/Odometry.html"><code>pose</code></a> and <code>twist</code>, and ends by itself.</li>
 <li><strong>It doesn't work when:</strong> nothing is printed. Then press <code>Ctrl+C</code>.</li>
 </ul>
 </li>
 <li>
-<p><strong>The lidar, only if your robot runs it:</strong> the topic <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/lidar.launch#L2-L9"><code>/diffbot/scan</code></a> comes from the lidar container. Skip this check on a robot without a lidar, and when the bringup runs alone, as it does with the ROS master on the Raspberry Pi. This command prints how many scans per second arrive:</p>
+<p><strong>The lidar:</strong> check <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/lidar.launch#L2-L9"><code>/diffbot/scan</code></a> only with a lidar and the ROS master on the PC. This command reports the rate at which scans arrive.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic hz /diffbot/scan</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong>It works when:</strong> a line with <code>average rate:</code> appears every second.</li>
-<li><strong>It doesn't work when:</strong> the command prints <em>does not appear to be published yet</em> and waits, or it prints <em>no new messages</em>. <a href="../troubleshooting/#no-diffbotscan">Troubleshooting</a> has the next steps.</li>
-<li><strong>To end the command:</strong> press <code>Ctrl+C</code>.</li>
+<li><strong>Messages arrive:</strong> look for repeated <code>average rate:</code> lines, then press <code>Ctrl+C</code>.</li>
+<li><strong>No messages:</strong> press <code>Ctrl+C</code> and follow <a href="../troubleshooting/#no-diffbotscan">No <code>/diffbot/scan</code></a>, even if the lidar container shows <code>Up</code>.</li>
 </ul>
+<p>To check the distances, keep the robot still. Run the following command once with a clear view and again with a target in the scan plane, at a distance between <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L78-L79"><code>range_min</code></a> and <code>range_max</code>.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic echo -n 1 /diffbot/scan</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Compare <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L81-L100"><code>ranges</code></a> at the same angles in both scans. Look for distances in m to the target where the first scan showed a farther surface or no return. The <a href="https://github.com/ros-mobile-robots/rplidar_ros/blob/0c474e311f925f81ffba97313745f80a2de02e68/src/node.cpp#L85-L100">driver</a> reports infinity for a missing return.</p>
 </li>
 </ol>
 <h2 id="drive">Drive</h2>
 <div class="admonition warning">
 <p class="admonition-title">Wheels off the ground first</p>
-<p>Before the first drive command, put the robot on a block, so that both wheels turn freely. Check that the wheels turn in the commanded direction, and that they stop when the command stops. Only then put the robot on the floor, with free space around the robot. Stay next to the robot. If the robot doesn't stop, lift the robot off its wheels.</p>
-<p>The wheels don't follow a command at once: they start late, and they run on after a stop. Two measurements on Remo show how much, both with the wheels off the ground (<a href="https://github.com/ros-mobile-robots/diffbot/issues/168">diffbot#168</a>, with <a href="https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348">the second measurement</a> in a comment):</p>
+<p>Before the first drive command, put the robot on a block so that both wheels turn freely. Check that both wheels turn in the expected directions.</p>
+<p>With the <a href="#with-the-keyboard">keyboard</a>, press <code>k</code> to request zero speed. The zero command must reach the controller to take effect. With <a href="#with-a-command-for-a-straight-drive-and-one-for-a-turn"><code>rostopic pub</code></a>, <code>Ctrl+C</code> ends publication. If the controller receives no further command for more than 0.5 s, it <a href="../../../packages/diffbot_base/low-level/#the-command-timeout">targets zero speed</a>. Acceleration limits still apply. In either case, watch both wheels until they stop.</p>
+<p>Put the robot on the floor only after confirming the directions and seeing both wheels stop. Leave free space around the robot and stay next to it. If the robot doesn't stop, lift the robot off its wheels.</p>
+<p>Two measurements on Remo with the wheels off the ground show how the motion can lag behind the command (<a href="https://github.com/ros-mobile-robots/diffbot/issues/168">diffbot#168</a>, with <a href="https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348">the second measurement</a> in a comment):</p>
 <ul>
-<li><strong>A Teensy 3.2 with the firmware at commit <a href="https://github.com/ros-mobile-robots/diffbot/tree/1a3b5476e1188565872b0bcc1a3d239d8b2ed529/diffbot_firmware"><code>1a3b547</code></a>, a command of 0.3 m/s:</strong> the wheels started 1 s to 1.5 s after the command. After the command went back to zero, the wheels kept turning for about 2 s.</li>
-<li><strong>Remo's own Teensy 4.0 with the firmware at commit <a href="https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware"><code>58cf789</code></a>, a command of 0.2 m/s or a turn with 2.5 rad/s:</strong> 3 s after the command went back to zero, the wheels still turned with about 1.4 rad/s. The motor output, the power that the firmware gives the motors, reached zero after 4.6 s to 4.8 s, in three runs.</li>
+<li><strong>A Teensy 3.2 with the firmware at commit <a href="https://github.com/ros-mobile-robots/diffbot/tree/1a3b5476e1188565872b0bcc1a3d239d8b2ed529/diffbot_firmware"><code>1a3b547</code></a>, a forward speed command of <span class="arithmatex">\(v\)</span> = 0.3 m/s:</strong> the wheels started 1 s to 1.5 s after the command. After the command went back to zero, the wheels kept turning for about 2 s.</li>
+<li><strong>Remo's own Teensy 4.0 with the firmware at commit <a href="https://github.com/ros-mobile-robots/diffbot/tree/58cf789246e7c8086ddfe018313cddaa5376a6e7/diffbot_firmware"><code>58cf789</code></a>, a command of <span class="arithmatex">\(v\)</span> = 0.2 m/s or a turn at a yaw rate of <span class="arithmatex">\(\omega\)</span> = 2.5 rad/s:</strong> 3 s after the command went back to zero, the wheels still rotated at about 1.4 rad/s. The firmware log records the command sent to the motor driver for the <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> output. In three runs, that command reached zero after 4.6 s to 4.8 s. This logged value doesn't show when the wheels stood still.</li>
 </ul>
-<p>The commands on this page ask for 0.1 m/s, which neither measurement covers. So hold a key for a few seconds to see the wheels turn. After each stop, watch the wheels until they stand still, and note how long that takes. How far the robot rolls on the floor after a stop isn't measured yet.</p>
+<p>The 1.4 rad/s measurement describes wheel rotation. The examples below request a forward speed of <span class="arithmatex">\(v\)</span> = 0.1 m/s and a robot yaw rate of <span class="arithmatex">\(\omega\)</span> = 0.5 rad/s for a turn on the spot. Neither raised-wheel measurement used those speeds. The keyboard also offers reverse. After each stop, watch both wheels until they stand still and note how long that takes. How far the robot rolls on the floor after a stop hasn't been measured.</p>
 </div>
-<p>The robot drives when a node publishes velocity commands on the topic <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356"><code>/diffbot/mobile_base_controller/cmd_vel</code></a>. A command is a message of the type <a href="https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html"><code>geometry_msgs/Twist</code></a>. The robot's controller, <a href="../../../packages/imu/robot_localization/#how-it-fits-together"><code>mobile_base_controller</code></a>, uses two fields of this message:</p>
+<p>A node requests motion by publishing velocity commands on the topic <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L356"><code>/diffbot/mobile_base_controller/cmd_vel</code></a>. A command is a message of the type <a href="https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html"><code>geometry_msgs/Twist</code></a>. The robot's controller, <a href="../../../packages/imu/robot_localization/#how-it-fits-together"><code>mobile_base_controller</code></a>, uses two fields of this message:</p>
 <ul>
-<li><strong><a href="https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html"><code>linear.x</code></a>:</strong> the speed forward, <span class="arithmatex">\(v\)</span>, in m/s. A negative value drives backward. The controller limits this speed to 0.3 m/s.</li>
-<li><strong><a href="https://docs.ros.org/en/noetic/api/geometry_msgs/html/msg/Twist.html"><code>angular.z</code></a>:</strong> the turning speed, <span class="arithmatex">\(\omega\)</span>, in rad/s. A positive value turns to the left, seen from above, and a negative value to the right. That's ROS's convention for rotations (<a href="https://www.ros.org/reps/rep-0103.html"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103</a>).</li>
+<li><strong><code>linear.x</code>:</strong> the speed forward, <span class="arithmatex">\(v\)</span>, in m/s. A negative value drives backward. The controller limits this speed to 0.3 m/s.</li>
+<li><strong><code>angular.z</code>:</strong> the turning speed, <span class="arithmatex">\(\omega\)</span>, in rad/s. A positive value turns to the left, seen from above, and a negative value to the right. That's ROS's convention for rotations (<a href="https://www.ros.org/reps/rep-0103.html"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 103</a>).</li>
 </ul>
 <details class="info">
 <summary>The controller's limits in <code>diffbot_control.yaml</code></summary>
-<p>These lines of <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_control/config/diffbot_control.yaml#L42-L54"><code>diffbot_control.yaml</code></a> limit the speeds and the accelerations that the controller passes on to the wheels:</p>
+<p>These settings in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_control/config/diffbot_control.yaml#L42-L54"><code>diffbot_control.yaml</code></a> limit the robot's linear and angular velocities and accelerations.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">diffbot_control.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">42</span>
 <span class="normal">43</span>
 <span class="normal">44</span>
@@ -6152,8 +6183,8 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <span class="w">    </span><span class="nt">max_acceleration       </span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6.0</span><span class="w">   </span><span class="c1"># rad/s^2</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<p>When no command arrives for 0.5 s, the controller sets the speed it aims for to zero. That's the default of the controller's parameter <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155"><code>cmd_vel_timeout</code></a> (<a href="https://wiki.ros.org/diff_drive_controller#Parameters">the parameters of diff_drive_controller</a>). The controller then lowers the wheel speeds that it commands, within its acceleration limit, down to zero. So a command has to be repeated, more than twice per second, for as long as the robot should move. Both ways below send the command 10 times per second. Both run on your PC, in the dev container.</p>
-<p>The controller only commands wheel speeds. The Teensy's firmware turns them into motor power, and that takes time: <a href="#drive">the box at the top of this section</a> has the times measured on Remo.</p>
+<p>The controller measures the <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/diff_drive_controller.cpp#L155"><code>cmd_vel_timeout</code></a> interval from the last command received. A network failure can trigger the timeout even while a publisher keeps sending. Even with a target of zero, the controller <a href="../../../packages/diffbot_base/low-level/#the-command-timeout">applies the acceleration limits</a> as the robot slows down.</p>
+<p>Use only one publisher at a time. Both methods below send commands 10 times per second. Run them on your PC, in a terminal of the dev container with the <a href="../setup/#3-fixed-ip-addresses">PC's network settings</a>.</p>
 <h3 id="with-the-keyboard">With the keyboard</h3>
 <p><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py"><code>teleop_twist_keyboard</code></a> turns key presses into velocity commands (<a href="https://github.com/ros-teleop/teleop_twist_keyboard">the tool's repository, with all keys and parameters</a>). This command starts the tool for a slow first drive:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
@@ -6162,82 +6193,74 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <span class="go">  _speed:=0.1 _turn:=0.5 _repeat_rate:=10.0 _key_timeout:=0.6 \</span>
 <span class="go">  cmd_vel:=/diffbot/mobile_base_controller/cmd_vel</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The parts of the command:</p>
+<p>These settings control the requested speeds and how often the tool sends commands.</p>
 <ul>
-<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L169"><code>_speed:=0.1</code></a>:</strong> drives with <span class="arithmatex">\(v\)</span> = 0.1 m/s. The tool's default is 0.5 m/s, more than the controller's limit.</li>
-<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L170"><code>_turn:=0.5</code></a>:</strong> turns with <span class="arithmatex">\(\omega\)</span> = 0.5 rad/s. The tool's default is 1.0 rad/s.</li>
-<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L171"><code>_repeat_rate:=10.0</code></a>:</strong> repeats the current command 10 times per second. Without this parameter, the tool sends one command per key press.</li>
-<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L172"><code>_key_timeout:=0.6</code></a>:</strong> sends a stop command when no key press arrives for 0.6 s. A terminal reports a held key as repeated key presses, and doesn't report the release. So the stop command follows about 0.6 s after you release the key.</li>
+<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L169"><code>_speed:=0.1</code></a>:</strong> requests <span class="arithmatex">\(v\)</span> = 0.1 m/s for forward motion. The tool's default is 0.5 m/s, more than the controller's limit.</li>
+<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L170"><code>_turn:=0.5</code></a>:</strong> requests <span class="arithmatex">\(\omega\)</span> = 0.5 rad/s for a left turn. The tool's default is 1.0 rad/s.</li>
+<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L171"><code>_repeat_rate:=10.0</code></a>:</strong> repeats the current command 10 times per second. Without periodic repeats, the tool sends an update for each key event. Terminal repeats count as events. The key timeout can also trigger a zero command.</li>
+<li><strong><a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L172"><code>_key_timeout:=0.6</code></a>:</strong> the tool waits 0.6 s for another key event. The terminal sends no key release event.</li>
 <li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/keyboard_teleop.launch#L4"><code>cmd_vel:=…</code></a>:</strong> sends the commands to the controller's topic instead of the tool's default topic <a href="https://github.com/ros-teleop/teleop_twist_keyboard/blob/1.0.0/teleop_twist_keyboard.py#L73"><code>cmd_vel</code></a>.</li>
 </ul>
-<p>What a key press does with these parameters:</p>
+<p>The timing depends on the events that reach the terminal.</p>
 <ul>
-<li><strong>One tap sends the command for about 0.6 s:</strong> the tool repeats the command until no key press has arrived for 0.6 s, the key timeout. Then the tool sends the stop command. What the wheels do in that time depends on where the robot runs:<ul>
-<li><strong>In the simulation:</strong> one tap of <code>i</code> moved Remo 6 cm, and Remo came to a stop about 0.85 s after the tap.</li>
-<li><strong>On the real Remo, with the wheels off the ground:</strong> a short tap can leave the wheels still, because the wheels start late (<a href="#drive">the measurements at the top of this section</a>).</li>
+<li><strong>One tap:</strong> with the settings above, the tool repeats a movement request for about 0.6 s after a tap unless another event arrives.</li>
+<li><strong>A held key:</strong> each repeat restarts the wait. Enable key repeat and keep the delay before the first repeat and the gaps between repeats shorter than the <a href="https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout">key timeout</a>.</li>
+<li><strong>After the last event:</strong> about 0.6 s after the last press or repeat, the tool requests zero for both speeds and repeats that command 10 times per second. Press <code>k</code> to request zero immediately. Each zero command that reaches the controller restarts the controller's own timeout.</li>
 </ul>
-</li>
-<li><strong>A held key sends the command until you release the key:</strong> the repeated key presses come from the keyboard's key repeat. So the key repeat has to be on, and the delay before the first repeat has to be shorter than the key timeout. The tool's README recommends a key timeout that is longer than this delay, and names 0.5 s as the delay's default on Ubuntu (<a href="https://github.com/ros-teleop/teleop_twist_keyboard#key-timeout">the README's section on the key timeout</a>).</li>
-<li><strong>After you release the key:</strong> the tool sends the stop command about 0.6 s later, and the wheels slow down and stop. In the simulation, Remo stood still 0.74 s after the release. The real Remo's wheels ran on for several seconds in <a href="#drive">the measurements at the top of this section</a>. Watch the wheels until they stand still.</li>
-</ul>
-<p>The keys are:</p>
+<p>The movement keys request the following motions.</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Key</th>
-<th style="text-align: left;">The robot</th>
+<th style="text-align: left;">Request</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><code>i</code></td>
-<td style="text-align: left;">drives forward</td>
+<td style="text-align: left;">Drive forward</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>,</code></td>
-<td style="text-align: left;">drives backward</td>
+<td style="text-align: left;">Drive backward</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>j</code></td>
-<td style="text-align: left;">turns left on the spot</td>
+<td style="text-align: left;">Turn left on the spot</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>l</code></td>
-<td style="text-align: left;">turns right on the spot</td>
+<td style="text-align: left;">Turn right on the spot</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>k</code></td>
-<td style="text-align: left;">stops</td>
+<td style="text-align: left;">Set both speeds to zero</td>
 </tr>
 </tbody>
 </table>
-<p><code>Ctrl+C</code> ends the tool.</p>
+<p>Press <code>k</code> to request a stop, then <code>Ctrl+C</code> to end the keyboard tool. Wait for both wheels to stand still before starting another publisher.</p>
 <h3 id="with-a-command-for-a-straight-drive-and-one-for-a-turn">With a command for a straight drive, and one for a turn</h3>
 <p><code>rostopic pub</code> publishes a message that you write on the command line (<a href="https://wiki.ros.org/rostopic#rostopic_pub">the ROS wiki's page on rostopic pub</a>). <code>-r 10</code> repeats the message 10 times per second, until <code>Ctrl+C</code> ends the command.</p>
-<p>This command drives straight and slowly, forward with <span class="arithmatex">\(v\)</span> = 0.1 m/s:</p>
+<p>This command requests straight motion with <span class="arithmatex">\(v\)</span> = 0.1 m/s and zero turning speed.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \</span>
 <span class="go">  geometry_msgs/Twist '{linear: {x: 0.1}}'</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>This command turns on the spot, to the left with <span class="arithmatex">\(\omega\)</span> = 0.5 rad/s:</p>
+<p>Press <code>Ctrl+C</code> to stop publishing the straight drive command. Watch both wheels and wait until they stop before starting the turn.</p>
+<p>This command requests a left turn on the spot with <span class="arithmatex">\(\omega\)</span> = 0.5 rad/s and zero forward speed.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \</span>
 <span class="go">  geometry_msgs/Twist '{angular: {z: 0.5}}'</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The fields that a command leaves out are zero. So the first command doesn't turn, and the second one doesn't drive forward.</p>
-<p>To stop, press <code>Ctrl+C</code>. <code>rostopic pub</code> ends, and no more commands arrive. After 0.5 s without a command, the controller lowers the commanded wheel speeds to zero. In the simulation, with these two commands, DiffBot and Remo drove with 0.10 m/s and turned with 0.50 rad/s. They stood still 0.65 s to 0.70 s after the last command. The real Remo's wheels ran on for several seconds in <a href="#drive">the measurements at the top of this section</a>. Watch the wheels until they stand still. How far the real robot rolls on the floor after the last command isn't measured yet.</p>
+<p>Press <code>Ctrl+C</code> to stop publishing the turn command. Watch both wheels until they stop. Another publisher can keep the robot moving by sending commands before the <a href="#drive">controller's timeout</a>.</p>
 <h2 id="stop">Stop</h2>
-<p>On the Raspberry Pi, stop and remove the containers:</p>
+<p>On the Raspberry Pi, stop and remove the containers.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose down</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>down</code> stops and removes the containers.</p>
-<ul>
-<li><strong>What stays:</strong> the Docker image, for the next start, and ROS's log files in <code>~/robot-data</code> (<a href="#logs">Logs</a>).</li>
-<li><strong>What goes:</strong> the containers' output, which <code>docker compose logs</code> showed.</li>
-</ul>
-<p>Before you switch the Raspberry Pi off, shut it down with <code>sudo poweroff</code>. Otherwise the power may go while the SD card is written to.</p>
+<p>Docker retains the image. <a href="#ross-log-files">ROS's files</a> stay in the mounted host directory, <code>~/robot-data</code> by default. Removing the containers discards their remaining <a href="#what-the-containers-print">Docker output</a>. Rotation or container recreation can discard output earlier.</p>
+<p>Shut down the Raspberry Pi with <code>sudo poweroff</code> before cutting power to avoid interrupting writes to the SD card.</p>
 <h2 id="all-commands">All commands</h2>
-<p>On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>:</p>
+<p>Run these commands on the Raspberry Pi in <code>~/diffbot/.docker/robot</code>. For an older clone or a change of image, <a href="../versions/#before-you-choose-an-image">check the Compose files</a> first. Before a pull or start, run <code>docker compose config --images</code> in the same shell. Every line must match the intended image.</p>
 <table>
 <thead>
 <tr>
@@ -6247,8 +6270,12 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">Start, or restart after a change of <a href="../setup/#when-compose-reads-env"><code>.env</code></a></td>
+<td style="text-align: left;">Start a published image or apply <a href="../setup/#when-compose-reads-env"><code>.env</code> changes</a> to a published image</td>
 <td style="text-align: left;"><code>docker compose up -d</code></td>
+</tr>
+<tr>
+<td style="text-align: left;">Start <a href="../versions/#start-your-own-build">your own build</a> or use a cached image <a href="#without-any-pc">offline</a></td>
+<td style="text-align: left;"><code>docker compose up -d --pull never</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">Do the containers run?</td>
@@ -6263,8 +6290,8 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <td style="text-align: left;"><code>docker compose down</code></td>
 </tr>
 <tr>
-<td style="text-align: left;">Update</td>
-<td style="text-align: left;"><code>git pull &amp;&amp; docker compose pull --policy always &amp;&amp; docker compose up -d</code></td>
+<td style="text-align: left;"><a href="../versions/#update-the-default-image">Update the default</a> after verifying the full <code>noetic</code> name</td>
+<td style="text-align: left;"><code>docker compose pull --policy always &amp;&amp; docker compose up -d</code></td>
 </tr>
 <tr>
 <td style="text-align: left;">Switch off</td>
@@ -6272,14 +6299,13 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 </tr>
 </tbody>
 </table>
-<p><a href="../versions/#update-to-the-newest-version">Update to the newest version</a> explains the three parts of the update, and why <code>&amp;&amp;</code> joins them.</p>
 <div class="admonition warning">
 <p class="admonition-title">After the Teensy was reset, reflashed or unplugged</p>
-<p>Stop the containers and start them again: <code>docker compose down</code>, then <code>docker compose up -d</code>. A container gets its devices when it starts, and a reconnected Teensy is a new device for the kernel, which the running container doesn't see. A new start also starts a new odometry, so a measurement run ends there.</p>
+<p>Restarting bringup starts a new odometry estimate. End the measurement run before taking the containers down. A container gets its devices when it starts. The kernel treats a reconnected Teensy as a new device that the running container can't see. Run <code>docker compose down</code>, then use the start command above for your image.</p>
 </div>
 <h2 id="on-the-robot-alone">On the robot alone</h2>
-<p>ROS's command-line tools also run on the Raspberry Pi, inside the bringup container. That helps when no PC is at hand, or to rule out the network between the PC and the robot.</p>
-<p>This command runs <code>rostopic list</code> in the running bringup container. On the Raspberry Pi:</p>
+<p>To <a href="../troubleshooting/#check-a-registered-publisher">locate a connection problem</a>, compare the results of the same ROS command in the PC's dev container and in the Raspberry Pi's running <a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a> container. If the <a href="#the-ros-master">ROS master</a> runs on the PC, even a topic lookup on the Raspberry Pi needs a network connection to the PC.</p>
+<p>On the Raspberry Pi, run <code>rostopic list</code> in the bringup container.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose exec bringup /entrypoint.sh rostopic list</span>
 </code></pre></div></td></tr></tbody></table></div>
 <table>
@@ -6294,7 +6320,7 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <tr>
 <td style="text-align: left;"><code>docker compose</code></td>
 <td style="text-align: left;">Docker</td>
-<td style="text-align: left;">Works on the containers that <a href="../setup/#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a> in the current folder describes</td>
+<td style="text-align: left;">Works on the containers that <code>compose.yaml</code> in the current folder describes</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>exec</code></td>
@@ -6302,9 +6328,9 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <td style="text-align: left;">Starts one more process in a container that already runs (<a href="https://docs.docker.com/reference/cli/docker/compose/exec/"><code>docker compose exec</code></a>)</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="../setup/#how-composeyaml-uses-the-settings"><code>bringup</code></a></td>
+<td style="text-align: left;"><code>bringup</code></td>
 <td style="text-align: left;"><code>compose.yaml</code></td>
-<td style="text-align: left;">The name of the service, which says in which container</td>
+<td style="text-align: left;">Selects the running container for the <code>bringup</code> service</td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/entrypoint.sh"><code>/entrypoint.sh</code></a></td>
@@ -6318,17 +6344,18 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 </tr>
 </tbody>
 </table>
-<p>The command has to name <code>/entrypoint.sh</code>. Docker runs this script by itself only for the container's main process, each time the container starts. For a process that <code>exec</code> adds later, Docker doesn't run the script. Without the script, ROS isn't loaded, and the command isn't found:</p>
+<p>Use <code>/entrypoint.sh</code> after <code>exec bringup</code> to load ROS and the workspace for that process. Docker runs the script automatically for the container's main process. A process started with <code>exec</code> skips that step. Without the script, <code>rostopic list</code> can fail with this error.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code>exec: "rostopic": executable file not found in $PATH
 </code></pre></div></td></tr></tbody></table></div>
 <p>What works on the robot this way, and what doesn't:</p>
 <ul>
 <li><strong>Works:</strong> <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostopic"><code>rostopic</code></a>, <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosnode"><code>rosnode</code></a>, <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosparam"><code>rosparam</code></a>, <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosservice"><code>rosservice</code></a> and <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosbag"><code>rosbag</code></a>, and both ways to <a href="#drive">drive</a>, each after <code>docker compose exec bringup /entrypoint.sh</code>.</li>
-<li><strong>Doesn't work:</strong> <a href="#all-nodes-messages-live">rqt_console</a> and the other <a href="https://github.com/ros-visualization/rqt/tree/0.5.5">rqt</a> tools. They aren't in the robot's Docker image, and the Raspberry Pi has no screen.</li>
+<li><strong>Doesn't work:</strong> <a href="#live-diagnostic-logs">rqt_console</a> and the other <a href="https://github.com/ros-visualization/rqt/tree/0.5.5">rqt</a> tools. They aren't in the robot's Docker image, and the Raspberry Pi has no screen.</li>
 <li><strong>A shell:</strong> <code>docker compose exec bringup /entrypoint.sh bash</code> opens a shell in the container, with ROS loaded.</li>
 </ul>
 <h3 id="without-any-pc">Without any PC</h3>
-<p>The robot also runs without a PC and without <a href="#the-ros-master"><code>roscore</code></a>. All three steps run on the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>:</p>
+<p>The Raspberry Pi can run the bringup with its own <a href="#the-ros-master">ROS master</a>. Before the first start, complete the <a href="#start">firmware, USB and device checks</a>. Run these steps on the Raspberry Pi in <code>~/diffbot/.docker/robot</code>. For an older clone, <a href="../versions/#before-you-choose-an-image">update and check both Compose files</a> first.</p>
+<p>If you plan to disconnect the Pi, arrange local terminal access before disconnecting. An SSH session needs the network. Finish steps 1 to 3 before disconnecting and start the robot only in step 4.</p>
 <ol>
 <li>
 <p>Stop the robot's containers, the lidar included, before you change the settings:</p>
@@ -6337,55 +6364,62 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <p>Without this step, a lidar container from an earlier start stays. Compose doesn't stop that container once the lidar profile is gone from the settings.</p>
 </li>
 <li>
-<p>Remove two lines from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>: <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a> and <a href="../setup/#all-settings"><code>COMPOSE_PROFILES=lidar</code></a>.</p>
-<ul>
-<li><strong>Without <code>ROS_MASTER_URI</code>:</strong> <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> starts a ROS master in the bringup container when the bringup starts (<a href="#the-ros-master">The ROS master</a>).</li>
-<li><strong>Without the lidar, for now:</strong> started together, the bringup and the lidar container can each start a ROS master, and one of the two containers can then stop. In our test without hardware, one container stopped in each of three starts.</li>
-<li><strong>Variables of the shell:</strong> a variable with one of these two names in the Raspberry Pi's shell still wins over <code>.env</code> (<a href="../setup/#when-compose-reads-env">When Compose reads <code>.env</code></a>). Remove such a variable too.</li>
-<li><strong>Without a network:</strong> if the Raspberry Pi isn't connected to your network, remove <a href="../setup/#all-settings"><code>ROS_IP</code></a> as well. The Raspberry Pi doesn't have that address then, and roslaunch stops with <em>Unable to contact my own server</em>. Download the robot's Docker image while the Raspberry Pi still has its internet connection: <code>docker compose pull</code>. Without the image, the start stops, because it can't reach the registry.</li>
-</ul>
+<p>Remove <a href="../setup/#all-settings"><code>ROS_MASTER_URI</code></a> and <code>COMPOSE_PROFILES</code> from <a href="../setup/#when-compose-reads-env"><code>.env</code></a>. Run <code>unset ROS_MASTER_URI COMPOSE_PROFILES</code> in the Pi's shell.</p>
+<p>Before disconnecting, also remove <code>ROS_IP</code> and <code>ROS_HOSTNAME</code> from <code>.env</code> and run <code>unset ROS_IP ROS_HOSTNAME</code>. An old IP address or a hostname that stops resolving can make roslaunch stop with <em>Unable to contact my own server</em>.</p>
+<p>Check <code>docker compose config</code>. Look for <code>bringup</code> alone under <code>services</code>. Under <code>bringup</code> → <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L35-L38"><code>environment</code></a>, <code>ROS_MASTER_URI</code> must be absent or <code>null</code>. For a disconnected Pi, <code>ROS_IP</code> and <code>ROS_HOSTNAME</code> must also be absent or <code>null</code>. Under <code>command</code>, check that <code>model:=remo</code> or <code>model:=diffbot</code> <a href="../setup/#9-settings">matches your robot</a>.</p>
+<p><a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> starts a master in the bringup container. With the lidar profile enabled, both containers can try to start a master. In a <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/README.md#L40">test without hardware</a>, one container stopped in each of three starts.</p>
 </li>
 <li>
-<p>Start the bringup:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d</span>
+<p>Prepare the image while still connected. For your own build, select the local image with only steps 1 and 2 of <a href="../versions/#start-your-own-build">Start your own build</a>. Leave the containers stopped.</p>
+<p>On the Pi, run <code>docker compose config --images</code>. With only <code>bringup</code> enabled, expect one line. Check the full registry name and tag or digest for a published image, or <code>diffbot-robot:local</code> for your own build. If the name differs, correct <code>ROBOT_IMAGE</code> in <code>.env</code>, run <code>unset ROBOT_IMAGE</code> in the same shell and check again.</p>
+<p>The name alone doesn't tell you whether the Pi has a copy. Run <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.github/workflows/robot_container.yml#L120"><code>docker image inspect &lt;image&gt;</code></a>, replacing <code>&lt;image&gt;</code> with that full name. Check that <code>Os</code> is <code>linux</code> and <code>Architecture</code> is <code>arm64</code>. You can reuse a matching copy.</p>
+<ul>
+<li><strong>Published image:</strong> if Docker reports that the image is missing or you want an update, run <code>docker compose pull --policy always</code> and wait for the download to succeed.</li>
+<li><strong>Local image:</strong> if the image is missing, <a href="../versions/#your-own-build">build or transfer the image</a>. After the build or transfer, repeat only steps 1 and 2 of Start your own build. Skip the registry pull.</li>
+</ul>
+<p>After a download, build or transfer, repeat the name and platform checks. Resolve any other errors or platform mismatches before disconnecting.</p>
+</li>
+<li>
+<p>In the shell that will start the robot, repeat the checks from step 2 with <code>docker compose config</code> and check that <code>docker compose config --images</code> prints the name you verified in step 3. Repeat both checks after any new login. Clear conflicting exports and check again. Once all settings and names match, start the bringup without a download.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose up -d --pull never</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>docker compose ps -a</code> then lists the bringup as <code>Up</code>. The bringup's output shows <code>ROS_MASTER_URI=http://localhost:11311</code>: the ROS master runs in the bringup container.</p>
+<p>Look for <code>bringup</code> alone with status <code>Up</code> in <code>docker compose ps -a</code>. The bringup's output should show <code>ROS_MASTER_URI=http://localhost:11311</code>.</p>
 </li>
 </ol>
 <h2 id="logs">Logs</h2>
-<p>The robot's messages end up in three places:</p>
+<p>These diagnostic logs help you trace problems with the robot's nodes. To record sensor data, use <a href="../../../packages/imu/noise-at-rest/#record-the-imu-at-rest">rosbag</a>.</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: left;">Place</th>
 <th style="text-align: left;">What the place holds</th>
-<th style="text-align: left;">How long that stays</th>
+<th style="text-align: left;">Retention or location</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align: left;"><a href="#what-the-containers-print">The containers' output</a></td>
 <td style="text-align: left;">What the bringup and the lidar driver print</td>
-<td style="text-align: left;">Until <code>docker compose down</code></td>
+<td style="text-align: left;">Docker rotates the output and discards the remaining files when the container is removed or recreated</td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="#ross-log-files">ROS's log files</a></td>
-<td style="text-align: left;">A file for <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> and for each node</td>
+<td style="text-align: left;">Diagnostic output from <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> and individual nodes</td>
 <td style="text-align: left;">Until you delete them</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="#all-nodes-messages-live">The node <code>rosout</code></a></td>
-<td style="text-align: left;">All nodes' messages, live, and in the file <a href="#all-nodes-messages-live"><code>rosout.log</code></a></td>
-<td style="text-align: left;">The file stays until you delete it</td>
+<td style="text-align: left;"><a href="#live-diagnostic-logs">The node <code>rosout</code></a></td>
+<td style="text-align: left;">Log messages sent by ROS nodes</td>
+<td style="text-align: left;">The machine running the ROS master stores <code>rosout.log</code></td>
 </tr>
 </tbody>
 </table>
 <h3 id="what-the-containers-print">What the containers print</h3>
-<p>Docker keeps what each container prints on the Raspberry Pi, at most 100 MB per container, until <code>docker compose down</code> removes the containers. <code>docker compose logs</code> shows this output, as in <a href="#2-the-containers-output-shows-no-error">Check</a>. To read only the bringup's output again, on the Raspberry Pi:</p>
+<p>Docker's <a href="../setup/#how-composeyaml-uses-the-settings">local logging driver</a> rotates each container's output. When the file limit is reached, Docker removes the oldest file to make room for a new one. Removing or recreating a container discards the rest of that container's output. <a href="#2-the-containers-output-shows-no-error"><code>docker compose logs</code></a> shows the output still available. Run this command on the Raspberry Pi to read just the bringup's output.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose logs bringup</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="ross-log-files">ROS's log files</h3>
-<p><a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> and each node also write a log file. Inside a container, ROS writes them to the folder <code>/home/ros/.ros/log</code>. The folder <code>/home/ros/.ros</code> isn't the container's own. Docker mounts the Raspberry Pi's folder <code>~/robot-data</code> there: that folder appears inside the container at the path <code>/home/ros/.ros</code> (<a href="https://docs.docker.com/engine/storage/bind-mounts/">Docker's page on bind mounts</a>). So what a container writes there is written into <code>~/robot-data</code>, on the Raspberry Pi's SD card. These lines of <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L39-L46"><code>compose.yaml</code></a> mount the folder:</p>
+<p><a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> and the nodes also write files under <code>/home/ros/.ros/log</code> inside the containers. A <a href="https://docs.docker.com/engine/storage/bind-mounts/">bind mount</a> makes a Raspberry Pi folder available as <code>/home/ros/.ros</code>. The files survive container removal and recreation. In <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L39-L46"><code>compose.yaml</code></a>, compare the host folder with its path inside the containers.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">compose.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">39</span>
 <span class="normal">40</span>
 <span class="normal">41</span>
@@ -6403,23 +6437,23 @@ bringup-1  | [INFO] [1793227441.364928]: Connecting to /dev/ttyACM0 at 115200 ba
 <span class="w">      </span><span class="nt">create_host_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L43"><code>source</code></a></strong> (line 43): the folder on the Raspberry Pi. The folder is <code>~/robot-data</code>, unless <a href="../setup/#all-settings"><code>ROBOT_DATA</code></a> in <a href="../setup/#when-compose-reads-env"><code>.env</code></a> names another one.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L44"><code>target</code></a></strong> (line 44): the path inside the container. The path is the folder <code>.ros</code> in the home folder of the container's user <code>ros</code>. ROS writes its log files into the folder <code>log</code> below <code>.ros</code>.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L46"><code>create_host_path: false</code></a></strong> (line 46): Docker doesn't create a missing folder, for the reason in the comment. <a href="../setup/#8-the-folder-for-logs">Step 8</a> of the setup creates the folder.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L43"><code>source</code></a> (line 43):</strong> the Raspberry Pi folder, <code>~/robot-data</code> by default. <a href="../setup/#all-settings"><code>ROBOT_DATA</code></a> in the shell or <a href="../setup/#when-compose-reads-env"><code>.env</code></a> can select another folder.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L44"><code>target</code></a> (line 44):</strong> the path inside the container. The path is the folder <code>.ros</code> in the home folder of the container's user <code>ros</code>. ROS writes its log files into the folder <code>log</code> below <code>.ros</code>.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L46"><code>create_host_path: false</code></a> (line 46):</strong> Docker doesn't create a missing folder, for the reason in the comment. <a href="../setup/#8-the-folder-for-logs">Step 8</a> of the setup creates the folder.</li>
 </ul>
-<p>So the log files are in <code>~/robot-data/log</code> on the Raspberry Pi. A container's own files are deleted with the container, at <code>docker compose down</code>. The files in the mounted folder stay.</p>
-<p>The files of one run are in one folder. ROS names the folder after the run's ID, which is set when the ROS master starts. So all starts of the robot under one <a href="#the-ros-master"><code>roscore</code></a> write into the same folder. To find the newest folder, on the Raspberry Pi:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">ls -dt ~/robot-data/log/*/ | head -1</span>
+<p>On the Raspberry Pi, find the <code>source</code> for the target <code>/home/ros/.ros</code> under <code>bringup</code> → <code>volumes</code> in <code>docker compose config</code>. Use the same shell and settings as at startup. Use that resolved host folder in both commands below. The example uses <code>/srv/my data</code>. Keep the quotes around paths with spaces.</p>
+<p>Launches using the same running <a href="#the-ros-master"><code>roscore</code></a> share a run ID. Look for a directory with that ID under each machine's own ROS log folder. On the Raspberry Pi, list the run folders with the most recently modified first.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">ls -dt "/srv/my data/log/"*/</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>To read the files on your PC, copy that folder. On the PC, with the folder's name for <code>&lt;folder&gt;</code>:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">scp -r &lt;user&gt;@&lt;robot-ip&gt;:robot-data/log/&lt;folder&gt; robot-logs</span>
+<p>The listing shows full paths. Choose the run you want and skip the <code>latest</code> link. Copy only the final directory name, without the trailing slash, as the run ID. On the PC, substitute that ID for <code>&lt;folder&gt;</code> and use the Raspberry Pi's user name and address to copy the logs.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">scp -r "&lt;user&gt;@&lt;robot-ip&gt;:/srv/my data/log/&lt;folder&gt;" robot-logs</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>ROS also keeps a link named <code>latest</code> to the newest folder. The link only works inside the container, because the link holds the path <code>/home/ros/.ros/log</code>, which the Raspberry Pi doesn't have.</p>
-<h3 id="all-nodes-messages-live">All nodes' messages, live</h3>
-<p>Each node also sends its messages to the node <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout"><code>rosout</code></a>. <code>rosout</code> starts together with the ROS master and collects the messages of all nodes, on the robot and on the PC. <a href="https://github.com/ros-visualization/rqt_console/tree/0.4.14">rqt_console</a> shows them live in a window, with filters by node and by severity. rqt_console runs where the screen is. On your PC, in the dev container:</p>
+<p>Inside the container, <code>latest</code> links to the newest run folder. The link uses the container path under <code>/home/ros/.ros/log</code>, which may have no counterpart on the host. Use the run ID when copying from the Raspberry Pi.</p>
+<h3 id="live-diagnostic-logs">Live diagnostic logs</h3>
+<p>The node <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout"><code>rosout</code></a> starts with the ROS master and collects log messages sent by ROS nodes on the robot and the PC. In the PC's dev container, run <a href="https://github.com/ros-visualization/rqt_console/tree/0.4.14"><code>rqt_console</code></a> to view the messages live and filter by node or severity.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rqt_console</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>rosout</code> also writes the messages to the file <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout/rosout.cpp#L73"><code>rosout.log</code></a>, in the run's log folder on the computer where the ROS master runs. With the ROS master on your PC, that folder is below <code>~/.ros/log</code> in the dev container, not in the robot's <code>~/robot-data/log</code>.</p>
+<p>The machine running the ROS master stores <a href="https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosout/rosout.cpp#L73"><code>rosout.log</code></a> in the run's log folder. With the master on your PC, look under <code>~/.ros/log</code> in the dev container. With the master in the bringup container, look in the <a href="#ross-log-files">mounted log folder</a> on the Raspberry Pi.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->

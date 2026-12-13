@@ -5244,6 +5244,8 @@
       
         
       
+        
+      
     
     
     
@@ -5313,6 +5315,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-robot-image-tags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Robot image tags
   
 
     
@@ -5728,49 +5758,51 @@
 </div>
 <p>The screenshots show Raspberry Pi Imager 2.0.12 with example settings. Use your own SD card, time zone, network and credentials. <a href="https://ubuntu.com/tutorials/how-to-install-ubuntu-on-your-raspberry-pi">Ubuntu's guide</a> shows the same steps.</p>
 <h2 id="2-first-login-and-updates">2. First login and updates</h2>
-<p>The first boot takes a few minutes, while Ubuntu applies Imager's settings. Then find the Raspberry Pi's IP address in your router's list of devices. The Raspberry Pi gets its address from the router by DHCP. When it asks for an address, it also sends its hostname (<a href="https://manpages.ubuntu.com/manpages/noble/man5/systemd.network.5.html"><code>SendHostname=</code></a>, on by default). So the router lists it under that name. Then log in from your PC, with the user name from Imager and that address:</p>
+<p>The first boot can take a few minutes while Ubuntu applies Imager's settings. The Raspberry Pi requests an IP address from the router over DHCP. By default, the Pi sends its hostname with the request (<a href="https://manpages.ubuntu.com/manpages/noble/man5/systemd.network.5.html"><code>SendHostname=</code></a>). Look for that name in the router's device list.</p>
+<p>If the router omits the hostname, look for the hardware address (MAC address) of the Pi's network adapter in the list. If you don't know the MAC address or can't match it to an entry, check the IP address in a local terminal on the Pi before using SSH. Run <code>ip -4 address show scope global</code> and find the adapter connected to your router. Use the address between <code>inet</code> and the slash.</p>
+<p>From your PC, log in with the user name from Imager and the Pi's IP address.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">ssh &lt;user&gt;@&lt;robot-ip&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>For example <code>ssh robot@192.168.1.20</code>. Once the first boot has finished, <code>ssh robot@remo.local</code> works too, with your hostname, from PCs that look up <code>.local</code> names (<em>Names instead of addresses</em> in <a href="#3-fixed-ip-addresses">step 3</a>).</p>
-<p>All further steps run in this SSH session, on the Raspberry Pi. Wait until the first-boot setup has finished, then install the current updates and restart:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
-<span class="normal">2</span>
-<span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cloud-init status --wait</span>
-<span class="go">sudo apt update &amp;&amp; sudo apt full-upgrade</span>
-<span class="go">sudo reboot</span>
+<p>For example, run <code>ssh robot@192.168.1.20</code>. Once Avahi is running on the Pi, a PC that can look up <code>.local</code> names can also use the hostname, for example <code>ssh robot@remo.local</code> (<em>Names instead of addresses</em> in <a href="#3-fixed-ip-addresses">step 3</a>).</p>
+<p>On the Raspberry Pi, <a href="https://cloudinit.readthedocs.io/en/latest/reference/cli.html#status">cloud-init</a> applies Imager's settings for the hostname, user, Wi-Fi and SSH. In your SSH session, run this command on its own to wait for first-boot setup to finish.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cloud-init status --wait</span>
 </code></pre></div></td></tr></tbody></table></div>
-<ul>
-<li><strong><code>cloud-init status --wait</code>:</strong> <a href="https://cloudinit.readthedocs.io/en/latest/reference/cli.html#status">cloud-init</a> is the tool that applies Imager's settings on the first boot: the hostname, the user, Wi-Fi and SSH. It also installs Avahi (<a href="#3-fixed-ip-addresses">step 3</a>), so it may still be installing packages when you log in. The command returns when cloud-init is done. If the Raspberry Pi had no network at its first boot, cloud-init couldn't install Avahi, and the command ends with <code>status: error</code>. Install Avahi yourself then, once the network works: <code>sudo apt install avahi-daemon</code>.</li>
-<li><strong><code>sudo apt update &amp;&amp; sudo apt full-upgrade</code>:</strong> the system on the SD card is as old as the Ubuntu image that Imager wrote. <code>apt update</code> fetches the lists of available packages, and <code>apt full-upgrade</code> installs all updates published since, the Linux kernel included. Ubuntu installs security updates by itself, once a day (<a href="https://ubuntu.com/server/docs/how-to/software/automatic-updates/">automatic updates</a>). All other updates, such as bug fixes, come only with this command, so run it from time to time.</li>
-<li><strong><code>sudo reboot</code>:</strong> restarts the Raspberry Pi, so that it runs the new kernel. After the restart, log in again.</li>
-</ul>
-<p>To check that the Raspberry Pi runs the new kernel, compare these two after the restart:</p>
+<p>Check the result. Run <code>cloud-init status --long</code> to see any errors and investigate any failed task. If Avahi is missing, connect the Pi to the network and run <code>sudo apt install avahi-daemon</code>.</p>
+<p>Once setup has finished successfully, update the packages. The first command fetches the package lists. If that succeeds, the second applies available updates, which can include a new kernel.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">sudo apt update &amp;&amp; sudo apt full-upgrade</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>After the update succeeds, reboot the Raspberry Pi to load any newly installed kernel. The reboot closes the SSH session.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">sudo reboot</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Check for updates periodically even with Ubuntu's <a href="https://ubuntu.com/server/docs/how-to/software/automatic-updates/">automatic security updates</a> enabled.</p>
+<p>Once you have logged in again over SSH, run these two commands on the Raspberry Pi to check the kernel version.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">uname -r</span>
 <span class="go">dpkg-query -W linux-image-raspi</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>uname -r</code> shows the kernel that runs, for example <code>6.8.0-1064-raspi</code>. <code>dpkg-query</code> shows the newest installed version of Ubuntu's kernel for the Raspberry Pi, for example <code>6.8.0-1064.68</code>. The first part, <code>6.8.0-1064</code>, must be the same in both. When an update needs a restart, Ubuntu's login message says <em>System restart required</em> until you restart.</p>
+<p><code>uname -r</code> shows the running kernel, for example <code>6.8.0-1064-raspi</code>. <code>dpkg-query -W linux-image-raspi</code> shows the installed version of the Raspberry Pi kernel metapackage, for example <code>6.8.0-1064.68</code>. In these examples, compare the shared <code>6.8.0-1064</code> portion.</p>
 <h2 id="3-fixed-ip-addresses">3. Fixed IP addresses</h2>
-<p>ROS on the robot and on your PC find each other by IP address. Two settings hold the addresses, on both machines:</p>
-<ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L13-L16"><code>ROS_MASTER_URI</code></a>:</strong> where the ROS master runs. That's usually your PC, where you start <a href="../usage/#the-ros-master"><code>roscore</code></a>. Both machines get the same value: <code>http://</code>, the PC's address and <code>11311</code>, the master's port.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L17"><code>ROS_IP</code></a>:</strong> the machine's own address. The Raspberry Pi gets its own, and the PC its own. ROS tells the other machine to reach this machine's nodes at this address.</li>
-</ul>
-<p>With this page's example addresses, <code>192.168.1.10</code> for the PC and <code>192.168.1.20</code> for the Raspberry Pi, the Raspberry Pi gets in its <a href="#9-settings">settings</a>:</p>
+<p>With the <a href="../usage/#the-ros-master">ROS master on your PC</a>, both machines use the same <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L13-L16"><code>ROS_MASTER_URI</code></a>, for example <code>http://192.168.1.10:11311</code>. Each machine advertises its own address in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L17"><code>ROS_IP</code></a> so the other machine can reach its nodes.</p>
+<p>In this example, the PC's address is <code>192.168.1.10</code> and the Raspberry Pi's is <code>192.168.1.20</code>. In <a href="#9-settings">step 9</a>, put the following values in the Pi's <a href="#when-compose-reads-env"><code>.env</code> file</a>, using your own addresses.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">Raspberry Pi: .docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nv">ROS_MASTER_URI</span><span class="o">=</span>http://192.168.1.10:11311
 <span class="nv">ROS_IP</span><span class="o">=</span><span class="m">192</span>.168.1.20
 </code></pre></div></td></tr></tbody></table></div>
-<p>In the PC's dev container, export the PC's network settings, as in <a href="../../ros-network-setup/">ROS Network Setup</a>:</p>
+<p>In the PC's dev container, clear <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME"><code>ROS_HOSTNAME</code></a> before exporting the two settings for this IP setup. Use your PC's address in both lines that start with <code>export</code> (<a href="../../ros-network-setup/">ROS Network Setup</a>).</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">PC: in the dev container</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
-<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">ROS_MASTER_URI</span><span class="o">=</span>http://192.168.1.10:11311
+<span class="normal">2</span>
+<span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nb">unset</span><span class="w"> </span>ROS_HOSTNAME
+<span class="nb">export</span><span class="w"> </span><span class="nv">ROS_MASTER_URI</span><span class="o">=</span>http://192.168.1.10:11311
 <span class="nb">export</span><span class="w"> </span><span class="nv">ROS_IP</span><span class="o">=</span><span class="m">192</span>.168.1.10
 </code></pre></div></td></tr></tbody></table></div>
-<p>So neither address may change. Give both machines a fixed address in your router: most routers call this a <em>DHCP reservation</em> or <em>static lease</em>. ROS's own pages explain the two variables, <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI"><code>ROS_MASTER_URI</code></a> and <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME"><code>ROS_IP</code></a>, and how to check the network (<a href="https://wiki.ros.org/ROS/NetworkSetup">ROS/NetworkSetup</a>).</p>
+<p>These settings apply to the current shell and the programs it starts. Set them in every shell that runs ROS, including the one running <code>roscore</code>. Check the two values with <code>echo "$ROS_MASTER_URI $ROS_IP"</code>. Without <code>ROS_IP</code>, a PC node can announce an address the robot can't reach. The robot may then list the PC's topics without receiving messages.</p>
+<p>For new interactive Bash shells, add all three commands to the dev container's <a href="../../../development/dev-container-internals/#creating-the-container"><code>~/.bashrc</code></a>. Check the settings again after recreating the container.</p>
+<p>To keep the addresses stable, reserve both in your router. Most routers call this a <em>DHCP reservation</em> or <em>static lease</em>. If the PC's address changes, update <code>ROS_MASTER_URI</code> on both machines. When either address changes, update <code>ROS_IP</code> on the machine whose address changed. ROS's own pages explain <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI"><code>ROS_MASTER_URI</code></a>, <code>ROS_IP</code>, <code>ROS_HOSTNAME</code> and how to check the network (<a href="https://wiki.ros.org/ROS/NetworkSetup">ROS/NetworkSetup</a>).</p>
 <div class="admonition info">
 <p class="admonition-title">Names instead of addresses</p>
-<p>In step 2, cloud-init also installed Avahi, a service that announces the Raspberry Pi's name on the network as <code>remo.local</code>, with your hostname. So <code>ssh robot@remo.local</code> works from PCs that look up these names, as Ubuntu Desktop and macOS do.</p>
-<p>ROS uses the IP addresses anyway, because the robot containers and the dev container can't look up <code>.local</code> names. A program looks up a name through the system's C library, which asks the sources listed in <a href="https://manpages.ubuntu.com/manpages/noble/man5/nsswitch.conf.5.html"><code>/etc/nsswitch.conf</code></a>. In the containers, these are only the file <code>/etc/hosts</code> and DNS servers, such as your router. <code>.local</code> names aren't in DNS: the device with that name answers for it itself, when asked over <a href="https://www.rfc-editor.org/rfc/rfc6762">multicast DNS</a> (mDNS). On Ubuntu Desktop, the package <a href="https://github.com/avahi/nss-mdns"><code>libnss-mdns</code></a> adds mDNS to that list, and asks Avahi. The container images have neither. Adding them would mean changing both images and running Avahi on your PC too, so this page uses IP addresses.</p>
+<p>Avahi announces the Raspberry Pi's hostname on the network. For example, if the hostname is <code>remo</code> and Avahi is running, try <code>ssh robot@remo.local</code> from a PC that can look up <code>.local</code> names, such as a PC running Ubuntu Desktop or macOS.</p>
+<p>SSH on the PC may find <code>remo.local</code> even when the ROS containers cannot. This example uses IP addresses for ROS.</p>
+<p>Each system's <a href="https://manpages.ubuntu.com/manpages/noble/man5/nsswitch.conf.5.html"><code>/etc/nsswitch.conf</code></a> lists the sources used to look up names. For example, on Ubuntu Desktop, <a href="https://github.com/avahi/nss-mdns"><code>libnss-mdns</code></a> lets programs ask Avahi to look up <code>.local</code> names over <a href="https://www.rfc-editor.org/rfc/rfc6762">multicast DNS</a> (mDNS). A container that checks only <code>/etc/hosts</code> and the router's DNS server can miss a name announced this way.</p>
 </div>
 <h2 id="4-the-clock">4. The clock</h2>
 <p>ROS compares time stamps from the robot and the PC, for example to match a lidar scan with the robot's pose, so both clocks have to be right. The Raspberry Pi 4 has no battery-backed clock: after switching it on, its time is wrong until it has synchronized over the network. Check on the Raspberry Pi:</p>
@@ -5866,21 +5898,25 @@
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cd ~</span>
 <span class="go">git clone https://github.com/ros-mobile-robots/diffbot.git</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Git is already installed on Ubuntu Server. Cloning needs no GitHub account and no Git settings: your name, email and editor only matter when you commit changes (<a href="../../../getting-started/git-and-github/">Git and GitHub</a>). The robot's Docker files are in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot"><code>.docker/robot</code></a>. The Raspberry Pi needs the repository for them: <a href="./#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>, the settings template and the udev rules. The robot's packages come compiled in the image, so the clone's package code is only used if you build the image yourself. The dot at the start of the folder name hides it from a plain <code>ls</code>, like <code>.github</code>. In this repository, it marks folders for tools, apart from the ROS packages. It's not Docker's own settings folder <code>~/.docker</code>.</p>
-<p>After the next steps, the robot's files are in these places on the Raspberry Pi:</p>
+<p>Git is already installed on Ubuntu Server. Cloning the public repository needs no GitHub account or Git identity (<a href="../../../getting-started/git-and-github/">Git and GitHub</a>). The clone's hidden <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot"><code>.docker/robot</code></a> folder contains the run file <a href="#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>, the build file <a href="../versions/#on-the-raspberry-pi"><code>compose.build.yaml</code></a>, the settings template and the <a href="#7-stable-device-names">device rules</a>. Use <code>ls -a</code> in the clone to see hidden entries. The image contains the compiled packages. You need the clone's package sources only for your own build.</p>
+<p>With the example user <code>robot</code> and the default data folder, the next steps give you this layout on the Raspberry Pi.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
 <span class="normal">4</span>
 <span class="normal">5</span>
 <span class="normal">6</span>
-<span class="normal">7</span></pre></div></td><td class="code"><div><pre><span></span><code>/home/robot/              your home folder (user robot)
-├── diffbot/              the diffbot repository
+<span class="normal">7</span>
+<span class="normal">8</span>
+<span class="normal">9</span></pre></div></td><td class="code"><div><pre><span></span><code>/home/robot/                        your home folder
+├── diffbot/                        the diffbot repository
 │   └── .docker/robot/
-│       ├── compose.yaml  the containers
-│       ├── env.example   the settings template
-│       └── .env          your settings
-└── robot-data/           ROS logs (step 8)
+│       ├── compose.yaml            run the containers
+│       ├── compose.build.yaml      build your own image
+│       ├── 99-diffbot-robot.rules  device rules
+│       ├── env.example             the settings template
+│       └── .env                    your settings
+└── robot-data/                     ROS logs and recordings (step 8)
 </code></pre></div></td></tr></tbody></table></div>
 <p><a href="./#when-compose-reads-env"><code>.env</code></a> is a copy of <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example"><code>env.example</code></a> with your <a href="#9-settings">settings</a>. Inside the containers, the user is <code>ros</code>, with a home folder of its own. The robot's ROS packages are built into the image, so every container started from it has them, in the workspace <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/Dockerfile#L68"><code>catkin_ws</code></a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
@@ -5897,40 +5933,47 @@
 └── .ros/                 ~/robot-data from the Raspberry Pi (step 8)
     └── log/              ROS's log files
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="../image/#how-the-image-is-built">Image and Tests</a> explains how the workspace gets into the image. <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L41-L46"><code>.ros</code></a> isn't part of the image: Compose mounts the Raspberry Pi's folder <code>~/robot-data</code> there, so the logs stay on the Raspberry Pi when the containers are removed.</p>
+<p><a href="../image/#how-the-image-is-built">Image and Tests</a> explains how the workspace gets into the image. Compose <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L41-L46">mounts the host data folder</a> at <code>/home/ros/.ros</code> in each container. By default, the logs stay in <code>~/robot-data</code> on the Raspberry Pi when you remove the containers.</p>
 <h2 id="7-stable-device-names">7. Stable device names</h2>
-<p>The Linux kernel numbers serial devices in the order they appear, so the Teensy isn't always <code>/dev/ttyACM0</code>. <a href="https://manpages.ubuntu.com/manpages/noble/en/man7/udev.7.html">udev</a>, the service that creates the device files, can add fixed names by rules. The repository's <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/99-diffbot-robot.rules">rules</a> name the Teensy <code>/dev/teensy</code> and the lidar <code>/dev/rplidar</code>, recognized by their USB vendor and product IDs. Install the rules and check the names, on the Raspberry Pi:</p>
+<p>The Linux kernel numbers serial devices in the order they appear, so the Teensy isn't always <code>/dev/ttyACM0</code>. <a href="https://manpages.ubuntu.com/manpages/noble/en/man7/udev.7.html">udev</a>, the service that creates the device files, can add fixed names by rules. The repository's <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/99-diffbot-robot.rules">rules</a> match USB vendor and product IDs and create two links, <code>/dev/teensy</code> for the Teensy and <code>/dev/rplidar</code> for the lidar. Run these commands on the Raspberry Pi to install the rules.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
-<span class="normal">3</span>
-<span class="normal">4</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">sudo cp ~/diffbot/.docker/robot/99-diffbot-robot.rules /etc/udev/rules.d/</span>
+<span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">sudo cp ~/diffbot/.docker/robot/99-diffbot-robot.rules /etc/udev/rules.d/</span>
 <span class="go">sudo udevadm control --reload-rules</span>
 <span class="go">sudo udevadm trigger</span>
-<span class="go">ls -l /dev/teensy /dev/rplidar</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ol>
-<li><code>cp</code> installs the rules where udev reads them. The number <code>99</code> makes them come after the system's own rules.</li>
+<li><code>cp</code> installs the rules where udev reads them. The <code>99-</code> prefix puts these rules late in the filename order.</li>
 <li><code>udevadm control --reload-rules</code> makes udev read its rule files again (<a href="https://manpages.ubuntu.com/manpages/noble/en/man8/udevadm.8.html">udevadm</a>).</li>
 <li><code>udevadm trigger</code> replays the events of the devices that are already plugged in, so they get the new names without unplugging them.</li>
-<li><code>ls -l</code> shows the new names as links to the kernel's devices, for example <code>/dev/teensy -&gt; ttyACM0</code>, for the devices that are plugged in.</li>
 </ol>
+<p>After connecting the devices as described in <a href="../usage/#start">Start</a>, check the default links on the Raspberry Pi. Omit the second command without a lidar. If you set custom device paths, check the <a href="#why-dialout_gid-is-a-number">host sources shown by Compose</a> instead.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">ls -l /dev/teensy</span>
+<span class="go">ls -l /dev/rplidar</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Each name should link to a kernel device, for example <code>/dev/teensy -&gt; ttyACM0</code>.</p>
 <p><code>lsusb</code> lists the USB devices with their IDs: the Teensy is <code>16c0:0483</code>, the lidar's USB adapter <code>10c4:ea60</code>. Two devices with the same IDs need a rule with their serial number, as the <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/99-diffbot-robot.rules#L7-L8">rules file explains</a>.</p>
 <h2 id="8-the-folder-for-logs">8. The folder for logs</h2>
-<p>On the Raspberry Pi, create the folder for ROS's log files, and print your user ID:</p>
+<p>On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is <code>~/robot-data</code>. If the path already exists, inspect it with <code>ls -ldn ~/robot-data</code>. For a shared folder or a symbolic link, choose a new dedicated path. For a custom folder, replace <code>~/robot-data</code> in the first two commands and in the permission checks with the folder's absolute path. If it contains spaces, quote the whole path, for example <code>"/srv/my data"</code> or <code>"/srv/my data/log"</code>. The third shows your user ID.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
-<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">mkdir -p ~/robot-data</span>
+<span class="normal">2</span>
+<span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">mkdir -p ~/robot-data</span>
+<span class="go">ls -ldn ~/robot-data</span>
 <span class="go">id -u</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The containers write ROS's log files into this folder. Inside the container, they run as the user <code>ros</code> with the user ID (UID) 1000, so the folder must be writable for UID 1000. The first user on Ubuntu, the one from Imager, usually has that ID, which <code>id -u</code> shows. If it shows another number, give the folder to UID 1000: <code>sudo chown 1000:1000 ~/robot-data</code>.</p>
+<p>Check the owner and permissions that <code>ls -ldn</code> shows. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/Dockerfile#L49-L56">container user <code>ros</code></a> has user ID (UID) 1000. UID 1000 must be able to enter the folder and write to it, even if <code>id -u</code> prints <code>1000</code>.</p>
+<p>For permission changes or an existing <code>log</code> directory, follow <strong>only steps 2 and 3</strong> of the <a href="../troubleshooting/#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog">folder permission checks</a>. Continue with <a href="#9-settings">step 9</a> before starting any containers.</p>
 <h2 id="9-settings">9. Settings</h2>
-<p>The settings are in the file <a href="./#when-compose-reads-env"><code>.env</code></a> in the folder <code>~/diffbot/.docker/robot</code>, next to <a href="./#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>. Create it from the template <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example"><code>env.example</code></a>, which explains each setting, and edit it, on the Raspberry Pi:</p>
+<p>On the Raspberry Pi, edit <a href="#when-compose-reads-env"><code>.env</code></a> next to <a href="#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>. Copy the template <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example"><code>env.example</code></a> only when creating <code>.env</code> for the first time. The following commands keep any existing settings and open the file for editing.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">cd ~/diffbot/.docker/robot</span>
-<span class="go">cp env.example .env</span>
+<span class="go">test -e .env || cp env.example .env</span>
 <span class="go">nano .env</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>For Remo with a lidar and the ROS master on your PC, it contains, besides comments:</p>
+<p>If you chose a different folder in <a href="#8-the-folder-for-logs">step 8</a>, set <a href="#all-settings"><code>ROBOT_DATA</code></a> to its absolute path in <code>.env</code>.</p>
+<p>This example runs Remo with a lidar and the ROS master on your PC. Replace the example addresses with yours.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">.docker/robot/.env</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
@@ -5940,29 +5983,37 @@
 <span class="nv">ROS_IP</span><span class="o">=</span><span class="m">192</span>.168.1.20<span class="w"> </span><span class="c1"># (4)!</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ol>
-<li>The robot this Raspberry Pi is in: <code>remo</code> or <code>diffbot</code>. It selects the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model, the description of its links and joints, and the controller's wheel radius and separation. With the other robot's model, the controller computes the wheel speeds and the odometry with the wrong wheel geometry, and the robot's frames are the other robot's.</li>
-<li>Starts the lidar driver too. Leave this line out on a robot without a lidar, and when the ROS master runs on the Raspberry Pi instead of your PC (<a href="../usage/#without-any-pc">Without any PC</a>). To switch the lidar off later, run <code>docker compose down</code> while the line is still there, then remove it: without it, Compose doesn't stop the lidar container anymore.</li>
-<li>The PC that runs <a href="../usage/#the-ros-master"><code>roscore</code></a>: <code>http://</code> and the PC's IP address, and <code>11311</code>, the ROS master's port (<a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI"><code>ROS_MASTER_URI</code></a>).</li>
-<li>The Raspberry Pi's own IP address. ROS tells the other nodes to reach the robot's nodes at this address (<a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME"><code>ROS_IP</code></a>).</li>
+<li>Set <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L9-L11"><code>ROBOT_MODEL</code></a> to <code>remo</code> or <code>diffbot</code> to match your robot. The setting selects the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model, which describes its links and joints, and the wheel radius and separation for the controller. The wrong wheel geometry gives incorrect wheel speeds and odometry.</li>
+<li>Set <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L19-L25"><code>COMPOSE_PROFILES=lidar</code></a> only with a lidar and a PC master. To switch the lidar off later, run <code>docker compose --profile lidar down</code> first. Then remove the line and run <code>unset COMPOSE_PROFILES</code> in the Raspberry Pi's shell.</li>
+<li>Set <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI"><code>ROS_MASTER_URI</code></a> to the address of the <a href="../usage/#the-ros-master">ROS master on your PC</a>, including port 11311.</li>
+<li>Set <a href="https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME"><code>ROS_IP</code></a> to the Raspberry Pi's own IP address.</li>
 </ol>
-<p>On your PC, set <code>ROS_MASTER_URI</code> to the same value, and <code>ROS_IP</code> to the PC's own address, as in <a href="#3-fixed-ip-addresses">step 3</a>. Without <code>ROS_MASTER_URI</code>, the bringup starts its own ROS master on the robot, which is enough to check the robot alone. Leave the lidar line out then (<a href="../usage/#without-any-pc">Without any PC</a>).</p>
-<p>To check the settings, let Compose list the services that it would start. On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>:</p>
+<p>For the PC master shown above, set <code>ROS_MASTER_URI</code> to the same value in the PC's dev container. Set <code>ROS_IP</code> there to the PC's own address, as in <a href="#3-fixed-ip-addresses">step 3</a>. On the Raspberry Pi, exported settings override <code>.env</code>. For this IP setup, remove any <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L38"><code>ROS_HOSTNAME</code></a> from <code>.env</code> and run <code>unset ROS_HOSTNAME</code> in the Pi's shell.</p>
+<p>To use the Raspberry Pi's own master, remove <code>ROS_MASTER_URI</code> and <code>COMPOSE_PROFILES</code> from <code>.env</code> and run <code>unset ROS_MASTER_URI COMPOSE_PROFILES</code> on the Pi. Before disconnecting the network, clear both <code>ROS_IP</code> and <code>ROS_HOSTNAME</code> in the file and the shell too.</p>
+<p>On the Raspberry Pi, in <code>~/diffbot/.docker/robot</code>, list the services Compose would start.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">docker compose config --services</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>With the settings above, the command prints the two services:</p>
+<p>For the PC master example with the lidar enabled, expect both services.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code>bringup
 lidar
 </code></pre></div></td></tr></tbody></table></div>
-<p>Without the lidar line, it prints <a href="./#how-composeyaml-uses-the-settings"><code>bringup</code></a> alone. An error instead of the names points to the line of <code>.env</code> or <code>compose.yaml</code> that Compose can't read.</p>
-<p>The Raspberry Pi is set up now. Continue with <a href="../usage/#start">Start</a>.</p>
+<p>With the lidar profile disabled, the command prints only <code>bringup</code>. If the list differs, check <code>COMPOSE_PROFILES</code> in both the Raspberry Pi's shell and <code>.env</code>.</p>
+<p>Run <code>docker compose config</code> in the shell that will start the robot. Check these settings under <code>bringup</code>.</p>
+<ul>
+<li>Under <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L41-L46"><code>volumes</code></a>, check that the <code>source</code> for <code>/home/ros/.ros</code> is the folder you chose in step 8.</li>
+<li>Under <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L60"><code>command</code></a>, check that <code>model:=remo</code> or <code>model:=diffbot</code> matches your robot.</li>
+<li>For the PC master example, look under <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L35-L38"><code>environment</code></a> for the PC's master address in <code>ROS_MASTER_URI</code> and the Pi's own address in <code>ROS_IP</code>. <code>ROS_HOSTNAME</code> should be absent or <code>null</code>.</li>
+</ul>
+<p>Clear any conflicting exports, for example with <code>unset ROBOT_MODEL</code>, and check again.</p>
+<p>For either master, begin with the firmware, USB and device checks at the top of <a href="../usage/#start">Start</a>. If the Pi will run the master, follow <a href="../usage/#without-any-pc">Without any PC</a> after those checks. Otherwise continue with step 1 of Start.</p>
 <p>The rest of this page is reference: when Compose reads <code>.env</code>, every setting, and how <code>compose.yaml</code> uses them.</p>
 <h3 id="when-compose-reads-env">When Compose reads <code>.env</code></h3>
 <p>Neither the Raspberry Pi's shell nor the containers read <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L1-L7"><code>.env</code></a>. Docker Compose does:</p>
 <ol>
 <li><strong>Each time you run <code>docker compose</code>:</strong> in <code>~/diffbot/.docker/robot</code>, with <code>up</code>, <code>ps</code>, <code>logs</code>, <code>down</code> or any other command, Compose reads <code>.env</code> from that folder and fills its values into <a href="./#how-composeyaml-uses-the-settings"><code>compose.yaml</code></a>, wherever the file says <code>${NAME}</code> (<a href="https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/">variable interpolation</a>). <code>docker compose config</code> shows <code>compose.yaml</code> with the values filled in.</li>
 <li><strong>When <code>docker compose up</code> creates the containers:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L36"><code>ROS_MASTER_URI</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L37"><code>ROS_IP</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L38"><code>ROS_HOSTNAME</code></a> become environment variables inside them. <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch">roslaunch</a> and the nodes read them when they start, to find the ROS master and to tell the other nodes where they can be reached. The other settings stay with Compose: they choose the image, the devices, the group, the logs folder, the robot model and, with <a href="./#all-settings"><code>COMPOSE_PROFILES</code></a>, which containers run.</li>
-<li><strong>A running container keeps the values it was created with:</strong> after changing <code>.env</code>, run <code>docker compose up -d</code> again. Compose then recreates the containers whose settings changed.</li>
+<li><strong>A running container keeps the values it was created with:</strong> after changing <code>.env</code>, repeat the <a href="../usage/#all-commands">start command for your image</a>. Compose recreates the containers whose settings changed.</li>
 </ol>
 <p>A variable with the same name in the Raspberry Pi's shell wins over <code>.env</code> (<a href="https://docs.docker.com/compose/how-tos/environment-variables/envvars-precedence/">precedence</a>), for example an <code>export ROS_MASTER_URI=…</code> in <code>~/.bashrc</code>, left from a native ROS installation. <code>docker compose config --environment</code> lists the values that Compose uses.</p>
 <h3 id="all-settings">All settings</h3>
@@ -5993,7 +6044,7 @@ lidar
 <tr>
 <td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L17"><code>ROS_IP</code></a></td>
 <td style="text-align: left;">not set</td>
-<td style="text-align: left;">The robot's own IP address. <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L38"><code>ROS_HOSTNAME</code></a> with a name works too, if the PC can look up that name</td>
+<td style="text-align: left;">The robot's own IP address. If you use <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L38"><code>ROS_HOSTNAME</code></a> instead of <code>ROS_IP</code>, choose a name that resolves to the Pi from both the PC's dev container and the robot containers. <a href="../usage/#without-any-pc">Clear both before disconnecting</a></td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L27-L28"><code>TEENSY_DEVICE</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L29"><code>LIDAR_DEVICE</code></a></td>
@@ -6013,20 +6064,36 @@ lidar
 <tr>
 <td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L39-L45"><code>ROBOT_IMAGE</code></a></td>
 <td style="text-align: left;"><code>ghcr.io/ros-mobile-robots/diffbot-robot:noetic</code></td>
-<td style="text-align: left;">The name of the Docker image to run. The default is the newest published version. <a href="../versions/#versions">Versions</a> explains the name's parts and how to set one fixed version, and <a href="../versions/#your-own-build">Your own build</a> how to run an image that you built</td>
+<td style="text-align: left;">The image to run. Without an override, the first download or an explicit update gets the version most recently promoted to <a href="../versions/#versions"><code>noetic</code></a>. Later starts reuse the local copy. You can also choose a <a href="../versions/#run-one-fixed-version">fixed version</a> or <a href="../versions/#your-own-build">your own build</a></td>
 </tr>
 </tbody>
 </table>
 <h3 id="why-dialout_gid-is-a-number">Why <code>DIALOUT_GID</code> is a number</h3>
-<p>Inside the container, the user <code>ros</code> may open the Teensy's device only as a member of the group that owns it, <code>dialout</code> on Ubuntu. Docker can add a group to the container's user by name or by number. It looks a name up in the container's own list of groups. There, the same name could have another number than on the Raspberry Pi. So <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L33-L34"><code>compose.yaml</code></a> adds the Raspberry Pi's group by its number. On Ubuntu that's 20, the default. To check, on the Raspberry Pi:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">stat -Lc %g /dev/teensy</span>
+<p>Docker looks up group names inside the container, where the same name can have a different number than on the Raspberry Pi. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L33-L34">shared <code>group_add</code> setting</a> gives the user <code>ros</code> the same additional group in both services. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/env.example#L31-L33">default</a> is 20 for <code>dialout</code> on Ubuntu.</p>
+<ol>
+<li>
+<p>With the devices connected, run <code>docker compose config</code> on the Raspberry Pi in <code>~/diffbot/.docker/robot</code>. Under <a href="#how-composeyaml-uses-the-settings"><code>bringup</code></a> → <code>devices</code>, find the host <code>source</code> for the target <code>/dev/ttyACM0</code>. With the lidar profile enabled, also find the <code>source</code> for <code>/dev/ttyUSB0</code> under <code>lidar</code> → <code>devices</code>.</p>
+</li>
+<li>
+<p>Check each host path. These commands use the default paths. Omit the second command when the lidar is disabled.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">stat -Lc '%g %A' /dev/teensy</span>
+<span class="go">stat -Lc '%g %A' /dev/rplidar</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html"><code>stat</code></a> shows a file's details, and <code>%g</code> its group's number. <code>-L</code> follows the link <code>/dev/teensy</code> to the real device. Without it, <code>stat</code> shows the group of the link itself. Write the number into <a href="./#when-compose-reads-env"><code>.env</code></a>: Compose doesn't run commands in it.</p>
+<p><a href="https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html"><code>stat</code></a> follows the link with <code>-L</code> and prints the device's group number (<code>%g</code>) and permissions (<code>%A</code>). For example, in <code>crw-rw----</code>, the middle <code>rw-</code> gives the group read and write access.</p>
+</li>
+<li>
+<p>Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/99-diffbot-robot.rules#L10-L14">supplied rules</a> only create links. If needed, have the Pi's administrator correct the device rules. If the rules changed, reconnect the affected devices and repeat the <code>stat</code> checks. Changing the group number in Compose alone cannot grant missing permissions.</p>
+</li>
+<li>
+<p>Set <a href="#all-settings"><code>DIALOUT_GID</code></a> in <a href="./#when-compose-reads-env"><code>.env</code></a> to the common group number, or remove the setting if the devices use the default group. Clear any shell override with <code>unset DIALOUT_GID</code>. Check <code>group_add</code> for every enabled service with <code>docker compose config</code> before starting the containers.</p>
+</li>
+</ol>
 <h3 id="how-composeyaml-uses-the-settings">How <code>compose.yaml</code> uses the settings</h3>
-<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml"><code>compose.yaml</code></a> describes two services, <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L56-L60"><code>bringup</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L64-L70"><code>lidar</code></a>. A service is a container that Compose starts, with its image, devices and settings. What both containers share is written once, in the block <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L24-L51"><code>x-robot</code></a>, and each service takes it over with <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L57"><code>&lt;&lt;: *robot</code></a>. The two boxes below go through the file line by line.</p>
+<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml"><code>compose.yaml</code></a> describes two services, <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L56-L60"><code>bringup</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L64-L70"><code>lidar</code></a>. A service describes how Compose should run a container. Both services inherit the shared settings from <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L24-L51"><code>x-robot</code></a> through <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L57"><code>&lt;&lt;: *robot</code></a>.</p>
 <details class="info">
 <summary>What both services share: the block <code>x-robot</code></summary>
-<p>These lines of <code>compose.yaml</code> hold the settings that the bringup and the lidar container have in common (lines 23–51):</p>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L23-L46">first part of <code>x-robot</code> in <code>compose.yaml</code></a> sets the image, network, group, ROS environment and data folder for both services.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">compose.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">23</span>
 <span class="normal">24</span>
 <span class="normal">25</span>
@@ -6050,12 +6117,7 @@ lidar
 <span class="normal">43</span>
 <span class="normal">44</span>
 <span class="normal">45</span>
-<span class="normal">46</span>
-<span class="normal">47</span>
-<span class="normal">48</span>
-<span class="normal">49</span>
-<span class="normal">50</span>
-<span class="normal">51</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1"># Settings that both services share (a YAML anchor)</span>
+<span class="normal">46</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1"># Settings that both services share (a YAML anchor)</span>
 <span class="nt">x-robot</span><span class="p">:</span><span class="w"> </span><span class="nl">&amp;robot</span>
 <span class="w">  </span><span class="c1"># The image that CI published for noetic-devel, unless .env sets ROBOT_IMAGE. No service in</span>
 <span class="w">  </span><span class="c1"># this file has a build section. So Compose never builds with it: a failed download is an</span>
@@ -6079,24 +6141,24 @@ lidar
 <span class="w">      </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/home/ros/.ros</span>
 <span class="w">      </span><span class="nt">bind</span><span class="p">:</span>
 <span class="w">        </span><span class="nt">create_host_path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
-<span class="w">  </span><span class="c1"># The containers' output (docker compose logs) in Docker's local log format. By default it keeps</span>
-<span class="w">  </span><span class="c1"># 5 files of 20 MB per container and deletes the oldest, so it can't fill the SD card. Docker's</span>
-<span class="w">  </span><span class="c1"># default format, json-file, keeps everything unless rotation is configured.</span>
-<span class="w">  </span><span class="nt">logging</span><span class="p">:</span>
-<span class="w">    </span><span class="nt">driver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L28"><code>image</code></a></strong> (line 28): the image from <a href="./#all-settings"><code>ROBOT_IMAGE</code></a>, or the published one. Compose writes <code>${NAME:-default}</code> for a setting with a default.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L30"><code>network_mode: host</code></a></strong> (line 30): the containers use the Raspberry Pi's network directly, so their ROS nodes are reachable at its IP address, like native ones. ROS 1 needs this: besides the master's port 11311, every node opens its own random port, and the other nodes connect to it directly (<a href="../../ros-network-setup/">ROS Network Setup</a>).</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L33-L34"><code>group_add</code></a></strong> (lines 33–34): the group with the number from <a href="#why-dialout_gid-is-a-number"><code>DIALOUT_GID</code></a>.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L35-L38"><code>environment</code></a></strong> (lines 35–38): the environment variables inside the containers. <a href="./#all-settings"><code>ROS_MASTER_URI</code></a>, <a href="./#all-settings"><code>ROS_IP</code></a> and <a href="./#all-settings"><code>ROS_HOSTNAME</code></a> are listed without a value: Compose takes their values from <a href="./#when-compose-reads-env"><code>.env</code></a>, or from the shell, when it creates the containers. A variable that's set in neither isn't set in the containers either (<a href="https://docs.docker.com/reference/compose-file/services/#environment"><code>environment</code></a>).</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L41-L46"><code>volumes</code></a></strong> (lines 41–46): mounts the logs folder as the containers' <code>~/.ros</code>, where ROS writes its logs. Compose doesn't create a missing folder: Docker would create it for root, and the user <code>ros</code> couldn't write into it.</li>
-<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L50-L51"><code>logging</code></a></strong> (lines 50–51): Docker's <a href="https://docs.docker.com/engine/logging/drivers/local/">local log format</a>. By default, it keeps at most five files of 20 MB per container and deletes the oldest, so the containers' output can't fill the SD card. Docker's default format, json-file, keeps everything unless rotation is configured.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L28"><code>image</code></a> (line 28):</strong> the image selected by <a href="./#all-settings"><code>ROBOT_IMAGE</code></a>, or the published default. The expression <code>${NAME:-default}</code> uses the default when <code>NAME</code> is unset or empty.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L30"><code>network_mode: host</code></a> (line 30):</strong> ROS nodes must be able to reach one another directly, in both directions. The nodes use their own ports in addition to the master's port 11311. This setup shares the Raspberry Pi's network so the PC can reach the robot's nodes at the Raspberry Pi's address (<a href="../../ros-network-setup/">ROS Network Setup</a>).</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L33-L34"><code>group_add</code></a> (lines 33–34):</strong> the group with the number from <a href="#why-dialout_gid-is-a-number"><code>DIALOUT_GID</code></a>.</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L35-L38"><code>environment</code></a> (lines 35–38):</strong> the environment variables inside the containers. <code>ROS_MASTER_URI</code>, <code>ROS_IP</code> and <code>ROS_HOSTNAME</code> are listed without a value. When creating the containers, Compose takes each value from the shell first, then from <a href="./#when-compose-reads-env"><code>.env</code></a>. A variable that's set in neither isn't set in the containers either (<a href="https://docs.docker.com/reference/compose-file/services/#environment"><code>environment</code></a>).</li>
+<li><strong><a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L41-L46"><code>volumes</code></a> (lines 41–46):</strong> the bind mount makes the host data folder available at <code>/home/ros/.ros</code>. The folder must already exist on the host.</li>
 </ul>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L50-L51"><code>logging</code> block in <code>compose.yaml</code></a> selects Docker's rotating <a href="https://docs.docker.com/engine/logging/drivers/local/">local logging driver</a>.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">compose.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">50</span>
+<span class="normal">51</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">logging</span><span class="p">:</span>
+<span class="w">  </span><span class="nt">driver</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">local</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>By default Docker keeps up to five files of 20 MB per container and discards the oldest. Recreating or removing a container discards its remaining output. These limits leave <a href="../usage/#ross-log-files">ROS's files in the mounted folder</a> untouched and cannot guarantee free space on the SD card.</p>
 </details>
 <details class="info">
 <summary>What each service adds: <code>bringup</code> and <code>lidar</code></summary>
-<p>These lines of <code>compose.yaml</code> define the two services (lines 53–70):</p>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L53-L70">service definitions in <code>compose.yaml</code></a> add the device and command for each container.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">compose.yaml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">53</span>
 <span class="normal">54</span>
 <span class="normal">55</span>
@@ -6134,8 +6196,8 @@ lidar
 <span class="w">    </span><span class="nt">command</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">roslaunch diffbot_bringup lidar.launch</span>
 </code></pre></div></td></tr></tbody></table></div>
 <ul>
-<li><strong><code>bringup</code></strong> (lines 56–60): <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L58-L59"><code>devices</code></a> passes the Teensy into the container as <code>/dev/ttyACM0</code>, where the bringup's launch file expects it. <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L60"><code>command</code></a> starts <a href="../../../packages/imu/robot_localization/#on-the-real-robot"><code>bringup.launch</code></a> with the robot model from <a href="./#all-settings"><code>ROBOT_MODEL</code></a>.</li>
-<li><strong><code>lidar</code></strong> (lines 64–70): runs only with the profile <code>lidar</code>, which <a href="./#all-settings"><code>COMPOSE_PROFILES</code></a> selects. Compose starts it after the bringup (<a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L67"><code>depends_on</code></a>). It gets the lidar as <code>/dev/ttyUSB0</code> and starts <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/lidar.launch"><code>lidar.launch</code></a>, the lidar driver alone.</li>
+<li><strong><code>bringup</code> (lines 56–60):</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L58-L59"><code>devices</code></a> passes the Teensy into the container as <code>/dev/ttyACM0</code>, where the bringup's launch file expects it. <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L60"><code>command</code></a> starts <a href="../../../packages/imu/robot_localization/#on-the-real-robot"><code>bringup.launch</code></a> with the robot model from <code>ROBOT_MODEL</code>.</li>
+<li><strong><code>lidar</code> (lines 64–70):</strong> runs only with the profile <code>lidar</code>, which <code>COMPOSE_PROFILES</code> selects. With <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/.docker/robot/compose.yaml#L67"><code>depends_on</code></a>, Compose starts the bringup container first. That order alone doesn't tell you whether the bringup's nodes are ready. The lidar container accesses the device at <code>/dev/ttyUSB0</code> and starts <a href="https://github.com/ros-mobile-robots/diffbot/blob/5f06789a1b3535e1ddeb57d3c303c94727415de9/diffbot_bringup/launch/lidar.launch"><code>lidar.launch</code></a>, the lidar driver alone.</li>
 </ul>
 <p>Neither service has a <a href="../versions/#on-the-raspberry-pi"><code>build</code></a> section. So <code>compose.yaml</code> only runs an image, and a failed download is an error. The build of your own image is in a second file (<a href="../versions/#your-own-build">Your own build</a>).</p>
 </details>
