@@ -88,7 +88,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 
 ### URDF explorer
 
-The figure has 61 tests across both suites. There are 25 unit tests and 36 browser tests.
+The figure has 65 tests across both suites. There are 27 unit tests and 38 browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed robot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
@@ -100,7 +100,7 @@ The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distri
 <tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>4</td></tr>
 <tr><td>Meshes</td><td>The part files and notices match the pinned release. Each mesh address maps to the expected part or has no replacement.</td><td>5</td></tr>
 <tr><td>Build inputs</td><td>Unused meshes, missing selections, blank lines and template markers stop the build.</td><td>3</td></tr>
-<tr><td>Include</td><td>The tests compare the whole include with a fresh render and both tables with expected rows. They check sources, tire dimensions, slider placement, markup and compression. The size estimate allows ±0.07 MB per robot.</td><td>7</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and both tables with expected rows. They check sources, tire dimensions, lesson instructions, camera buttons, slider placement, markup and compression. The size estimate allows ±0.07 MB per robot.</td><td>9</td></tr>
 </tbody>
 </table>
 </div>
@@ -112,10 +112,10 @@ The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares each robot description, its notices and the manifest with the source files.</td><td>1</td></tr>
-<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, switching robots, the four steps, picking, zoom, keyboard focus, print and the static picture and tables when the view cannot open.</td><td>34</td></tr>
-<tr><td>Setup</td><td><code>TestExplorerSetup</code> checks that the test server closes if Chromium fails to start.</td><td>1</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, switching robots, the four steps, picking, all four camera views, zoom, keyboard focus, print and the static picture and tables when the view cannot open.</td><td>36</td></tr>
+<tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright setup raises, the test checks that unittest exits the mocked site context once.</td><td>1</td></tr>
 </tbody>
 </table>
 </div>
 
-The page tests compare frame positions to the nearest 0.1 mm and check the top view, inertia boxes and an offset center of mass. At +90° the left wheel's x axis points down in the drawing and text. At 390 px the wheel and its slider fit on one screen. The tests scroll both tables to the last column at 390 and 1440 px in both themes.
+The page tests compare frame positions to the nearest 0.1 mm and check the top view, inertia boxes and an offset center of mass. At +90° the left wheel's x axis points down in the drawing and text. The Frames instruction names the wheel even after a reader selects the chassis or clears the selection. At 390 px the wheel and its slider fit on one screen. The tests measure all three gaps between axis labels in Top at 45° and in Front at +90° after six and eight clicks on **Zoom out**. The tests scroll both tables to the last column at 390 and 1440 px in both themes.

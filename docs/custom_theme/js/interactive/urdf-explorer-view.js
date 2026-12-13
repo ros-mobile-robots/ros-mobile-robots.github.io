@@ -7,16 +7,6 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import URDFLoader from 'urdf-loader';
 
-// Camera positions in metres, in the robot's frame: x forward, y left, z up. 3D looks from the
-// front left, Side from the right, so the robot's front points to the right. Top: the small
-// offset behind the target keeps the robot's front up and its left on the left of the screen
-const TARGET = new THREE.Vector3(-0.02, 0, 0.065);
-const VIEWS = {
-  '3d': [0.26, 0.28, 0.21],
-  front: [0.46, 0, 0.09],
-  side: [0, -0.46, 0.09],
-  top: [TARGET.x - 0.0001, TARGET.y, 0.52],
-};
 const COLORS = { collision: 0xe8590c, inertia: 0x7048e8, com: 0x0f8a5f, standIn: 0x9aa0a6, selected: 0x1f6fd0 };
 const AXIS_LENGTH = 0.03;  // Metres from the link origin to each labelled end
 
@@ -38,18 +28,29 @@ function orientation(link, axes) {
   return descriptions.join('. ') + '.';
 }
 
-/** Separate labels when two axis tips project onto nearly the same point. */
+/** Move both labels the same distance away from their midpoint. */
+function separatePair(first, second, spacing) {
+  const offset = first.clone().sub(second);
+  const distance = offset.length();
+  if (distance >= spacing) return false;
+  if (distance === 0) offset.set(1, 0);
+  offset.setLength((spacing - distance) / 2);
+  first.add(offset);
+  second.sub(offset);
+  return true;
+}
+
+/** Recheck all three pairs because moving a label can close a gap opened earlier. */
 function separateLabels(points, spacing) {
-  for (const [index, point] of points.entries()) {
-    for (const other of points.slice(index + 1)) {
-      const offset = point.clone().sub(other);
-      const distance = offset.length();
-      if (distance >= spacing) continue;
-      if (distance === 0) offset.set(1, 0);
-      offset.setLength((spacing - distance) / 2);
-      point.add(offset);
-      other.sub(offset);
+  const maxPasses = 8;
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let moved = false;
+    for (const [index, point] of points.entries()) {
+      for (const other of points.slice(index + 1)) {
+        if (separatePair(point, other, spacing)) moved = true;
+      }
     }
+    if (!moved) break;
   }
 }
 
@@ -211,7 +212,6 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reducedMotion();
-  controls.target.copy(TARGET);
   // One finger up or down scrolls the page, one finger sideways turns the view
   canvas.style.touchAction = 'pan-y';
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -347,13 +347,15 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   function placeAxisLabels(link, origin) {
     for (const marker of axisLabels) marker.hidden = false;
-    const diameter = axisLabels[0].offsetWidth;
+    const bounds = axisLabels[0].getBoundingClientRect();
+    const diameter = Math.max(bounds.width, bounds.height);
     const points = axisLabels.map((marker, index) => {
       const tip = new THREE.Vector3().setComponent(index, AXIS_LENGTH);
       const end = project(link.localToWorld(tip));
       return end.add(end.clone().sub(origin).setLength(diameter / 2));
     });
-    separateLabels(points, diameter + 2);
+    const gap = 2.1;  // Leave 2 px after the browser rounds the label positions.
+    separateLabels(points, diameter + gap);
     axisLabels.forEach((marker, index) => {
       marker.style.left = `${points[index].x}px`;
       marker.style.top = `${points[index].y}px`;
@@ -450,18 +452,22 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     hintTimer = setTimeout(() => { hint.hidden = true; }, 1500);
   }, { capture: true });
 
-  function setView(name) {
+  function setView(preset = data.views[0]) {
     // Apply what is left of a drag's damped motion first, so it doesn't move the camera afterwards
     const damping = controls.enableDamping;
     controls.enableDamping = false; controls.update(); controls.enableDamping = damping;
-    camera.position.set(...VIEWS[name]);
-    controls.target.copy(TARGET);
+    camera.position.fromArray(preset.position);
+    controls.target.fromArray(data.cameraTarget);
     controls.update();
-    for (const button of findAll('[data-view]')) button.setAttribute('aria-pressed', String(button.dataset.view === name));
+    for (const button of findAll('[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === preset.id));
+    }
     requestRender();
   }
   function connectCameraButtons() {
-    for (const button of findAll('[data-view]')) button.addEventListener('click', () => setView(button.dataset.view));
+    for (const preset of data.views) {
+      find(`[data-view="${preset.id}"]`).addEventListener('click', () => setView(preset));
+    }
     const unpressViews = () => { for (const button of findAll('[data-view]')) button.setAttribute('aria-pressed', 'false'); };
     for (const button of findAll('[data-zoom]')) {
       button.addEventListener('click', () => {
@@ -507,7 +513,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     find('.ix-reset').addEventListener('click', () => {
       wheels.value = wheels.defaultValue;
       turnWheels();
-      setView('3d');
+      setView();
       showStep(data.steps[0]);
     });
   }
@@ -632,7 +638,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   find('.ix-view3d-start').hidden = true;
   observer.observe(view);
   resize();
-  setView('3d');
+  setView();
   showRobot(initial);
   cancelAnimationFrame(animationRequest);
   render();

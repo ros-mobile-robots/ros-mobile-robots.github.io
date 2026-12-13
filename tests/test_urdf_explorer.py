@@ -50,11 +50,14 @@ class IncludeData(TypedDict):
     """The part of the explorer's JSON that these tests read."""
 
     robots: dict[str, RobotData]
+    cameraTarget: list[float]
+    views: list[dict[str, object]]
 
 
-def include_data() -> IncludeData:
+def include_data(text: str | None = None) -> IncludeData:
     """Return the data that the include gives the explorer's script."""
-    text = build.INCLUDE.read_text(encoding='utf-8')
+    if text is None:
+        text = build.INCLUDE.read_text(encoding='utf-8')
     start = text.index('class="ix-data">') + len('class="ix-data">')
     return json.loads(text[start:text.index('</script>', start)])
 
@@ -240,16 +243,18 @@ class TestInertia(unittest.TestCase):
 
     def test_the_include_gives_the_wheel_box_sides_and_omits_a_frame_only_box(self) -> None:
         """Compare with the equivalent box of a uniform cylinder of length 25 mm."""
-        for key, radius in [('diffbot', 0.0333), ('remo', 0.033)]:
+        wheel_width_m = 0.025
+        radii_m = {'diffbot': 0.0333, 'remo': 0.033}
+        for key, radius_m in radii_m.items():
             links = include_data()['robots'][key]['links']
             self.assertIsNone(links['base_link']['box'])
             size = links['front_left_wheel']['box']
             if size is None:
                 self.fail(f'{key} has no left wheel box')
             width, depth, height = size
-            self.assertAlmostEqual(width, math.sqrt(3) * radius)
-            self.assertAlmostEqual(depth, math.sqrt(3) * radius)
-            self.assertAlmostEqual(height, 0.025)
+            self.assertAlmostEqual(width, math.sqrt(3) * radius_m)
+            self.assertAlmostEqual(depth, math.sqrt(3) * radius_m)
+            self.assertAlmostEqual(height, wheel_width_m)
 
 
 class TestMeshes(unittest.TestCase):
@@ -419,6 +424,7 @@ class TestInclude(unittest.TestCase):
         self.assertIn('sphere, radius 12 mm', visuals)
         path = 'provenance/tt_motor_wheel_65mm.md#frame'
         self.assertIn(f'href="{MODELS_REPOSITORY}/blob/{MODELS_COMMIT}/{path}"', wheels)
+        self.assertIn('The 65 mm name is nominal.', wheels)
         self.assertIn('66.6 mm across', wheels)
         self.assertIn('DiffBot both are 33.3 mm, so the tire meets the ground', wheels)
         self.assertIn('Remo both are 33.0 mm, so the tire extends about 0.3 mm below', wheels)
@@ -435,7 +441,41 @@ class TestInclude(unittest.TestCase):
         frames = re.search(r'<p data-step-text="frames".*?</p>', text)
         if frames is None:
             self.fail('Missing Frames instruction')
-        self.assertIn(label, frames.group())
+        self.assertIn(
+            f'Select the left drive wheel. Move <b>{label}</b> from 0° to +90°.', frames.group()
+        )
+
+    def test_the_mass_step_refers_back_to_the_sphere_in_what_collides(self) -> None:
+        """Check that the box comparison points to the step that shows the sphere."""
+        text = build.INCLUDE.read_text(encoding='utf-8')
+        mass = re.search(r'<p data-step-text="inertia".*?</p>', text)
+        if mass is None:
+            self.fail('Missing mass instruction')
+        self.assertIn(
+            'Compare the uniform box with the sphere you saw in <b>What collides</b>.',
+            mass.group(),
+        )
+
+    def test_reordering_the_views_keeps_the_first_camera_button_pressed(self) -> None:
+        """Match every button to the camera data after moving Top to the first position."""
+        views = list(reversed(build.VIEWS))
+        robots = prepared_robots()
+        sizes = build.transfer_sizes(robots)
+        with mock.patch.object(build, 'VIEWS', views):
+            text = build.explorer_figure(robots, sizes, build.MODELS_COMMIT)
+        data = include_data(text)
+        self.assertEqual(data['cameraTarget'], list(build.CAMERA_TARGET))
+        buttons = re.findall(r'<button [^>]*data-view=".*?</button>', text)
+        self.assertEqual(len(buttons), len(views))
+        controls = zip(views, buttons, data['views'], strict=True)
+        for index, (view, markup, camera) in enumerate(controls):
+            button = ET.fromstring(markup)
+            self.assertEqual(button.get('data-view'), view.view_id)
+            self.assertEqual(button.text, view.label)
+            self.assertEqual(button.get('aria-pressed'), 'true' if index == 0 else 'false')
+            self.assertEqual(camera['id'], view.view_id)
+            self.assertEqual(camera['label'], view.label)
+            self.assertEqual(camera['position'], list(view.position))
 
     def test_each_captioned_table_matches_its_robots_link_records(self) -> None:
         """Compare all cells with the two independent fixtures in URDF link order."""
@@ -462,7 +502,7 @@ class TestInclude(unittest.TestCase):
         """Regenerate from the distributed inputs without xacro or any repository clones."""
         robots = prepared_robots()
         sizes = build.transfer_sizes(robots)
-        rendered = build.include(robots, sizes, build.MODELS_COMMIT)
+        rendered = build.explorer_figure(robots, sizes, build.MODELS_COMMIT)
         comment = '<!-- Generated by scripts/urdf-explorer/build.py -->'
         self.assertTrue(rendered.startswith(comment))
         self.assertEqual(build.INCLUDE.read_bytes(), rendered.encode('utf-8'))

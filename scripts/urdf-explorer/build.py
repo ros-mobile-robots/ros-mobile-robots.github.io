@@ -106,6 +106,7 @@ ROBOTS = {
 # robot_component_models 1.0.0
 MODELS_REPOSITORY = 'robot_component_models'
 MODELS_COMMIT = 'ab4c05f36979a23eb2be384674333d534634dd8c'
+NOMINAL_WHEEL_SIZE = '65 mm'
 TIRE_RADIUS = 0.0333  # Metres, from provenance/tt_motor_wheel_65mm.md at MODELS_COMMIT
 
 # The visual meshes that the URDFs name, and the part's glTF file that the explorer draws in
@@ -133,7 +134,7 @@ VISUALS = {
 }
 # The parts' names for the tables, by glTF file
 PART_NAMES = {
-    'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb': '65 mm wheel',
+    'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb': f'{NOMINAL_WHEEL_SIZE} wheel',
     f'{CASTER}_base.glb': 'swivel caster, base',
     f'{CASTER}_wheel_support.glb': 'swivel caster, fork',
     f'{CASTER}_wheel.glb': 'swivel caster, wheel',
@@ -147,6 +148,7 @@ PART_NAMES = {
 STAND_IN = 'simple shape (the collision shape)'
 SELECTED_WHEEL = 'front_left_wheel'
 WHEEL_CONTROL = 'Turn the drive wheels'
+COLLISION_TITLE = 'What collides'
 LINK_LABELS = {
     'frame': 'Frame',
     'axes': 'Link axes',
@@ -208,7 +210,7 @@ STEPS = [
     ),
     Step(
         Layer.COLLISION,
-        'What collides',
+        COLLISION_TITLE,
         'Compare the treaded tire with the orange <b>collision sphere</b>. The simulator checks '
         'the sphere for contact. On flat ground the sphere touches at one point directly '
         'below the hub, in the center plane of the upright wheel.',
@@ -217,9 +219,10 @@ STEPS = [
     Step(
         Layer.INERTIA,
         'Where the mass is',
-        'Compare the sphere with the uniform box. The box has the same mass and inertia as '
-        'the wheel. The dot marks the center of mass. The box sides follow the axes of '
-        'the inertial frame, the coordinate system for the moments of inertia. '
+        f'Compare the uniform box with the sphere you saw in <b>{COLLISION_TITLE}</b>. '
+        'The box has the same mass and inertia as the wheel. The dot marks the center of mass. '
+        'The box sides follow the axes of the inertial frame, the coordinate system for '
+        'the moments of inertia. '
         'Each moment describes how strongly the wheel resists a change in rotation. '
         'A 90° rotation about wheel x puts inertial z along negative wheel y. '
         'The wheel turns about y, so the axle moment is '
@@ -232,20 +235,39 @@ STEPS = [
     Step(
         Layer.FRAMES,
         'Frames',
-        f'Use <b>{WHEEL_CONTROL}</b> to turn the left wheel to +90°. Follow the labels on '
-        'the selected frame. Its x axis turns from forward to down. The base frames stay '
-        'fixed with x forward, y left and z up.',
+        f'Select the left drive wheel. Move <b>{WHEEL_CONTROL}</b> from 0° to +90°. '
+        "The wheel's x axis turns from forward to down. "
+        'The base frames stay fixed with x forward, y left and z up.',
         (Layer.VISUAL, Layer.FRAMES), SELECTED_WHEEL,
     ),
 ]
 
 
 class Vector(NamedTuple):
-    """Three lengths in metres along the axes of a frame."""
+    """Three components in x, y, z order in a frame."""
 
     x: float
     y: float
     z: float
+
+
+class CameraView(NamedTuple):
+    """A camera button and its position in the footprint frame, in metres."""
+
+    label: str
+    view_id: str
+    position: Vector
+
+
+CAMERA_TARGET = Vector(-0.02, 0, 0.065)
+# The first view opens with the poster's front-left perspective. Side looks from the right.
+# Top sits just behind the target so forward points up and left stays left on screen.
+VIEWS = [
+    CameraView('3D', '3d', Vector(0.26, 0.28, 0.21)),
+    CameraView('Front', 'front', Vector(0.46, 0, 0.09)),
+    CameraView('Side', 'side', Vector(0, -0.46, 0.09)),
+    CameraView('Top', 'top', Vector(CAMERA_TARGET.x - 0.0001, CAMERA_TARGET.y, 0.52)),
+]
 
 
 class Link(NamedTuple):
@@ -541,11 +563,11 @@ def table(name: str, rows: List[Link]) -> str:
 
 def view_buttons() -> str:
     """Return the camera buttons: four views, turning, zooming and enlarging."""
-    views = (('3d', '3D'), ('front', 'Front'), ('side', 'Side'), ('top', 'Top'))
     buttons = ''.join(
-        f'<button type="button" data-view="{view}" aria-pressed="{str(view == "3d").lower()}">'
-        f'{label}</button>'
-        for view, label in views
+        f'<button type="button" data-view="{view.view_id}" '
+        f'aria-pressed="{str(index == 0).lower()}">'
+        f'{view.label}</button>'
+        for index, view in enumerate(VIEWS)
     )
     return (
         f'<div class="ix-viewbar" role="group" aria-label="Camera">{buttons}'
@@ -602,7 +624,7 @@ def model_notes(robots: Dict[str, PreparedRobot], models_commit: str) -> str:
         'files (GLB). For other meshes the explorer draws the collision shape in gray. '
         'Remo’s rear caster wheel uses its URDF visual '
         f'directly ({caster.visual}).</p>\n'
-        '<p class="ix-model-note"><b>Drive wheels:</b> The 65 mm name is nominal. '
+        f'<p class="ix-model-note"><b>Drive wheels:</b> The {NOMINAL_WHEEL_SIZE} name is nominal. '
         f'The <a href="{tire}">displayed tire</a> is {millimetres(2 * TIRE_RADIUS)} mm across. '
         'The hub height equals the collision radius on each robot. On DiffBot both are '
         f'{diffbot_height * 1000:.1f} mm, so the tire meets the ground. On Remo both are '
@@ -623,12 +645,17 @@ def wheel_control() -> str:
     )
 
 
-def include(
+def explorer_figure(
     robots: Dict[str, PreparedRobot], sizes: Dict[str, int], models_commit: str,
 ) -> str:
     """Return the figure, its lesson data and the tables of all links."""
     data = {
         'robots': {key: robot_data(key, robot) for key, robot in robots.items()},
+        'cameraTarget': CAMERA_TARGET,
+        'views': [
+            {'id': view.view_id, 'label': view.label, 'position': view.position}
+            for view in VIEWS
+        ],
         'axes': [
             {'name': 'x', 'positive': 'forward', 'negative': 'backward'},
             {'name': 'y', 'positive': 'left', 'negative': 'right'},
@@ -852,7 +879,7 @@ def main() -> None:
     check_meshes(robots)
     check_selections(robots)
     sizes = transfer_sizes(robots)
-    output = include(robots, sizes, commit)
+    output = explorer_figure(robots, sizes, commit)
     check_include(output)
     write_files(robots, clones, commit, output)
     report(robots, sizes)

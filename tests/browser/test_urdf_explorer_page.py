@@ -336,15 +336,43 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
     def test_diffbot_base_chassis_and_wheels_are_at_their_footprint_positions(self) -> None:
         """Check frame positions in mm, rounded to the nearest 0.1 mm."""
+        link_count = 11
+        base_height_mm = 50.3
+        chassis_x_mm = -18.5
+        half_track_mm = 69
+        hub_height_mm = 33.3
         page = self.open_view().page
         positions = page.evaluate(POSITIONS)
-        self.assertEqual(len(positions), 11)
+        self.assertEqual(len(positions), link_count)
         self.assertEqual(positions['base_footprint'], [0, 0, 0])
-        self.assertEqual(positions['base_link'], [0, 0, 50.3])
-        self.assertEqual(positions['front_left_wheel'], [0, 69, 33.3])
-        self.assertEqual(positions['front_right_wheel'], [0, -69, 33.3])
-        self.assertEqual(positions['chassis_link'], [-18.5, 0, 50.3])
+        self.assertEqual(positions['base_link'], [0, 0, base_height_mm])
+        self.assertEqual(positions['front_left_wheel'], [0, half_track_mm, hub_height_mm])
+        self.assertEqual(positions['front_right_wheel'], [0, -half_track_mm, hub_height_mm])
+        self.assertEqual(positions['chassis_link'], [chassis_x_mm, 0, base_height_mm])
         self.assertEqual(page.evaluate(SHOWN)['source'], 'diffbot at f5f282e')
+
+    def test_frames_names_the_wheel_when_the_chassis_or_no_link_is_selected(self) -> None:
+        """Turn the wheels with the chassis selected, then click empty space."""
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="frames"]').click()
+        figure.locator('[data-link="chassis_link"]').click()
+        quarter_turn_degrees = 90
+        figure.locator('.ix-wheels').fill(str(quarter_turn_degrees))
+        self.assertEqual(page.evaluate(WHEELS)['joints'], [quarter_turn_degrees] * 2)
+        instruction = figure.locator('[data-step-text="frames"]:not(.ix-derived):visible')
+        expected = (
+            'Select the left drive wheel. Move Turn the drive wheels from 0° to +90°. '
+            "The wheel's x axis turns from forward to down. "
+            'The base frames stay fixed with x forward, y left and z up.'
+        )
+        self.assertEqual(figure.locator('.ix-link-name').inner_text(), 'chassis_link')
+        self.assertIn('x points forward', figure.locator('.ix-info').inner_text())
+        self.assertEqual(instruction.inner_text(), expected)
+        inset_px = 10
+        figure.locator('.ix-canvas').click(position={'x': inset_px, 'y': inset_px})
+        self.assertIsNone(figure.evaluate(LAYER_STATE)['selected'])
+        self.assertEqual(instruction.inner_text(), expected)
 
     def test_the_left_wheels_x_axis_points_down_in_the_drawing_and_text_at_90_degrees(
         self,
@@ -384,25 +412,80 @@ class TestUrdfExplorerPage(unittest.TestCase):
         max_label_distance_px = 12
         self.assertLess(max(axes['distances']), max_label_distance_px)
 
-    def test_top_keeps_the_axis_labels_separate_at_45_degrees_on_a_phone(self) -> None:
-        """Check the gaps between circular labels where x and z nearly coincide."""
-        page = self.open_view(width=PHONE_WIDTH, height=844, is_mobile=True, has_touch=True).page
+    def assert_axis_label_gaps(self, page: Page) -> None:
+        """Measure the three edge gaps after the viewer has placed the circular labels."""
+        gaps = page.eval_on_selector(FIGURE, """async root => {
+            await new Promise(requestAnimationFrame);
+            const labels = [...root.querySelectorAll('.ix-axis-label:not([hidden])')];
+            const circles = labels.map(label => {
+                const box = label.getBoundingClientRect();
+                return {name: label.textContent, x: box.x + box.width / 2,
+                    y: box.y + box.height / 2, radius: Math.max(box.width, box.height) / 2};
+            });
+            return Object.fromEntries(circles.map((circle, index) => {
+                const next = circles[(index + 1) % circles.length];
+                const distance = Math.hypot(circle.x - next.x, circle.y - next.y);
+                return [circle.name + next.name, distance - circle.radius - next.radius];
+            }));
+        }""")
+        minimum_gap_px = 2
+        self.assertCountEqual(gaps, ['xy', 'yz', 'zx'])
+        for pair, gap in gaps.items():
+            self.assertGreaterEqual(gap, minimum_gap_px, f'{pair}: {gaps}')
+
+    def test_axis_labels_stay_separate_in_top_and_zoomed_out_front_views_on_a_phone(self) -> None:
+        """Check Top at 45° and Front at +90° after six and eight clicks on Zoom out."""
+        phone_height_px = 844
+        page = self.open_view(
+            width=PHONE_WIDTH, height=phone_height_px, is_mobile=True, has_touch=True
+        ).page
         figure = page.locator(FIGURE)
         figure.locator('[data-step="frames"]').click()
         figure.locator('[data-view="top"]').click()
-        figure.locator('.ix-wheels').fill('45')
-        gaps = figure.evaluate("""async root => {
-            await new Promise(requestAnimationFrame);
-            const labels = [...root.querySelectorAll('.ix-axis-label')];
-            const boxes = labels.map(label => label.getBoundingClientRect());
-            return boxes.map((box, index) => {
-                const next = boxes[(index + 1) % boxes.length];
-                return Math.hypot(box.x - next.x, box.y - next.y) - box.width;
-            });
-        }""")
-        self.assertEqual(len(gaps), 3)
-        self.assertGreaterEqual(min(gaps), 0)
+        top_angle_degrees = 45
+        figure.locator('.ix-wheels').fill(str(top_angle_degrees))
+        self.assert_axis_label_gaps(page)
         self.assertIn('x points along (0.707, 0, -0.707)', figure.locator('.ix-info').inner_text())
+        figure.locator('[data-view="front"]').click()
+        front_angle_degrees = 90
+        figure.locator('.ix-wheels').fill(str(front_angle_degrees))
+        zoom_out = figure.get_by_role('button', name='Zoom out')
+        camera_x = 'root => root.ixView.debug().camera.position.x'
+        previous_x_m = figure.evaluate(camera_x)
+        clicks = 0
+        for target in (6, 8):
+            with self.subTest(zoom_out_clicks=target):
+                while clicks < target:
+                    zoom_out.click()
+                    clicks += 1
+                current_x_m = figure.evaluate(camera_x)
+                self.assertGreater(current_x_m, previous_x_m)
+                previous_x_m = current_x_m
+                self.assert_axis_label_gaps(page)
+
+    def test_each_view_button_moves_the_camera_and_reset_restores_the_first_view(self) -> None:
+        """Check the actual camera position and the pressed button on opening, clicks and reset."""
+        from build import VIEWS
+
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        buttons = figure.locator('[data-view]')
+        self.assertEqual(buttons.all_text_contents(), ['3D', 'Front', 'Side', 'Top'])
+        pressed = figure.locator('[data-view][aria-pressed="true"]')
+        position = 'root => root.ixView.debug().camera.position.toArray()'
+        first = VIEWS[0]
+        self.assertEqual(pressed.all_text_contents(), [first.label])
+        self.assert_vector(figure.evaluate(position), list(first.position))
+        for view in [*VIEWS[1:], first]:
+            with self.subTest(view=view.label):
+                figure.get_by_role('button', name=view.label, exact=True).click()
+                self.assertEqual(pressed.all_text_contents(), [view.label])
+                self.assert_vector(figure.evaluate(position), list(view.position))
+        figure.locator('[data-view="side"]').click()
+        figure.locator('.ix-settings summary').click()
+        figure.locator('.ix-reset').click()
+        self.assertEqual(pressed.all_text_contents(), [first.label])
+        self.assert_vector(figure.evaluate(position), list(first.position))
 
     def assert_top_directions(self, page: Page) -> None:
         """Click Top and check the projected directions of the robot's forward and left axes."""
@@ -597,16 +680,21 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
     def test_remo_base_chassis_and_wheels_are_at_their_footprint_positions(self) -> None:
         """Check the second model's positions in mm after switching robots."""
+        link_count = 25
+        base_height_mm = 66.6
+        chassis_x_mm = -36
+        half_track_mm = 72
+        hub_height_mm = 33
         opened = self.open_view()
         page = opened.page
         self.show_remo(page)
         positions = page.evaluate(POSITIONS)
-        self.assertEqual(len(positions), 25)
+        self.assertEqual(len(positions), link_count)
         self.assertEqual(positions['base_footprint'], [0, 0, 0])
-        self.assertEqual(positions['base_link'], [0, 0, 66.6])
-        self.assertEqual(positions['chassis_link'], [-36, 0, 66.6])
-        self.assertEqual(positions['front_left_wheel'], [0, 72, 33])
-        self.assertEqual(positions['front_right_wheel'], [0, -72, 33])
+        self.assertEqual(positions['base_link'], [0, 0, base_height_mm])
+        self.assertEqual(positions['chassis_link'], [chassis_x_mm, 0, base_height_mm])
+        self.assertEqual(positions['front_left_wheel'], [0, half_track_mm, hub_height_mm])
+        self.assertEqual(positions['front_right_wheel'], [0, -half_track_mm, hub_height_mm])
         self.assertEqual(page.evaluate(SHOWN)['source'], 'remo_description at 0f25d6d')
         self.assertEqual(opened.log.errors, [])
 
@@ -971,10 +1059,10 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
 
 class TestExplorerSetup(unittest.TestCase):
-    """Class cleanup when the explorer's browser cannot start."""
+    """Class cleanup when Playwright setup raises."""
 
-    def test_the_site_closes_when_chromium_fails_to_start(self) -> None:
-        """Let unittest handle a failed setup and check that it exits the site context."""
+    def test_failed_playwright_setup_exits_the_site_context_once(self) -> None:
+        """Let unittest handle the setup error and count exits from the mocked site context."""
         class ExplorerCase(TestUrdfExplorerPage):
             """Keep the failed setup and its cleanup list separate from the page tests."""
 
