@@ -88,7 +88,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 
 ### URDF explorer
 
-The figure has 65 tests across both suites. There are 27 unit tests and 38 browser tests.
+The figure has 66 tests across both suites. There are 28 unit tests and 38 browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed robot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
@@ -96,7 +96,7 @@ The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distri
 <table aria-label="Explorer unit tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The position calculation rejects a rotated joint.</td><td>6</td></tr>
+<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The tests check Remo's camera position relative to the ground frame and the pitch of the camera joint. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
 <tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>4</td></tr>
 <tr><td>Meshes</td><td>The part files and notices match the pinned release. Each mesh address maps to the expected part or has no replacement.</td><td>5</td></tr>
 <tr><td>Build inputs</td><td>Unused meshes, missing selections, blank lines and template markers stop the build.</td><td>3</td></tr>

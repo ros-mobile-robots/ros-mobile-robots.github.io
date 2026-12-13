@@ -678,13 +678,14 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertIn('simple shape (the collision shape)', info)
         self.assertIn('771 g', info)
 
-    def test_remo_base_chassis_and_wheels_are_at_their_footprint_positions(self) -> None:
+    def test_remo_base_chassis_wheels_and_camera_are_at_their_footprint_positions(self) -> None:
         """Check the second model's positions in mm after switching robots."""
         link_count = 25
         base_height_mm = 66.6
         chassis_x_mm = -36
         half_track_mm = 72
         hub_height_mm = 33
+        camera_position_mm = [55.7, -0.4, 87.9]
         opened = self.open_view()
         page = opened.page
         self.show_remo(page)
@@ -695,7 +696,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(positions['chassis_link'], [chassis_x_mm, 0, base_height_mm])
         self.assertEqual(positions['front_left_wheel'], [0, half_track_mm, hub_height_mm])
         self.assertEqual(positions['front_right_wheel'], [0, -half_track_mm, hub_height_mm])
-        self.assertEqual(page.evaluate(SHOWN)['source'], 'remo_description at 0f25d6d')
+        self.assertEqual(positions['camera_link'], camera_position_mm)
+        self.assertEqual(page.evaluate(SHOWN)['source'], 'remo_description at ab75923')
         self.assertEqual(opened.log.errors, [])
 
     def test_robot_chosen_last_is_shown_when_an_earlier_choice_arrives_later(self) -> None:

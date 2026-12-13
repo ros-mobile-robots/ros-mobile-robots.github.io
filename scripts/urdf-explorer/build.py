@@ -96,7 +96,7 @@ ROBOTS = {
     'remo': Robot(
         name='Remo',
         repository='remo_description',
-        commit='0f25d6d2e33ad587e476adfa8139b8cabef38413',  # Version 2.5.0
+        commit='ab75923ddcffd4c7f9bc68ba662ffd2713599d9e',  # Version 2.7.0
         package_dir='',
         xacro='urdf/remo.urdf.xacro',
         wheel_joints=('front_left_wheel_joint', 'front_right_wheel_joint'),

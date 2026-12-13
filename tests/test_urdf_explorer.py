@@ -89,7 +89,7 @@ class TestRobotFiles(unittest.TestCase):
             },
             'remo': {
                 'repository': f'{GITHUB}/remo_description',
-                'commit': '0f25d6d2e33ad587e476adfa8139b8cabef38413',
+                'commit': 'ab75923ddcffd4c7f9bc68ba662ffd2713599d9e',
                 'file': 'urdf/remo.urdf.xacro',
             },
         }
@@ -195,6 +195,31 @@ class TestRobotFiles(unittest.TestCase):
             self.assertIn('0 mm ahead of base_footprint, 0 mm to its left', text)
             self.assertIn(f"{distances['radius'] * 1000:g} mm above the ground", text)
             self.assertIn(f"base_link is {distances['base'] * 1000:g} mm", text)
+
+    def test_remos_camera_has_the_expected_footprint_position_and_joint_pitch(self) -> None:
+        """Check the camera origin to 0.1 mm and the pitch in radians in the expanded URDF."""
+        expected_position_mm = build.Vector(x=55.7, y=-0.4, z=87.9)
+        expected_pitch_rad = math.pi / 9
+        root = ET.parse(build.DATA_DIR / 'remo.urdf').getroot()
+        joints = {
+            build.child(joint, 'child').attrib['link']: joint for joint in root.findall('joint')
+        }
+        camera_joint = joints['camera_link']
+        origin = build.child(camera_joint, 'origin')
+        # The holder's axes align with base_footprint. The pitch rotates the camera about
+        # its own origin, so the offset is still in the holder's axes.
+        holder = build.child(camera_joint, 'parent').attrib['link']
+        holder_m = build.footprint_position(holder, joints)
+        offset_m = build.Vector(*map(float, origin.attrib['xyz'].split()))
+        position_mm = build.Vector(*(
+            round((base_m + delta_m) * 1000, 1)
+            for base_m, delta_m in zip(holder_m, offset_m)
+        ))
+        _, pitch_rad, _ = map(float, origin.attrib['rpy'].split())
+        with self.subTest('camera_link relative to base_footprint'):
+            self.assertEqual(position_mm, expected_position_mm)
+        with self.subTest('camera_joint pitch'):
+            self.assertAlmostEqual(pitch_rad, expected_pitch_rad)
 
     def test_the_footprint_calculation_rejects_a_rotated_joint(self) -> None:
         """Reject rotation on a path that requires aligned axes."""

@@ -59,7 +59,7 @@ A [URDF link](https://wiki.ros.org/urdf/XML/link) can serve just as a coordinate
 - **Collision:** the geometry that the physics engine checks for contacts. Its shape decides where the wheel touches the ground.
 - **Inertial:** the mass, the center of mass and the inertia tensor. They decide how the wheel accelerates under a torque.
 
-The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/0f25d6d2e33ad587e476adfa8139b8cabef38413/urdf/include/common_macros.urdf.xacro#L56-L71) descriptions in the [Robot Description explorer](../../robot-description.md#explore-the-robot-models) give each drive wheel a spherical collision shape and the inertia of a solid cylinder. Compare the explorer's replacement wheel mesh with the sphere and the box of equal mass and inertia.
+The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71) descriptions in the [Robot Description explorer](../../robot-description.md#explore-the-robot-models) give each drive wheel a spherical collision shape and the inertia of a solid cylinder. Compare the explorer's replacement wheel mesh with the sphere and the box of equal mass and inertia.
 
 ### Where does a wheel push on the ground?
 
