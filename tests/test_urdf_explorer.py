@@ -2,13 +2,18 @@
 
 Run from the repository root: python -m unittest discover -s tests
 """
+import csv
 import hashlib
 import html
 import json
+import math
 from pathlib import Path
+import re
 import sys
+import tempfile
 from typing import TypedDict
 import unittest
+from unittest import mock
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,12 +22,28 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'urdf-explorer'))
 import build  # noqa: E402
 
 MANIFEST = json.loads((build.DATA_DIR / 'manifest.json').read_text(encoding='utf-8'))
+FIXTURES = ROOT / 'tests' / 'fixtures' / 'urdf-explorer'
+MODELS_COMMIT = 'ab4c05f36979a23eb2be384674333d534634dd8c'
+GITHUB = 'https://github.com/ros-mobile-robots'
+MODELS_REPOSITORY = f'{GITHUB}/robot_component_models'
+
+
+class LinkData(TypedDict):
+    """Fixed quantities for a selected link."""
+
+    visual: str
+    collision: str
+    mass: str
+    box: list[float] | None
 
 
 class RobotData(TypedDict):
     """The filenames or missing models for the robot's visual meshes."""
 
     visuals: dict[str, str | None]
+    links: dict[str, LinkData]
+    derived: str
+    source: str
 
 
 class IncludeData(TypedDict):
@@ -38,15 +59,49 @@ def include_data() -> IncludeData:
     return json.loads(text[start:text.index('</script>', start)])
 
 
+def prepared_robots() -> dict[str, build.PreparedRobot]:
+    """Run the generator on the expanded URDFs available in CI."""
+    return {
+        key: build.prepare_robot(robot, (build.DATA_DIR / f'{key}.urdf').read_text('utf-8'))
+        for key, robot in build.ROBOTS.items()
+    }
+
+
+def released_meshes() -> dict[str, dict[str, str]]:
+    """Read the nine GLB records from the 1.0.0 meshes/manifest.yaml fixture."""
+    with (FIXTURES / 'release.csv').open(encoding='utf-8') as source:
+        return {Path(row['file']).name: row for row in csv.DictReader(source)}
+
+
 class TestRobotFiles(unittest.TestCase):
     """The URDF files are the ones that the manifest describes."""
 
-    def test_urdf_files_match_the_manifest(self) -> None:
-        """Check each expanded file's checksum and the commit of its package."""
-        for key, robot in MANIFEST['robots'].items():
-            data = (build.DATA_DIR / robot['urdf']).read_bytes()
+    def test_the_manifest_identifies_both_pinned_xacro_files_and_expanded_urdfs(self) -> None:
+        """Check package sources independently of the generator's constants."""
+        expected = {
+            'diffbot': {
+                'repository': f'{GITHUB}/diffbot',
+                'commit': 'f5f282eed7b6a2b146d40c7d5fd641b8a339a77d',
+                'file': 'diffbot_description/urdf/diffbot.urdf.xacro',
+            },
+            'remo': {
+                'repository': f'{GITHUB}/remo_description',
+                'commit': '0f25d6d2e33ad587e476adfa8139b8cabef38413',
+                'file': 'urdf/remo.urdf.xacro',
+            },
+        }
+        self.assertEqual(MANIFEST['robots'].keys(), expected.keys())
+        for key, source in expected.items():
+            robot = MANIFEST['robots'][key]
+            self.assertEqual(robot['source'], source)
+            spec = build.ROBOTS[key]
+            self.assertEqual(f'{GITHUB}/{spec.repository}', source['repository'])
+            self.assertEqual(spec.commit, source['commit'])
+            self.assertEqual(spec.package_dir + spec.xacro, source['file'])
+            data = (build.DATA_DIR / f'{key}.urdf').read_bytes()
             self.assertEqual(hashlib.sha256(data).hexdigest(), robot['sha256'], key)
-            self.assertEqual(robot['source']['commit'], build.ROBOTS[key].commit, key)
+            label = f"{spec.repository} at {source['commit'][:7]}"
+            self.assertEqual(include_data()['robots'][key]['source'], label)
 
     def test_each_urdf_has_the_expected_number_of_links(self) -> None:
         """Count links in each expanded robot description."""
@@ -75,25 +130,126 @@ class TestRobotFiles(unittest.TestCase):
                 path = build.DATA_DIR / 'notices' / key / name
                 self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(), digest, path)
 
-    def test_base_footprint_lies_under_the_axle_midpoint(self) -> None:
-        """Check that the wheel midpoint and the footprint share x and y coordinates."""
-        # The explorer's fourth step says so: the two drive wheels' joints are equally far left
-        # and right of the chassis frame, and the chassis joint moves them back onto base_link
-        for key, robot in MANIFEST['robots'].items():
-            root = ET.parse(build.DATA_DIR / robot['urdf']).getroot()
-            origins = {}
-            for joint in root.findall('joint'):
-                xyz = build.child(joint, 'origin').attrib['xyz'].split()
-                origins[joint.attrib['name']] = [float(value) for value in xyz]
-            left, right = (origins[name] for name in build.ROBOTS[key].wheel_joints)
-            chassis = origins['chassis_joint']
-            self.assertAlmostEqual(chassis[0] + (left[0] + right[0]) / 2, 0.0, places=9, msg=key)
-            self.assertAlmostEqual(chassis[1] + (left[1] + right[1]) / 2, 0.0, places=9, msg=key)
+    def test_the_generator_copies_each_pinned_notice_to_its_manifest_path(self) -> None:
+        """Supply local notice bytes at the pinned paths without using Git or xacro."""
+        robots = prepared_robots()
+        packages = {
+            'diffbot': {'diffbot_description/LICENSE': 'LICENSE'},
+            'remo': {
+                'LICENSE': 'LICENSE',
+                'open-source-license-acknowledgements-and-third-party-copyrights.md':
+                    'acknowledgements.txt',
+            },
+        }
+        for key, sources in packages.items():
+            commit = MANIFEST['robots'][key]['source']['commit']
+            notices = build.DATA_DIR / 'notices' / key
+            blobs = {
+                (Path(key), f'{commit}:{path}'): (notices / name).read_bytes()
+                for path, name in sources.items()
+            }
 
-    def test_inertias_can_be_drawn_as_boxes(self) -> None:
-        """Check the inertia constraints for both robots."""
-        for key, robot in MANIFEST['robots'].items():
-            build.check_inertias(key, (build.DATA_DIR / robot['urdf']).read_text(encoding='utf-8'))
+            def read_notice(repository: Path, spec: str) -> bytes:
+                """Read only this package's pinned source paths."""
+                return blobs[repository, spec]
+
+            with (
+                tempfile.TemporaryDirectory() as folder,
+                mock.patch.object(build, 'DATA_DIR', Path(folder)),
+                mock.patch.object(build, 'git_bytes', side_effect=read_notice),
+            ):
+                entry = build.write_robot(key, robots[key], Path(key))
+                self.assertEqual(entry, MANIFEST['robots'][key])
+                output = Path(folder) / f'{key}.urdf'
+                self.assertEqual(output.read_bytes(), robots[key].urdf.encode('utf-8'))
+                for name in sources.values():
+                    copied = Path(folder) / 'notices' / key / name
+                    self.assertEqual(copied.read_bytes(), (notices / name).read_bytes())
+
+    def test_both_wheel_hubs_are_one_collision_radius_above_the_footprint(self) -> None:
+        """Check the complete chains, signed half tracks and heights in metres."""
+        expected = {
+            'diffbot': {'base': 0.0503, 'half_track': 0.069, 'radius': 0.0333},
+            'remo': {'base': 0.0666, 'half_track': 0.072, 'radius': 0.033},
+        }
+        for key, distances in expected.items():
+            root = ET.parse(build.DATA_DIR / f'{key}.urdf').getroot()
+            joints = {
+                joint.findall('child')[0].attrib['link']: joint for joint in root.findall('joint')
+            }
+            base = build.footprint_position('base_link', joints)
+            self.assertEqual((base.x, base.y), (0, 0))
+            self.assertAlmostEqual(base.z, distances['base'])
+            for side, sign in [('left', 1), ('right', -1)]:
+                name = f'front_{side}_wheel'
+                hub = build.footprint_position(name, joints)
+                self.assertAlmostEqual(hub.x, 0)
+                self.assertAlmostEqual(hub.y, sign * distances['half_track'])
+                sphere = root.findall(f'link[@name="{name}"]/collision/geometry/sphere')[0]
+                self.assertEqual(float(sphere.attrib['radius']), distances['radius'])
+                self.assertAlmostEqual(hub.z, distances['radius'])
+            text = include_data()['robots'][key]['derived']
+            self.assertIn('0 mm ahead of base_footprint, 0 mm to its left', text)
+            self.assertIn(f"{distances['radius'] * 1000:g} mm above the ground", text)
+            self.assertIn(f"base_link is {distances['base'] * 1000:g} mm", text)
+
+    def test_a_rotated_parent_cannot_silently_change_the_axle_text(self) -> None:
+        """Reject rotation on a path that requires aligned axes."""
+        joint = ET.fromstring('<joint><origin xyz="0 0 1" rpy="1 0 0"/></joint>')
+        with self.assertRaisesRegex(ValueError, 'base_link.*aligned'):
+            build.footprint_position('base_link', {'base_link': joint})
+
+
+class TestInertia(unittest.TestCase):
+    """The validated inertia dimensions supplied to the renderer."""
+
+    def test_three_distinct_principal_moments_recover_the_box_in_axis_order(self) -> None:
+        """Use moments calculated from the sides of a 12 kg uniform box."""
+        mass = 12.0
+        width, depth, height = 0.2, 0.3, 0.4
+        tensor = ET.Element('inertia', {
+            'ixx': str(mass * (depth ** 2 + height ** 2) / 12),
+            'iyy': str(mass * (width ** 2 + height ** 2) / 12),
+            'izz': str(mass * (width ** 2 + depth ** 2) / 12),
+        })
+        size = build.inertia_box('fixture', mass, tensor)
+        self.assertAlmostEqual(size.x, width)
+        self.assertAlmostEqual(size.y, depth)
+        self.assertAlmostEqual(size.z, height)
+
+    def test_nonpositive_mass_or_moment_and_impossible_triangles_are_rejected(self) -> None:
+        """Check the reason and the link name for each bad input."""
+        for mass, largest, reason in [
+            (0, 1, 'mass'), (-1, 1, 'mass'), (1, 0, 'moments'), (1, 3, 'triangle'),
+        ]:
+            with self.subTest(mass=mass, izz=largest):
+                tensor = ET.Element('inertia', ixx='1', iyy='1', izz=str(largest))
+                with self.assertRaisesRegex(ValueError, f'fixture.*{reason}'):
+                    build.inertia_box('fixture', mass, tensor)
+
+    def test_products_must_be_strictly_below_the_threshold_in_magnitude(self) -> None:
+        """Test both signs of the boundary for all three products in kg m²."""
+        for product in ('ixy', 'ixz', 'iyz'):
+            tensor = ET.Element('inertia', ixx='1', iyy='1', izz='1')
+            tensor.set(product, str(math.nextafter(1e-12, 0)))
+            self.assertAlmostEqual(build.inertia_box('fixture', 6, tensor).x, 1)
+            for value in ('1e-12', '-1e-12', '1e-6'):
+                tensor.set(product, value)
+                with self.assertRaisesRegex(ValueError, f'fixture.*{product}'):
+                    build.inertia_box('fixture', 6, tensor)
+
+    def test_the_include_gives_the_wheel_box_sides_and_omits_a_frame_only_box(self) -> None:
+        """Compare with the equivalent box of a uniform cylinder of length 25 mm."""
+        for key, radius in [('diffbot', 0.0333), ('remo', 0.033)]:
+            links = include_data()['robots'][key]['links']
+            self.assertIsNone(links['base_link']['box'])
+            size = links['front_left_wheel']['box']
+            if size is None:
+                self.fail(f'{key} has no left wheel box')
+            width, depth, height = size
+            self.assertAlmostEqual(width, math.sqrt(3) * radius)
+            self.assertAlmostEqual(depth, math.sqrt(3) * radius)
+            self.assertAlmostEqual(height, 0.025)
 
 
 class TestMeshes(unittest.TestCase):
@@ -105,37 +261,116 @@ class TestMeshes(unittest.TestCase):
         expected = names | {f'{name}.license' for name in names} | {'LICENSE'}
         self.assertEqual({path.name for path in (build.DATA_DIR / 'meshes').iterdir()}, expected)
 
-    def test_mesh_files_match_the_manifest(self) -> None:
-        """Check the file signatures, checksums and release commit."""
-        self.assertEqual(set(MANIFEST['meshes']), {Path(file).name for file in build.PART_NAMES})
-        for name, mesh in MANIFEST['meshes'].items():
-            data = (build.DATA_DIR / 'meshes' / name).read_bytes()
-            self.assertEqual(len(data), mesh['bytes'], name)
-            self.assertEqual(hashlib.sha256(data).hexdigest(), mesh['sha256'], name)
+    def test_each_glb_and_sidecar_matches_the_pinned_release(self) -> None:
+        """Check release paths, lengths, checksums and the full license sidecars."""
+        expected = released_meshes()
+        self.assertEqual(MANIFEST['meshes'].keys(), expected.keys())
+        self.assertEqual(build.MODELS_COMMIT, MODELS_COMMIT)
+        self.assertEqual(set(build.PART_NAMES), {row['file'] for row in expected.values()})
+        sidecar = (
+            b'SPDX-FileCopyrightText: 2026 ROS Mobile Robots\n'
+            b'SPDX-License-Identifier: BSD-3-Clause\n'
+        )
+        for name, row in expected.items():
+            source = {
+                'repository': MODELS_REPOSITORY,
+                'commit': MODELS_COMMIT,
+                'file': f"meshes/{row['file']}",
+            }
+            mesh = MANIFEST['meshes'][name]
+            self.assertEqual(mesh['source'], source)
+            self.assertEqual(build.mesh_entry(source['file'], MODELS_COMMIT), mesh)
+            self.assertEqual(mesh['bytes'], int(row['bytes']))
+            self.assertEqual(mesh['sha256'], row['sha256'])
+            folder = build.DATA_DIR / 'meshes'
+            data = (folder / name).read_bytes()
             self.assertEqual(data[:4], b'glTF', name)
-            self.assertTrue(mesh['source']['repository'].endswith('/robot_component_models'), name)
-            self.assertEqual(mesh['source']['commit'], build.MODELS_COMMIT, name)
+            self.assertEqual(len(data), int(row['bytes']), name)
+            self.assertEqual(hashlib.sha256(data).hexdigest(), row['sha256'], name)
+            self.assertEqual((folder / f'{name}.license').read_bytes(), sidecar, name)
 
     def test_the_common_mesh_notice_matches_the_pinned_release(self) -> None:
         """Check the notice's commit and the full text against the release checksum."""
         notice = MANIFEST['mesh_license']
-        self.assertEqual(notice['source']['commit'], build.MODELS_COMMIT)
+        self.assertEqual(build.mesh_entry('LICENSE', MODELS_COMMIT), notice)
+        self.assertEqual(notice['source'], {
+            'repository': MODELS_REPOSITORY, 'commit': MODELS_COMMIT, 'file': 'LICENSE',
+        })
         digest = '9c5eb23482ed878672ff8677d4ffd9b0c604d29338b7707edc6e9a9bb5543768'
         self.assertEqual(notice['sha256'], digest)
         data = (build.DATA_DIR / 'meshes' / 'LICENSE').read_bytes()
         self.assertEqual(hashlib.sha256(data).hexdigest(), digest)
 
-    def test_every_visual_mesh_of_the_urdfs_is_in_the_table_or_drawn_as_a_shape(self) -> None:
-        """Check the mapping from URDF mesh addresses to distributed files."""
+    def test_the_manifest_and_include_map_every_visual_to_its_model_or_null(self) -> None:
+        """Compare every URI and replacement, including the unmapped meshes."""
+        models = released_meshes()
+        robots = prepared_robots()
         data = include_data()
-        for key, robot in MANIFEST['robots'].items():
-            root = ET.parse(build.DATA_DIR / robot['urdf']).getroot()
-            uris = {build.mesh_uri(mesh.attrib['filename']) for mesh in root.iter('mesh')}
-            self.assertEqual(set(data['robots'][key]['visuals']), uris, key)
-            for uri, file in data['robots'][key]['visuals'].items():
-                if file is not None:
-                    self.assertTrue((build.DATA_DIR / 'meshes' / file).is_file(), uri)
-                    self.assertEqual(Path(build.VISUALS[uri]).name, file, uri)
+        with (FIXTURES / 'visuals.csv').open(encoding='utf-8') as source:
+            mappings = list(csv.DictReader(source))
+        for key in ('diffbot', 'remo'):
+            expected = {
+                f"package://{key}_description/meshes/{row['path']}": row['model'] or None
+                for row in mappings if row['robot'] == key
+            }
+            paths = {uri: models[name]['file'] if name else None
+                     for uri, name in expected.items()}
+            self.assertEqual(data['robots'][key]['visuals'], expected)
+            self.assertEqual(MANIFEST['robots'][key]['visuals'], paths)
+            self.assertEqual(robots[key].visuals, paths)
+
+    def test_the_generator_copies_the_pinned_part_and_both_notices_byte_for_byte(self) -> None:
+        """Substitute three local blobs for the model clone and inspect the output."""
+        repository = Path('models')
+        path = 'rplidar_a2/rplidar_a2.glb'
+        blobs = {
+            f'{MODELS_COMMIT}:meshes/{path}': b'glTF\x00\xff',
+            f'{MODELS_COMMIT}:meshes/{path}.license': b'part notice\n',
+            f'{MODELS_COMMIT}:LICENSE': b'common notice\n',
+        }
+
+        def read_blob(clone: Path, spec: str) -> bytes:
+            """Serve only the fixture's three pinned paths."""
+            if clone != repository:
+                raise FileNotFoundError(clone)
+            return blobs[spec]
+
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            mock.patch.object(build, 'DATA_DIR', Path(folder)),
+            mock.patch.dict(build.PART_NAMES, {path: 'laser scanner'}, clear=True),
+            mock.patch.object(build, 'git_bytes', side_effect=read_blob),
+        ):
+            build.copy_meshes(repository, MODELS_COMMIT)
+            for spec, expected in blobs.items():
+                target = Path(folder) / 'meshes' / Path(spec.split(':')[1]).name
+                self.assertEqual(target.read_bytes(), expected)
+            entry = build.mesh_entry(f'meshes/{path}', MODELS_COMMIT)
+            self.assertEqual(entry['bytes'], len(b'glTF\x00\xff'))
+            self.assertEqual(entry['sha256'], hashlib.sha256(b'glTF\x00\xff').hexdigest())
+
+
+class TestBuildInputs(unittest.TestCase):
+    """Invalid lesson data must stop the build even under python -O."""
+
+    def test_an_unused_mesh_stops_the_build(self) -> None:
+        """Require a diagnostic naming the unmatched model."""
+        with mock.patch.dict(build.PART_NAMES, {'missing.glb': 'missing'}):
+            with self.assertRaisesRegex(ValueError, 'missing.glb'):
+                build.check_meshes(prepared_robots())
+
+    def test_a_preset_cannot_select_a_missing_link(self) -> None:
+        """Reject a missing link before the view tries to select it."""
+        step = build.STEPS[0]._replace(select='missing_link')
+        with mock.patch.object(build, 'STEPS', [step]):
+            with self.assertRaisesRegex(ValueError, 'missing_link'):
+                build.check_selections(prepared_robots())
+
+    def test_blank_lines_and_template_markers_are_rejected(self) -> None:
+        """Reject each input that would break the MkDocs block."""
+        for marker in ('\n\n', '{{', '{%', '{#'):
+            with self.subTest(marker=marker), self.assertRaises(ValueError):
+                build.check_include(f'<p>{marker}</p>')
 
 
 class TestInclude(unittest.TestCase):
@@ -170,12 +405,35 @@ class TestInclude(unittest.TestCase):
         """Check that the estimate accounts for compression."""
         self.assertLess(build.transfer_bytes(b'link ' * 1000), 100)
 
-    def test_tables_list_every_link(self) -> None:
-        """Look for every URDF link name in the include."""
+    def test_each_captioned_table_matches_its_robots_link_records(self) -> None:
+        """Compare all cells with the two independent fixtures in URDF link order."""
         text = build.INCLUDE.read_text(encoding='utf-8')
-        for robot in MANIFEST['robots'].values():
-            for link in ET.parse(build.DATA_DIR / robot['urdf']).getroot().findall('link'):
-                self.assertIn(f'<code>{link.get("name")}</code>', text)
+        markup = re.findall(r'<table\b.*?</table>', text, re.DOTALL)
+        tables = [ET.fromstring(block) for block in markup]
+        captions = {'DiffBot: 11 links': 'diffbot', 'Remo: 25 links': 'remo'}
+        self.assertCountEqual([table.findtext('caption') for table in tables], captions)
+        for table in tables:
+            key = captions[table.findtext('caption') or '']
+            with (FIXTURES / f'{key}.csv').open(encoding='utf-8') as source:
+                expected = list(csv.reader(source))
+            rows = table.findall('thead/tr') + table.findall('tbody/tr')
+            actual = [[''.join(cell.itertext()) for cell in row] for row in rows]
+            self.assertEqual(actual, expected, key)
+            links = include_data()['robots'][key]['links']
+            for name, _, _, mass, visual, collision in expected[1:]:
+                details = links[name]
+                self.assertEqual(details['mass'], mass, name)
+                self.assertEqual(details['visual'], visual, name)
+                self.assertEqual(details['collision'], collision, name)
+
+    def test_the_committed_include_matches_a_fresh_render(self) -> None:
+        """Regenerate from the distributed inputs without xacro or any repository clones."""
+        robots = prepared_robots()
+        sizes = build.transfer_sizes(robots)
+        rendered = build.include(robots, sizes, build.MODELS_COMMIT)
+        comment = '<!-- Generated by scripts/urdf-explorer/build.py -->'
+        self.assertTrue(rendered.startswith(comment))
+        self.assertEqual(build.INCLUDE.read_bytes(), rendered.encode('utf-8'))
 
 
 if __name__ == '__main__':

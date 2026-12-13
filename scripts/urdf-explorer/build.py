@@ -29,18 +29,20 @@ tests/test_urdf_explorer.py checks the generated files against this script's tab
 """
 
 import argparse
+from enum import StrEnum
 import gzip
 import hashlib
 import html
 import io
 import json
+import math
 from pathlib import Path
 import posixpath
 import re
 import subprocess
 import tarfile
 import tempfile
-from typing import Dict, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, List, NamedTuple, Optional, Tuple
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -141,50 +143,116 @@ PART_NAMES = {
     'raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb': 'camera module',
 }
 
-# The explorer's four steps: the step's id, its button and its explanation (HTML)
+STAND_IN = 'simple shape (the collision shape)'
+SELECTED_WHEEL = 'front_left_wheel'
+
+
+class Layer(StrEnum):
+    """The layers the explorer draws, also used to identify each step by its main layer."""
+
+    VISUAL = 'visual'
+    COLLISION = 'collision'
+    INERTIA = 'inertia'
+    COM = 'com'
+    FRAMES = 'frames'
+
+
+class LayerControl(NamedTuple):
+    """A layer and the label of its checkbox."""
+
+    layer: Layer
+    label: str
+
+
+LAYERS = [
+    LayerControl(Layer.VISUAL, 'Visual shapes'),
+    LayerControl(Layer.COLLISION, 'Collision shapes'),
+    LayerControl(Layer.INERTIA, 'Inertia boxes'),
+    LayerControl(Layer.COM, 'Centers of mass'),
+    LayerControl(Layer.FRAMES, 'Frames'),
+]
+
+
+class Step(NamedTuple):
+    """A step's button, explanation, visible layers and initial selection."""
+
+    layer: Layer
+    title: str
+    text: str
+    layers: Tuple[Layer, ...]
+    select: Optional[str]
+
+
 STEPS = [
-    (
-        'visual',
+    Step(
+        Layer.VISUAL,
         'What you see',
         'The <b>visual</b> shapes are what RViz and Gazebo draw. The physics engine never looks '
         'at them. Parts with a model in <code>robot_component_models</code> show that model. '
         'The other parts are drawn as simple shapes.',
+        (Layer.VISUAL,), None,
     ),
-    (
-        'collision',
+    Step(
+        Layer.COLLISION,
         'What collides',
         'The <b>collision</b> shapes are what the physics engine checks for contact. They are '
         'simple on purpose: boxes, cylinders and, for the drive wheels, spheres. A sphere '
         'touches flat ground at one point, in the middle of the wheel.',
+        (Layer.VISUAL, Layer.COLLISION), SELECTED_WHEEL,
     ),
-    (
-        'inertia',
+    Step(
+        Layer.INERTIA,
         'Where the mass is',
         'Each physical link has a mass, a center of mass and an inertia. Links that are only '
         'frames, such as <code>base_footprint</code>, have none. The dot is the center of mass. '
         'The box is a uniform box with the same mass and the same inertia as the link, which is '
         "how Gazebo draws inertia. It isn't the part's outline.",
+        (Layer.VISUAL, Layer.INERTIA, Layer.COM), SELECTED_WHEEL,
     ),
-    (
-        'frames',
+    Step(
+        Layer.FRAMES,
         'Frames',
         'Every link has a frame of its own: red x, green y, blue z. <code>base_footprint</code> '
         "lies on the ground under the midpoint of the drive wheels' axle, and "
         '<code>base_link</code> straight above it. For both, x points forward, y to the left '
         "and z up. Turn the wheels: a wheel's frame turns with its wheel.",
+        (Layer.VISUAL, Layer.FRAMES), SELECTED_WHEEL,
     ),
 ]
-# What the tables and the explorer say for a visual mesh without a model. The explorer's script
-# (urdf-explorer-view.js) has the same text
-STAND_IN = 'simple shape (the collision shape)'
-# The layers that the reader can switch: the layer's id and its label
-LAYERS = [
-    ('visual', 'Visual shapes'),
-    ('collision', 'Collision shapes'),
-    ('inertia', 'Inertia boxes'),
-    ('com', 'Centers of mass'),
-    ('frames', 'Frames'),
-]
+
+
+class Vector(NamedTuple):
+    """Three lengths in metres along the axes of a frame."""
+
+    x: float
+    y: float
+    z: float
+
+
+class Link(NamedTuple):
+    """A link's table cells and the dimensions used to draw its inertia."""
+
+    name: str
+    parent: str
+    joint: str
+    mass: str
+    visual: str
+    collision: str
+    box: Optional[Vector]
+
+
+class PreparedRobot(NamedTuple):
+    """The expanded robot and values shared by the manifest, tables and view."""
+
+    urdf: str
+    visuals: Dict[str, Optional[str]]
+    links: List[Link]
+    derived: str
+
+    @property
+    def meshes(self) -> set[str]:
+        """Return the distinct model paths that this robot needs."""
+        return {file for file in self.visuals.values() if file}
 
 
 def git_bytes(repository: Path, spec: str) -> bytes:
@@ -295,52 +363,112 @@ def visual_text(visual: Optional[ET.Element]) -> str:
     return f'model: {PART_NAMES[model]}' if model else STAND_IN
 
 
-def link_rows(urdf: str) -> List[Dict[str, str]]:
-    """Return one table row per link: its parent, joint, mass, visual and collision."""
-    robot = ET.fromstring(urdf)
-    joints = {attribute(child(joint, 'child'), 'link'): joint for joint in robot.findall('joint')}
-    rows = []
-    for link in robot.findall('link'):
-        name = attribute(link, 'name')
-        joint = joints.get(name)
-        parent = 'none: the root'
-        if joint is not None:
-            parent = attribute(child(joint, 'parent'), 'link')
-        collision = link.find('collision')
-        inertial = link.find('inertial')
-        mass = 'none'
-        if inertial is not None:
-            grams = float(attribute(child(inertial, 'mass'), 'value')) * 1000
-            mass = f'{grams:g} g'
-        rows.append({
-            'link': name,
-            'parent': parent,
-            'joint': '' if joint is None else attribute(joint, 'type'),
-            'mass': mass,
-            'visual': visual_text(link.find('visual')),
-            'collision': 'none' if collision is None else shape_text(collision),
-        })
-    return rows
+def check_mass(where: str, mass: float) -> None:
+    """Require a positive finite mass in kg for a physical link."""
+    if not math.isfinite(mass) or mass <= 0:
+        raise ValueError(f'{where}: expected a positive finite mass, got {mass} kg')
 
 
-def check_inertias(name: str, urdf: str) -> None:
-    """Stop if a link's inertia is something the explorer doesn't draw.
+def check_products(where: str, tensor: ET.Element) -> None:
+    """Require products of inertia strictly below the threshold in absolute value."""
+    for name in ('ixy', 'ixz', 'iyz'):
+        product = float(tensor.get(name, '0'))
+        if not abs(product) < 1e-12:
+            raise ValueError(f'{where}: |{name}| must be below 1e-12 kg m², got {product}')
 
-    The explorer draws a uniform box with the link's mass and its three principal moments. That
-    needs a positive mass, no products of inertia, and moments that a real body can have: each
-    one at most the sum of the other two.
-    """
-    for link in ET.fromstring(urdf).findall('link'):
-        inertial = link.find('inertial')
-        if inertial is None:
-            continue
-        values = {key: float(value) for key, value in child(inertial, 'inertia').attrib.items()}
-        mass = float(attribute(child(inertial, 'mass'), 'value'))
-        moments = sorted((values['ixx'], values['iyy'], values['izz']))
-        where = name + ', ' + attribute(link, 'name')
-        assert mass > 0 and moments[0] > 0, where
-        assert all(abs(values.get(key, 0.0)) < 1e-12 for key in ('ixy', 'ixz', 'iyz')), where
-        assert moments[2] <= (moments[0] + moments[1]) * (1 + 1e-9), where
+
+def check_moments(where: str, moments: Vector) -> None:
+    """Require positive principal moments that satisfy the triangle inequality."""
+    if not all(math.isfinite(moment) and moment > 0 for moment in moments):
+        raise ValueError(f'{where}: expected positive finite moments, got {moments} kg m²')
+    small, middle, large = sorted(moments)
+    if large > (small + middle) * (1 + 1e-9):
+        raise ValueError(f'{where}: moments violate the triangle inequality: {moments} kg m²')
+
+
+def inertia_box(where: str, mass: float, tensor: ET.Element) -> Vector:
+    """Invert Ixx = m (y² + z²) / 12 and its permutations for a uniform box."""
+    moments = Vector(*(float(attribute(tensor, name)) for name in ('ixx', 'iyy', 'izz')))
+    check_mass(where, mass)
+    check_products(where, tensor)
+    check_moments(where, moments)
+
+    def side(first: float, second: float, opposite: float) -> float:
+        """Clamp roundoff at the triangle boundary before taking the square root."""
+        return math.sqrt(max(6 * (first + second - opposite) / mass, 0))
+
+    ixx, iyy, izz = moments
+    return Vector(side(iyy, izz, ixx), side(ixx, izz, iyy), side(ixx, iyy, izz))
+
+
+def link_row(robot: str, link: ET.Element, joint: Optional[ET.Element]) -> Link:
+    """Describe one link for the table and the selected link panel."""
+    name = attribute(link, 'name')
+    parent = 'none: the root' if joint is None else attribute(child(joint, 'parent'), 'link')
+    collision = link.find('collision')
+    inertial = link.find('inertial')
+    mass = 'none'
+    box = None
+    if inertial is not None:
+        kilograms = float(attribute(child(inertial, 'mass'), 'value'))
+        mass = f'{kilograms * 1000:g} g'
+        box = inertia_box(f'{robot}, {name}', kilograms, child(inertial, 'inertia'))
+    return Link(
+        name=name,
+        parent=parent,
+        joint='' if joint is None else attribute(joint, 'type'),
+        mass=mass,
+        visual=visual_text(link.find('visual')),
+        collision='none' if collision is None else shape_text(collision),
+        box=box,
+    )
+
+
+def footprint_position(name: str, joints: Dict[str, ET.Element]) -> Vector:
+    """Follow an aligned chain from a drive hub or base_link to base_footprint at rest."""
+    position = Vector(0, 0, 0)
+    visited = set()
+    while name != 'base_footprint':
+        if name in visited or name not in joints:
+            raise ValueError(f'{name}: no path to base_footprint')
+        visited.add(name)
+        joint = joints[name]
+        origin = child(joint, 'origin')
+        # Both robots have aligned axes on these paths. A rotated parent would require
+        # rotating the child offset before adding the translation.
+        if any(float(angle) != 0 for angle in origin.get('rpy', '0 0 0').split()):
+            raise ValueError(f'{name}: expected axes aligned with base_footprint at rest')
+        offset = Vector(*(float(value) for value in attribute(origin, 'xyz').split()))
+        position = Vector(position.x + offset.x, position.y + offset.y, position.z + offset.z)
+        name = attribute(child(joint, 'parent'), 'link')
+    return position
+
+
+def axle_text(robot: Robot, joints: Dict[str, ET.Element]) -> str:
+    """Describe the axle midpoint and base height in the footprint frame."""
+    children = {attribute(joint, 'name'): name for name, joint in joints.items()}
+    left, right = (footprint_position(children[name], joints) for name in robot.wheel_joints)
+    base = footprint_position('base_link', joints)
+    return (
+        f"In {robot.name}'s model, the midpoint between the two drive wheels is "
+        f'{millimetres((left.x + right.x) / 2)} mm ahead of base_footprint, '
+        f'{millimetres((left.y + right.y) / 2)} mm to its left and '
+        f'{millimetres((left.z + right.z) / 2)} mm above the ground. '
+        f'base_link is {millimetres(base.z)} mm above the ground.'
+    )
+
+
+def prepare_robot(robot: Robot, urdf: str) -> PreparedRobot:
+    """Collect the lesson values and mesh paths from one expanded URDF."""
+    root = ET.fromstring(urdf)
+    joints = {attribute(child(joint, 'child'), 'link'): joint for joint in root.findall('joint')}
+    links = [
+        link_row(robot.name, link, joints.get(attribute(link, 'name')))
+        for link in root.findall('link')
+    ]
+    uris = {mesh_uri(attribute(mesh, 'filename')) for mesh in root.iter('mesh')}
+    visuals = {uri: VISUALS.get(uri) for uri in sorted(uris)}
+    return PreparedRobot(urdf, visuals, links, axle_text(robot, joints))
 
 
 def transfer_bytes(data: bytes) -> int:
@@ -368,16 +496,15 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def table(name: str, rows: List[Dict[str, str]]) -> str:
+def table(name: str, rows: List[Link]) -> str:
     """Return the HTML table of a robot's links."""
     columns = ('Link', 'Parent link', 'Joint', 'Mass', 'Visual', 'Collision shape')
     head = ''.join(f'<th scope="col">{column}</th>' for column in columns)
     body = ''
     for row in rows:
-        keys = ('parent', 'joint', 'mass', 'visual', 'collision')
-        cells = [html.escape(row[key]) for key in keys]
-        body += f'<tr><th scope="row"><code>{html.escape(row["link"])}</code></th>'
-        body += ''.join(f'<td>{cell}</td>' for cell in cells) + '</tr>'
+        cells = (row.parent, row.joint, row.mass, row.visual, row.collision)
+        body += f'<tr><th scope="row"><code>{html.escape(row.name)}</code></th>'
+        body += ''.join(f'<td>{html.escape(cell)}</td>' for cell in cells) + '</tr>'
     return (
         f'<table class="ix-table"><caption>{name}: {len(rows)} links</caption>'
         f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
@@ -402,49 +529,57 @@ def view_buttons() -> str:
     )
 
 
-def include(
-    visuals: Dict[str, Dict[str, Optional[str]]],
-    rows: Dict[str, List[Dict[str, str]]],
-    sizes: Dict[str, int],
-    models_commit: str,
-) -> str:
-    """Return the include's HTML: the figure, its data and the tables of all links.
-
-    visuals has, per robot, the glTF file name of each visual mesh URI, or None for a mesh
-    that is drawn as a shape. sizes has about the bytes that the site sends when a robot's 3D
-    view opens: the view's code and the robot's model files, which are its URDF file and its
-    parts' glTF files, all compressed (transfer_bytes).
-    """
-    data = {
-        'robots': {
-            key: {
-                'name': robot.name,
-                'urdf': f'{key}.urdf',
-                'wheelJoints': list(robot.wheel_joints),
-                'visuals': visuals[key],
-                'source': f'{robot.repository} at {robot.commit[:7]}',
-            }
-            for key, robot in ROBOTS.items()
+def robot_data(key: str, prepared: PreparedRobot) -> dict[str, object]:
+    """Return one robot's fixed lesson data for the browser."""
+    robot = ROBOTS[key]
+    return {
+        'name': robot.name,
+        'urdf': f'{key}.urdf',
+        'wheelJoints': robot.wheel_joints,
+        'visuals': {
+            uri: posixpath.basename(file) if file else None
+            for uri, file in prepared.visuals.items()
         },
-        'parts': {posixpath.basename(file): name for file, name in PART_NAMES.items()},
-        'steps': [{'id': step, 'title': title} for step, title, _ in STEPS],
+        'source': f'{robot.repository} at {robot.commit[:7]}',
+        'derived': prepared.derived,
+        'links': {
+            link.name: {
+                'visual': link.visual, 'collision': link.collision,
+                'mass': link.mass, 'box': link.box,
+            }
+            for link in prepared.links
+        },
+    }
+
+
+def include(
+    robots: Dict[str, PreparedRobot], sizes: Dict[str, int], models_commit: str,
+) -> str:
+    """Return the figure, its lesson data and the tables of all links."""
+    data = {
+        'robots': {key: robot_data(key, robot) for key, robot in robots.items()},
+        'layers': [{'id': control.layer, 'label': control.label} for control in LAYERS],
+        'steps': [
+            {'id': step.layer, 'title': step.title, 'layers': step.layers, 'select': step.select}
+            for step in STEPS
+        ],
     }
     shown_sizes = {key: megabytes(size) for key, size in sizes.items()}
     options = ''.join(
         f'<option value="{key}">{robot.name}</option>' for key, robot in ROBOTS.items()
     )
     steps = ''.join(
-        f'<button type="button" data-step="{step}" aria-pressed="{str(index == 0).lower()}">'
-        f'{index + 1}. {title}</button>'
-        for index, (step, title, _) in enumerate(STEPS)
+        f'<button type="button" data-step="{step.layer}" aria-pressed="{str(index == 0).lower()}">'
+        f'{index + 1}. {step.title}</button>'
+        for index, step in enumerate(STEPS)
     )
     texts = ''.join(
-        f'<p data-step-text="{step}"{"" if index == 0 else " hidden"}>{text}</p>'
-        for index, (step, _, text) in enumerate(STEPS)
+        f'<p data-step-text="{step.layer}"{"" if index == 0 else " hidden"}>{step.text}</p>'
+        for index, step in enumerate(STEPS)
     )
     layers = ''.join(
-        f'<label><input type="checkbox" data-layer="{layer}"> {label}</label>'
-        for layer, label in LAYERS
+        f'<label><input type="checkbox" data-layer="{control.layer}"> {control.label}</label>'
+        for control in LAYERS
     )
     sources = ', '.join(
         f'<a href="{GITHUB}/{robot.repository}/tree/{robot.commit}">{robot.name} at '
@@ -452,6 +587,7 @@ def include(
         for robot in ROBOTS.values()
     )
     lines = [
+        '<!-- Generated by scripts/urdf-explorer/build.py -->',
         '<figure class="ix ix-urdf" data-ix="urdf-explorer">',
         '<script type="application/json" class="ix-data">'
         f'{json.dumps(data, separators=(",", ":"))}</script>',
@@ -472,7 +608,8 @@ def include(
         '<div class="ix-explorer" hidden>',
         view_buttons(),
         f'<div class="ix-steps" role="group" aria-label="Four steps">{steps}</div>',
-        f'<div class="ix-step-texts">{texts}</div>',
+        f'<div class="ix-step-texts">{texts}'
+        f'<p class="ix-derived" data-step-text="{Layer.FRAMES}" hidden></p></div>',
         '<div class="ix-panels">',
         '<div class="ix-panel"><p class="ix-group">Links</p><div class="ix-tree"></div></div>',
         '<div class="ix-panel"><p class="ix-group">Selected link</p>'
@@ -495,7 +632,7 @@ def include(
         'class="ix-view-hint" hidden> Orange: collision shapes. One finger or the mouse turns '
         'the view. Two fingers or Ctrl and the mouse wheel zoom.</span></figcaption>',
         '<details class="ix-link-tables"><summary>All links as tables</summary>',
-        *(table(ROBOTS[key].name, rows[key]) for key in ROBOTS),
+        *(table(ROBOTS[key].name, robots[key].links) for key in ROBOTS),
         '</details>',
         '<p class="ix-model-note"><b>What this figure shows.</b> The values of the URDF files, '
         f'not measurements: {sources}. Nothing moves by itself and no physics is computed. The '
@@ -506,104 +643,154 @@ def include(
     return '\n'.join(lines) + '\n'
 
 
-def main() -> None:
-    """Write the URDF files, the glTF files, the manifest and the include."""
+def parse_arguments() -> argparse.Namespace:
+    """Read the three clone paths."""
     parser = argparse.ArgumentParser(description=(__doc__ or '').splitlines()[0])
     parser.add_argument('--diffbot', type=Path, required=True, help='a clone of diffbot')
     parser.add_argument('--remo', type=Path, required=True, help='a clone of remo_description')
     parser.add_argument(
         '--models', type=Path, required=True, help='a clone of robot_component_models'
     )
-    arguments = parser.parse_args()
-    clones = {'diffbot': arguments.diffbot, 'remo_description': arguments.remo}
+    return parser.parse_args()
 
-    (DATA_DIR / 'meshes').mkdir(parents=True, exist_ok=True)
-    manifest_robots = {}
-    manifest_meshes = {}
-    visuals: Dict[str, Dict[str, Optional[str]]] = {}
-    rows = {}
-    model_bytes = {}
-    used: Set[str] = set()
-    for key, robot in ROBOTS.items():
-        repository = clones[robot.repository]
-        urdf = expand_xacro(repository, robot)
-        check_inertias(key, urdf)
-        (DATA_DIR / f'{key}.urdf').write_text(urdf, encoding='utf-8')
-        uris = {mesh_uri(attribute(mesh, 'filename')) for mesh in ET.fromstring(urdf).iter('mesh')}
-        models = {uri: VISUALS.get(uri) for uri in sorted(uris)}
-        used.update(file for file in models.values() if file)
-        visuals[key] = {
-            uri: posixpath.basename(file) if file else None for uri, file in models.items()
-        }
-        rows[key] = link_rows(urdf)
-        manifest_robots[key] = {
-            'urdf': f'{key}.urdf',
-            'sha256': sha256(urdf.encode('utf-8')),
-            'notices': copy_robot_notices(repository, key, robot),
-            'source': {
-                'repository': f'{GITHUB}/{robot.repository}',
-                'commit': robot.commit,
-                'file': robot.package_dir + robot.xacro,
-            },
-            'visuals': models,
-        }
-        model_bytes[key] = transfer_bytes(urdf.encode('utf-8'))
-    assert used == set(PART_NAMES), sorted(used ^ set(PART_NAMES))
-    assert set(VISUALS.values()) == set(PART_NAMES)
 
-    mesh_bytes = {}
-    commit = git_commit(arguments.models, MODELS_COMMIT)
+def copy_meshes(repository: Path, commit: str) -> None:
+    """Copy the released meshes and their notices at the same commit."""
+    folder = DATA_DIR / 'meshes'
+    folder.mkdir(parents=True, exist_ok=True)
     for file in sorted(PART_NAMES):
-        path = f'meshes/{file}'
-        data = git_bytes(arguments.models, f'{commit}:{path}')
-        name = posixpath.basename(file)
-        (DATA_DIR / 'meshes' / name).write_bytes(data)
-        notice = git_bytes(arguments.models, f'{commit}:{path}.license')
-        (DATA_DIR / 'meshes' / f'{name}.license').write_bytes(notice)
-        mesh_bytes[name] = transfer_bytes(data)
-        manifest_meshes[name] = {
-            'source': {
-                'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
-                'commit': commit,
-                'file': path,
-            },
-            'bytes': len(data),
-            'sha256': sha256(data),
-        }
-    notice = git_bytes(arguments.models, f'{commit}:LICENSE')
-    (DATA_DIR / 'meshes' / 'LICENSE').write_bytes(notice)
-    for key in ROBOTS:
-        model_bytes[key] += sum(mesh_bytes[file] for file in set(visuals[key].values()) if file)
-    sizes = {key: size + viewer_bytes() for key, size in model_bytes.items()}
+        for suffix in ('', '.license'):
+            path = folder / (posixpath.basename(file) + suffix)
+            path.write_bytes(git_bytes(repository, f'{commit}:meshes/{file}{suffix}'))
+    (folder / 'LICENSE').write_bytes(git_bytes(repository, f'{commit}:LICENSE'))
 
-    manifest = {
-        'robots': manifest_robots,
-        'meshes': manifest_meshes,
-        'mesh_license': {
-            'source': {
-                'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
-                'commit': commit,
-                'file': 'LICENSE',
-            },
-            'sha256': sha256(notice),
+
+def check_meshes(robots: Dict[str, PreparedRobot]) -> None:
+    """Require the named parts, replacement paths and parts used by the robots to agree."""
+    used = {file for robot in robots.values() for file in robot.meshes}
+    for source, files in [('URDFs', used), ('VISUALS', set(VISUALS.values()))]:
+        difference = files ^ set(PART_NAMES)
+        if difference:
+            raise ValueError(f'{source} and PART_NAMES disagree on {sorted(difference)}')
+
+
+def check_selections(robots: Dict[str, PreparedRobot]) -> None:
+    """Require every preset's selected link in both trees."""
+    for key, robot in robots.items():
+        names = {link.name for link in robot.links}
+        for step in STEPS:
+            if step.select and step.select not in names:
+                raise ValueError(f'{key}: {step.layer} selects missing link {step.select}')
+
+
+def check_include(output: str) -> None:
+    """Reject blank lines that end a Markdown HTML block and template expressions."""
+    if '\n\n' in output:
+        raise ValueError('Blank line in the explorer HTML block')
+    for pair in ('{{', '{#', '{%'):
+        if pair in output:
+            raise ValueError(f'Template marker {pair} in the explorer HTML block')
+
+
+def transfer_sizes(robots: Dict[str, PreparedRobot]) -> Dict[str, int]:
+    """Count the viewer scripts, each URDF and one transfer per distinct model."""
+    code = viewer_bytes()
+    sizes = {}
+    for key, robot in robots.items():
+        folder = DATA_DIR / 'meshes'
+        meshes = sum(
+            transfer_bytes((folder / posixpath.basename(file)).read_bytes())
+            for file in robot.meshes
+        )
+        sizes[key] = code + transfer_bytes(robot.urdf.encode('utf-8')) + meshes
+    return sizes
+
+
+def write_robot(key: str, prepared: PreparedRobot, repository: Path) -> dict[str, object]:
+    """Write a robot's URDF and notices and return their manifest entry."""
+    robot = ROBOTS[key]
+    filename = f'{key}.urdf'
+    data = prepared.urdf.encode('utf-8')
+    (DATA_DIR / filename).write_bytes(data)
+    return {
+        'urdf': filename,
+        'sha256': sha256(data),
+        'notices': copy_robot_notices(repository, key, robot),
+        'source': {
+            'repository': f'{GITHUB}/{robot.repository}',
+            'commit': robot.commit,
+            'file': robot.package_dir + robot.xacro,
         },
+        'visuals': prepared.visuals,
+    }
+
+
+def mesh_entry(file: str, commit: str) -> dict[str, object]:
+    """Describe a distributed model file or its common license in the manifest."""
+    data = (DATA_DIR / 'meshes' / posixpath.basename(file)).read_bytes()
+    entry: dict[str, object] = {
+        'source': {
+            'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
+            'commit': commit,
+            'file': file,
+        },
+    }
+    if file != 'LICENSE':
+        entry['bytes'] = len(data)
+    entry['sha256'] = sha256(data)
+    return entry
+
+
+def write_files(
+    robots: Dict[str, PreparedRobot], clones: Dict[str, Path], commit: str, output: str,
+) -> None:
+    """Write the robots and their notices, the manifest and the validated include."""
+    manifest = {
+        'robots': {
+            key: write_robot(key, robot, clones[key]) for key, robot in robots.items()
+        },
+        'meshes': {
+            posixpath.basename(file): mesh_entry(f'meshes/{file}', commit)
+            for file in sorted(PART_NAMES)
+        },
+        'mesh_license': mesh_entry('LICENSE', commit),
     }
     text = json.dumps(manifest, indent=1) + '\n'
     (DATA_DIR / 'manifest.json').write_text(text, encoding='utf-8')
-    output = include(visuals, rows, sizes, commit)
-    # MkDocs inserts the include into a Markdown page: a blank line would end its HTML block, and
-    # these character pairs would start a template expression
-    assert '\n\n' not in output and not any(pair in output for pair in ('{{', '{#', '{%'))
     INCLUDE.write_text(output, encoding='utf-8')
-    for key, robot in ROBOTS.items():
-        with_model = sum(1 for file in visuals[key].values() if file)
+
+
+def report(robots: Dict[str, PreparedRobot], sizes: Dict[str, int]) -> None:
+    """Report mesh coverage and the estimated download per robot."""
+    code = viewer_bytes()
+    for key, robot in robots.items():
+        with_model = sum(1 for file in robot.visuals.values() if file)
         print(
-            f'{robot.name}: {len(rows[key])} links, {with_model} of {len(visuals[key])} visual '
-            f'meshes have a model, the view fetches about {megabytes(sizes[key])} compressed '
-            f'({model_bytes[key] / 1e6:.2f} MB of model files and {viewer_bytes() / 1e6:.2f} MB '
-            'of code)'
+            f'{ROBOTS[key].name}: {len(robot.links)} links, {with_model} of '
+            f'{len(robot.visuals)} visual meshes have a model, the view fetches about '
+            f'{megabytes(sizes[key])} compressed ({(sizes[key] - code) / 1e6:.2f} MB of '
+            f'model files and {code / 1e6:.2f} MB of code)'
         )
     print(f'wrote {DATA_DIR.relative_to(ROOT)} and {INCLUDE.relative_to(ROOT)}')
+
+
+def main() -> None:
+    """Build the explorer from the pinned descriptions and model files."""
+    arguments = parse_arguments()
+    clones = {'diffbot': arguments.diffbot, 'remo': arguments.remo}
+    robots = {
+        key: prepare_robot(robot, expand_xacro(clones[key], robot))
+        for key, robot in ROBOTS.items()
+    }
+    commit = git_commit(arguments.models, MODELS_COMMIT)
+    copy_meshes(arguments.models, commit)
+    check_meshes(robots)
+    check_selections(robots)
+    sizes = transfer_sizes(robots)
+    output = include(robots, sizes, commit)
+    check_include(output)
+    write_files(robots, clones, commit, output)
+    report(robots, sizes)
 
 
 if __name__ == '__main__':
