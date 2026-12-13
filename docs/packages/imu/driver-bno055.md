@@ -129,18 +129,17 @@ Both boards give the same picture, as expected: the Teensy only reads the sensor
 
 ### From the report to the EKF
 
-!!! abstract "Why the Teensy sends a larger variance"
-    The BNO055 subtracts its estimate of the gyroscope's raw offset. A steady bias $b$ can remain in the corrected yaw rate without changing the sample variance $s^2$ measured at rest. The [fixed variance](#why-the-configured-variance-is-larger) that Remo's Teensy sends with the rate is deliberately cautious for that reason.
+Remo's gyroscope measures the yaw rate $\omega_z$, how fast the robot turns about its vertical axis. The [report for Remo at rest with the Teensy 4.0](#results-on-remo) gives the spread of the readings as a sample standard deviation $s$ of 0.00073 rad/s. The Teensy, Remo's microcontroller, sends the square of a much larger standard deviation $\sigma$ of 0.02 rad/s. This section explains why the chosen $\sigma$ is larger than $s$ and how the extended Kalman filter (EKF) uses $\sigma^2$ to weigh each reading.
 
-    For the same prediction, the EKF gives a yaw-rate reading less weight in a correction with the configured $\sigma^2$ than with the measured $s^2$. The larger variance leaves the bias in the reading. [The EKF doesn't estimate bias](robot_localization.md#the-filters-state), so a persistent offset can still [make the heading drift](#how-the-ekf-weighs-a-reading).
+That square is the variance $\sigma^2$ that accompanies each yaw-rate reading $\tilde\omega_{z,i}$. The tilde marks a measured value and $i$ numbers the readings. The firmware setting [`angular_velocity_variance`]({{ imu_noise_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L75) holds that square, (0.02 rad/s)² = 0.0004 (rad/s)² = 4 · 10⁻⁴ (rad/s)².
 
-    A recording at rest also misses vibration from driving. [Before changing the setting](#before-changing-the-setting), compare readings taken while driving with an independent yaw-rate reference.
-
-When the EKF corrects its estimate with a yaw-rate reading $\tilde\omega_{z,i}$, the variance $\sigma^2$ in the IMU message helps determine how much weight the reading gets. The tilde marks a measured value and $i$ numbers the readings. The fixed variance in the Teensy's configuration corresponds to a standard deviation $\sigma$ of 0.02 rad/s for one yaw-rate reading. The setting [`angular_velocity_variance`]({{ imu_noise_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L75) holds the square, (0.02 rad/s)² = 0.0004 (rad/s)² = 4 · 10⁻⁴ (rad/s)².
-
-In the [Teensy 4.0 recording on Remo](#results-on-remo), the yaw-rate readings at rest had a sample standard deviation $s$ of 0.00073 rad/s. The figure shows $s$ and the configured standard deviation $\sigma$ on the same scale. Each interval extends one standard deviation to either side of zero. Follow the dashed arrows to compare the widths, then the solid arrows to see which variance reaches the EKF.
+In the figure, compare the widths of the two intervals on the same scale. Then trace the variance from the firmware to the EKF.
 
 --8<-- "includes/imu-noise-report-to-ekf.html"
+
+- Follow the dashed arrows to compare $s$ and $\sigma$ in [What the report shows](#what-the-report-shows) and [Why the configured variance is larger](#why-the-configured-variance-is-larger).
+- Follow the solid arrows from the setting to the filter in [What the IMU message carries](#what-the-imu-message-carries) and [How the EKF weighs a reading](#how-the-ekf-weighs-a-reading).
+- [Before changing the setting](#before-changing-the-setting) explains how to check the readings while driving.
 
 #### What the report shows
 
@@ -154,27 +153,22 @@ The tool [`imu_noise_at_rest.py`](noise-at-rest.md) summarizes Remo's yaw-rate r
 
 In IMU mode, the BNO055 [calibrates its gyroscope in the background](#bias-and-noise-at-rest) by estimating the raw offset. The chip subtracts that estimate from the yaw rate, but a steady bias $b$ can remain. Such a bias shifts the mean of Remo's readings at rest without changing their sample variance $s^2$.
 
-[Keep the robot still for a few seconds after power-on](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=51) so the gyroscope can calibrate. The Teensy reads the corrected rate and the [calibration status]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/bno055.cpp#L277-L295) and [can publish readings before calibration finishes]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/README.md#the-fusion-mode). The Teensy neither estimates nor subtracts a bias.
+To allow for this possible bias, the [firmware configuration]({{ imu_noise_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L55-L68) uses a deliberately cautious $\sigma$ of 0.02 rad/s. The starting value takes the gyroscope's typical offset before correction into account.
 
-As the [configuration comment]({{ imu_noise_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L55-L68) explains, the choice of $\sigma$ = 0.02 rad/s takes the gyroscope's typical uncorrected offset into account. For the same prediction, the EKF gives the reading less weight when it corrects the estimate with $\sigma^2$ than it would with Remo's measured variance $s^2$ at rest.
+[Keep the robot still for a few seconds after power-on](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=51) so the gyroscope can calibrate. The Teensy reads the corrected rate and the [calibration status]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/bno055.cpp#L277-L295) and [can publish readings before calibration finishes]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/README.md#the-fusion-mode). The Teensy neither estimates nor subtracts a bias.
 
 In the figure above, the interval for $\sigma$ is about 27.4 times as wide as the interval for $s$. Squaring that ratio gives $\sigma^2/s^2 \approx 750$.
 
-The gyroscope's filter smooths rapid changes in yaw rate but passes a slow rise and fall once per second (1 Hz). The filter's **bandwidth** describes which frequencies pass with little loss, while the [50 Hz message rate](#what-the-firmware-publishes) tells you how often the Teensy publishes.
+Two specifications in the BNO055 datasheet help put the setting in context.
 
 - **The zero-rate offset:** the raw gyroscope's bias is its average reading at rest before correction. At 25 °C and the nominal supply voltage, [table 0-2 of the BNO055 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical offset of ±1 °/s (about ±0.01745 rad/s) with offset correction off.
-- **The output noise:** at a bandwidth of 47 Hz, [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical root mean square (RMS) noise of 0.1 °/s (about 0.00175 rad/s). In Remo's IMU mode, the chip sets a bandwidth of 32 Hz ([table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28)). At 32 Hz the estimated noise is about 0.00138 rad/s, nearly twice [Remo's measured spread at rest](#results-on-remo).
+- **The output noise:** the gyroscope's filter smooths rapid fluctuations. Its bandwidth describes the range of frequencies that pass with little loss. At a bandwidth of 47 Hz, [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical root mean square (RMS) noise of 0.1 °/s, about 0.00175 rad/s. For the IMU mode used on Remo, [table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28) gives a bandwidth of 32 Hz. The [message rate of 50 Hz](#what-the-firmware-publishes) tells you how often the Teensy publishes.
 
-Compare the distance from each noise value to $\sigma$ with the distance from the typical uncorrected offset to $\sigma$.
+[Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) also gives the [noise density](../../theory/preliminaries/noise-and-covariance.md#how-bandwidth-affects-gyroscope-noise). Its square gives the noise variance per hertz. For a rough estimate, assume a constant density and a filter that passes everything up to 32 Hz unchanged and blocks higher frequencies. The estimated standard deviation is (0.014 °/s per √Hz) × √(32 Hz) ≈ 0.0792 °/s. Multiplying by $\pi/180$ radians per degree gives about 0.00138 rad/s. That's about 1.9 times [Remo's measured spread at rest](#results-on-remo), $s$ = 0.00073 rad/s.
+
+In the figure, start at the dot for the configured $\sigma$. Compare the horizontal distance to the typical uncorrected offset with the distances to the noise values.
 
 --8<-- "includes/imu-noise-magnitudes.html"
-
-??? example "How to estimate the noise at 32 Hz"
-    The datasheet gives the noise as a root mean square. Square the noise values, average the squares and take the square root. For noise with mean zero, the result is the standard deviation.
-
-    For a rough estimate, suppose each extra hertz adds the same amount of noise variance. The standard deviation then grows with the square root of the bandwidth. [Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives the factor 0.014 °/s per √Hz. Multiplying by the square root of the bandwidth cancels the √Hz in the denominator.
-
-    At 47 Hz the estimate is (0.014 °/s per √Hz) × √(47 Hz) ≈ 0.096 °/s, close to the listed 0.1 °/s. At 32 Hz the same calculation gives about 0.079 °/s.
 
 #### What the IMU message carries
 
@@ -188,7 +182,7 @@ The [Kalman gain](../../theory/preliminaries/noise-and-covariance.md#what-the-ek
 
 In the [worked example](../../theory/preliminaries/noise-and-covariance.md#the-next-imu-reading), the EKF has already corrected its estimate at $t_{k-1}$. Suppose its very next input is an IMU reading stamped $t_k$, 20 ms later. The EKF predicts the same yaw rate at $t_k$ with greater uncertainty. It then uses the reading to correct the estimate at $t_k$. With the configured variance, the gain $K_k \approx 0.67$ moves the estimate about two thirds of the way from the prediction toward the reading. For the same prediction and reading, using Remo's $s^2$ would move the estimate almost all the way ($K_k \approx 0.999$).
 
-The EKF assumes that random noise averages out. Changing $R_k$ leaves any steady bias $b$ in the reading. A persistent offset can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate) as the EKF adds up the turns.
+For the same prediction, a larger $R_k$ gives the reading less weight but leaves any steady bias $b$ in the reading. [The EKF doesn't estimate gyroscope bias](robot_localization.md#the-filters-state). As the EKF adds up the turns, the offset can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate).
 
 #### Before changing the setting
 

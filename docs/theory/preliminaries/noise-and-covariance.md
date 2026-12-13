@@ -4,7 +4,7 @@ A gyroscope gives slightly different turn rates even when the robot stands still
 
 The sections build on each other, from one measured value to a vector, an ordered list of values, and then to the filter, the program that combines the gyroscope's and the wheels' turn rates into one estimate. A covariance matrix arranges the variances and covariances of a vector's values in rows and columns:
 
-1. [The noise of one value](#the-noise-of-one-value): the bias $b$ and the noise $n_i$ in a figure, the expected reading, then the sample mean $\overline{\tilde\omega}_z$, the sample variance $s^2$ and the sample standard deviation $s$, worked by hand for three readings of a gyroscope, and how much the sample mean varies from one recording to the next.
+1. [The noise of one value](#the-noise-of-one-value) shows the bias $b$, the noise $n_i$ and the expected reading. We use three gyroscope readings to calculate the sample mean $\overline{\tilde\omega}_z$, sample variance $s^2$ and sample standard deviation $s$ by hand. We then see how the sample mean varies between recordings and [how bandwidth affects gyroscope noise](#how-bandwidth-affects-gyroscope-noise).
 2. [The noise as a normal distribution](#the-noise-as-a-normal-distribution): the shape of the noise $n$ that the simulated inertial measurement unit (IMU) adds, and where this model stops fitting a sensor that reports whole steps.
 3. [The covariance of two values](#the-covariance-of-two-values): whether the errors of two values go up and down together, measured by their covariance $\sigma_{xy}$ and their correlation, and why independent errors have the covariance 0.
 4. [The covariance matrix and its ellipse](#the-covariance-matrix-and-its-ellipse): all variances and covariances of a vector in one matrix $\boldsymbol\Sigma$, how the matrix sets the shape of an ellipse, and why two positions equally far from the mean can lie at different distances in standard deviations.
@@ -158,6 +158,24 @@ $$
     $$
 
     Divided by $N - 1$, the average is $\sigma^2$. Statisticians call such an estimate unbiased, right on average. That word has nothing to do with the gyroscope's bias $b$.
+
+### How bandwidth affects gyroscope noise
+
+Even at rest, the gyroscope's readings fluctuate. Some fluctuations are slow and others are fast. A rise and fall that repeats once per second has a frequency of 1 hertz (Hz). The gyroscope's filter lets slow fluctuations through and weakens fast ones. The range of frequencies that pass with little loss is the filter's **bandwidth** $B$. A wider bandwidth lets more fast fluctuations through. We can estimate how much the standard deviation of the output noise increases as the bandwidth widens.
+
+For a rough estimate, imagine a filter that passes every frequency from 0 Hz to $B$ unchanged and blocks everything above $B$. Divide that range into strips 1 Hz wide. Assume the noise in each strip is independent of the noise in the others. Then the [variances add up](probability.md#adding-two-errors).
+
+The **noise density** $D$ tells us how much each strip contributes. [Table 0-2 of the BNO055 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives $D$ = 0.014 °/s per √Hz. Square $D$ to get the variance per hertz. If the density is flat, meaning the same at every frequency in the band, each 1 Hz strip adds the same variance, (0.014 °/s)² = 0.000196 (°/s)².
+
+[Table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28) gives $B$ = 32 Hz in IMU mode. [Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) specifies the output noise at 47 Hz. Find the outlined 1 Hz strip in the top row. Trace both rows from 0 Hz to 32 Hz, then follow the bottom row to 47 Hz. The shaded area in each row represents the variance. Compare the standard deviations for the two bandwidths.
+
+--8<-- "includes/imu-noise-bandwidth.html"
+
+The top row has a total variance of 32 × 0.000196 (°/s)² = 0.006272 (°/s)². Take the square root to get a standard deviation of about 0.0792 °/s. Multiply by $\pi/180$ radians per degree to get about 0.00138 rad/s. [The BNO055 comparison](../../packages/imu/driver-bno055.md#why-the-configured-variance-is-larger) puts this estimate beside the spread measured on Remo.
+
+The same steps work for any bandwidth in this simple model. The total variance $D^2 B$ is the variance per hertz times the bandwidth. Its square root $D\sqrt{B}$ gives the standard deviation. Multiplying by $\sqrt{B}$ cancels the √Hz in the denominator of the density.
+
+Check the same calculation at the bandwidth used in [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15). The table gives the root mean square (RMS) noise, the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. At 47 Hz, (0.014 °/s per √Hz) × √(47 Hz) ≈ 0.096 °/s, about 0.00168 rad/s. Rounded to one decimal place, 0.096 °/s agrees with the typical value of 0.1 °/s, about 0.00175 rad/s.
 
 ## The noise as a normal distribution
 

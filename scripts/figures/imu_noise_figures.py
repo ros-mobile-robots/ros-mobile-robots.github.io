@@ -36,6 +36,8 @@ site's light and dark colors:
   deviation: from the sample mean, and from an example of an expected reading half a step
   below it. Each panel writes the sum of its squares. The panels stand side by side in the wide
   layout and one below the other in the narrow one.
+- includes/imu-noise-bandwidth.html: equal strips of noise variance, one per hertz, and the
+  standard deviation at the two gyroscope bandwidths in the BNO055 datasheet.
 - includes/imu-noise-ekf-correction.html: one correction of the EKF with the page's example
   values, as three bells on the yaw rate's axis: the prediction's wide one, the IMU's narrow one
   and the corrected estimate's, with an arrow from the prediction's middle to the corrected
@@ -76,10 +78,11 @@ site's light and dark colors:
 
 Every drawing is 300 units wide and carries short labels only, so that its text is readable on a
 phone. The trace figure, the turn figure, both drawings of the bells figure, the histogram, the
-figures of the three readings, of the squares, of the EKF's correction, of the tilt and from the
-report to the EKF, the flow figure, the three stamp figures, the magnitudes and the next reading
-also have a wide layout of 540 units. The CSS of LAYOUT_RULES in localization_figures.py shows
-that layout where the text column has room for it. Explanations are HTML text below a drawing.
+figures of the three readings, of the squares, of the bandwidth, of the EKF's correction, of the
+tilt and from the report to the EKF, the flow figure, the three stamp figures, the magnitudes
+and the next reading also have a wide layout of 540 units. The CSS of LAYOUT_RULES in
+localization_figures.py shows that layout where the text column has room for it.
+Explanations are HTML text below a drawing.
 Figure, the CSS rules and the functions that write an include come from localization_figures.py.
 The geometry helpers, normal_values(), tab_set() and hatch_pattern() come from board_drawings.py.
 
@@ -3782,6 +3785,97 @@ NOISE_BANDWIDTH = 47  # Hz
 GYROSCOPE_NOISE_DENSITY = math.radians(0.014)  # rad/s per √Hz
 # Table 3-7 gives the gyroscope bandwidth in fusion modes, including IMU mode.
 IMU_BANDWIDTH = 32  # Hz
+STRIP_LABEL_SPACE = 26  # extra height above the first band for the 1 Hz label
+BANDWIDTH_RULES = (
+    ('.lv-noise .lv-fig .band-limit', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.lv-noise .lv-fig .strip-outline', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.lv-noise .lv-fig .noise-strip', 'fill:var(--lv-imu);fill-opacity:.22;'
+                                       'stroke:var(--lv-imu);stroke-width:.8'),
+)
+
+
+def noise_variance(bandwidth_hz: int) -> float:
+    """Return the variance in (rad/s)² for flat noise density up to the given frequency."""
+    return GYROSCOPE_NOISE_DENSITY ** 2 * bandwidth_hz
+
+
+def mark_noise_strip(figure: Figure, strip: Box) -> None:
+    """Outline one strip and connect its width and variance to its top edge."""
+    variance_per_hz = math.degrees(GYROSCOPE_NOISE_DENSITY) ** 2
+    figure.rect(strip.x, strip.y, strip.width, strip.height, 'strip-outline')
+    figure.path(f'M{strip.middle_x:.1f},{strip.y - 12} V{strip.y}', 'strip-outline')
+    figure.text(strip.middle_x, strip.y - 17, f'1 Hz wide · adds {variance_per_hz:.6f} (°/s)²',
+                anchor='middle')
+
+
+def add_bandwidth_row(figure: Figure, band: Box, bandwidth_hz: int, name: str) -> None:
+    """Show the source of the bandwidth, the strips it passes and their total noise."""
+    title_y = band.y - 14
+    if bandwidth_hz == IMU_BANDWIDTH:
+        title_y -= STRIP_LABEL_SPACE
+    figure.text(band.x, title_y, f'{name} ({bandwidth_hz} Hz)', 'strong')
+    strip_width = band.width / bandwidth_hz
+    for index in range(bandwidth_hz):
+        figure.rect(band.x + index * strip_width, band.y, strip_width, band.height,
+                    'noise-strip')
+
+    boundary = band.x + IMU_BANDWIDTH * strip_width
+    label_y = band.bottom + 18
+    figure.text(band.x, label_y, '0 Hz', anchor='middle')
+    figure.text((band.x + boundary) / 2, label_y, 'Frequency →', anchor='middle')
+    figure.text(band.right, label_y, f'{bandwidth_hz} Hz', 'strong', 'middle')
+    if bandwidth_hz == IMU_BANDWIDTH:
+        strip_left = band.x + (bandwidth_hz // 2) * strip_width
+        mark_noise_strip(figure, Box(strip_left, band.y, strip_width, band.height))
+    else:
+        figure.path(f'M{boundary:.1f},{band.y - 3} V{band.bottom + 3}', 'band-limit')
+        figure.text(boundary, label_y, f'{IMU_BANDWIDTH} Hz', anchor='middle')
+
+    deviation = math.degrees(math.sqrt(noise_variance(bandwidth_hz)))
+    wide = figure.css_class == WIDE_LAYOUT
+    totals_left = figure.width - 214 if wide else band.x
+    top = band.y if wide else label_y + 22
+    figure.text(totals_left, top, f'Variance = {deviation ** 2:.6f} (°/s)²')
+    figure.text(totals_left, top + 21, f'Standard deviation ≈ {deviation:.4f} °/s', 'strong')
+
+
+def bandwidth_figure(layout: PlotLayout) -> Figure:
+    """Compare two bandwidths on one frequency scale, with totals below or beside each band."""
+    wide = layout.css_class == WIDE_LAYOUT
+    width = round(DRAWING_WIDTH * layout.stretch)
+    row_height = 88 if wide else 132
+    figure = Figure(f'imu-noise-bandwidth{layout.name_end}',
+                    'Gyroscope noise variance and standard deviation at two bandwidths',
+                    2 * row_height + STRIP_LABEL_SPACE, width, layout.css_class)
+    strip_width = 6 if wide else 5.5
+    top = 30 + STRIP_LABEL_SPACE
+    imu = Box(20, top, IMU_BANDWIDTH * strip_width, 24)
+    reference = Box(imu.x, top + row_height, NOISE_BANDWIDTH * strip_width, imu.height)
+    add_bandwidth_row(figure, imu, IMU_BANDWIDTH, "Estimate for Remo's IMU mode")
+    add_bandwidth_row(figure, reference, NOISE_BANDWIDTH, 'Estimate at datasheet bandwidth')
+    return figure
+
+
+def bandwidth_caption() -> str:
+    """Compare the growth in variance with the growth in standard deviation."""
+    ratio = NOISE_BANDWIDTH / IMU_BANDWIDTH
+    fraction = f'{NOISE_BANDWIDTH}/{IMU_BANDWIDTH}'
+    return (
+        'Each strip adds the same variance as the outlined strip. '
+        f'The lower row has {NOISE_BANDWIDTH - IMU_BANDWIDTH} more strips, '
+        f'so the variance grows by a factor of {fraction} ≈ {ratio:.2f}. '
+        'The standard deviation grows by the square root of that factor, '
+        f'√({fraction}) ≈ {math.sqrt(ratio):.2f}.')
+
+
+def write_bandwidth() -> None:
+    """Write the two layouts of the noise estimate for a flat density."""
+    write_layout_figure(
+        'includes/imu-noise-bandwidth.html',
+        [bandwidth_figure(layout) for layout in PLOT_LAYOUTS],
+        bandwidth_caption(), FIGURE_RULES + BANDWIDTH_RULES)
+
+
 MAGNITUDE_NAME_BELOW = 35  # room below the tick labels for the axis title
 MAGNITUDE_TICK_INTERVALS = 4  # between zero and the configured standard deviation
 
@@ -3796,7 +3890,7 @@ class Magnitude(NamedTuple):
 
 def yaw_rate_magnitudes(measured: ReportRow) -> Sequence[Magnitude]:
     """Return the five rows, estimating the noise for equal noise variance per hertz."""
-    estimated_noise = GYROSCOPE_NOISE_DENSITY * math.sqrt(IMU_BANDWIDTH)
+    estimated_noise = math.sqrt(noise_variance(IMU_BANDWIDTH))
     return (
         Magnitude(f'{measured.robot} at rest, measured s', measured.standard_deviation, False),
         Magnitude(f'Estimated noise at {IMU_BANDWIDTH} Hz', estimated_noise, True),
@@ -3971,6 +4065,7 @@ if __name__ == '__main__':
     write_trace()
     write_three_readings()
     write_squares()
+    write_bandwidth()
     write_histogram()
     write_ekf_correction()
     write_next_reading()
