@@ -1,8 +1,8 @@
 # Recorder Tests for the Clock, Camera and Encoder
 
-A [simulation video](../ci.md#simulation-video) needs a clock that advances, a camera that saves frames and an encoder that selects the right part of the drive. [`test_video_recorder.py`]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py) checks those decisions with sample times, files and stream data. These tests run with the [workspace tests](../ci.md#running-the-checks-locally) without a ROS master or video tools. The [workflow tests](workflow.md#a-real-encode-and-decode) also encode a short clip with real tools.
+A [simulation video](../ci.md#simulation-video) needs a clock that advances, a camera that saves frames and an encoder that selects the right part of the drive. [`test_video_recorder.py`]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py) checks how the recorder detects a stalled clock, prepares the camera world, selects frames and checks a video stream. These tests run with the [workspace tests](../ci.md#running-the-checks-locally) without a ROS master or video tools. The [workflow tests](workflow.md#a-real-encode-and-decode) also encode a short clip with real tools.
 
-Follow each diagram from the sample input to the expected result. The [shared test data]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L18-L33) describe a drive that starts after 20 frames and ends after 260. The marks are 8 s of simulation time apart and 16 s of wall time apart. The sample video has 270 frames, including padding. These are test values.
+Follow each diagram from the sample input to the expected result. The [sample drive]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L18-L33) has two marks, one at the start and one at the end. The saved frame count rises from 20 to 260 as 8 s pass in the simulation and 16 s pass on the computer. The expected clip includes 15 extra frames at each end, for 270 frames in total.
 
 ```python title="test_video_recorder.py" linenums="18"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:18:33"
@@ -10,7 +10,7 @@ Follow each diagram from the sample input to the expected result. The [shared te
 
 ## When does the clock stall?
 
-The driver uses [`ClockWatch`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L11-L43) to detect a stalled simulation. The [setup for each clock test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L39-L42) supplies just one timestamp, 1 s of simulation time. The deadline tests replace the computer's monotonic clock with a controllable wall clock so they don't have to wait 30 s.
+The driver uses [`ClockWatch`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L11-L43) to detect a stalled simulation. The [setup for each clock test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L39-L42) supplies just one timestamp, 1 s of simulation time. The tests choose the elapsed time returned by `time.monotonic()` so they can check a 30 s deadline immediately.
 
 ```python title="test_video_recorder.py" linenums="39"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:39:42"
@@ -18,11 +18,15 @@ The driver uses [`ClockWatch`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/vi
 
 ### A repeated first timestamp
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: First timestamp repeated
+graph LR
     A["Same initial time"] --> B["Still waiting"]
 ```
+
+<figcaption>First timestamp repeated</figcaption>
+</figure>
 
 The [startup test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L44-L47) sends the initial timestamp again. Both [`advances()` and `stalled()`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L34-L43) must return false. The clock hasn't advanced yet, so the stall deadline hasn't started.
 
@@ -32,14 +36,18 @@ The [startup test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_record
 
 ### No messages after progress
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Silence after the clock advances
+graph LR
     A["Before deadline"] --> B["No stall yet"]
     E["At deadline"] --> F["Stalled"]
 ```
 
-The [silence test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L49-L56) advances simulation time to 9 s at wall time 100 s and verifies that the clock has advanced. With no more messages, the clock must report no stall 29.9 s later and a stall at exactly 30 s.
+<figcaption>Silence after the clock advances</figcaption>
+</figure>
+
+When the test clock reads 100 s, the [silence test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L49-L56) advances simulation time to 9 s and verifies that the clock has advanced. With no further messages, [`stalled()`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L39-L43) must return false at 129.9 s and true at 130 s on the test clock.
 
 ```python title="test_video_recorder.py" linenums="49"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:49:56"
@@ -47,11 +55,15 @@ The [silence test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_record
 
 ### A repeated last timestamp
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: A repeated timestamp leaves the deadline unchanged
+graph LR
     A["Repeat last time"] --> B["Original deadline"]
 ```
+
+<figcaption>A repeated timestamp leaves the deadline unchanged</figcaption>
+</figure>
 
 The [repeat test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L58-L64) advances simulation time to 9 s and sends 9 s again after 29.9 s of wall time. The clock must report a stall at the original 30 s deadline despite the new message.
 
@@ -61,11 +73,15 @@ The [repeat test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorde
 
 ### A later timestamp
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Progress extends the deadline
+graph LR
     A["Later timestamp"] --> B["No stall at old limit"]
 ```
+
+<figcaption>Progress extends the deadline</figcaption>
+</figure>
 
 The [progress test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L66-L72) advances simulation time from 9 s to 9.5 s after 29.9 s of wall time. At the old 30 s deadline [`stalled()`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L39-L43) must return false.
 
@@ -77,13 +93,17 @@ The [progress test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recor
 
 ### Commands and frame marks
 
-The driver passes commands and two frame marks to the encoder through a [temporary JSON file]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L83-L103). Each mark includes both times and the number of frames saved.
+The driver writes the commands and two marks to a [temporary JSON file]({{ sim_video_src_url }}/diffbot_gazebo/scripts/video_drive.py#L83-L103). The encoder reads the simulation time, wall time and saved frame count from each mark.
+
+<figure markdown>
 
 ```mermaid
-flowchart LR
-    accTitle: Drive data after a JSON round trip
+graph LR
     A["Commands and marks"] --> B["Same drive"]
 ```
+
+<figcaption>Drive data after a JSON round trip</figcaption>
+</figure>
 
 The [round trip test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L78-L82) writes the sample drive to a temporary file and reads it back. The entire result must equal the input, including both marks and the padding.
 
@@ -95,11 +115,15 @@ The [round trip test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_rec
 
 The recorder adds a camera to the [simulation test's world]({{ sim_video_src_url }}/diffbot_gazebo/worlds/diffbot_empty.world). Changing the physics could change the drive.
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Physics before and after preparation
+graph LR
     A["Original physics"] --> B["Same XML"]
 ```
+
+<figcaption>Physics before and after preparation</figcaption>
+</figure>
 
 The [physics test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L84-L89) saves the first physics element as bytes, prepares the world with the sample camera and compares that element byte for byte. It doesn't simulate the motion.
 
@@ -109,16 +133,20 @@ The [physics test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_record
 
 ### The floor grid
 
-The [grid]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L119-L131) gives the viewer a reference for motion. A collision shape could also affect the robot.
+The [floor grid]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L119-L131) makes movement visible. Giving the lines collision shapes could make them obstacles.
+
+<figure markdown>
 
 ```mermaid
-flowchart LR
-    accTitle: Visual grid without collisions
+graph LR
     A["Grid link"] --> B["Visual lines"]
     E["Same link"] --> F["No collisions"]
 ```
 
-The [grid test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L91-L98) prepares an empty world and looks at the first link of `floor_grid`. It requires exactly 26 visual elements and no collision elements. It doesn't measure line spacing.
+<figcaption>Visual grid without collisions</figcaption>
+</figure>
+
+The [grid test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L91-L98) starts with an empty world and inspects the first `<link>` element of the `floor_grid` model in Gazebo's world file. It requires exactly 26 `<visual>` elements and no `<collision>` elements. It doesn't measure line spacing.
 
 ```python title="test_video_recorder.py" linenums="91"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:91:98"
@@ -126,12 +154,16 @@ The [grid test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.
 
 ### Camera settings on disk
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Camera settings after writing the world
+graph LR
     A["Prepared world"] --> B["Matching camera"]
     E["Scene"] --> F["Shadows off"]
 ```
+
+<figcaption>Camera settings after writing the world</figcaption>
+</figure>
 
 The [settings test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L100-L107) prepares an empty world and writes the result to disk. The encoder's [`read_render_settings`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L99-L106) must return the sample settings exactly, including 960 × 540 pixels, 30 frames/s and disabled shadows.
 
@@ -141,11 +173,15 @@ The [settings test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recor
 
 ### A path containing a shell separator
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Rejected frame path
+graph LR
     A["Shell separator"] --> B["Reject path"]
 ```
+
+<figcaption>Rejected frame path</figcaption>
+</figure>
 
 The [path test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L109-L111) supplies a folder name containing a semicolon. [`check_frames_path`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L158-L162) must raise `SystemExit`. The test doesn't start a shell.
 
@@ -159,14 +195,18 @@ The [clip selection]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive
 
 ### Both ends fit
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Padded clip with a spare frame
+graph LR
     A["Drive and pads"] --> B["Keep in clip"]
     E["Last file"] --> F["Leave out"]
 ```
 
-The [complete clip test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L117-L118) supplies 276 saved frames. With 20 frames before the start mark and 260 by the end mark, the result must equal `Clip(first=5, length=270)`. Those are file indices 5 through 274. File index 275 stays out.
+<figcaption>Padded clip with a spare frame</figcaption>
+</figure>
+
+The [complete clip test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L117-L118) passes a saved frame count of 276 to [`select_clip`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L166-L180). The expected result is `Clip(first=5, length=270)`. With numbering from zero, indices 5 through 274 are included and index 275 is spare.
 
 ```python title="test_video_recorder.py" linenums="117"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:117:118"
@@ -174,13 +214,17 @@ The [complete clip test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_
 
 ### No spare frame
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Missing spare frame
+graph LR
     A["Last file needed"] --> B["Reject clip"]
 ```
 
-The [trailing edge test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L120-L122) keeps the marks and removes one saved frame. With 275 files, selection would include the last file. The test requires `ValueError` containing “more than 275”.
+<figcaption>Missing spare frame</figcaption>
+</figure>
+
+The [trailing edge test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L120-L122) lowers the count to 275 without changing the marks. The clip would need the last file, which could still be incomplete. The test requires `ValueError` containing “more than 275”.
 
 ```python title="test_video_recorder.py" linenums="120"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:120:122"
@@ -188,11 +232,15 @@ The [trailing edge test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_
 
 ### Too few frames before the drive
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Insufficient leading frames
+graph LR
     A["Short lead"] --> B["Reject clip"]
 ```
+
+<figcaption>Insufficient leading frames</figcaption>
+</figure>
 
 The [leading edge test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L124-L127) sets the start count to 14 while the padding needs 15 frames. It expects `ValueError` containing “too early”.
 
@@ -202,11 +250,15 @@ The [leading edge test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_r
 
 ### A gap in the sequence
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Gap in one camera sequence
+graph LR
     A["Missing index"] --> B["Reject sequence"]
 ```
+
+<figcaption>Gap in one camera sequence</figcaption>
+</figure>
 
 The [gap test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L129-L134) creates empty JPEG files with indices 0 and 2. [`find_frames`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L116-L149) must raise `ValueError` containing “missing” for the missing index 1. Only the names matter.
 
@@ -216,11 +268,15 @@ The [gap test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.p
 
 ### Two cameras in a continuous sequence
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Mixed camera names
+graph LR
     A["Two prefixes"] --> B["Reject sequence"]
 ```
+
+<figcaption>Mixed camera names</figcaption>
+</figure>
 
 The [camera name test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L136-L141) creates `left-0000.jpg` and `right-0001.jpg`. The numbers are consecutive but the prefixes differ. The expected `ValueError` must mention “one camera”.
 
@@ -230,14 +286,18 @@ The [camera name test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_re
 
 ### The capture rate boundary
 
-The [capture rate]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L152-L163) divides the change in frame count by elapsed simulation time. The allowed difference is [3 %]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L42-L45) of the target rate. For 240 frames in 8 s, that amounts to 7.2 frames.
+To calculate the [capture rate]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L152-L163), the encoder divides the number of frames saved during the drive by the elapsed simulation time. At 30 frames/s over 8 s, the expected count is 240. A [3 % tolerance]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L42-L45) allows a difference of 7.2 frames.
+
+<figure markdown>
 
 ```mermaid
-flowchart LR
-    accTitle: Capture rate tolerance
+graph LR
     A["Inside tolerance"] --> B["Accept rate"]
     E["Outside tolerance"] --> F["Lockstep error"]
 ```
+
+<figcaption>Capture rate tolerance</figcaption>
+</figure>
 
 The [rate test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L143-L156) first requires exactly 30 frames/s for the sample. It changes only the end count. Seven extra or missing frames must pass. Eight extra or missing frames must raise `ValueError` mentioning “lockstep”.
 
@@ -247,16 +307,20 @@ The [rate test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.
 
 ## Which streams pass?
 
-The [stream checks](../ci.md#video-length-and-checks) compare the encoded video with the selected clip. The first two tests supply a sample report in place of a probe. The third simulates a failure while decoding.
+The [stream checks](../ci.md#video-length-and-checks) compare the encoded video with the selected clip. The first two tests supply the video properties that [`ffprobe`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L201-L208) would report. The third simulates a failure while decoding.
 
 ### A duration within one frame
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Accepted playback durations
+graph LR
     A["Exact duration"] --> B["Accept"]
     E["One frame either way"] --> F["Accept"]
 ```
+
+<figcaption>Accepted playback durations</figcaption>
+</figure>
 
 The [duration test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L168-L174) uses the matching sample stream. At 30 frames/s it checks 9 s and 9 s plus or minus 1/30 s. All three calls must succeed.
 
@@ -266,13 +330,17 @@ The [duration test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recor
 
 ### One wrong property at a time
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: One incorrect stream field
-    A["Changed field"] --> B["Error names field"]
+graph LR
+    A["Changed field"] --> B["Error identifies problem"]
 ```
 
-The [mismatch test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L176-L189) changes one field per case. It tries a different codec, two extra pixels in either dimension, the wrong pixel format, 30000/1001 frames/s, one frame too few, two frames of excess duration or an undefined duration. Each case must raise `ValueError` with the corresponding problem in the message.
+<figcaption>One incorrect stream field</figcaption>
+</figure>
+
+The [mismatch test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L176-L189) changes one field per case. It tries a different codec, two extra pixels in either dimension, the wrong pixel format, 30000/1001 frames/s, one frame too few or two frames of excess duration. One case supplies `NaN` (not a number) as the duration. Each case must raise `ValueError` with a message that identifies the problem. Both a width error and a height error must mention `size`.
 
 ```python title="test_video_recorder.py" linenums="176"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:176:189"
@@ -280,20 +348,24 @@ The [mismatch test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recor
 
 ### A decode failure after a successful probe
 
-The [stand-in encoder]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L159-L162) writes a partial file while the destination already contains an original video.
+The test writes the bytes `original` to the destination. The [stand-in encoder]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L159-L162) writes `partial` to a temporary file.
 
 ```python title="test_video_recorder.py" linenums="159"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:159:162"
 ```
 
+<figure markdown>
+
 ```mermaid
-flowchart LR
-    accTitle: Decode failure protects the destination
-    A["Original video"] --> B["Preserved"]
+graph LR
+    A["Original bytes"] --> B["Preserved"]
     E["Partial output"] --> F["Removed"]
 ```
 
-The [decode failure test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L191-L203) supplies a matching probe and makes the full decode raise `CalledProcessError`. [`encode_and_check`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L395-L405) must propagate that error, leave the original bytes intact and leave no other entry in the folder.
+<figcaption>Decode failure protects the destination</figcaption>
+</figure>
+
+The [decode failure test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L191-L203) makes the probe report a valid stream and makes decoding fail. It expects [`encode_and_check`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L395-L405) to raise `CalledProcessError`. The folder must contain only the original file with its bytes unchanged.
 
 ```python title="test_video_recorder.py" linenums="191"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:191:203"

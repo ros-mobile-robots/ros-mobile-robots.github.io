@@ -15,6 +15,8 @@ A few terms first:
 
 **Simulation, no robot needed:** everything runs in the container. Gazebo simulates the robot, RViz shows what it sees. They are X clients, and their windows appear on your screen through the host's X server (see [GUI apps](dev-container-internals.md#gui-apps-x11-and-wslg)):
 
+<figure markdown>
+
 ```mermaid
 graph TB
   subgraph HOST [Host: Linux PC, or Ubuntu in WSL 2]
@@ -29,6 +31,9 @@ graph TB
   RV -->|X11 socket| XS
   XS --> SCREEN[Windows on<br/>your screen]
 ```
+
+<figcaption>How Gazebo, RViz and rqt display their windows on the host</figcaption>
+</figure>
 
 **With the real robot:** the robot runs ROS natively on its Raspberry Pi (see [Packages Setup](../packages/packages-setup.md)), and together with the container on your PC it forms one ROS network, with the ROS master on the PC. RViz, mapping and navigation run on the PC. How the PC and the robot connect is described in [ROS Network Setup](../processing_units/ros-network-setup.md).
 
@@ -161,7 +166,7 @@ catkin build
 ```
 
 ??? info "Why ROS and the workspace are ready in every terminal"
-    The image adds `source /opt/ros/noetic/setup.bash` to [`~/.bashrc`]({{ sim_video_src_url }}/.devcontainer/noetic/Dockerfile#L77-L80). When the container is created, [`setup.sh`](dev-container-internals.md#creating-the-container) builds the workspace with `catkin build` and adds `source ~/catkin_ws/devel/setup.bash`. Every new interactive Bash terminal reads `~/.bashrc`. Scripts and other non-interactive commands don't. They need to source the two files themselves.
+    The image adds `source /opt/ros/noetic/setup.bash` to [`~/.bashrc`]({{ sim_video_src_url }}/.devcontainer/noetic/Dockerfile#L77-L80). When the container is created, [`setup.sh`](dev-container-internals.md#creating-the-container) builds the workspace with `catkin build` and adds `source ~/catkin_ws/devel/setup.bash`. A new interactive Bash terminal in this container reads `~/.bashrc`. Scripts can inherit that environment. If you start a script without it, load the ROS setup file first and the workspace setup file second.
 
 How the image, the container, VS Code, the network and the display access work in detail: [How the Dev Container Works](dev-container-internals.md).
 

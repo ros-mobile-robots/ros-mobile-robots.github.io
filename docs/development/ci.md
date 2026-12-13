@@ -33,11 +33,11 @@ Inside the container, the job sources the workspace and runs [`test_sim_video_wo
 
 To see how DiffBot moves in Gazebo, request a **Simulation video** or record one on your PC. The [recorder]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L2-L9) starts a fresh drive with DiffBot only. It repeats the [simulation test's commands](simulation-test.md#three-views-of-the-motion) without checking the motion. The video can't show what happened in a particular test run.
 
-The [video workflow]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L7-L14) accepts a label event or a manual request with no inputs. It [builds its own workspace]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L33-L64) and starts recording without waiting for the tests. A [new request]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L20-L26) cancels an active recording for the same pull request or branch.
+GitHub starts the recording job when you add the [`sim-video` label]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L30) or start [**Simulation video**]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L7-L14) manually. The manual run needs no recording options. The workflow [builds its own workspace]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L33-L64) and starts recording without waiting for the tests. A [new request]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L20-L26) cancels an active recording for the same pull request or branch.
 
-- **On a pull request:** add the [`sim-video` label]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L30). [Applying a label](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels#applying-a-label) needs at least triage access. Ask a maintainer if needed. GitHub checks out a [temporary test merge]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L132-L137) of the pull request with its base branch. Pushing another commit with the label in place doesn't request a video. Remove the label and add it again to request another drive.
+- **On a pull request:** add the `sim-video` label to request a recording. [Applying a label](https://docs.github.com/en/issues/using-labels-and-milestones-to-track-work/managing-labels#applying-a-label) needs at least triage access. Ask a maintainer if needed. For a [pull request]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L9-L14), GitHub temporarily combines the proposed changes with the target branch. The workflow [checks out that combined revision]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L33) for the recording. The [run summary]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L132-L137) lists the commit IDs of the proposed and combined revisions. Pushing another commit with the label in place doesn't request a video. Remove the label and add it again to request another drive.
 - **On a branch:** open [Actions](https://github.com/ros-mobile-robots/diffbot/actions/workflows/sim_video.yml), choose **Simulation video**, select **Run workflow**, choose the branch and start the run. [Running a workflow manually](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) needs write access.
-- **On your PC:** use the [dev container](dev-container.md#in-the-container) with the workspace built. Choose a new or empty output folder on a [file system that supports directory locks and hard links]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L124-L149). In the container, source the workspace and start the recorder.
+- **On your PC:** use the [dev container](dev-container.md#in-the-container) with the workspace built. Choose a new or empty output folder. The recorder needs to lock the folder against a second recording and give each finished file a second name in that folder. The file system must support [directory locks and hard links]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L124-L149). In the container, source the workspace and start the recorder.
 
     ```bash
     source ~/catkin_ws/devel/setup.bash
@@ -60,14 +60,14 @@ If CI uploaded files, the run summary links to the [artifact](https://docs.githu
 | `simulation.log` | Messages from the launcher, Gazebo and the controllers |
 | `xvfb.log` | Messages from the virtual display |
 
-The [file selection step]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L65-L91) includes the MP4, JSON and credit only if recording succeeded, the MP4 and JSON files are nonempty, at least one log exists and the credit matches the original byte for byte. Otherwise CI selects only the available logs.
+When the [file selection step]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L65-L91) runs, it includes each of the three logs it finds for this attempt. To include the video, JSON and credit, the recording must succeed and produce at least one log. The MP4 and JSON must both contain data, and the wheel notice must match the original byte for byte.
 
-- **Missing video:** open **Record the video** for details when the [summary]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L101-L131) says “No complete recording.” With no files selected, CI skips the upload and reports “No artifact was uploaded.”
+- **Missing video:** if the [summary]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L101-L131) says “No complete recording”, check **Record the video** and then **Select this attempt's files**. If the selection is empty, CI skips the upload and reports “No artifact was uploaded.”
 - **Failed job:** the [build step]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L37-L46) stops the job before recording if the image or workspace fails to build or a [recording tool]({{ sim_video_src_url }}/.devcontainer/noetic/Dockerfile#L40-L54) is missing (`Xvfb`, `xauth`, `ffmpeg` or `ffprobe`). Only the [recording step]({{ sim_video_src_url }}/.github/workflows/sim_video.yml#L53-L56) lets the job continue on error. CI limits that step to 20 min. An upload error can fail the job.
 
 #### How the recording works
 
-How do the camera images become a checked video? Trace the saved JPEGs and the driver's start and end marks through simulation shutdown, encoding, checks and publication in the output folder.
+How do the camera images become a checked video? The driver sends velocity commands and records a mark at the start and end of the drive. [Each mark]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for_video.py#L110-L112) contains Gazebo's simulation time, the computer's elapsed time (wall time) and the number of images saved so far. Trace the saved JPEGs and these two marks through shutdown, encoding, checks and publication in the output folder.
 
 <figure markdown>
 
@@ -91,8 +91,8 @@ The [main function of `record_drive_video.sh`]({{ sim_video_src_url }}/diffbot_g
 
 1. After checking the tools and locking the folder, the recorder prepares a copy of the test world. [`make_video_world.py`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L2-L9) adds a floor grid and a camera that saves JPEGs.
 2. [Xvfb](https://www.x.org/releases/current/doc/man/man1/Xvfb.1.xhtml) supplies a virtual display. [Mesa renders on the CPU]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L297-L306), so the recorder needs neither a screen nor a graphics card.
-3. [`sim_video.launch`]({{ sim_video_src_url }}/diffbot_gazebo/launch/sim_video.launch) starts the Gazebo server and the controllers. The recorder passes [`--lockstep` through `extra_gazebo_args`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L202-L212). In [lockstep](https://classic.gazebosim.org/tutorials?tut=lockstep_physics_sensors), physics waits for the camera, so the [target interval]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L151-L154) is 1/30 s of simulation time even when rendering takes longer.
-4. [`drive_for_video.py`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for_video.py#L144-L169) waits for the clock to advance. It also needs odometry, a command listener and new frames. It [marks the start and end of the drive]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for_video.py#L172-L196) with the simulation time, wall time and frame count, and writes the marks and commands to a temporary file.
+3. [`sim_video.launch`]({{ sim_video_src_url }}/diffbot_gazebo/launch/sim_video.launch) starts the Gazebo server and the controllers. The recorder passes [`--lockstep` through `extra_gazebo_args`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L202-L212). The camera is set to save [30 frames per second of simulation time]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L151-L154), one every 1/30 s. In [lockstep mode](https://classic.gazebosim.org/tutorials?tut=lockstep_physics_sensors), Gazebo waits for the camera before advancing the physics simulation.
+4. The driver [`drive_for_video.py`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for_video.py#L144-L169) waits for the clock to advance, a position and velocity report from the controller (odometry), a listener for its commands and new camera frames. It [writes the marks and commands]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for_video.py#L172-L196) to a temporary file.
 5. The recorder [requests shutdown and waits]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L215-L226). [`supervise_simulation.py`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/supervise_simulation.py#L34-L86) interrupts the launcher, gives the launcher time to stop its nodes and stops remaining child processes.
 6. [`encode_drive_video.py`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L415-L426) uses the marks to select the frames, encodes the clip with [`ffmpeg`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L183-L198), checks the video and writes the JSON file.
 7. [`publish_recording`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/record_drive_video.sh#L142-L149) links the wheel credit, JSON file and checked video into the output folder, in that order. CI then [selects the files for download](#what-to-download).
@@ -105,9 +105,9 @@ The [driver's commands]({{ sim_video_src_url }}/diffbot_gazebo/scripts/drive_for
 
 The encoder uses the [actual frame counts]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L152-L180). The capture rate must be within [3 % of the camera rate]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L42-L45). For example, 241 frames in 8 s pass that check. With padding, 271 frames play for about 9.03 s.
 
-For each recording, [`ffprobe`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L201-L208) reads the stream. The [stream checks]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L225-L286) require H.264, `yuv420p` pixels, the camera's image size and frame rate, and exactly the selected frame count. Playback duration must match that count divided by the frame rate to within one frame (1/30 s). The encoder also [decodes the whole video]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L395-L405) before accepting the file.
+For each recording, [`ffprobe`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L201-L208) reads the stream. The [encoder]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L225-L286) requires H.264 video in the [`yuv420p`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L50) pixel format. The image size and frame rate must match the camera settings, and the frame count must match the selected clip. Playback duration must match that count divided by the frame rate to within one frame (1/30 s). The encoder also [decodes the whole video]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L395-L405) before accepting the file.
 
-[GitHub run 42252902806](https://github.com/ros-mobile-robots/diffbot/actions/runs/42252902806) at [`1edc9df0`](https://github.com/ros-mobile-robots/diffbot/commit/1edc9df0c2c5a34ff571cc1ed83131831702ffb3) produced 270 frames and 9 s of playback. The drive took 8.0 s of simulation time in 8.1 s of wall time, a real-time factor of about 0.99. The [automated tests](#simulation-video-tests) exercise the recorder separately, without a Gazebo recording.
+[GitHub run 42252902806](https://github.com/ros-mobile-robots/diffbot/actions/runs/42252902806) at [`1edc9df0`](https://github.com/ros-mobile-robots/diffbot/commit/1edc9df0c2c5a34ff571cc1ed83131831702ffb3) produced 270 frames and 9 s of playback. In that run, 8.0 s passed in Gazebo while 8.1 s passed on the computer. Dividing simulation time by wall time gives a [real-time factor]({{ sim_video_src_url }}/diffbot_gazebo/scripts/encode_drive_video.py#L362-L365) of about 0.99. The [automated tests](#simulation-video-tests) exercise the recorder separately, without a Gazebo recording.
 
 ### PR description
 
@@ -177,7 +177,7 @@ The runner reads every line that the script prints, and runs the workflow comman
 
 ### Tests
 
-[`diffbot_gazebo`]({{ sim_video_src_url }}/diffbot_gazebo/CMakeLists.txt#L233-L251) and [`diffbot_control`]({{ sim_video_src_url }}/diffbot_control/CMakeLists.txt#L226-L234) register catkin tests for the simulation, video recorder, geometry and EKF. The firmware has unit tests on the PC, and the robot image has a smoke test of its own. So for most changes the checks prove that everything builds, and a pull request describes how it was tested, for example in the simulation or on the robot. Tests for `diffbot_base` without the robot are planned ([diffbot#114](https://github.com/ros-mobile-robots/diffbot/issues/114)). So are tests for the rest of the firmware's wheel control, which first moves into code that builds on the PC ([diffbot#158](https://github.com/ros-mobile-robots/diffbot/issues/158)).
+[`diffbot_gazebo`]({{ sim_video_src_url }}/diffbot_gazebo/CMakeLists.txt#L233-L251) and [`diffbot_control`]({{ sim_video_src_url }}/diffbot_control/CMakeLists.txt#L226-L234) register catkin tests for the simulation, video recorder, geometry and EKF. The firmware has unit tests on the PC, and the robot image has a smoke test of its own. The [table above](#diffbot) shows which builds and tests each workflow runs. In the pull request, describe any additional checks you ran in simulation or on the robot. Tests for `diffbot_base` without the robot are planned ([diffbot#114](https://github.com/ros-mobile-robots/diffbot/issues/114)). So are tests for the rest of the firmware's wheel control, which first moves into code that builds on the PC ([diffbot#158](https://github.com/ros-mobile-robots/diffbot/issues/158)).
 
 #### Simulation test
 
@@ -185,7 +185,7 @@ The runner reads every line that the script prints, and runs the workflow comman
 
 #### Simulation video tests
 
-The [Dev container workflow](#dev-container-workflow) runs the first two suites directly. The [test registrations in `diffbot_gazebo/CMakeLists.txt`]({{ sim_video_src_url }}/diffbot_gazebo/CMakeLists.txt#L242-L246) show how catkin runs the other three with [nose and rostest](#writing-tests-and-debugging).
+The [Dev container workflow](#dev-container-workflow) runs the shell and workflow tests directly. The following [CMake entries]({{ sim_video_src_url }}/diffbot_gazebo/CMakeLists.txt#L242-L246) register the recorder and launch tests with [nose](#writing-tests-and-debugging) and the driver test with rostest.
 
 ```cmake title="diffbot_gazebo/CMakeLists.txt" linenums="242"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/CMakeLists.txt:242:246"
@@ -241,7 +241,7 @@ See the [catkin-tools cheat sheet](https://catkin-tools.readthedocs.io/en/latest
 
 ### Running the checks locally
 
-To repeat the [Dev container job]({{ sim_video_src_url }}/.github/workflows/devcontainer.yml#L19-L32), run the recorder checks and workspace tests in order.
+Run the shell tests on your PC first. If they pass, continue in the container. Stop at the first failed command. The commands below follow the [Dev container job]({{ sim_video_src_url }}/.github/workflows/devcontainer.yml#L19-L32).
 
 1. On a Linux PC, run the [output and shutdown tests](simulation-video-tests/shell.md) from the root of your diffbot clone.
 
@@ -252,10 +252,10 @@ To repeat the [Dev container job]({{ sim_video_src_url }}/.github/workflows/devc
 2. In the [dev container](dev-container.md#in-the-container), source the built workspace and run the [workflow tests](simulation-video-tests/workflow.md). The last two commands run the registered workspace tests and check their results.
 
     ```bash
-    source ~/catkin_ws/devel/setup.bash
-    python3 ~/catkin_ws/src/diffbot/scripts/test_sim_video_workflow.py
-    cd ~/catkin_ws
-    catkin build --no-status --catkin-make-args run_tests
+    source ~/catkin_ws/devel/setup.bash &&
+    python3 ~/catkin_ws/src/diffbot/scripts/test_sim_video_workflow.py &&
+    cd ~/catkin_ws &&
+    catkin build --no-status --catkin-make-args run_tests &&
     catkin_test_results build
     ```
 

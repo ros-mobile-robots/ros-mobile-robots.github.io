@@ -19,15 +19,15 @@ catkin_test_results build
 
 The first command builds the workspace and runs every registered test, but it doesn't fail when a test fails. The second one sums up the result files and fails if any test failed.
 
-To run the test for one robot, use its test file, [`sim_drive_diffbot.test`](#1-the-test-file) or `sim_drive_remo.test`:
+Run the command below for DiffBot. For Remo, replace [`sim_drive_diffbot.test`](#1-the-test-file) with `sim_drive_remo.test`.
 
 ```console
 rostest diffbot_gazebo sim_drive_diffbot.test
 ```
 
-With [`--text`]({{ ros_comm_src_url }}/tools/rostest/src/rostest/rostest_main.py#L86-L88), rostest prints the nodes' output in the terminal instead of log files, but it doesn't collect the test results then: it can report success although a check failed. Use `--text` to watch a run, and the command without it to check the result.
+Use [`--text`]({{ ros_comm_src_url }}/tools/rostest/src/rostest/rostest_main.py#L86-L88) to watch node output in the terminal. In this mode, rostest can report success even if a check fails because it [does not collect the test results]({{ ros_comm_src_url }}/tools/rostest/src/rostest/rostest_main.py#L193-L198). Run the command without `--text` to check the result.
 
-To see DiffBot follow the commands in Gazebo, [ask CI for a simulation video](ci.md#simulation-video). The recorder starts a separate DiffBot-only drive without checking the motion. A video can't show why a particular test failed.
+To see DiffBot follow the commands in Gazebo, [ask CI for a simulation video](ci.md#simulation-video). The recorder repeats the commands in a new simulation with DiffBot only. It does not check the motion or capture the test run that failed.
 
 ## Read the results
 
