@@ -25,9 +25,9 @@ To run the test for one robot, use its test file, [`sim_drive_diffbot.test`](#1-
 rostest diffbot_gazebo sim_drive_diffbot.test
 ```
 
-With [`--text`](https://github.com/ros/ros_comm/blob/25d371664e34ec9d26ee331434de9a38c412c890/tools/rostest/src/rostest/rostest_main.py#L86-L88), rostest prints the nodes' output in the terminal instead of log files, but it doesn't collect the test results then: it can report success although a check failed. Use `--text` to watch a run, and the command without it to check the result.
+With [`--text`]({{ ros_comm_src_url }}/tools/rostest/src/rostest/rostest_main.py#L86-L88), rostest prints the nodes' output in the terminal instead of log files, but it doesn't collect the test results then: it can report success although a check failed. Use `--text` to watch a run, and the command without it to check the result.
 
-To see the drive instead of its numbers, CI records a video of DiffBot driving the test's commands when you ask for one ([Simulation video](ci.md#simulation-video)).
+To see DiffBot follow the commands in Gazebo, [ask CI for a simulation video](ci.md#simulation-video). The recorder starts a separate DiffBot-only drive without checking the motion. A video can't show why a particular test failed.
 
 ## Read the results
 
