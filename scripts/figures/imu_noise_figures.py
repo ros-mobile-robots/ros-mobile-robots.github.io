@@ -5,10 +5,10 @@ noise and what a filter does with a variance, docs/packages/imu/noise-at-rest.md
 the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository,
 docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests, and
 docs/packages/imu/driver-bno055.md, the BNO055's page. The tool's page shows the figures of the
-stamps and of the tilt, the tests page the figure of the three readings and the includes whose
-names contain "test", the BNO055's page the figures from the report to the EKF and of the
-magnitudes, and the theory page the others. The script writes these includes, which follow the
-site's light and dark colors:
+stamps and of the tilt. The tests page shows the three readings and the includes whose names
+contain "test". The BNO055's page shows the path from the report to the EKF, the magnitudes
+and the weight of a reading. The theory page shows the other figures. The script writes these
+includes in the site's light and dark colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
   the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
@@ -44,6 +44,8 @@ site's light and dark colors:
   estimate and an inset of the small gap that remains to the IMU's value.
 - includes/imu-noise-next-reading.html: the example's yaw-rate variance from that correction
   to the prediction and correction at the next IMU reading's time stamp.
+- includes/imu-noise-ekf-weight.html: how far one reading moves the predicted yaw rate with
+  the configured variance and with the sample variance measured on Remo at rest.
 - includes/imu-noise-stamps.html: what a header stamp holds, as a time line with example times.
   The microcontroller stamps each read with the ROS time when the read starts, and the robot's
   computer stores each message in the bag. A read that starts late makes a long interval between
@@ -80,7 +82,7 @@ Every drawing is 300 units wide and carries short labels only, so that its text 
 phone. The trace figure, the turn figure, both drawings of the bells figure, the histogram, the
 figures of the three readings, of the squares, of the bandwidth, of the EKF's correction, of the
 tilt and from the report to the EKF, the flow figure, the three stamp figures, the magnitudes
-and the next reading also have a wide layout of 540 units. The CSS of LAYOUT_RULES in
+and the two figures of the next reading also have a wide layout of 540 units. LAYOUT_RULES in
 localization_figures.py shows that layout where the text column has room for it.
 Explanations are HTML text below a drawing.
 Figure, the CSS rules and the functions that write an include come from localization_figures.py.
@@ -4059,6 +4061,77 @@ def write_next_reading() -> None:
         'shows the correction at the same time stamp as the prediction.')
 
 
+EXAMPLE_NEXT_YAW_RATE = Fraction(49, 100)  # rad/s, the same IMU reading in both rows
+
+
+class WeightRow(NamedTuple):
+    """One choice of measurement variance and the precision of its displayed gain."""
+
+    label: str
+    symbol: str
+    variance: Fraction  # (rad/s)²
+    gain_decimals: int
+
+
+def add_weight_axis(figure: Figure, plot: Box, predicted_rate: Fraction) -> None:
+    """Mark the common prediction and reading above one linear yaw-rate axis."""
+    for guide_x, label in ((plot.x, 'Prediction'), (plot.right, 'Example reading')):
+        figure.text(guide_x, plot.y - 8, label, 'strong', 'middle')
+        figure.path(f'M{guide_x},{plot.y} L{guide_x},{plot.bottom}', 'reference')
+    figure.path(f'M{plot.x},{plot.bottom} H{plot.right}', 'axis')
+    for rate in (predicted_rate, Fraction(47, 100), Fraction(48, 100), EXAMPLE_NEXT_YAW_RATE):
+        share = (rate - predicted_rate) / (EXAMPLE_NEXT_YAW_RATE - predicted_rate)
+        tick_x = plot.x + float(share) * plot.width
+        figure.path(f'M{tick_x:.1f},{plot.bottom} v5', 'tick')
+        figure.text(tick_x, plot.bottom + AXIS_TICK_LABEL_BELOW, f'{float(rate):.4g}',
+                    'note', 'middle')
+    figure.text(plot.middle_x, plot.bottom + 35, 'Yaw rate (rad/s)', anchor='middle')
+
+
+def add_weight_row(figure: Figure, plot: Box, arrow_y: float, prediction: Estimate,
+                   row: WeightRow) -> None:
+    """End the arrow at the gain's share of the gap from the prediction to the reading."""
+    gain = kalman_gain(prediction, Estimate(EXAMPLE_NEXT_YAW_RATE, row.variance))
+    label_y = arrow_y - 14
+    figure.rich_text(plot.x + 12, label_y,
+                     (Span(row.label + ' '), Span(row.symbol, 'variable'), Span('²')))
+    figure.rich_text(plot.right - 12, label_y,
+                     (Span('K', 'variable'), Span('k', 'subscript index'),
+                      Span(f' ≈ {float(gain):.{row.gain_decimals}f}')), 'end')
+    figure.path(f'M{plot.x},{arrow_y} H{plot.right}', 'level')
+    figure.arrow(plot.x, arrow_y, plot.x + float(gain) * plot.width, arrow_y, 'estimate')
+
+
+def ekf_weight_figure(layout: PlotLayout, measured: ReportRow) -> Figure:
+    """Compare two corrections of the same prediction at the next IMU time stamp."""
+    previous = corrected_estimate(CORRECTION_PREDICTION, CORRECTION_MEASUREMENT)
+    prediction = Estimate(previous.value, next_reading_variances().prediction)
+    rows = (WeightRow('Configured', 'σ', FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 2),
+            WeightRow(f"{measured.robot}'s", 's', Fraction(str(measured.variance)), 3))
+    width = round(DRAWING_WIDTH * layout.stretch)
+    # Leave room for the two labels centered on the guides.
+    left, right = 42, width - 56
+    plot = Box(left, 24, right - left, 96)
+    figure = Figure(f'imu-noise-ekf-weight{layout.name_end}',
+                    'How two variances change the weight of one yaw-rate reading',
+                    int(plot.bottom) + 44, width, layout.css_class)
+    add_weight_axis(figure, plot, prediction.value)
+    for index, row in enumerate(rows):
+        add_weight_row(figure, plot, plot.y + 34 + index * 42, prediction, row)
+    return figure
+
+
+def write_ekf_weight() -> None:
+    """Write the two corrections on a shared scale in both layouts."""
+    measured = remo_yaw_rate_at_rest()
+    write_layout_figure(
+        'includes/imu-noise-ekf-weight.html',
+        [ekf_weight_figure(layout, measured) for layout in PLOT_LAYOUTS],
+        'Each arrow ends at the corrected estimate. The estimate moves about two thirds '
+        'of the way to the reading with the configured variance and would move almost '
+        f"all the way with {measured.robot}'s sample variance.")
+
+
 if __name__ == '__main__':
     write_turn()
     write_bells()
@@ -4069,6 +4142,7 @@ if __name__ == '__main__':
     write_histogram()
     write_ekf_correction()
     write_next_reading()
+    write_ekf_weight()
     write_variance_test()
     write_intervals()
     write_stamps_back()

@@ -171,11 +171,35 @@ The **noise density** $D$ tells us how much each strip contributes. [Table 0-2 o
 
 --8<-- "includes/imu-noise-bandwidth.html"
 
-The top row has a total variance of 32 × 0.000196 (°/s)² = 0.006272 (°/s)². Take the square root to get a standard deviation of about 0.0792 °/s. Multiply by $\pi/180$ radians per degree to get about 0.00138 rad/s. [The BNO055 comparison](../../packages/imu/driver-bno055.md#why-the-configured-variance-is-larger) puts this estimate beside the spread measured on Remo.
+Multiply the variance per hertz $D^2$ by the bandwidth $B$ to get the total variance $D^2 B$. Its square root $D\sqrt{B}$ gives the standard deviation. Multiplying by $\sqrt{B}$ cancels the √Hz in the denominator of $D$.
 
-The same steps work for any bandwidth in this simple model. The total variance $D^2 B$ is the variance per hertz times the bandwidth. Its square root $D\sqrt{B}$ gives the standard deviation. Multiplying by $\sqrt{B}$ cancels the √Hz in the denominator of the density.
+In the top row, $B$ = 32 Hz, so 32 strips contribute to the variance. To convert the standard deviation from degrees per second to radians per second, use $180° = \pi\ \text{rad}$.
 
-Check the same calculation at the bandwidth used in [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15). The table gives the root mean square (RMS) noise, the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. At 47 Hz, (0.014 °/s per √Hz) × √(47 Hz) ≈ 0.096 °/s, about 0.00168 rad/s. Rounded to one decimal place, 0.096 °/s agrees with the typical value of 0.1 °/s, about 0.00175 rad/s.
+$$
+\begin{aligned}
+D^2 B &= 32 \cdot 0.000196\ (\text{°/s})^2 \\
+&= 0.006272\ (\text{°/s})^2 \\
+D\sqrt{B} &= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{32\ \text{Hz}} \\
+&\approx 0.0792\ \text{°/s} \\
+&\approx 0.0792\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&\approx 0.00138\ \text{rad/s}
+\end{aligned}
+$$
+
+[The BNO055 comparison](../../packages/imu/driver-bno055.md#why-the-configured-variance-is-larger) puts this estimate beside the spread measured on Remo.
+
+The bottom row uses $B$ = 47 Hz, the bandwidth for the root mean square (RMS) noise in [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15). The RMS is the square root of the average squared noise. For noise with mean zero, the RMS equals the standard deviation. The same density $D$ gives the following estimate.
+
+$$
+\begin{aligned}
+D\sqrt{B} &= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{47\ \text{Hz}} \\
+&\approx 0.096\ \text{°/s} \\
+&\approx 0.096\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&\approx 0.00168\ \text{rad/s}
+\end{aligned}
+$$
+
+Rounded to one decimal place, 0.096 °/s agrees with the typical value of 0.1 °/s, about 0.00175 rad/s.
 
 ## The noise as a normal distribution
 

@@ -162,9 +162,20 @@ In the figure above, the interval for $\sigma$ is about 27.4 times as wide as th
 Two specifications in the BNO055 datasheet help put the setting in context.
 
 - **The zero-rate offset:** the raw gyroscope's bias is its average reading at rest before correction. At 25 °C and the nominal supply voltage, [table 0-2 of the BNO055 datasheet](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical offset of ±1 °/s (about ±0.01745 rad/s) with offset correction off.
-- **The output noise:** the gyroscope's filter smooths rapid fluctuations. Its bandwidth describes the range of frequencies that pass with little loss. At a bandwidth of 47 Hz, [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical root mean square (RMS) noise of 0.1 °/s, about 0.00175 rad/s. For the IMU mode used on Remo, [table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28) gives a bandwidth of 32 Hz. The [message rate of 50 Hz](#what-the-firmware-publishes) tells you how often the Teensy publishes.
+- **The output noise:** the gyroscope's filter smooths rapid fluctuations. Its bandwidth $B$ describes the range of frequencies that pass with little loss. At $B$ = 47 Hz, [table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) gives a typical root mean square (RMS) noise of 0.1 °/s, or about 0.00175 rad/s. For the IMU mode used on Remo, [table 3-7](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28) gives $B$ = 32 Hz. The [message rate of 50 Hz](#what-the-firmware-publishes) tells you how often the Teensy publishes.
 
-[Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) also gives the [noise density](../../theory/preliminaries/noise-and-covariance.md#how-bandwidth-affects-gyroscope-noise). Its square gives the noise variance per hertz. For a rough estimate, assume a constant density and a filter that passes everything up to 32 Hz unchanged and blocks higher frequencies. The estimated standard deviation is (0.014 °/s per √Hz) × √(32 Hz) ≈ 0.0792 °/s. Multiplying by $\pi/180$ radians per degree gives about 0.00138 rad/s. That's about 1.9 times [Remo's measured spread at rest](#results-on-remo), $s$ = 0.00073 rad/s.
+[Table 0-2](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15) also gives the [noise density](../../theory/preliminaries/noise-and-covariance.md#how-bandwidth-affects-gyroscope-noise) $D$ = 0.014 °/s per √Hz. For a rough estimate, assume a constant density and an ideal filter that passes frequencies up to $B$ unchanged and blocks higher frequencies. At $B$ = 32 Hz, the estimated standard deviation is $D\sqrt{B}$. To convert from degrees to radians, use $180° = \pi\ \text{rad}$.
+
+$$
+\begin{aligned}
+D\sqrt{B} &= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{32\ \text{Hz}} \\
+&\approx 0.0792\ \text{°/s} \\
+&\approx 0.0792\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&\approx 0.00138\ \text{rad/s}
+\end{aligned}
+$$
+
+The estimate is about 1.9 times [Remo's measured spread at rest](#results-on-remo), $s$ = 0.00073 rad/s.
 
 In the figure, start at the dot for the configured $\sigma$. Compare the horizontal distance to the typical uncorrected offset with the distances to the noise values.
 
@@ -180,9 +191,15 @@ The [IMU sample validator](robot_localization.md#the-imu-sample-validator) check
 
 The [Kalman gain](../../theory/preliminaries/noise-and-covariance.md#what-the-ekf-does-with-a-variance) $K_k$ tells you how far the estimate moves from the prediction toward the reading. For the same prediction, a larger $R_k$ reduces the gain.
 
-In the [worked example](../../theory/preliminaries/noise-and-covariance.md#the-next-imu-reading), the EKF has already corrected its estimate at $t_{k-1}$. Suppose its very next input is an IMU reading stamped $t_k$, 20 ms later. The EKF predicts the same yaw rate at $t_k$ with greater uncertainty. It then uses the reading to correct the estimate at $t_k$. With the configured variance, the gain $K_k \approx 0.67$ moves the estimate about two thirds of the way from the prediction toward the reading. For the same prediction and reading, using Remo's $s^2$ would move the estimate almost all the way ($K_k \approx 0.999$).
+In the [worked example](../../theory/preliminaries/noise-and-covariance.md#the-next-imu-reading), the EKF predicts a yaw rate of about 0.4605 rad/s at time $t_k$, 20 ms after the last correction. The predicted rate is the same as the last corrected rate, but the uncertainty has grown. Suppose the next input is an IMU reading $\tilde\omega_{z,i}$ of 0.49 rad/s stamped $t_k$. The EKF uses that reading to correct its prediction at $t_k$.
 
-For the same prediction, a larger $R_k$ gives the reading less weight but leaves any steady bias $b$ in the reading. [The EKF doesn't estimate gyroscope bias](robot_localization.md#the-filters-state). As the EKF adds up the turns, the offset can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate).
+On the yaw-rate axis, trace both arrows from the same prediction toward the same example reading. The upper row uses the configured variance $\sigma^2$. The lower row shows what would happen if the EKF used [Remo's sample variance at rest](#what-the-report-shows) $s^2$ instead.
+
+--8<-- "includes/imu-noise-ekf-weight.html"
+
+A longer arrow means the EKF gives the reading more weight. The true yaw rate $\omega_z$ is unknown in this example, so the arrows alone can't tell you which estimate is more accurate.
+
+For the same prediction, adding a steady bias $b$ to the reading shifts the corrected estimate by $K_k b$. With $s^2$, almost all of that bias would enter this correction. The larger $\sigma^2$ reduces the reading's weight but leaves the bias in the reading. [The EKF doesn't estimate gyroscope bias](robot_localization.md#the-filters-state). As the EKF adds up the turns, the bias can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate).
 
 #### Before changing the setting
 
