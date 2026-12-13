@@ -40,7 +40,7 @@ After the checks pass, commit any generator changes and the regenerated include 
 
 ## What the tests check
 
-The figure has 167 tests across both suites. There are 72 unit tests and 95 browser tests. The tests check the figure without running ROS or Gazebo.
+The figure has 168 tests across both suites. There are 73 unit tests and 95 browser tests. The tests check the figure without running ROS or Gazebo.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare the Python model with results worked out by hand. The table names the test classes.
 
@@ -54,7 +54,7 @@ The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare t
 <tr><td>Checks</td><td><code>TestChecks</code> checks row order, tolerance boundaries and the turn with a separation error of 6 % or 7 %.</td><td>4</td></tr>
 <tr><td>Model</td><td><code>TestKinematics</code> and <code>TestModelLimits</code> check relative motion, circular paths, the straight-line approximation and the rounding allowance.</td><td>7</td></tr>
 <tr><td>Defaults</td><td><code>TestRobotsOwnValues</code> compares all three views with the command for each robot.</td><td>1</td></tr>
-<tr><td>Drawing</td><td><code>TestDrawing</code> checks which path points remain, how the outline fits and how far apart the grid lines lie.</td><td>8</td></tr>
+<tr><td>Drawing</td><td><code>TestDrawing</code> checks which path points remain, how the outline fits and how far apart the grid lines lie. It checks that the drawing places the axle path above the other paths and below the robots.</td><td>9</td></tr>
 <tr><td>Include</td><td><code>TestInclude</code> compares the file with the script's output and checks the source revision, tolerances, drawing data, time steps, buttons and hint.</td><td>19</td></tr>
 </tbody>
 </table>
@@ -75,7 +75,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 <tr><td>Layout</td><td>The tests compare the positions of the drawing and selected controls after edits. They check table labels and values down to 320 px and reject headings clipped by the viewport or a container.</td><td>9</td></tr>
 <tr><td>Enlarged view</td><td>The Enlarge button appears when the window is wide enough for the browser's default font size. Tabbing skips controls on the background page. Closing the dialog returns the figure to the page.</td><td>10</td></tr>
 <tr><td>Keyboard and accessible text</td><td>Keys move focus and sliders. The drawing description follows the time. The tests read the question, answer or delayed summary in the area that announces changes to assistive technology.</td><td>10</td></tr>
-<tr><td>Arc and command changes</td><td>The arc shows a prediction and a hint. The tests check the ring and dot at the start, halfway point and end. They compare the curves traced by the ground frame and the axle midpoint with the predicted paths. They also cover the controls, narrow and enlarged layouts, reduced motion and print.</td><td>14</td></tr>
+<tr><td>Arc and command changes</td><td>The arc shows a prediction and a hint. The tests check the ring and dot at the start, halfway point and end. They compare the curves traced by the ground frame and the axle midpoint with the predicted paths. With a frame offset, they check that three dots along the axle path sit above the other paths. They also cover the controls, narrow and enlarged layouts, reduced motion and print.</td><td>14</td></tr>
 <tr><td>Page log</td><td><code>TestPageLog</code> distinguishes blocked requests from errors and checks cleanup after a failed navigation.</td><td>6</td></tr>
 <tr><td>JavaScript model</td><td><code>TestDiffDriveModule</code> checks relative motion, a quarter circle, the cutoff for straight motion and the allowance for rounding at a tolerance boundary.</td><td>7</td></tr>
 </tbody>

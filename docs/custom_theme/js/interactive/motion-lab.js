@@ -204,7 +204,7 @@ function buildDriveSvg(drive, shownIndex, width, sizes, labels) {
     { view: 'odometry', cssClass: 'ix-odometry' },
     { view: 'command', cssClass: 'ix-command' },
   ];
-  if (inputs.frameOffset > 0) paths.unshift({ view: 'axle', cssClass: 'ix-axle' });
+  if (inputs.frameOffset > 0) paths.push({ view: 'axle', cssClass: 'ix-axle' });
   for (const { view, cssClass } of paths) {
     const path = pathPolyline(scale, shownSamples.map((sample) => sample[view]), cssClass);
     if (path) svg.append(path);

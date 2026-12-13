@@ -1200,15 +1200,17 @@ def command_marker(scale: DrawingScale, pose: Pose) -> str:
 def static_drive_svg(drive: Drive, inputs: ModelInputs, scale: DrawingScale, step: float) -> str:
     """Return a drive at its end as SVG: the grid, the views' paths, the robots and the markers."""
     start, end = drive.samples[0], drive.samples[-1]
-    elements = [grid_lines(scale, step)]
+    elements = [
+        grid_lines(scale, step),
+        path_polyline_svg(scale, [sample.frame for sample in drive.samples], 'ix-model'),
+        path_polyline_svg(scale, [sample.odometry for sample in drive.samples], 'ix-odometry'),
+        path_polyline_svg(scale, [sample.command for sample in drive.samples], 'ix-command'),
+    ]
     if inputs.frame_offset > 0:
         elements.append(
             path_polyline_svg(scale, [sample.axle for sample in drive.samples], 'ix-axle')
         )
     elements += [
-        path_polyline_svg(scale, [sample.frame for sample in drive.samples], 'ix-model'),
-        path_polyline_svg(scale, [sample.odometry for sample in drive.samples], 'ix-odometry'),
-        path_polyline_svg(scale, [sample.command for sample in drive.samples], 'ix-command'),
         robot_outline(scale, start.axle, inputs.wheels, 'ix-start'),
         robot_outline(
             scale, end.axle, inputs.wheels, 'ix-model',

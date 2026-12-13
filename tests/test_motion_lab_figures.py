@@ -12,6 +12,7 @@ from typing import Any
 from typing import Dict
 from typing import NamedTuple
 import unittest
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
@@ -576,7 +577,21 @@ class TestRobotsOwnValues(unittest.TestCase):
 
 
 class TestDrawing(unittest.TestCase):
-    """The static drawing's helpers: straight runs, the reach and the grid."""
+    """The static drawing's paths, reach and grid."""
+
+    def test_the_offset_arc_draws_the_axle_path_last_before_the_robots(self) -> None:
+        example = example_with_key('offset')
+        drive = figures.example_drive(example, figures.CommandKind.ARC)
+        inputs = figures.model_inputs(REMO, example.settings)
+        scale = figures.drawing_scale(figures.DRAWING.static_width_px, drive.samples,
+                                      figures.outline_reach_metres(inputs))
+        svg = figures.static_drive_svg(drive, inputs, scale, figures.grid_step(scale))
+        layers = [element.get('class', '') for element in ElementTree.fromstring(svg)]
+        axle = layers.index('ix-path ix-axle')
+        for path in ('ix-path ix-model', 'ix-path ix-odometry', 'ix-path ix-command'):
+            self.assertLess(layers.index(path), axle, path)
+        first_robot = next(layer for layer in layers if layer.startswith('ix-robot '))
+        self.assertLess(axle, layers.index(first_robot))
 
     def test_a_straight_run_keeps_only_its_ends(self) -> None:
         start = PixelPoint(0.0, 0.0)

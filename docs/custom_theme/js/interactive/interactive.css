@@ -44,6 +44,7 @@
 .ix .ix-path.ix-odometry { stroke: var(--ix-odometry); stroke-width: 2; }
 .ix .ix-path.ix-model { stroke: var(--ix-model); stroke-width: 3.6; }
 .ix .ix-path.ix-axle { stroke: var(--ix-axle); stroke-width: 2.4; stroke-dasharray: .1 6; }
+.ix .ix-live-plot .ix-path.ix-axle { stroke-width: 5.5; stroke-dasharray: .1 10; }
 .ix .ix-robot line, .ix .ix-robot .ix-wheel { fill: none; stroke-width: 1.6; }
 .ix .ix-robot.ix-model line, .ix .ix-robot.ix-model .ix-wheel { stroke: var(--ix-model); stroke-width: 2; }
 .ix .ix-robot.ix-model .ix-wheel { fill: var(--md-default-bg-color); fill-opacity: .8; }

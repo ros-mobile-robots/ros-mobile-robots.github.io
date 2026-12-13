@@ -37,6 +37,7 @@ import motion_lab_figures as figures
 from playwright.sync_api import Browser
 from playwright.sync_api import ConsoleMessage
 from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Locator
 from playwright.sync_api import Page
 from playwright.sync_api import Request
 
@@ -1863,6 +1864,28 @@ class TestArcAndCommandChanges(MotionLabPageCase):
         self.assertAlmostEqual(end.x, center['x'], delta=DRAWN_ROUNDING)
         self.assertAlmostEqual(end.y, center['y'], delta=DRAWN_ROUNDING)
 
+    def assert_axle_dots_on_top(self, axle: Locator) -> None:
+        """Check the topmost path at the centers of dots along the offset arc."""
+        axle.scroll_into_view_if_needed()
+        fractions = [0.25, 0.5, 0.75]
+        on_top = axle.evaluate("""(line, fractions) => {
+            const pattern = getComputedStyle(line).strokeDasharray;
+            const [dash, gap] = pattern.split(/[, ]+/).map(parseFloat);
+            const spacing = dash + gap;
+            const firstCenter = dash / 2;
+            const length = line.getTotalLength();
+            const toScreen = line.getScreenCTM();
+            return fractions.map(fraction => {
+                const index = Math.round((fraction * length - firstCenter) / spacing);
+                const center = line.getPointAtLength(firstCenter + index * spacing);
+                const point = center.matrixTransform(toScreen);
+                const top = document.elementsFromPoint(point.x, point.y)
+                    .find(element => element.matches('.ix-path'));
+                return top === line;
+            });
+        }""", fractions)
+        self.assertEqual(on_top, [True] * len(fractions), f'axle dots near {fractions} of the arc')
+
     def assert_arc_path(
         self, page: Page, view: figures.DrawingView, expected: List[figures.PixelPoint]
     ) -> None:
@@ -1880,6 +1903,8 @@ class TestArcAndCommandChanges(MotionLabPageCase):
             drawn = [figures.PixelPoint(**point) for point in points]
             self.assert_curve_matches_samples(drawn, expected)
             self.assert_path_ends_at_dot(page, view, drawn[-1])
+            if view is figures.DrawingView.AXLE:
+                self.assert_axle_dots_on_top(path)
 
     def test_the_arcs_markers_follow_the_curve_that_the_scripts_model_computes(self) -> None:
         for key in ('radius', 'offset'):
