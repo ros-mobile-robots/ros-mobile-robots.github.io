@@ -146,7 +146,7 @@ graph LR
 <figcaption>Visual grid without collisions</figcaption>
 </figure>
 
-The [grid test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L91-L98) starts with an empty world and inspects the first `<link>` element of the `floor_grid` model in Gazebo's world file. It requires exactly 26 `<visual>` elements and no `<collision>` elements. It doesn't measure line spacing.
+The [grid test]({{ sim_video_src_url }}/diffbot_gazebo/test/test_video_recorder.py#L91-L98) creates an empty world in memory. After [`prepare_world`]({{ sim_video_src_url }}/diffbot_gazebo/scripts/make_video_world.py#L173-L180) adds the grid and camera, the test inspects the first `<link>` element of the `floor_grid` model. It requires exactly 26 `<visual>` elements and no `<collision>` elements. It doesn't measure line spacing.
 
 ```python title="test_video_recorder.py" linenums="91"
 --8<-- "{{ sim_video_src_raw }}/diffbot_gazebo/test/test_video_recorder.py:91:98"
