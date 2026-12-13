@@ -36,7 +36,7 @@ The first test command covers the site's unit tests. The browser suite needs its
 
 ## What the tests check
 
-The figure has 165 tests across both suites. There are 72 unit tests and 93 browser tests. The tests check the figure without running ROS or Gazebo.
+The figure has 166 tests across both suites. There are 72 unit tests and 94 browser tests. The tests check the figure without running ROS or Gazebo.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare the Python model with results worked out by hand. The table names the test classes.
 
@@ -68,7 +68,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 <tr><td>Examples</td><td>Each command opens its own question. The answer depends on the settings and whether the drive has reached the end.</td><td>8</td></tr>
 <tr><td>Playback</td><td>Play, pause, resume, earlier frame times, reduced motion and edits during a drive preserve the expected time.</td><td>6</td></tr>
 <tr><td>Values</td><td>Changing robots, resetting values, tapping and dragging give the expected slider values and list of changes.</td><td>6</td></tr>
-<tr><td>Layout</td><td>Controls stay in place. Table labels and values fit, including on a 320 px screen.</td><td>8</td></tr>
+<tr><td>Layout</td><td>Controls stay in place. Table labels and values fit, including on a 320 px screen. The heading check detects clipped labels.</td><td>9</td></tr>
 <tr><td>Enlarged view</td><td>The button follows the window size and font. The dialog keeps focus inside and returns the figure to the page.</td><td>10</td></tr>
 <tr><td>Keyboard and accessible text</td><td>Keys move focus and sliders. The drawing description follows the time. The live region contains the question, answer or delayed summary.</td><td>10</td></tr>
 <tr><td>Arc and command changes</td><td>The arc shows a prediction and a hint. The tests check its path, controls, narrow and enlarged layouts, reduced motion and print.</td><td>14</td></tr>

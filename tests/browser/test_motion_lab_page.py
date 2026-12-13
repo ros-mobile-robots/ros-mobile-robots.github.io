@@ -107,12 +107,21 @@ VISIBLE_HEADERS = """headers => headers.filter(header => {
     const box = header.getBoundingClientRect();
     for (let parent = header.parentElement; parent; parent = parent.parentElement) {
         const style = getComputedStyle(parent);
-        const outer = parent.getBoundingClientRect();
         if (style.clip !== 'auto' || style.clipPath !== 'none') return false;
-        if (style.overflowX === 'hidden' && (box.left < outer.left - 1
-                || box.right > outer.right + 1)) return false;
-        if (style.overflowY === 'hidden' && (box.top < outer.top - 1
-                || box.bottom > outer.bottom + 1)) return false;
+        // A reader can scroll the page to a table unless the dialog locks that axis.
+        const isRoot = parent === document.documentElement;
+        const clips = overflow => isRoot
+            ? overflow === 'hidden' || overflow === 'clip'
+            : overflow !== 'visible';
+        // The root's client area is the viewport even when the page has scrolled.
+        // Other containers clip inside their borders and scrollbars.
+        const outer = isRoot ? null : parent.getBoundingClientRect();
+        const left = outer ? outer.left + parent.clientLeft : 0;
+        const top = outer ? outer.top + parent.clientTop : 0;
+        if (clips(style.overflowX) && (box.left < left - 1
+                || box.right > left + parent.clientWidth + 1)) return false;
+        if (clips(style.overflowY) && (box.top < top - 1
+                || box.bottom > top + parent.clientHeight + 1)) return false;
     }
     return box.width > 0 && box.height > 0;
 }).map(header => header.innerText.trim())"""
@@ -822,6 +831,25 @@ class TestMotionLabPage(SimulationTestPageCase):
                                  if row.view == 'true pose (model)')
                 self.assertEqual(true_pose.left, '−0.020 m')
                 self.assert_tables_cut_no_cell(page, figures.CommandKind.TURN)
+
+    def test_header_check_rejects_headings_hidden_by_the_viewport_or_a_container(self) -> None:
+        page = self.open_live_figure(reduced_motion='reduce').page
+        page.click(f'{FIGURE} .ix-play')
+        # Lock the page with the headings in view, without the dialog's own scroll area.
+        page.locator(f'{MOTION_TABLE.selector} thead').scroll_into_view_if_needed()
+        page.eval_on_selector('html', 'root => root.style.overflow = "hidden"')
+        headers = f'{MOTION_TABLE.selector} thead th'
+        self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS),
+                         list(MOTION_TABLE.headings))
+        # Each change leaves the headings at full size and passes checkVisibility.
+        for css in ('transform: translateY(100vh)', 'height: 1px; overflow: auto',
+                    'clip-path: inset(50%)'):
+            with self.subTest(css=css):
+                page.eval_on_selector(f'{FIGURE} .ix-tables',
+                                      '(tables, css) => tables.style.cssText = css', css)
+                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_COUNT),
+                                 len(MOTION_TABLE.headings))
+                self.assertEqual(page.eval_on_selector_all(headers, VISIBLE_HEADERS), [])
 
     def test_reset_next_to_the_examples_sets_every_slider_to_the_robots_own_value(self) -> None:
         page = self.open_live_figure().page
