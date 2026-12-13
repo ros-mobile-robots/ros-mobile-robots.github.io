@@ -9,8 +9,8 @@
 //
 // The model's two limits come with the include's data (modelLimits), from the script's constants,
 // so both languages compute with the same values:
-// - straightAngularVelocity (rad/s): below it, a drive counts as straight, because the radius of
-//   its circle, v / w, would overflow.
+// - straightAngularVelocity (rad/s): approximate the path as straight near zero angular
+//   velocity. This also avoids dividing by zero in the circle radius v / w.
 // - roundingAllowance: a value on a tolerance's boundary can miss it by floating-point rounding,
 //   as 1.5 - 1.2 gives 0.30000000000000004. This small allowance keeps such a value inside its
 //   range. It is a choice of the figures only. The ROS test compares without it.

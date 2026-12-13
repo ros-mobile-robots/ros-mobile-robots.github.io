@@ -1,6 +1,6 @@
 /* Interactive figures (class ix): the frame, controls and tables that they share, in the site's
    colors. main.html loads this file on pages that have such a figure. The three views differ in
-   line style and end symbol as well as in color, and each color has at least 3:1 contrast
+   end symbol as well as in color, and each color has at least 3:1 contrast
    against the drawing's background in both color schemes. */
 .ix {
   --ix-command: #6b7280;
@@ -44,6 +44,7 @@
 .ix .ix-path.ix-odometry { stroke: var(--ix-odometry); stroke-width: 2; }
 .ix .ix-path.ix-model { stroke: var(--ix-model); stroke-width: 3.6; }
 .ix .ix-path.ix-axle { stroke: var(--ix-axle); stroke-width: 2.4; stroke-dasharray: .1 6; }
+.ix .ix-live-plot .ix-path.ix-axle { stroke-width: 5.5; stroke-dasharray: .1 10; }
 .ix .ix-robot line, .ix .ix-robot .ix-wheel { fill: none; stroke-width: 1.6; }
 .ix .ix-robot.ix-model line, .ix .ix-robot.ix-model .ix-wheel { stroke: var(--ix-model); stroke-width: 2; }
 .ix .ix-robot.ix-model .ix-wheel { fill: var(--md-default-bg-color); fill-opacity: .8; }
@@ -89,7 +90,7 @@
 .ix .ix-answer-area > .ix-off { visibility: hidden; }
 .md-typeset .ix .ix-hint, .md-typeset .ix .ix-differs, .md-typeset .ix .ix-changes { font-size: .7rem; color: var(--md-default-fg-color--light); }
 .md-typeset .ix .ix-changes { margin: .2em 0 0; }
-/* An example's two questions, one per drive, share one place: switching the drive moves nothing */
+/* An example's questions, one per drive, share one place: switching the drive moves nothing */
 .md-typeset .ix.ix-is-live .ix-prompts { display: grid; grid-template-columns: minmax(0, 1fr); }
 .md-typeset .ix.ix-is-live .ix-prompts > .ix-question { grid-area: 1 / 1; }
 .ix.ix-is-live .ix-prompts > .ix-question:not(.ix-drive) { visibility: hidden; }
@@ -117,6 +118,9 @@
 .ix .ix-pass, .ix .ix-fail { font-weight: 700; white-space: nowrap; }
 .ix .ix-pass { color: var(--ix-pass); }
 .ix .ix-fail { color: var(--ix-fail); }
+/* In the check table's place, for a drive that the test has no checks for. It doesn't wait for
+   the drive's end as the tables do */
+.md-typeset .ix .ix-no-checks { margin: .8em 0 0; padding-left: .6em; border-left: 3px solid var(--ix-line); font-size: .7rem; }
 /* In a narrow column each check is a small card: its name, then the allowed range and the value
    side by side, then the result on a line of its own */
 @container (max-width: 30rem) {
@@ -129,6 +133,9 @@
   .md-typeset .ix .ix-checks td:last-child { grid-column: 1 / -1; }
   .ix .ix-checks td[data-label]::before { content: attr(data-label); display: block; font-size: .6rem; color: var(--md-default-fg-color--light); }
   .md-typeset .ix .ix-table:not(.ix-checks) th, .md-typeset .ix .ix-table:not(.ix-checks) td { padding: .35em .25em; }
+  /* The glyph sits above the view name. Give the freed space to the three measurements. */
+  .md-typeset .ix .ix-table:not(.ix-checks) thead th:first-child { width: 28%; }
+  .md-typeset .ix .ix-table:not(.ix-checks) td { white-space: normal; }
   .ix .ix-table:not(.ix-checks) .ix-glyph { display: block; margin: 0 0 .1em; }
 }
 
