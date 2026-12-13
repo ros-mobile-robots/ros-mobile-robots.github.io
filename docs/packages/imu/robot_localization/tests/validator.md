@@ -345,7 +345,7 @@ The tests share constants, such as [`NOW`]({{ ekf_test_src_url }}/diffbot_contro
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:68:89"
     ```
 
-    - **`make_imu_sample()`:** returns a [`sensor_msgs/Imu`](../../robot_localization.md#the-messages-and-their-fields) message like the firmware's. With the defaults of its three arguments, the sample is valid at the ROS time `NOW` for a new validator, one that has seen no sample yet. If the last valid sample has the same stamp, [check 5](../../robot_localization.md#check-5-the-stamp-against-the-last-forwarded-sample) drops the new sample. With the defaults, the sample's stamp $t_s$ is `NOW`, its frame is `imu_link` and its yaw rate $\omega_z$ is [`YAW_RATE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L57), 0.5 rad/s. The accelerometer's reading on the upward axis, $f_z$, is [`GRAVITY`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L58), 9.81 m/s², as for an IMU at rest. `orientation_covariance[0]` is −1, which marks the orientation as unavailable, as in the firmware's message.
+    - **`make_imu_sample()`:** returns a [`sensor_msgs/Imu`](../../robot_localization.md#the-messages-and-their-fields) message like the firmware's. With the defaults of its three arguments, the sample is valid at the ROS time `NOW` for a new validator, one that has seen no sample yet. If the last valid sample has the same stamp, [check 5](../../robot_localization.md#check-5-the-stamp-against-the-last-forwarded-sample) drops the new sample. With the defaults, the sample's stamp $t_s$ is `NOW`, its frame is `imu_link` and its yaw rate $\tilde\omega_z$ is [`YAW_RATE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L57), 0.5 rad/s. The accelerometer's reading on the upward axis, $\tilde f_z$, is [`GRAVITY`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L58), 9.81 m/s², as for an IMU at rest. `orientation_covariance[0]` is −1, which marks the orientation as unavailable, as in the firmware's message.
     - **The variances:** each variance on the diagonal of the angular velocity's covariance $\boldsymbol\Sigma_{\boldsymbol\omega}$, such as $\sigma^2_{\omega_z}$, is [`ANGULAR_VELOCITY_VARIANCE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L59), 4 · 10⁻⁴ (rad/s)². Each variance on the diagonal of `linear_acceleration_covariance` is [`LINEAR_ACCELERATION_VARIANCE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L60), 10⁻² (m/s²)². Both have the size of the firmware's variances.
     - **Valid and invalid samples:** the tests override the defaults of `stamp`, `frame_id` or `yaw_rate`, or change a field of the returned message, to build the samples that they need. A later stamp gives the next valid sample, for example. An invalid sample differs from the valid one in one property, so that the sample aims at one check. A sample can fail a later check too, as sample A of [the time limits](#check-4-the-two-time-limits) does.
     - **`seconds()`:** turns a number of seconds into a `rospy.Duration`, which a test adds to `NOW` or subtracts from it.
@@ -461,13 +461,13 @@ A sample with NaN, +∞ or −∞ as its yaw rate or as its acceleration is reje
 
 ??? example "The test"
 
-    Check 2 needs finite values in the angular velocity $\boldsymbol\omega$, the field `angular_velocity`, and in the accelerometer's reading $\mathbf f$, the field `linear_acceleration`. The excerpt shows the test, from [`test_imu_validator.py`, lines 142–151]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L142-L151):
+    Check 2 needs finite values in the angular velocity $\tilde{\boldsymbol\omega}$, the field `angular_velocity`, and in the accelerometer's reading $\tilde{\mathbf f}$, the field `linear_acceleration`. The excerpt shows the test, from [`test_imu_validator.py`, lines 142–151]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L142-L151):
 
     ```python title="test_imu_validator.py: NaN and infinite values" linenums="142"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:142:151"
     ```
 
-    The loop runs three times, for NaN, +∞ and −∞. Each pass builds two samples. The first has the value as its yaw rate $\omega_z$, `angular_velocity.z`. The second has the value as $f_x$, `linear_acceleration.x`. The validator has to reject all six samples with [`DropReason.NOT_FINITE`](#dropreason-the-reasons-to-drop-a-sample).
+    The loop runs three times, for NaN, +∞ and −∞. Each pass builds two samples. The first has the value as its yaw rate $\tilde\omega_z$, `angular_velocity.z`. The second has the value as $\tilde f_x$, `linear_acceleration.x`. The validator has to reject all six samples with [`DropReason.NOT_FINITE`](#dropreason-the-reasons-to-drop-a-sample).
 
 ### Check 3: the variances
 

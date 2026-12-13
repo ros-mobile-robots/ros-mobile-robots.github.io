@@ -15,7 +15,7 @@ Choose your robot. The figure's tabs and the tabs of the text below switch toget
     - **Position:** [`imu_link`](#the-two-frames-and-their-fixed-joint) lies 4.01 cm behind `chassis_link`, 2.34 cm to its left and 1.3 cm above it. That is 7.6 cm behind the wheel axle and 8 cm above the floor.
     - **Rotation:** −90° about z. The board lies flat on the breadboard.
     - **Axes:** `imu_link`'s x axis points to the robot's right, its y axis forward and its z axis up.
-    - **For example:** when Remo speeds up forward with 0.5 m/s², the +0.5 m/s² appear in $f_y$, the message's [`linear_acceleration.y`](index.md#the-linear-acceleration). A left turn reads as a positive yaw rate $\omega_z$.
+    - **For example:** when Remo speeds up straight ahead with 0.5 m/s² and its IMU is level, the true forward component of the specific force is $f_y$ = +0.5 m/s², and the message's [`linear_acceleration.y`](index.md#the-linear-acceleration), the reported value $\tilde f_y$, is near it. A left turn has a positive yaw rate $\omega_z$, and the gyroscope reports $\tilde\omega_z$.
     - **Measured on the robot:** yes. A tilt test on Remo showed the axes, as the [bench checks](../driver-bno055.md#bench-checks) describe, and the position on the breadboard was checked on the robot.
 
     The two pictures show the mounting on a rendering of Remo:
@@ -70,7 +70,7 @@ Choose your robot. The figure's tabs and the tabs of the text below switch toget
     - **Position:** `imu_link` lies 1 cm straight above `chassis_link`.
     - **Rotation:** none.
     - **Axes:** `imu_link`'s axes point the same way as the robot's: x forward, y to the left and z up.
-    - **For example:** when DiffBot speeds up forward with 0.5 m/s², the +0.5 m/s² appear in $f_x$, the message's `linear_acceleration.x`. A left turn reads as a positive yaw rate $\omega_z$.
+    - **For example:** when DiffBot speeds up straight ahead with 0.5 m/s² and its IMU is level, the true forward component of the specific force is $f_x$ = +0.5 m/s², and the message's `linear_acceleration.x`, the reported value $\tilde f_x$, is near it. A left turn has a positive yaw rate $\omega_z$, and the gyroscope reports $\tilde\omega_z$.
     - **Measured on the robot:** no. These values are placeholders. DiffBot uses the same BNO055 board as Remo, moved from one robot to the other, and its mounting on DiffBot isn't measured yet.
 
     The excerpt shows the two arguments of DiffBot's xacro file with their comment, from [`diffbot.urdf.xacro`, lines 4–10]({{ imu_sim_src_url }}/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10):
@@ -113,7 +113,7 @@ Choose your robot. The figure's tabs and the tabs of the text below switch toget
     --8<-- "https://raw.githubusercontent.com/ros-mobile-robots/remo_description/2.5.0/urdf/include/remo_base_macro.urdf.xacro:20:30"
     ```
 
-The EKF needs the yaw rate $\omega_z$ along the robot's axes, not along the IMU's. The EKF converts the IMU's values with this joint's transform. [`robot_state_publisher`](https://github.com/ros/robot_state_publisher/blob/1.15.3/src/robot_state_publisher.cpp#L145-L166) publishes the transform: this ROS node reads the robot's URDF model and publishes the position of every link to tf, ROS's system for transforms between frames. In the simulation, [`diffbot_control.launch`]({{ imu_sim_src_url }}/diffbot_control/launch/diffbot_control.launch#L44-L46) starts `robot_state_publisher`.
+The EKF rotates the IMU's reported angular velocity into the robot's frame using this joint's transform. It fuses the z component, the reported yaw rate $\tilde\omega_z$. [`robot_state_publisher`](https://github.com/ros/robot_state_publisher/blob/1.15.3/src/robot_state_publisher.cpp#L145-L166) publishes the transform: this ROS node reads the robot's URDF model and publishes the position of every link to tf, ROS's system for transforms between frames. In the simulation, [`diffbot_control.launch`]({{ imu_sim_src_url }}/diffbot_control/launch/diffbot_control.launch#L44-L46) starts `robot_state_publisher`.
 
 ## The link and the joint in the robot's URDF model
 

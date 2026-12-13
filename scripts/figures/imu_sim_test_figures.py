@@ -49,7 +49,6 @@ from board_drawings import PanelWidths
 from board_drawings import Point
 from board_drawings import style_element
 from board_drawings import svg_element
-from board_drawings import svg_subscript
 
 # The first line of each include: the script that writes it
 INCLUDE_COMMENT = '<!-- Written by scripts/figures/imu_sim_test_figures.py -->'
@@ -520,8 +519,7 @@ def at_rest_figure() -> Figure:
         robots=[TimedRobotPose(SETTLE + MEASURE / 2, 0.0, 'stands still')],
         notes=[TimedNote(SETTLE / 2, ['may still brake', 'after the left turn'])]))
     reading = Reading(
-        title=('Reading on the upward axis, ' + svg_subscript('f', 'z', restore_baseline=True)
-               + ', in m/s²'),
+        title='Upward axis, in m/s²',
         values=upward_reading_scale(),
         ticks=[Tick(UPWARD_READING_LOWEST, f'{UPWARD_READING_LOWEST:g}'),
                Tick(UPWARD_READING_ROUND_TICK, f'{UPWARD_READING_ROUND_TICK:g}')],
@@ -566,8 +564,7 @@ def left_turn_figure() -> Figure:
                 RobotRow(title='The robot from above: ideal headings from the command',
                          robots=robots, notes=[]))
     reading = Reading(
-        title=('Turn rate about the upward axis, '
-               + svg_subscript('ω', 'z', restore_baseline=True) + ', in rad/s'),
+        title='Turn rate about the upward axis, in rad/s',
         values=turn_rate_scale(),
         ticks=[Tick(0.0, '0'), Tick(TURN_RATE, f'{TURN_RATE}')],
         accepted=accepted,
@@ -814,7 +811,8 @@ def at_rest_caption() -> str:
     """Return the caption of the test at rest's timeline, as Markdown."""
     return ('The test at rest, as a plan over simulation time. Blue is the command that the '
             'test sends, orange the IMU’s messages. The test keeps only the messages of '
-            '`MEASURE` and checks them.')
+            '`MEASURE` and checks them. The band shows where the mean $\\overline{\\tilde f}_z$ '
+            'of their upward readings must lie.')
 
 
 def left_turn_caption() -> str:
@@ -822,7 +820,8 @@ def left_turn_caption() -> str:
     return ('The left turn, as a plan over simulation time. The robot’s headings follow from '
             f'the commanded turn rate: {TURN_RATE} rad/s turns the robot by {TURN_RATE:g} rad, '
             f'about {math.degrees(TURN_RATE):.0f}°, in each second. The simulated robot needs a '
-            'moment to reach the turn rate, so it turns a little less.')
+            'moment to reach the turn rate, so it turns a little less. The band shows where the '
+            'mean $\\overline{\\tilde\\omega}_z$ of the reported yaw rates must lie.')
 
 
 def reset_caption() -> str:

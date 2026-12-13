@@ -1,6 +1,6 @@
 # Glossary
 
-Terms and abbreviations used on this site, each with a link to the page that explains it. On every page, hovering an abbreviation, such as URDF, shows its meaning; this page lists them all, which also helps on a phone, where hovering isn't possible.
+This page lists the terms and abbreviations that this site uses, each with a link to the page that explains the term. On the site's pages, many abbreviations, such as URDF, show their meaning when you hover over them. If you can't hover over an abbreviation, look it up in this list.
 
 {% for t in glossary | sort(attribute='term', case_sensitive=False) %}
 **{{ t.term }}**{% if t.expansion is defined %}, {{ t.expansion }}{% endif %}

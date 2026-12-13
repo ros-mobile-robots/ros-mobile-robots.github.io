@@ -7,13 +7,20 @@ BNO055 breakout. The parts keep the colors of the real ones in both color scheme
 returns their CSS.
 
 The module also holds what a figure script needs to write SVG: escape(), style_element(),
-svg_subscript(), svg_element() with its arrowhead markers, and Drawing, which collects the elements
-of one layout and draws its rectangles, circles, lines, text, boxes with text and numbers in discs.
-For the HTML around a drawing it has figure_element(), the figure with its panels and its caption,
-and tab_set(), a set of content tabs.
+svg_subscript(), svg_element() with its arrowhead markers, Point and Box for a position and a
+rectangle in a drawing, and Drawing, which collects the elements of one layout and draws its
+rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML around a
+drawing it has figure_element(), the figure with its panels and its caption, and tab_set(), a set
+of content tabs. hatch_pattern() is the pattern of a hatched area, which shows without its color.
+normal_values() makes the random values of a figure's example, the same in every run.
+point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
+points, such as a body's projected corners. Figures of something in space share Vector3,
+its functions dot(), cross(), normalized(), offset_point() and direction_across(), and View,
+which projects a position onto the drawing.
 """
 
 import math
+import random
 from typing import List
 from typing import NamedTuple
 from typing import Optional
@@ -25,6 +32,13 @@ from typing import Tuple
 ENCODER_BOARD_OFFSET = 76
 # The radius of the disc around a step's or a check's number, in px
 NUMBER_DISC_RADIUS = 8
+# The viewer's azimuth and elevation in the drawings of rotations, for view_from_behind(), in
+# degrees. The Quaternions page shows these drawings one after the other
+ROTATION_VIEW_AZIMUTH = 30
+ROTATION_VIEW_ELEVATION = 35
+# direction_across() starts from the direction across an axis and z, or across the axis and x when
+# the axis' z component is at least this large
+NEARLY_VERTICAL = 0.9
 
 
 def escape(text: str) -> str:
@@ -43,6 +57,138 @@ class Point(NamedTuple):
 
     x: float
     y: float
+
+
+class Box(NamedTuple):
+    """A rectangle on a drawing: its upper left corner, its width and its height, in SVG units."""
+
+    x: float
+    y: float
+    width: float
+    height: float
+
+
+def point_beyond(start: Point, end: Point, distance: float) -> Point:
+    """Return the point that lies distance beyond end on the line from start to end."""
+    reach = math.hypot(end.x - start.x, end.y - start.y)
+    return Point(end.x + distance * (end.x - start.x) / reach,
+                 end.y + distance * (end.y - start.y) / reach)
+
+
+def convex_hull(points: Sequence[Point]) -> List[Point]:
+    """Return the corners of the smallest convex shape around the points.
+
+    For at most one distinct point, the shape is that point.
+    """
+    ordered = sorted(set(points))
+    if len(ordered) <= 1:
+        return ordered
+
+    def turns_left(start: Point, middle: Point, end: Point) -> bool:
+        """Return whether the ordered vertices make a left turn."""
+        return ((middle.x - start.x) * (end.y - start.y)
+                - (middle.y - start.y) * (end.x - start.x)) > 0
+
+    def hull_chain(sequence: Sequence[Point]) -> List[Point]:
+        """Build one hull chain and omit its shared endpoint."""
+        hull: List[Point] = []
+        for point in sequence:
+            while len(hull) >= 2 and not turns_left(hull[-2], hull[-1], point):
+                hull.pop()
+            hull.append(point)
+        return hull[:-1]
+
+    return hull_chain(ordered) + hull_chain(ordered[::-1])
+
+
+class Vector3(NamedTuple):
+    """A position or a direction in space, in a frame's axes: ROS's x forward, y left and z up.
+
+    A position has the unit of the figure that uses it, and a direction has none.
+    """
+
+    x: float  # forward
+    y: float  # to the left
+    z: float  # up
+
+
+def dot(first: Vector3, second: Vector3) -> float:
+    """Return the dot product of two vectors."""
+    return sum(first_component * second_component
+               for first_component, second_component in zip(first, second))
+
+
+def cross(first: Vector3, second: Vector3) -> Vector3:
+    """Return the cross product of two vectors."""
+    return Vector3(first.y * second.z - first.z * second.y,
+                   first.z * second.x - first.x * second.z,
+                   first.x * second.y - first.y * second.x)
+
+
+def offset_point(start: Vector3, direction: Vector3, length: float = 1.0) -> Vector3:
+    """Return the position that lies length times direction away from start."""
+    return Vector3(start.x + length * direction.x, start.y + length * direction.y,
+                   start.z + length * direction.z)
+
+
+def normalized(vector: Vector3) -> Vector3:
+    """Return the vector with length 1."""
+    length = math.sqrt(dot(vector, vector))
+    return Vector3(vector.x / length, vector.y / length, vector.z / length)
+
+
+def direction_across(axis: Vector3, degrees: float) -> Vector3:
+    """Return the unit vector at a right angle to a unit axis, at an angle about the axis.
+
+    A growing angle turns the direction by the right-hand rule: with the right thumb along the
+    axis, the fingers curl in its direction.
+    """
+    helper = Vector3(0.0, 0.0, 1.0) if abs(axis.z) < NEARLY_VERTICAL else Vector3(1.0, 0.0, 0.0)
+    first = normalized(cross(axis, helper))
+    second = cross(axis, first)
+    angle = math.radians(degrees)
+    along_first = offset_point(Vector3(0.0, 0.0, 0.0), first, math.cos(angle))
+    return offset_point(along_first, second, math.sin(angle))
+
+
+class View(NamedTuple):
+    """A parallel projection of a frame's axes onto the drawing.
+
+    right and up are the directions that point to the right and upward on the drawing. scale is
+    in SVG units per unit of a position, and origin is where the frame's origin lies on the
+    drawing.
+    """
+
+    right: Vector3
+    up: Vector3
+    scale: float
+    origin: Point
+
+    def project(self, position: Vector3) -> Point:
+        """Return where a position lies on the drawing."""
+        return Point(self.origin.x + self.scale * dot(position, self.right),
+                     self.origin.y - self.scale * dot(position, self.up))
+
+    def on_drawing(self, direction: Vector3, length: float) -> Point:
+        """Return a direction as an offset on the drawing, for an arrow of length SVG units."""
+        return Point(length * dot(direction, self.right), -length * dot(direction, self.up))
+
+    def toward_viewer(self, direction: Vector3) -> float:
+        """Return how much of a direction points out of the drawing, toward the viewer."""
+        return dot(direction, cross(self.right, self.up))
+
+
+def view_from_behind(scale: float, origin: Point, azimuth: float, elevation: float) -> View:
+    """Return a view from behind and above, along a frame's x axis.
+
+    azimuth turns the viewer to the frame's right, and elevation lifts the viewer, both in
+    degrees.
+    """
+    turn, lift = math.radians(azimuth), math.radians(elevation)
+    right = Vector3(math.sin(turn), -math.cos(turn), 0.0)
+    up = Vector3(math.sin(lift) * math.cos(turn), math.sin(lift) * math.sin(turn),
+                 math.cos(lift))
+    return View(right, up, scale, origin)
 
 
 def svg_subscript(symbol: str, index: str, *, restore_baseline: bool = False) -> str:
@@ -67,6 +213,28 @@ def arrowhead_marker(marker_id: str, head_class: str = 'arrow-head',
     return (f'<marker id="{marker_id}" viewBox="0 0 10 10" refX="9" refY="5" '
             f'markerWidth="7" markerHeight="7" orient="{orientation}">'
             f'<path class="{head_class}" d="M0,0 L10,5 L0,10 z"/></marker>')
+
+
+def hatch_pattern_id(drawing_name: str) -> str:
+    """Return the ID of a drawing's hatch pattern, which starts with the drawing's name.
+
+    A drawing's name is unique on its page, so the ID is too.
+    """
+    return f'{drawing_name}-hatch'
+
+
+def hatch_pattern(drawing_name: str, css_prefix: str) -> str:
+    """Return the SVG definition of a drawing's hatch pattern: slanted strokes on a ground.
+
+    A shape with the attribute fill="url(#ID)" is filled with the pattern, with the ID that
+    hatch_pattern_id() gives for the drawing. css_prefix starts the CSS classes of the pattern's
+    two parts, prefix-ground and prefix-stroke: a figure's own classes keep its hatch apart from
+    another figure's on the same page.
+    """
+    return (f'<defs><pattern id="{hatch_pattern_id(drawing_name)}" width="4" height="4" '
+            'patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+            f'<rect class="{css_prefix}-ground" width="4" height="4"/>'
+            f'<path class="{css_prefix}-stroke" d="M0,0 V4"/></pattern></defs>')
 
 
 def svg_element(name: str, css_classes: str, size: Tuple[float, float], title: str,
@@ -202,6 +370,20 @@ def tab_set(name: str, css_class: str, tabs: Sequence[Tab]) -> str:
     return (f'<div class="tabbed-set tabbed-alternate {css_class}" '
             f'data-tabs="{name}:{len(tabs)}">{inputs}<div class="tabbed-labels">{labels}</div>\n'
             f'<div class="tabbed-content">\n{blocks}</div>\n</div>')
+
+
+def normal_values(seed: int, count: int) -> List[float]:
+    """Return count values of a standard normal distribution, the same for the same seed.
+
+    Box and Muller's transform of the uniform values of Python's generator, whose sequence for
+    a seed doesn't change between Python versions.
+    """
+    generator = random.Random(seed)
+    values = []
+    for _ in range(count):
+        radius = math.sqrt(-2.0 * math.log(1.0 - generator.random()))
+        values.append(radius * math.cos(2.0 * math.pi * generator.random()))
+    return values
 
 
 def board_rules(scope: str) -> Tuple[Tuple[str, str], ...]:

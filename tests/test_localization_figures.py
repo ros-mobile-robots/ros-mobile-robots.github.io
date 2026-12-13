@@ -1,6 +1,6 @@
 """Tests for the figure scripts of the Localization chapter, scripts/figures/localization_*.py.
 
-localization_figures.py writes the figures of the Localization page as twelve includes.
+localization_figures.py writes the figures of the Localization page as thirteen includes.
 localization_control_test_figures.py and localization_gazebo_test_figures.py write the figures
 of the chapter's test pages as twelve and three includes.
 
@@ -10,36 +10,55 @@ Run from the repository root: python -m unittest discover -s tests
 import ast
 import collections
 import functools
-from html.parser import HTMLParser
 import importlib.util
 import itertools
+import math
 import os
 from pathlib import Path
 import re
 import socket
 import sys
+import tempfile
 from types import ModuleType
 from typing import Dict
 from typing import List
 from typing import NamedTuple
 from typing import Optional
 from typing import Sequence
+from typing import Set
 from typing import Tuple
 import unittest
 import urllib.error
 import urllib.request
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 FIGURES = ROOT / 'scripts' / 'figures'
 sys.path.insert(0, str(ROOT / 'tests'))
 
 import figure_script_runs  # noqa: E402
+from figure_styles import css_rules_in  # noqa: E402
+from figure_styles import dash_pattern  # noqa: E402
+from figure_styles import drawn_styles  # noqa: E402
+from figure_styles import Element  # noqa: E402
+from figure_styles import elements_in  # noqa: E402
+from figure_styles import elements_with_class  # noqa: E402
+from figure_styles import EnclosingTag  # noqa: E402
+from figure_styles import key_of  # noqa: E402
+from figure_styles import length  # noqa: E402
+from figure_styles import Look  # noqa: E402
+from figure_styles import LOOKS  # noqa: E402
+from figure_styles import Rule  # noqa: E402
+from figure_styles import specificity  # noqa: E402
+from figure_styles import stroke_shows  # noqa: E402
+from figure_styles import style_of  # noqa: E402
+from figure_styles import winning_declarations  # noqa: E402
 
 # The includes that each script writes
 INCLUDE_NAMES = {
     'localization_figures.py': [
         'localization-covariances.html', 'localization-distance.html',
-        'localization-fused-values.html', 'localization-loop.html',
+        'localization-frames.html', 'localization-fused-values.html', 'localization-loop.html',
         'localization-odom-frame.html', 'localization-stamp-check.html',
         'localization-time-step.html', 'localization-validator-frame.html',
         'localization-validator-order.html', 'localization-validator-time.html',
@@ -62,6 +81,7 @@ INCLUDE_NAMES = {
 # The includes whose drawings have two layouts, with the number of drawings in each layout: a
 # narrow one, and a wide one that the CSS shows where the figure's block is WIDE_FROM wide
 TWO_LAYOUT_DRAWINGS = {
+    'localization-frames.html': 1,
     'localization-test-stepped-clock-between-wheels.html': 2,
     'localization-test-stepped-clock-robot-rates.html': 1,
     'localization-test-stepped-clock.html': 1,
@@ -78,6 +98,35 @@ TWO_LAYOUT_DRAWINGS = {
 VIEW_BOX = re.compile(r'0 0 (\d+) (\d+)')
 # The measured data that the scripts read, from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
+LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization.md'
+QUATERNIONS_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'quaternions.md'
+POSITION_AND_AXES_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'simulation' / 'position-and-axes.md'
+# The joint origin of DiffBot's IMU as Position and Axes gives it: its rpy
+DIFFBOT_JOINT_ORIGIN = re.compile(r"In DiffBot's URDF model, the joint's origin is "
+                                  r'`<origin rpy="([^"]+)" xyz="[^"]+"/>`')
+# The frames figure as a reader sees it: the frames from the top, and each transform's label,
+# whose lines a layout may wrap
+EXPECTED_FRAMES = ['odom', 'base_footprint', 'base_link', 'chassis_link', 'imu_link',
+                   'front_left_wheel', 'front_right_wheel']
+EXPECTED_TRANSFORM_LABELS = [
+    "can change: the robot's pose in odom, on /tf",
+    'published by the EKF, or by the drive controller when the EKF is off',
+    'fixed: the joint base_footprint_joint, on /tf_static',
+    'published once by robot_state_publisher',
+    'fixed: the joint chassis_joint, on /tf_static',
+    'published once by robot_state_publisher',
+    'fixed: the joint imu_joint, on /tf_static',
+    'published once by robot_state_publisher',
+    'URDF mounting yaw: Remo −90°, DiffBot 0° (unmeasured default)',
+    "can change: the wheels' joints, on /tf",
+    "published by robot_state_publisher from the wheels' angles on /diffbot/joint_states"]
+EXPECTED_FRAMES_LEGEND = ['Fixed joint · /tf_static · robot_state_publisher',
+                          'Can change as the robot moves · /tf']
+# Each transform from a parent to a child and whether it can change
+EXPECTED_TRANSFORMS = [('odom', 'base_footprint', True), ('base_footprint', 'base_link', False),
+                       ('base_link', 'chassis_link', False), ('chassis_link', 'imu_link', False),
+                       ('chassis_link', 'front_left_wheel', True),
+                       ('chassis_link', 'front_right_wheel', True)]
 
 
 def run_with_an_ascii_locale(script_name: str) -> Dict[str, bytes]:
@@ -120,45 +169,9 @@ def load_script(script_name: str = 'localization_figures.py') -> ModuleType:
     return module
 
 
-class Element(NamedTuple):
-    """An HTML or SVG start tag of an include: its name, attributes and enclosing elements."""
-
-    name: str
-    attributes: Dict[str, str]
-    enclosing: Tuple[Tuple[str, str], ...]  # (name, class) of each enclosing element, outer first
-
-
-class ElementParser(HTMLParser):
-    """Collect the start tags of an include, each with its enclosing elements."""
-
-    VOID_ELEMENTS = {'br', 'hr', 'img', 'input', 'wbr'}  # HTML elements without an end tag
-
-    def __init__(self) -> None:
-        super().__init__(convert_charrefs=True)
-        self.elements: List[Element] = []
-        self.open: List[Tuple[str, str]] = []
-
-    def handle_starttag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
-        self.handle_startendtag(tag, attrs)
-        if tag not in self.VOID_ELEMENTS:
-            self.open.append((tag, dict(attrs).get('class') or ''))
-
-    def handle_startendtag(self, tag: str, attrs: List[Tuple[str, Optional[str]]]) -> None:
-        attributes = {name: value or '' for name, value in attrs}
-        self.elements.append(Element(tag, attributes, tuple(self.open)))
-
-    def handle_endtag(self, tag: str) -> None:
-        while self.open:
-            if self.open.pop()[0] == tag:
-                break
-
-
 def elements_of(include_name: str) -> List[Element]:
     """Return the start tags of one of the repository's includes."""
-    parser = ElementParser()
-    parser.feed(include_text(include_name))
-    parser.close()
-    return parser.elements
+    return elements_in(include_text(include_name))
 
 
 def drawings_of(include_name: str, layout_class: str) -> List[Element]:
@@ -168,216 +181,14 @@ def drawings_of(include_name: str, layout_class: str) -> List[Element]:
             and layout_class in element.attributes.get('class', '').split()]
 
 
-class Rule(NamedTuple):
-    """One selector of a CSS rule of an include, with the rule's declarations."""
-
-    condition: str  # of the @container or @media block around the rule, '' for none
-    selector: str  # one selector of the rule's list
-    declarations: Dict[str, str]  # the values by property
-
-
-# A conditional block with its rules, or a rule outside such a block
-BLOCK_OR_RULE = re.compile(r'(@[^{]+)\{((?:[^{}]*\{[^}]*\})*)\}|([^{}@]+)\{([^}]*)\}')
-RULE = re.compile(r'([^{}]+)\{([^}]*)\}')
-
-
-SIDES = ('top', 'right', 'bottom', 'left')
-BORDER_STYLES = {'none', 'hidden', 'dotted', 'dashed', 'solid', 'double', 'groove', 'ridge',
-                 'inset', 'outset'}
-
-
-def box_sides(values: str) -> Tuple[str, str, str, str]:
-    """Return the values of the four sides that one to four values of a box shorthand set."""
-    parts = values.split()
-    top = parts[0]
-    right = parts[1] if len(parts) > 1 else top
-    bottom = parts[2] if len(parts) > 2 else top
-    left = parts[3] if len(parts) > 3 else right
-    return top, right, bottom, left
-
-
-def border_parts(value: str) -> Dict[str, str]:
-    """Return the width, style and color that a border shorthand such as 1px solid red sets."""
-    parts = {'width': 'medium', 'style': 'none', 'color': 'currentcolor'}
-    colors = []
-    for token in value.split():
-        if token in BORDER_STYLES:
-            parts['style'] = token
-        elif re.fullmatch(r'[\d.]+[a-z%]*|thin|medium|thick', token):
-            parts['width'] = token
-        else:
-            colors.append(token)
-    if colors:
-        parts['color'] = ' '.join(colors)
-    return parts
-
-
-def longhands(name: str, value: str) -> Dict[str, str]:
-    """Return the properties that a declaration sets, with a shorthand as its longhands.
-
-    For the shorthands of the includes that have longhands in other rules: margin, padding,
-    border, border-top to border-left, border-style, border-width and border-color.
-    """
-    if name in ('margin', 'padding'):
-        return {f'{name}-{side}': part for side, part in zip(SIDES, box_sides(value))}
-    if name in ('border-style', 'border-width', 'border-color'):
-        part_name = name.split('-')[1]
-        return {f'border-{side}-{part_name}': part for side, part in zip(SIDES, box_sides(value))}
-    if name == 'border' or name in (f'border-{side}' for side in SIDES):
-        sides = SIDES if name == 'border' else (name.split('-')[1],)
-        parts = border_parts(value)
-        return {f'border-{side}-{part_name}': part for side in sides
-                for part_name, part in parts.items()}
-    return {name: value}
-
-
-def declarations_of(text: str) -> Dict[str, str]:
-    """Return the values of a rule's declarations, such as max-width:20rem, by longhand."""
-    values: Dict[str, str] = {}
-    for declaration in text.split(';'):
-        if declaration.strip():
-            name, value = declaration.split(':', 1)
-            values.update(longhands(name.strip(), value.strip()))
-    return values
-
-
 def css_style(include_name: str) -> str:
     """Return the text of an include's style element."""
-    style = re.search(r'<style>(.*?)</style>', include_text(include_name), re.DOTALL)
-    assert style is not None, include_name
-    return style.group(1)
-
-
-# What a selector may name around an include: the theme's block of the page's text, and in the
-# dark color scheme the page's body. The only attribute selector that the test reads is the
-# dark scheme's, with its value quoted or not
-TEXT_BLOCK = '.md-typeset'
-DARK_SCHEME = '[data-md-color-scheme=slate]'
-QUOTED_ATTRIBUTE_VALUE = re.compile(r'\[([\w-]+)=(["\']?)([\w-]+)\2\]')
-
-
-def checked_selector(selector: str) -> str:
-    """Return a selector with its attribute values unquoted, or raise for one the test can't read.
-
-    The only attribute selector that the test reads is DARK_SCHEME as the first compound: the
-    page's body around the include.
-    """
-    unquoted = QUOTED_ATTRIBUTE_VALUE.sub(r'[\1=\3]', selector.strip())
-    for position, compound in enumerate(unquoted.split()):
-        if '[' in compound and (compound != DARK_SCHEME or position > 0):
-            raise ValueError(f'the test reads no attribute selector such as {compound} in '
-                             f'{selector}')
-    return unquoted
+    return style_of(include_text(include_name))
 
 
 def css_rules(include_name: str) -> List[Rule]:
     """Return the rules of an include's style element in their order, one per selector."""
-    rules: List[Rule] = []
-    for block in BLOCK_OR_RULE.finditer(css_style(include_name)):
-        condition, inner, selectors, declarations = block.groups()
-        pairs = RULE.findall(inner) if condition else [(selectors, declarations)]
-        for selector_list, text in pairs:
-            rules.extend(Rule((condition or '').strip(), checked_selector(selector),
-                              declarations_of(text))
-                         for selector in selector_list.split(','))
-    return rules
-
-
-def specificity(selector: str) -> Tuple[int, int]:
-    """Return a selector's numbers of classes and of element names, as CSS compares them.
-
-    For one selector of the includes: classes, attribute selectors and :not() of a class count
-    as classes, and the includes have no ids.
-    """
-    classes = len(re.findall(r'\.[\w-]+|\[[^\]]+\]', selector))
-    names = len(re.findall(r'(?:^|\s)[a-z][\w-]*', selector.strip()))
-    return classes, names
-
-
-# The simple selectors of a compound one, such as figure.lv-figure:not(.lv-drawing)
-SIMPLE_SELECTOR = re.compile(r'[a-z][\w-]*|\.[\w-]+|:not\(\.[\w-]+\)|\[[^\]]+\]')
-
-
-def compound_matches(compound: str, name: str, classes: str) -> bool:
-    """Return whether a compound selector matches an element of a name with classes."""
-    simple_selectors = SIMPLE_SELECTOR.findall(compound)
-    if ''.join(simple_selectors) != compound:
-        raise ValueError(f'the test reads no selector such as {compound}')
-    class_set = set(classes.split())
-    for simple in simple_selectors:
-        if simple.startswith(':not('):
-            matches = simple[len(':not(.'):-1] not in class_set
-        elif simple.startswith('.'):
-            matches = simple[1:] in class_set
-        elif simple.startswith('['):
-            raise ValueError(f'the test reads no attribute selector such as {simple}')
-        else:
-            matches = simple == name
-        if not matches:
-            return False
-    return True
-
-
-class ElementKey(NamedTuple):
-    """What a selector can match of an element: its name, its classes and enclosing elements."""
-
-    name: str
-    classes: str
-    enclosing: Tuple[Tuple[str, str], ...]
-
-
-def key_of(element: Element) -> ElementKey:
-    """Return what a selector can match of an element."""
-    return ElementKey(element.name, element.attributes.get('class', ''), element.enclosing)
-
-
-@functools.lru_cache(maxsize=None)
-def selector_matches(selector: str, element: ElementKey, dark: bool) -> bool:
-    """Return whether a selector of compounds and descendant combinators matches an element.
-
-    The include stands in TEXT_BLOCK, and in DARK_SCHEME when dark is true. The selector comes
-    from css_rules(), with its attribute values unquoted.
-    """
-    *outer, subject = selector.split()
-    if not compound_matches(subject, element.name, element.classes):
-        return False
-    enclosing = list(element.enclosing)
-    for compound in reversed(outer):
-        if compound == DARK_SCHEME and not dark:
-            return False
-        if compound in (TEXT_BLOCK, DARK_SCHEME):
-            enclosing = []  # the page around: no element of the include is outside it
-            continue
-        while enclosing:
-            name, classes = enclosing.pop()
-            if compound_matches(compound, name, classes):
-                break
-        else:
-            return False
-    return True
-
-
-class Declaration(NamedTuple):
-    """The value that a rule gives a property, with the rule's specificity."""
-
-    specificity: Tuple[int, int]
-    value: str
-
-
-def winning_declarations(rules: Sequence[Rule], element: ElementKey,
-                         dark: bool) -> Dict[str, Declaration]:
-    """Return the declarations that win for an element, by property.
-
-    The most specific rule wins, and of equally specific rules the last one.
-    """
-    winners: Dict[str, Declaration] = {}
-    for rule in rules:
-        if selector_matches(rule.selector, element, dark):
-            rank = specificity(rule.selector)
-            for name, value in rule.declarations.items():
-                if name not in winners or rank >= winners[name].specificity:
-                    winners[name] = Declaration(rank, value)
-    return winners
+    return css_rules_in(include_text(include_name))
 
 
 def changes_by_added_rules(page: str, include_names: Sequence[str],
@@ -683,6 +494,37 @@ class TestIncludes(unittest.TestCase):
         self.assert_script_writes_the_repository_includes('localization_gazebo_test_figures.py')
 
 
+class TestIncludeComment(unittest.TestCase):
+    """write_parts() and write_layout_parts() start an include with the comment they are given."""
+
+    def written_include(self, function_name: str, comment: str) -> str:
+        """Return the include that a function writes for one drawing, with or without comment."""
+        figures = load_script()
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / 'include.html'
+            getattr(figures, function_name)(str(path), ['<svg/>'], 'A caption', figures.RULES,
+                                            'lv-large', comment)
+            return path.read_text(encoding='utf-8')
+
+    def test_writers_start_an_include_with_the_given_comment_on_a_line_of_its_own(self) -> None:
+        comment = '<!-- Written by scripts/figures/some_figures.py -->'
+        for function_name in ('write_parts', 'write_layout_parts'):
+            include = self.written_include(function_name, comment)
+            self.assertTrue(include.startswith(f'{comment}\n<style>\n'), function_name)
+
+    def test_writers_start_an_include_with_its_style_element_without_a_comment(self) -> None:
+        for function_name in ('write_parts', 'write_layout_parts'):
+            include = self.written_include(function_name, '')
+            self.assertTrue(include.startswith('<style>\n'), function_name)
+
+    def test_write_layout_parts_puts_the_figure_into_the_block_that_the_css_measures(
+            self) -> None:
+        figures = load_script()
+        include = self.written_include('write_layout_parts', '')
+        self.assertIn(f'<div class="{figures.LAYOUT_SPACE}">\n'
+                      '<figure class="lv-figure lv-large lv-layouts">\n<svg/>\n', include)
+
+
 class TestLayouts(unittest.TestCase):
     """A figure with two layouts has both drawings, and a page's drawings have their own ids.
 
@@ -691,6 +533,7 @@ class TestLayouts(unittest.TestCase):
     """
 
     def test_two_layout_figure_stands_in_the_block_that_the_css_measures(self) -> None:
+        """Check each figure's classes, the block around it and the block's container rule."""
         figures = load_script()
         for include_name in TWO_LAYOUT_DRAWINGS:
             figure_elements = [element for element in elements_of(include_name)
@@ -699,7 +542,8 @@ class TestLayouts(unittest.TestCase):
             figure = figure_elements[0]
             self.assertEqual(figure.attributes['class'], 'lv-figure lv-large lv-layouts',
                              include_name)
-            self.assertEqual(figure.enclosing, (('div', figures.LAYOUT_SPACE),), include_name)
+            self.assertEqual(figure.enclosing, (EnclosingTag('div', figures.LAYOUT_SPACE),),
+                             include_name)
             block_rules = [rule for rule in css_rules(include_name)
                            if rule.selector == f'.md-typeset .{figures.LAYOUT_SPACE}']
             self.assertEqual([rule.declarations.get('container-type') for rule in block_rules],
@@ -986,6 +830,615 @@ class TestLoopFigure(unittest.TestCase):
         self.assertLess(len(shared.elements), len(simulation.elements))
         self.assertEqual(robot.elements[-len(shared.elements):], shared.elements)
         self.assertEqual(simulation.elements[-len(shared.elements):], shared.elements)
+
+    def test_imu_reading_has_its_tilde_over_the_omega_in_both_variants(self) -> None:
+        """Check that one accent lies over the IMU's ω, within its width and above its height.
+
+        The page writes the IMU's reading with a tilde. The ω's size comes from KaTeX's font
+        metrics and the font size that the include's rules give the ω, in each look. The
+        accent's box holds its curve, whatever commands the path uses.
+        """
+        figures = load_script()
+        html = include_text('localization-loop.html')
+        for hardware in (figures.REAL_ROBOT, figures.SIMULATION):
+            root = ElementTree.fromstring(figures.loop_figure(hardware).svg())
+            reading = one_text(drawn_texts(root), IMU_READING)
+            styles = drawn_styles(html, include_element(html, piece_path(root, IMU_READING, 'ω')))
+            self.assertTrue(styles, hardware.name)
+            for font_size in {length(style['font-size']) for style in styles.values()}:
+                omega = Extent(reading.x, reading.y - KATEX_OMEGA_HEIGHT * font_size,
+                               reading.x + KATEX_OMEGA_WIDTH * font_size, reading.y)
+                accents = accents_over(root, Extent(omega.left, omega.top - 10, omega.right,
+                                                    omega.bottom))
+                self.assertEqual(len(accents), 1, hardware.name)
+                accent = extent_of(accents[0])
+                self.assertGreaterEqual(accent.left, omega.left, hardware.name)
+                self.assertLessEqual(accent.right, omega.right, hardware.name)
+                self.assertGreater(accent.right - accent.left,
+                                   TILDE_SHARE_OF_WIDTH * (omega.right - omega.left),
+                                   hardware.name)
+                self.assertLess(accent.bottom, omega.top, hardware.name)
+
+    def test_imu_readings_tilde_rises_then_falls_across_the_omega(self) -> None:
+        """Check the wave of the accent over the IMU's ω, which tells a tilde from a bar.
+
+        Left of its middle, the accent rises above its left end. Right of its middle, it falls
+        below that end.
+        """
+        figures = load_script()
+        for hardware in (figures.REAL_ROBOT, figures.SIMULATION):
+            root = ElementTree.fromstring(figures.loop_figure(hardware).svg())
+            reading = one_text(drawn_texts(root), IMU_READING)
+            accents = accents_over(root, Extent(reading.x, reading.y - LINE_ABOVE_BASELINE,
+                                                reading.x + LINE_ABOVE_BASELINE, reading.y))
+            self.assertEqual(len(accents), 1, hardware.name)
+            rise, fall = wave_of(accents[0])
+            self.assertGreater(rise, VISIBLE_WAVE, hardware.name)
+            self.assertGreater(fall, VISIBLE_WAVE, hardware.name)
+
+    def test_imu_readings_omega_has_the_math_italic_whose_metrics_the_test_uses(self) -> None:
+        """Check the font that the include's rules give the IMU's ω, in each look.
+
+        KATEX_OMEGA_WIDTH and KATEX_OMEGA_HEIGHT are the metrics of KaTeX_Math's italic ω.
+        """
+        figures = load_script()
+        html = include_text('localization-loop.html')
+        for hardware in (figures.REAL_ROBOT, figures.SIMULATION):
+            root = ElementTree.fromstring(figures.loop_figure(hardware).svg())
+            styles = drawn_styles(html, include_element(html, piece_path(root, IMU_READING, 'ω')))
+            self.assertEqual(set(styles), set(LOOKS), hardware.name)
+            for look, style in styles.items():
+                self.assertEqual(style['font-family'].split(',')[0], 'KaTeX_Math', look)
+                self.assertEqual(style['font-style'], 'italic', look)
+
+    def test_imu_readings_prefix_is_right_aligned_where_its_omega_starts(self) -> None:
+        """Compare the anchors and the places of the prefix and of the reading's symbol."""
+        figures = load_script()
+        for hardware in (figures.REAL_ROBOT, figures.SIMULATION):
+            texts = drawn_texts(ElementTree.fromstring(figures.loop_figure(hardware).svg()))
+            prefix = one_text(texts, IMU_READING_PREFIX)
+            reading = one_text(texts, IMU_READING)
+            self.assertEqual(prefix.anchor, 'end', hardware.name)
+            self.assertEqual(reading.anchor, 'start', hardware.name)
+            self.assertEqual((prefix.x, prefix.y), (reading.x, reading.y), hardware.name)
+
+    def test_wheels_reading_has_no_accent_over_it(self) -> None:
+        """Check that no accent lies over the line of the wheels' reading, in both variants.
+
+        The line's band runs from the drawing's left edge to the IMU's arrow, so it holds the
+        line whatever texts the line is split into.
+        """
+        figures = load_script()
+        for hardware in (figures.REAL_ROBOT, figures.SIMULATION):
+            root = ElementTree.fromstring(figures.loop_figure(hardware).svg())
+            baseline = line_baseline(drawn_texts(root), WHEELS_READING)
+            line = Extent(0, baseline - LINE_ABOVE_BASELINE, figures.IMU_ARROW_X, baseline)
+            self.assertEqual(accents_over(root, line), [], hardware.name)
+
+
+class TestPathPoints(unittest.TestCase):
+    """path_points() gives points along the paths of the accents, as SVG draws them."""
+
+    def test_relative_and_absolute_commands_give_the_same_points(self) -> None:
+        """Read one path written with relative and with absolute commands."""
+        self.assertEqual(path_points('M1 2 q1.5 -2 3 0 t3 0 h1 v1 l-1 1 z'),
+                         path_points('M1 2 Q2.5 0 4 2 T7 2 H8 V3 L7 4 Z'))
+
+    def test_t_after_a_q_mirrors_the_control_point_before(self) -> None:
+        """Check the extent and the last point of a curve that continues with T."""
+        points = path_points('M0 0 Q1 -2 2 0 T4 0')
+        self.assertEqual(extent_of(points), Extent(0, -1, 4, 1))
+        self.assertEqual(points[-1], DrawnPoint(4, 0))
+
+    def test_t_after_a_line_has_its_control_point_at_the_current_point(self) -> None:
+        """Check a T after a line after a Q: its curve is straight, and the Q's isn't mirrored."""
+        self.assertEqual(extent_of(path_points('M0 0 Q1 -2 2 0 L3 0 T5 0')), Extent(0, -1, 5, 0))
+
+    def test_box_of_the_points_holds_a_curves_turning_point(self) -> None:
+        """Check a curve whose highest point lies between two steps of the points.
+
+        The curve's y, -6t(1 - t) + t², turns back at t = 3/7, at y = -9/7.
+        """
+        self.assertAlmostEqual(extent_of(path_points('M0 0 Q1 -3 2 1')).top, -9 / 7)
+
+    def test_command_that_no_accent_uses_is_rejected(self) -> None:
+        """Expect a ValueError for paths with the commands C, S and A."""
+        for commands in ('M0 0 C0 0 1 4 2 0 T4 0', 'M0 0 S1 4 2 0', 'M0 0 A1 1 0 0 1 2 0'):
+            with self.assertRaises(ValueError, msg=commands):
+                path_points(commands)
+
+
+class FrameBox(NamedTuple):
+    """A frame's box in the frames figure: its name and its edges."""
+
+    name: str
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+
+class DrawnPoint(NamedTuple):
+    """A point of a drawing, in SVG units."""
+
+    x: float
+    y: float
+
+
+class TransformEdge(NamedTuple):
+    """A drawn arrow of a transform: where its line starts, its head's tip, and its kind."""
+
+    start: DrawnPoint
+    tip: DrawnPoint
+    dotted: bool  # a changing transform's arrow, or a fixed joint's when false
+
+
+def frame_boxes(root: ElementTree.Element) -> List[FrameBox]:
+    """Return the frames' boxes of a drawing in drawing order, each with the name inside it."""
+    names = [text for text in drawn_texts(root) if text.css_class == 'mono strong']
+    boxes = []
+    for rectangle in root.iter('rect'):
+        if rectangle.get('class') != 'frame-box':
+            continue
+        x, y, width, height = (float(rectangle.attrib[name])
+                               for name in ('x', 'y', 'width', 'height'))
+        inside = [text.content for text in names
+                  if x < text.x < x + width and y < text.y < y + height]
+        if len(inside) != 1:
+            raise AssertionError(f'{len(inside)} names in the box at {x}, {y}')
+        boxes.append(FrameBox(inside[0], x, y, x + width, y + height))
+    return boxes
+
+
+def path_start(element: ElementTree.Element) -> DrawnPoint:
+    """Return the point where a path starts, its first move."""
+    found = re.match(r'M\s*(-?[\d.]+)[ ,](-?[\d.]+)', element.attrib['d'])
+    assert found is not None, element.attrib['d']
+    return DrawnPoint(float(found.group(1)), float(found.group(2)))
+
+
+def drawn_transforms(root: ElementTree.Element) -> List[TransformEdge]:
+    """Return each arrow of a drawing in drawing order: its line's start and its head's tip.
+
+    Each line is followed by its head of the same kind.
+    """
+    kinds = {'tf-static': False, 'tf-changing': True}
+    lines = [(path_start(element), kinds[element.attrib['class'][:-len('-line')]])
+             for element in root.iter('path')
+             if element.get('class') in ('tf-static-line', 'tf-changing-line')]
+    heads = [(path_start(element), kinds[element.attrib['class'][:-len('-head')]])
+             for element in root.iter('path')
+             if element.get('class') in ('tf-static-head', 'tf-changing-head')]
+    if len(lines) != len(heads):
+        raise AssertionError(f'{len(lines)} lines and {len(heads)} heads')
+    edges = []
+    for (start, line_dotted), (tip, head_dotted) in zip(lines, heads):
+        if line_dotted != head_dotted:
+            raise AssertionError(f'a line and its head of two kinds at {start}')
+        edges.append(TransformEdge(start, tip, line_dotted))
+    return edges
+
+
+def label_between(root: ElementTree.Element, top: float, bottom: float) -> str:
+    """Return the label lines whose baselines lie between two heights, joined by spaces."""
+    return ' '.join(text.content for text in drawn_texts(root)
+                    if text.css_class != 'mono strong' and top < text.y < bottom)
+
+
+class TestFramesFigure(unittest.TestCase):
+    """The tree of the robots' frames: the URDF models' frames and who publishes each transform.
+
+    A dotted arrow is a transform on /tf that can change, a solid one a fixed joint on
+    /tf_static. The page shows the figure once, on the Localization page.
+    """
+
+    def test_each_layout_draws_the_frames_from_odom_to_the_imu_and_the_wheels(self) -> None:
+        """Read the names of the frames' boxes in drawing order, in both layouts."""
+        figures = load_script()
+        for layout in figures.FRAMES_LAYOUTS:
+            root = ElementTree.fromstring(figures.frames_figure(layout).svg())
+            self.assertEqual([box.name for box in frame_boxes(root)], EXPECTED_FRAMES,
+                             layout.name)
+
+    def test_each_arrow_leads_from_its_parent_into_its_child(self) -> None:
+        """Check that each arrow starts at its parent's lower edge and ends at its child's.
+
+        An arrow ends at its child's upper or left edge. The legend's two arrows come last and
+        connect no frames.
+        """
+        figures = load_script()
+        for layout in figures.FRAMES_LAYOUTS:
+            root = ElementTree.fromstring(figures.frames_figure(layout).svg())
+            boxes = {box.name: box for box in frame_boxes(root)}
+            arrows = drawn_transforms(root)
+            self.assertEqual(len(arrows), len(EXPECTED_TRANSFORMS) + len(EXPECTED_FRAMES_LEGEND))
+            for (parent, child, changing), arrow in zip(EXPECTED_TRANSFORMS, arrows):
+                name = f'{layout.name}: {parent} to {child}'
+                start, tip = arrow.start, arrow.tip
+                self.assertEqual(arrow.dotted, changing, name)
+                self.assertEqual(start.y, boxes[parent].bottom, name)
+                self.assertTrue(boxes[parent].left < start.x < boxes[parent].right, name)
+                into_top = (tip.y == boxes[child].top
+                            and boxes[child].left < tip.x < boxes[child].right)
+                into_left = (tip.x == boxes[child].left
+                             and boxes[child].top < tip.y < boxes[child].bottom)
+                self.assertTrue(into_top or into_left, name)
+
+    def test_each_transforms_label_stands_at_its_arrow_with_its_topic_and_publisher(
+            self) -> None:
+        """Check each label between the frames that its transform joins, in both layouts.
+
+        A label of the chain stands between the parent's box and the child's. The IMU's stands
+        under its box, the wheels' under the second wheel's box, and the legend under that.
+        """
+        figures = load_script()
+        for layout in figures.FRAMES_LAYOUTS:
+            root = ElementTree.fromstring(figures.frames_figure(layout).svg())
+            boxes = {box.name: box for box in frame_boxes(root)}
+            legend_top = drawn_transforms(root)[-2].start.y - LINE_ABOVE_BASELINE
+            places = [(boxes[parent].bottom, boxes[child].top)
+                      for parent, child in zip(EXPECTED_FRAMES[:3], EXPECTED_FRAMES[1:4])]
+            places += [(boxes['imu_link'].bottom, boxes['front_left_wheel'].top),
+                       (boxes['front_right_wheel'].bottom, legend_top)]
+            self.assertEqual(len(places), len(EXPECTED_EDGE_LABELS))
+            for (top, bottom), label in zip(places, EXPECTED_EDGE_LABELS):
+                self.assertEqual(label_between(root, top, bottom), label, layout.name)
+            height = float(root.attrib['viewBox'].split()[3])
+            self.assertEqual(label_between(root, legend_top, height),
+                             ' '.join(EXPECTED_FRAMES_LEGEND), layout.name)
+
+    def test_dotted_and_solid_arrows_have_their_strokes_in_the_tree_and_in_the_legend(
+            self) -> None:
+        """Check the stroke that each arrow's line shows with, in its layout and both schemes.
+
+        A changing transform's line is a row of round dots, a fixed joint's line is solid, and
+        each legend's swatch has the stroke of its kind of arrow in the tree.
+        """
+        html = include_text('localization-frames.html')
+        lines = {kind: elements_with_class(html, 'path', kind)
+                 for kind in ('tf-changing-line', 'tf-static-line')}
+        # Per layout: three arrows of each kind in the tree, and one swatch of each in the legend
+        self.assertEqual({kind: len(elements) for kind, elements in lines.items()},
+                         {'tf-changing-line': 8, 'tf-static-line': 8})
+        for kind, elements in lines.items():
+            strokes: Dict[Look, Set[Tuple[Tuple[str, str], ...]]] = (
+                collections.defaultdict(set))
+            for element in elements:
+                styles = drawn_styles(html, element)
+                self.assertEqual({look.dark for look in styles}, {False, True}, kind)
+                for look, style in styles.items():
+                    strokes[look].add(tuple(sorted(style.items())))
+            for look, found in strokes.items():
+                self.assertEqual(len(found), 1, f'one stroke for each {kind}, {look}')
+                style = dict(found.pop())
+                self.assertTrue(stroke_shows(style), f'{kind}, {look}')
+                self.assertEqual(style['fill'], 'none', f'{kind}, {look}')
+                if kind == 'tf-static-line':
+                    self.assertEqual(dash_pattern(style), (), look)
+                    continue
+                self.assertEqual(len(dash_pattern(style)), 2, look)
+                dash, gap = dash_pattern(style)
+                self.assertLess(dash, 0.5, look)
+                self.assertGreater(gap, length(style['stroke-width']), look)
+                self.assertEqual(style['stroke-linecap'], 'round', look)
+
+    def test_legend_pairs_the_solid_arrow_with_tf_static_and_the_dotted_with_tf(self) -> None:
+        """Compare the legend's entries and the dash of its two arrows, in both layouts."""
+        figures = load_script()
+        self.assertEqual([(changing, entry) for changing, entry in figures.FRAMES_LEGEND],
+                         [(False, EXPECTED_FRAMES_LEGEND[0]), (True, EXPECTED_FRAMES_LEGEND[1])])
+        for layout in figures.FRAMES_LAYOUTS:
+            root = ElementTree.fromstring(figures.frames_figure(layout).svg())
+            legend_arrows = drawn_transforms(root)[-2:]
+            self.assertEqual([arrow.dotted for arrow in legend_arrows], [False, True])
+
+    def test_wide_layout_puts_each_label_on_one_line_and_the_narrow_one_wraps_some(
+            self) -> None:
+        """Check the lines of the labels in both layouts.
+
+        Whether the narrow layout's lines fit its width depends on the font: the render check
+        measures that, at 390 px, with the lines' real extents.
+        """
+        figures = load_script()
+        narrow, wide = (drawn_texts(ElementTree.fromstring(figures.frames_figure(layout).svg()))
+                        for layout in figures.FRAMES_LAYOUTS)
+        wide_lines = [text.content for text in wide]
+        for label in EXPECTED_TRANSFORM_LABELS:
+            self.assertIn(label, wide_lines)
+        self.assertGreater(len(narrow), len(wide))
+
+    def test_wrapped_lines_break_a_text_at_spaces_into_lines_of_the_width(self) -> None:
+        """Wrap a text that needs two lines and a word that is wider than the width."""
+        figures = load_script()
+        self.assertEqual(figures.wrapped_lines('on /tf_static published once', 70, 5),
+                         ['on /tf_static', 'published once'])
+        self.assertEqual(figures.wrapped_lines('/diffbot/joint_states', 20, 5),
+                         ['/diffbot/joint_states'])
+
+    def test_imu_label_gives_remos_mounting_yaw_of_the_quaternions_page(self) -> None:
+        """Look for the script's yaw in the page's sentence and in the joint's notes."""
+        figures = load_script()
+        page = QUATERNIONS_PAGE.read_text(encoding='utf-8')
+        yaw = f'{round(math.degrees(figures.IMU_YAW))}°'.replace('-', '−')
+        self.assertIn(f'the fixed mount of the IMU has the yaw $\\psi$ = {yaw} about the z axis',
+                      page)
+        self.assertIn(f'URDF mounting yaw: Remo {yaw},', ' '.join(figures.IMU_JOINT.notes))
+
+    def test_imu_label_gives_diffbots_mounting_yaw_of_its_joint_on_position_and_axes(
+            self) -> None:
+        """Check DiffBot's yaw in the label against the joint's rpy on Position and Axes."""
+        figures = load_script()
+        origin = DIFFBOT_JOINT_ORIGIN.search(POSITION_AND_AXES_PAGE.read_text(encoding='utf-8'))
+        self.assertIsNotNone(origin)
+        assert origin is not None
+        yaw = float(origin.group(1).split()[2])
+        self.assertEqual(figures.DIFFBOT_IMU_YAW, yaw)
+        self.assertIn(f'DiffBot {round(math.degrees(yaw))}° (unmeasured default)',
+                      ' '.join(figures.IMU_JOINT.notes))
+
+    def test_frames_title_names_the_dotted_and_the_solid_transforms(self) -> None:
+        """Read the title's two sentences that list the transforms of each kind."""
+        title = load_script().frames_title()
+        self.assertIn('Dotted arrows are transforms on /tf that can change as the robot moves: '
+                      'odom to base_footprint; chassis_link to front_left_wheel and '
+                      'front_right_wheel.', title)
+        self.assertIn('Solid arrows are fixed joints on /tf_static: base_footprint to '
+                      'base_link; base_link to chassis_link; chassis_link to imu_link', title)
+
+    def test_localization_page_shows_the_frames_figure_once_right_after_its_anchor(
+            self) -> None:
+        """Check that the figure stands once on the page and that its anchor leads to it.
+
+        Between the anchor and the include stands the sentence that says what to trace, and no
+        other include.
+        """
+        pages = localization_includes_by_page()
+        showing = {page: names.count('localization-frames.html')
+                   for page, names in pages.items() if 'localization-frames.html' in names}
+        self.assertEqual(showing, {str(LOCALIZATION_PAGE.relative_to(ROOT)): 1})
+        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
+        anchor = page.index('<a id="the-robots-frames"></a>')
+        include = page.index('--8<-- "includes/localization-frames.html"')
+        self.assertLess(anchor, include)
+        self.assertNotIn('--8<--', page[anchor:include])
+        self.assertNotIn('\n#', page[anchor:include])
+
+
+# KaTeX 0.19.0's metrics of the italic ω of KaTeX_Math, in em: its width and its height above
+# the baseline (katex.min.js, font "Math-Italic", character 969)
+KATEX_OMEGA_WIDTH = 0.62245
+KATEX_OMEGA_HEIGHT = 0.43056
+# The texts of the loop figure's two readings: the IMU's before its ω, the IMU's from its ω on,
+# and the wheels', which has its ω in the text of its vector
+IMU_READING_PREFIX = 'zIMU = ('
+IMU_READING = 'ωz)'
+WHEELS_READING = 'zwheels = (vx, vy, ωz)'
+LINE_ABOVE_BASELINE = 16  # px, how far a line's letters and accents reach above its baseline
+# The least rise and fall of an accent's wave that the test counts as a tilde's, in px, as in
+# test_imu_sim_figures.py, and the least share of the ω's width that the tilde spans
+VISIBLE_WAVE = 0.7
+TILDE_SHARE_OF_WIDTH = 0.5
+# The labels of the frames figure, one per transform's arrow: the four of the chain from odom
+# to chassis_link and the IMU's, then the two wheels' shared one
+EXPECTED_EDGE_LABELS = [' '.join(EXPECTED_TRANSFORM_LABELS[0:2]),
+                        ' '.join(EXPECTED_TRANSFORM_LABELS[2:4]),
+                        ' '.join(EXPECTED_TRANSFORM_LABELS[4:6]),
+                        ' '.join(EXPECTED_TRANSFORM_LABELS[6:9]),
+                        ' '.join(EXPECTED_TRANSFORM_LABELS[9:11])]
+
+
+class DrawnText(NamedTuple):
+    """A text of a drawing: where it is anchored, how, its characters and its class."""
+
+    x: float
+    y: float
+    anchor: str
+    content: str
+    css_class: str
+
+
+class Extent(NamedTuple):
+    """The box around something drawn, by its four edges, in SVG units."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    def overlaps(self, other: 'Extent') -> bool:
+        """Return whether the two boxes share some area."""
+        return (self.left < other.right and other.left < self.right
+                and self.top < other.bottom and other.top < self.bottom)
+
+
+def drawn_texts(root: ElementTree.Element) -> List[DrawnText]:
+    """Return the texts of a drawing that stand at a position of their own, in drawing order.
+
+    A text without x and y, such as one in a group that a transform places, is left out.
+    """
+    return [DrawnText(float(element.attrib['x']), float(element.attrib['y']),
+                      element.get('text-anchor', 'start'), ''.join(element.itertext()),
+                      element.get('class', ''))
+            for element in root.iter('text') if 'x' in element.attrib and 'y' in element.attrib]
+
+
+def one_text(texts: Sequence[DrawnText], content: str) -> DrawnText:
+    """Return the one text of a drawing with these characters, and fail for none or more."""
+    found = [text for text in texts if text.content == content]
+    if len(found) != 1:
+        raise AssertionError(f'{len(found)} texts "{content}"')
+    return found[0]
+
+
+def line_baseline(texts: Sequence[DrawnText], content: str) -> float:
+    """Return the baseline of the one line of a drawing with these characters, and fail else.
+
+    The line is one text or texts that follow each other in the drawing on one baseline, such
+    as a part anchored at its end and a part anchored at its start.
+    """
+    found = []
+    for first, text in enumerate(texts):
+        joined = ''
+        for piece in texts[first:]:
+            if piece.y != text.y or not content.startswith(joined + piece.content):
+                break
+            joined += piece.content
+            if joined == content:
+                found.append(text.y)
+                break
+    if len(found) != 1:
+        raise AssertionError(f'{len(found)} lines "{content}"')
+    return found[0]
+
+
+def piece_path(root: ElementTree.Element, content: str,
+               piece: str) -> List[ElementTree.Element]:
+    """Return the elements from a drawing's root to a piece of the one text with these characters.
+
+    The piece is the one element of the text, the text itself or a tspan in it, whose own
+    characters are piece. An AssertionError says that there is no such text or piece, or more.
+    """
+    texts = [text for text in root.iter('text') if ''.join(text.itertext()) == content]
+    if len(texts) != 1:
+        raise AssertionError(f'{len(texts)} texts "{content}"')
+    pieces = [element for element in texts[0].iter() if element.text == piece]
+    if len(pieces) != 1:
+        raise AssertionError(f'{len(pieces)} pieces "{piece}" in "{content}"')
+    parents = {child: parent for parent in root.iter() for child in parent}
+    path = [pieces[0]]
+    while path[0] is not root:
+        path.insert(0, parents[path[0]])
+    return path
+
+
+def include_element(html: str, path: Sequence[ElementTree.Element]) -> Element:
+    """Return an element of a drawing as it stands in the include that holds the drawing.
+
+    path runs from the drawing's root to the element. The include holds the one drawing that
+    has the root's title, and the element stands in the elements around that drawing.
+    """
+    root, *between, element = path
+    drawings = [found for found in elements_in(html) if found.name == 'svg'
+                and found.attributes.get('aria-labelledby') == root.get('aria-labelledby')]
+    if len(drawings) != 1:
+        raise AssertionError(f'{len(drawings)} drawings {root.get("aria-labelledby")}')
+    enclosing = drawings[0].enclosing + tuple(EnclosingTag(outer.tag, outer.get('class', ''))
+                                              for outer in [root] + between)
+    return Element(element.tag, dict(element.attrib), enclosing)
+
+
+# A path's command or number as the scripts write them, and the numbers that each command of
+# the accents takes
+PATH_TOKEN = re.compile(r'[A-Za-z]|-?(?:\d+\.?\d*|\.\d+)')
+PATH_ARGUMENTS = {'m': 2, 'l': 2, 'h': 1, 'v': 1, 'q': 4, 't': 2, 'z': 0}
+CURVE_STEPS = 8  # the equal steps of a curve's parameter at which path_points() takes points
+
+
+def quadratic_points(start: DrawnPoint, control: DrawnPoint,
+                     end: DrawnPoint) -> List[DrawnPoint]:
+    """Return points along a quadratic curve after its start, in order.
+
+    The points lie at CURVE_STEPS equal steps of the curve's parameter and where the curve's x
+    or y turns back, so that the box around them is the curve's box.
+    """
+    steps = [index / CURVE_STEPS for index in range(1, CURVE_STEPS + 1)]
+    for first, middle, last in ((start.x, control.x, end.x), (start.y, control.y, end.y)):
+        bend = first - 2 * middle + last
+        if bend != 0 and 0 < (first - middle) / bend < 1:
+            steps.append((first - middle) / bend)
+    return [DrawnPoint((1 - step) ** 2 * start.x + 2 * (1 - step) * step * control.x
+                       + step ** 2 * end.x,
+                       (1 - step) ** 2 * start.y + 2 * (1 - step) * step * control.y
+                       + step ** 2 * end.y)
+            for step in sorted(steps)]
+
+
+def path_points(commands: str) -> List[DrawnPoint]:
+    """Return points along a path in order: its corners and points along its curves.
+
+    For the commands that the accents use, M, L, H, V, Q, T and Z, absolute or relative. A
+    ValueError names another command. A T's control point is the control point of a Q or T just
+    before, mirrored at the current point, and else the current point (SVG 2, Paths, the
+    quadratic Bézier commands).
+    """
+    tokens = PATH_TOKEN.findall(commands)
+    points: List[DrawnPoint] = []
+    current = start = DrawnPoint(0.0, 0.0)
+    control: Optional[DrawnPoint] = None  # of a Q or T just before
+    command = ''
+    index = 0
+    while index < len(tokens):
+        if tokens[index].isalpha():
+            command, index = tokens[index], index + 1
+            if command.lower() not in PATH_ARGUMENTS:
+                raise ValueError(f'the test reads no path command such as {command}')
+            if command in 'Zz':
+                current, control = start, None
+                points.append(current)
+                continue
+        kind = command.lower()
+        if kind in ('', 'z'):
+            raise ValueError(f'a number without a command in {commands}')
+        count = PATH_ARGUMENTS[kind]
+        values = [float(token) for token in tokens[index:index + count]]
+        index += count
+        base = current if command.islower() else DrawnPoint(0.0, 0.0)
+        if kind == 'h':
+            pairs = [DrawnPoint(base.x + values[0], current.y)]
+        elif kind == 'v':
+            pairs = [DrawnPoint(current.x, base.y + values[0])]
+        else:
+            pairs = [DrawnPoint(base.x + values[at], base.y + values[at + 1])
+                     for at in range(0, count, 2)]
+        if kind == 't':
+            pairs.insert(0, current if control is None else DrawnPoint(
+                2 * current.x - control.x, 2 * current.y - control.y))
+        if kind in 'qt':
+            points += quadratic_points(current, pairs[0], pairs[1])
+            control = pairs[0]
+        else:
+            points.append(pairs[-1])
+            control = None
+        current = pairs[-1]
+        if kind == 'm':
+            start = current
+            command = 'l' if command.islower() else 'L'  # further pairs after a move are lines
+    return points
+
+
+def extent_of(points: Sequence[DrawnPoint]) -> Extent:
+    """Return the box around points."""
+    return Extent(min(point.x for point in points), min(point.y for point in points),
+                  max(point.x for point in points), max(point.y for point in points))
+
+
+def accents_over(root: ElementTree.Element, area: Extent) -> List[List[DrawnPoint]]:
+    """Return the points along each of a drawing's accents, its paths of the class hat, in an area.
+
+    An accent counts when the box around its points reaches into the area.
+    """
+    return [points for points in (path_points(element.attrib['d'])
+                                  for element in root.iter('path')
+                                  if 'hat' in element.get('class', '').split())
+            if extent_of(points).overlaps(area)]
+
+
+class Wave(NamedTuple):
+    """How far a stroke rises above its left end left of its middle and falls below it right of it.
+
+    In px. SVG's y axis points down, so a rise goes toward a smaller y.
+    """
+
+    rise: float
+    fall: float
+
+
+def wave_of(points: Sequence[DrawnPoint]) -> Wave:
+    """Return the wave of a stroke through points."""
+    left_end = min(points, key=lambda point: point.x)
+    middle = (left_end.x + max(point.x for point in points)) / 2
+    return Wave(left_end.y - min(point.y for point in points if point.x <= middle),
+                max(point.y for point in points if point.x >= middle) - left_end.y)
 
 
 if __name__ == '__main__':
