@@ -171,7 +171,7 @@ A test report, for example for the robot test in [diffbot#109](https://github.co
     docker compose config > ~/pi-run-1-settings.yaml
     ```
 
-4. **The firmware:** record the PC's firmware clone when flashing the Teensy. The Teensy can't report the commit later. Run the same two Git checks in the clone you flash from and save any changes separately, for example in `~/firmware-run-1.patch`.
+4. **The firmware:** when you flash a Teensy, record the board model and the commit of the firmware clone on your PC. The Teensy can't report the commit later. Run the same two Git checks in the clone you flash from and save any changes separately, for example in `~/firmware-run-1.patch`.
 
 ## Your own build
 
@@ -240,7 +240,7 @@ Docker's [build strategies](https://docs.docker.com/build/building/multi-platfor
 
     `docker save` writes the image as an archive, `gzip` compresses the archive, `ssh` sends the archive to the Raspberry Pi, and `docker load` reads the archive into the Raspberry Pi's Docker.
 
-4. **Check the copied image:** after `docker load` succeeds, continue with [Start your own build](#start-your-own-build) on the Raspberry Pi. Repeat the name check after each transfer. For offline preparation or download recovery, complete only steps 1 and 2.
+4. **Check which image Compose will start:** after `docker load` succeeds, continue with [Start your own build](#start-your-own-build) on the Raspberry Pi. Repeat the name check after each transfer. For offline preparation or download recovery, complete only steps 1 and 2.
 
 ### Start your own build
 

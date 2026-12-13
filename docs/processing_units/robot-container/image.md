@@ -308,7 +308,7 @@ These job settings control who can publish, when a publication can run and which
 - **[`permissions`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L157-L159):** only this job may write packages.
 - **[`concurrency`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L162-L164):** one publication runs at a time.
 - **[`uses`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L167-L174):** each action is pinned to a full commit ID so moving a release tag can't change the code in the job with write access.
-- **The last step:** runs [`publish_image.sh`](#what-the-script-asks-the-registry-first) with the image name, commit and archive folder. The script reads each `robot-image.tar.gz` from its artifact's directory. The job runs no code from the images.
+- **The last step:** the job passes the image name, the commit ID and the parent directory of both downloaded artifacts to [`publish_image.sh`](#what-the-script-asks-the-registry-first). Each artifact contains a file named `robot-image.tar.gz`. The job runs no code from the images.
 
 The publisher [creates or reuses the fixed version]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L158-L177). If the registry reports the [fixed tag](versions.md#run-one-fixed-version) missing, the publisher [checks each archive's platform and commit]({{ robot_container_src_url }}/.docker/robot/publish_image.sh#L127-L135), copies both images and combines them in one index. A rerun follows the same steps if the tag is still missing. If the tag exists, the publisher checks and reuses the index. The fixed tag can exist even if promotion fails.
 

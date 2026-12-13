@@ -217,7 +217,11 @@ A listed topic can be silent. Check for messages on your PC, in a terminal of th
 ## Drive
 
 !!! warning "Wheels off the ground first"
-    Before the first drive command, put the robot on a block so that both wheels turn freely. Check that both wheels turn in the expected directions. Request zero speed and watch both wheels until they come to rest. A zero command must reach the controller to take effect. After more than 0.5 s without a received command, the controller also targets zero. Acceleration limits still apply. Put the robot on the floor only after confirming the directions and seeing both wheels stop. Leave free space around the robot and stay next to it. If the robot doesn't stop, lift the robot off its wheels.
+    Before the first drive command, put the robot on a block so that both wheels turn freely. Check that both wheels turn in the expected directions.
+
+    With the [keyboard](#with-the-keyboard), press `k` to request zero speed. The zero command must reach the controller to take effect. With [`rostopic pub`](#with-a-command-for-a-straight-drive-and-one-for-a-turn), `Ctrl+C` ends publication. If the controller receives no further command for more than 0.5 s, it [targets zero speed](../../packages/diffbot_base/low-level.md#the-command-timeout). Acceleration limits still apply. In either case, watch both wheels until they stop.
+
+    Put the robot on the floor only after confirming the directions and seeing both wheels stop. Leave free space around the robot and stay next to it. If the robot doesn't stop, lift the robot off its wheels.
 
     Two measurements on Remo with the wheels off the ground show how the motion can lag behind the command ([diffbot#168](https://github.com/ros-mobile-robots/diffbot/issues/168), with [the second measurement](https://github.com/ros-mobile-robots/diffbot/issues/168#issuecomment-6658892348) in a comment):
 
@@ -289,7 +293,7 @@ rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \
   geometry_msgs/Twist '{linear: {x: 0.1}}'
 ```
 
-Press `Ctrl+C` and wait for both wheels to stand still before starting the turn.
+Press `Ctrl+C` to stop publishing the straight drive command. Watch both wheels and wait until they stop before starting the turn.
 
 This command requests a left turn on the spot with $\omega$ = 0.5 rad/s and zero forward speed.
 
@@ -298,7 +302,7 @@ rostopic pub -r 10 /diffbot/mobile_base_controller/cmd_vel \
   geometry_msgs/Twist '{angular: {z: 0.5}}'
 ```
 
-Press `Ctrl+C` to end the turn command and wait for both wheels to stand still. Ending `rostopic pub` stops the repeated messages. After more than 0.5 s without receiving a command, the [controller](#drive) targets zero speed. Other commands that reach the controller can keep the robot moving.
+Press `Ctrl+C` to stop publishing the turn command. Watch both wheels until they stop. Another publisher can keep the robot moving by sending commands before the [controller's timeout](#drive).
 
 ## Stop
 
@@ -327,7 +331,7 @@ Run these commands on the Raspberry Pi in `~/diffbot/.docker/robot`. For an olde
 | Switch off | `docker compose down`, then `sudo poweroff` |
 
 !!! warning "After the Teensy was reset, reflashed or unplugged"
-    Run `docker compose down`, then use the start command above for your image. A container gets its devices when it starts. The kernel treats a reconnected Teensy as a new device that the running container can't see. Restarting bringup starts a new odometry estimate, so a measurement run ends there.
+    Restarting bringup starts a new odometry estimate. End the measurement run before taking the containers down. A container gets its devices when it starts. The kernel treats a reconnected Teensy as a new device that the running container can't see. Run `docker compose down`, then use the start command above for your image.
 
 ## On the robot alone
 
@@ -361,7 +365,7 @@ What works on the robot this way, and what doesn't:
 
 ### Without any PC
 
-The Raspberry Pi can run the bringup with its own [ROS master](#the-ros-master). Run these steps on the Raspberry Pi in `~/diffbot/.docker/robot`. For an older clone, [update and check both Compose files](versions.md#before-you-choose-an-image) first.
+The Raspberry Pi can run the bringup with its own [ROS master](#the-ros-master). Before the first start, complete the [firmware, USB and device checks](#start). Run these steps on the Raspberry Pi in `~/diffbot/.docker/robot`. For an older clone, [update and check both Compose files](versions.md#before-you-choose-an-image) first.
 
 If you plan to disconnect the Pi, arrange local terminal access before disconnecting. An SSH session needs the network. Finish steps 1 to 3 before disconnecting and start the robot only in step 4.
 
@@ -381,12 +385,18 @@ If you plan to disconnect the Pi, arrange local terminal access before disconnec
 
     [roslaunch](https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/roslaunch) starts a master in the bringup container. With the lidar profile enabled, both containers can try to start a master. In a [test without hardware]({{ robot_container_src_url }}/.docker/robot/README.md#L40), one container stopped in each of three starts.
 
-3. Prepare the image without starting the containers. If the selected image is already on the Raspberry Pi, you can reuse it.
+3. Prepare the image while still connected. For your own build, select the local image with only steps 1 and 2 of [Start your own build](versions.md#start-your-own-build). Leave the containers stopped.
 
-    - **Published image:** run `docker compose config --images` in the same shell. Every line must match your chosen registry name and tag or digest. If the image is missing or you want an update, run `docker compose pull` while connected and wait for the download to succeed. Otherwise skip the pull.
-    - **Local image:** if needed, [build or transfer the image](versions.md#your-own-build). Complete only steps 1 and 2 of [Start your own build](versions.md#start-your-own-build). Every line must match `diffbot-robot:local`. Skip the registry pull.
+    On the Pi, run `docker compose config --images`. With only `bringup` enabled, expect one line. Check the full registry name and tag or digest for a published image, or `diffbot-robot:local` for your own build. If the name differs, correct `ROBOT_IMAGE` in `.env`, run `unset ROBOT_IMAGE` in the same shell and check again.
 
-4. In the shell that will start the robot, repeat the checks from step 2 with `docker compose config` and verify every image name with `docker compose config --images`. Repeat both checks after any new login. Clear conflicting exports and check again. Once all settings and names match, start the bringup without a download.
+    The name alone doesn't tell you whether the Pi has a copy. Run [`docker image inspect <image>`]({{ robot_container_src_url }}/.github/workflows/robot_container.yml#L120), replacing `<image>` with that full name. Check that `Os` is `linux` and `Architecture` is `arm64`. You can reuse a matching copy.
+
+    - **Published image:** if Docker reports that the image is missing or you want an update, run `docker compose pull --policy always` and wait for the download to succeed.
+    - **Local image:** if the image is missing, [build or transfer the image](versions.md#your-own-build). After the build or transfer, repeat only steps 1 and 2 of Start your own build. Skip the registry pull.
+
+    After a download, build or transfer, repeat the name and platform checks. Resolve any other errors or platform mismatches before disconnecting.
+
+4. In the shell that will start the robot, repeat the checks from step 2 with `docker compose config` and check that `docker compose config --images` prints the name you verified in step 3. Repeat both checks after any new login. Clear conflicting exports and check again. Once all settings and names match, start the bringup without a download.
 
     ```console
     docker compose up -d --pull never
@@ -426,7 +436,7 @@ docker compose logs bringup
 
 On the Raspberry Pi, find the `source` for the target `/home/ros/.ros` under `bringup` → `volumes` in `docker compose config`. Use the same shell and settings as at startup. Use that resolved host folder in both commands below. The example uses `/srv/my data`. Keep the quotes around paths with spaces.
 
-ROS groups the files by run ID, which the [ROS master](#the-ros-master) sets at startup. All starts under one `roscore` write into the same folder. On the Raspberry Pi, list the run folders with the most recently modified first.
+Launches using the same running [`roscore`](#the-ros-master) share a run ID. Look for a directory with that ID under each machine's own ROS log folder. On the Raspberry Pi, list the run folders with the most recently modified first.
 
 ```console
 ls -dt "/srv/my data/log/"*/

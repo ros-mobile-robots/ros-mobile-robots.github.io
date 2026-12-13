@@ -82,7 +82,11 @@ The screenshots show Raspberry Pi Imager 2.0.12 with example settings. Use your 
 
 ## 2. First login and updates
 
-The first boot can take a few minutes while Ubuntu applies Imager's settings. The Raspberry Pi requests an IP address from the router over DHCP. By default, the Pi sends its hostname with the request ([`SendHostname=`](https://manpages.ubuntu.com/manpages/noble/man5/systemd.network.5.html)). Look for that name in the router's device list. If the router omits the name, identify the Pi in the list before connecting. From your PC, log in with the user name from Imager and the Pi's IP address.
+The first boot can take a few minutes while Ubuntu applies Imager's settings. The Raspberry Pi requests an IP address from the router over DHCP. By default, the Pi sends its hostname with the request ([`SendHostname=`](https://manpages.ubuntu.com/manpages/noble/man5/systemd.network.5.html)). Look for that name in the router's device list.
+
+If the router omits the hostname, look for the hardware address (MAC address) of the Pi's network adapter in the list. If you don't know the MAC address or can't match it to an entry, check the IP address in a local terminal on the Pi before using SSH. Run `ip -4 address show scope global` and find the adapter connected to your router. Use the address between `inet` and the slash.
+
+From your PC, log in with the user name from Imager and the Pi's IP address.
 
 ```console
 ssh <user>@<robot-ip>
@@ -90,17 +94,27 @@ ssh <user>@<robot-ip>
 
 For example, run `ssh robot@192.168.1.20`. Once Avahi is running on the Pi, a PC that can look up `.local` names can also use the hostname, for example `ssh robot@remo.local` (*Names instead of addresses* in [step 3](#3-fixed-ip-addresses)).
 
-In this SSH session on the Raspberry Pi, wait for the first-boot setup to finish. Check the result before running the package updates. Then reboot to load any newly installed kernel. The reboot closes the session.
+On the Raspberry Pi, [cloud-init](https://cloudinit.readthedocs.io/en/latest/reference/cli.html#status) applies Imager's settings for the hostname, user, Wi-Fi and SSH. In your SSH session, run this command on its own to wait for first-boot setup to finish.
 
 ```console
 cloud-init status --wait
+```
+
+Check the result. Run `cloud-init status --long` to see any errors and investigate any failed task. If Avahi is missing, connect the Pi to the network and run `sudo apt install avahi-daemon`.
+
+Once setup has finished successfully, update the packages. The first command fetches the package lists. If that succeeds, the second applies available updates, which can include a new kernel.
+
+```console
 sudo apt update && sudo apt full-upgrade
+```
+
+After the update succeeds, reboot the Raspberry Pi to load any newly installed kernel. The reboot closes the SSH session.
+
+```console
 sudo reboot
 ```
 
-- **`cloud-init status --wait`:** [cloud-init](https://cloudinit.readthedocs.io/en/latest/reference/cli.html#status) applies Imager's settings for the hostname, user, Wi-Fi and SSH. The command waits for cloud-init to finish. If cloud-init reports an error, check which task failed. If Avahi is missing, connect the Pi to the network and run `sudo apt install avahi-daemon`.
-- **`sudo apt update && sudo apt full-upgrade`:** `apt update` fetches the lists of available packages. If that succeeds, `apt full-upgrade` applies available updates, which can include a new kernel. Check for updates periodically even with Ubuntu's [automatic security updates](https://ubuntu.com/server/docs/how-to/software/automatic-updates/) enabled.
-- **`sudo reboot`:** restarts the Raspberry Pi.
+Check for updates periodically even with Ubuntu's [automatic security updates](https://ubuntu.com/server/docs/how-to/software/automatic-updates/) enabled.
 
 Once you have logged in again over SSH, run these two commands on the Raspberry Pi to check the kernel version.
 
@@ -113,33 +127,35 @@ dpkg-query -W linux-image-raspi
 
 ## 3. Fixed IP addresses
 
-ROS on the robot and on your PC find each other by IP address. Two settings hold the addresses, on both machines:
+With the [ROS master on your PC](usage.md#the-ros-master), both machines use the same [`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/env.example#L13-L16), for example `http://192.168.1.10:11311`. Each machine advertises its own address in [`ROS_IP`]({{ robot_container_src_url }}/.docker/robot/env.example#L17) so the other machine can reach its nodes.
 
-- **[`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/env.example#L13-L16):** where the ROS master runs. That's usually your PC, where you start [`roscore`](usage.md#the-ros-master). Both machines get the same value: `http://`, the PC's address and `11311`, the master's port.
-- **[`ROS_IP`]({{ robot_container_src_url }}/.docker/robot/env.example#L17):** the machine's own address. The Raspberry Pi gets its own, and the PC its own. ROS tells the other machine to reach this machine's nodes at this address.
-
-With this page's example addresses, `192.168.1.10` for the PC and `192.168.1.20` for the Raspberry Pi, the Raspberry Pi gets in its [settings](#9-settings):
+In this example, the PC's address is `192.168.1.10` and the Raspberry Pi's is `192.168.1.20`. In [step 9](#9-settings), put the following values in the Pi's [`.env` file](#when-compose-reads-env), using your own addresses.
 
 ```bash title="Raspberry Pi: .docker/robot/.env"
 ROS_MASTER_URI=http://192.168.1.10:11311
 ROS_IP=192.168.1.20
 ```
 
-In the PC's dev container, export the PC's network settings, as in [ROS Network Setup](../ros-network-setup.md):
+In the PC's dev container, clear [`ROS_HOSTNAME`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME) before exporting the two settings for this IP setup. Use your PC's address in both lines that start with `export` ([ROS Network Setup](../ros-network-setup.md)).
 
 ```bash title="PC: in the dev container"
+unset ROS_HOSTNAME
 export ROS_MASTER_URI=http://192.168.1.10:11311
 export ROS_IP=192.168.1.10
 ```
 
-An `export` holds only in the terminal where it ran. Every terminal of the PC that runs a ROS command needs both settings, also the one with `roscore`. To set them in every new terminal of the dev container, append the two lines to the container's `~/.bashrc`, which each new terminal reads, until the container is created again. `echo "$ROS_MASTER_URI $ROS_IP"` shows the two values in a terminal. Without `ROS_IP`, a node on the PC can announce an address that the robot can't reach: the robot then lists the PC's topics, but no messages arrive.
+These settings apply to the current shell and the programs it starts. Set them in every shell that runs ROS, including the one running `roscore`. Check the two values with `echo "$ROS_MASTER_URI $ROS_IP"`. Without `ROS_IP`, a PC node can announce an address the robot can't reach. The robot may then list the PC's topics without receiving messages.
 
-So neither address may change. Give both machines a fixed address in your router: most routers call this a *DHCP reservation* or *static lease*. ROS's own pages explain the two variables, [`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI) and [`ROS_IP`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME), and how to check the network ([ROS/NetworkSetup](https://wiki.ros.org/ROS/NetworkSetup)).
+For new interactive Bash shells, add all three commands to the dev container's [`~/.bashrc`](../../development/dev-container-internals.md#creating-the-container). Check the settings again after recreating the container.
+
+To keep the addresses stable, reserve both in your router. Most routers call this a *DHCP reservation* or *static lease*. If the PC's address changes, update `ROS_MASTER_URI` on both machines. When either address changes, update `ROS_IP` on the machine whose address changed. ROS's own pages explain [`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI), `ROS_IP`, `ROS_HOSTNAME` and how to check the network ([ROS/NetworkSetup](https://wiki.ros.org/ROS/NetworkSetup)).
 
 !!! info "Names instead of addresses"
     Avahi announces the Raspberry Pi's hostname on the network. For example, if the hostname is `remo` and Avahi is running, try `ssh robot@remo.local` from a PC that can look up `.local` names, such as a PC running Ubuntu Desktop or macOS.
 
-    ROS uses the IP addresses anyway, because the robot containers and the dev container can't look up `.local` names. A program looks up a name through the system's C library, which asks the sources listed in [`/etc/nsswitch.conf`](https://manpages.ubuntu.com/manpages/noble/man5/nsswitch.conf.5.html). In the containers, these are only the file `/etc/hosts` and DNS servers, such as your router. `.local` names aren't in DNS: the device with that name answers for it itself, when asked over [multicast DNS](https://www.rfc-editor.org/rfc/rfc6762) (mDNS). On Ubuntu Desktop, the package [`libnss-mdns`](https://github.com/avahi/nss-mdns) adds mDNS to that list, and asks Avahi. The container images have neither. Adding them would mean changing both images and running Avahi on your PC too, so this page uses IP addresses.
+    SSH on the PC may find `remo.local` even when the ROS containers cannot. This example uses IP addresses for ROS.
+
+    Each system's [`/etc/nsswitch.conf`](https://manpages.ubuntu.com/manpages/noble/man5/nsswitch.conf.5.html) lists the sources used to look up names. For example, on Ubuntu Desktop, [`libnss-mdns`](https://github.com/avahi/nss-mdns) lets programs ask Avahi to look up `.local` names over [multicast DNS](https://www.rfc-editor.org/rfc/rfc6762) (mDNS). A container that checks only `/etc/hosts` and the router's DNS server can miss a name announced this way.
 
 ## 4. The clock
 
@@ -295,14 +311,17 @@ Each name should link to a kernel device, for example `/dev/teensy -> ttyACM0`.
 
 ## 8. The folder for logs
 
-On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is `~/robot-data`. If the path already exists, inspect it with `ls -ldn ~/robot-data`. For a shared folder or a symbolic link, substitute a new dedicated path in the command below and set [`ROBOT_DATA`](#all-settings) to its absolute path in step 9. Create the folder and check your user ID.
+On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is `~/robot-data`. If the path already exists, inspect it with `ls -ldn ~/robot-data`. For a shared folder or a symbolic link, choose a new dedicated path. Substitute your chosen path in the first two commands below. The third shows your user ID.
 
 ```console
 mkdir -p ~/robot-data
+ls -ldn ~/robot-data
 id -u
 ```
 
-The [container user `ros`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) has user ID (UID) 1000. Check that UID 1000 can write the dedicated folder, even if `id -u` prints `1000`. Follow the [folder permission checks](troubleshooting.md#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog) for the folder and any existing `log` directory. Use `sudo chown 1000:1000 ~/robot-data` only if needed for a dedicated directory at the default path.
+Check the owner and permissions that `ls -ldn` shows. The [container user `ros`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) has user ID (UID) 1000. UID 1000 must be able to enter the folder and write to it, even if `id -u` prints `1000`.
+
+For permission changes or an existing `log` directory, follow **only steps 2 and 3** of the [folder permission checks](troubleshooting.md#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog). Substitute your chosen path. Continue with [step 9](#9-settings) before starting any containers.
 
 ## 9. Settings
 
@@ -313,6 +332,8 @@ cd ~/diffbot/.docker/robot
 test -e .env || cp env.example .env
 nano .env
 ```
+
+If you chose a different folder in [step 8](#8-the-folder-for-logs), set [`ROBOT_DATA`](#all-settings) to its absolute path in `.env`.
 
 This example runs Remo with a lidar and the ROS master on your PC. Replace the example addresses with yours.
 
@@ -325,8 +346,8 @@ ROS_IP=192.168.1.20 # (4)!
 
 1. Set [`ROBOT_MODEL`]({{ robot_container_src_url }}/.docker/robot/env.example#L9-L11) to `remo` or `diffbot` to match your robot. The setting selects the robot's URDF model, which describes its links and joints, and the wheel radius and separation for the controller. The wrong wheel geometry gives incorrect wheel speeds and odometry.
 2. Set [`COMPOSE_PROFILES=lidar`]({{ robot_container_src_url }}/.docker/robot/env.example#L19-L25) only with a lidar and a PC master. To switch the lidar off later, run `docker compose --profile lidar down` first. Then remove the line and run `unset COMPOSE_PROFILES` in the Raspberry Pi's shell.
-3. The PC that runs [`roscore`](usage.md#the-ros-master): `http://` and the PC's IP address, and `11311`, the ROS master's port ([`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI)).
-4. The Raspberry Pi's own IP address. ROS tells the other nodes to reach the robot's nodes at this address ([`ROS_IP`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME)).
+3. Set [`ROS_MASTER_URI`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_MASTER_URI) to the address of the [ROS master on your PC](usage.md#the-ros-master), including port 11311.
+4. Set [`ROS_IP`](https://wiki.ros.org/ROS/EnvironmentVariables#ROS_IP.2FROS_HOSTNAME) to the Raspberry Pi's own IP address.
 
 For the PC master shown above, set `ROS_MASTER_URI` to the same value in the PC's dev container. Set `ROS_IP` there to the PC's own address, as in [step 3](#3-fixed-ip-addresses). On the Raspberry Pi, exported settings override `.env`. For this IP setup, remove any [`ROS_HOSTNAME`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L38) from `.env` and run `unset ROS_HOSTNAME` in the Pi's shell.
 
@@ -347,9 +368,15 @@ lidar
 
 With the lidar profile disabled, the command prints only `bringup`. If the list differs, check `COMPOSE_PROFILES` in both the Raspberry Pi's shell and `.env`.
 
-Run `docker compose config` in the shell that will start the robot. Under `bringup` → [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60), check that `model:=remo` or `model:=diffbot` matches your robot. For the PC master example, look under [`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38) for the PC's master address in `ROS_MASTER_URI` and the Pi's own address in `ROS_IP`. `ROS_HOSTNAME` should be absent or `null`. Clear any conflicting exports, for example with `unset ROBOT_MODEL`, and check again.
+Run `docker compose config` in the shell that will start the robot. Check these settings under `bringup`.
 
-For a PC master, continue with [Start](usage.md#start). For a Pi master, follow the checks in [Without any PC](usage.md#without-any-pc).
+- Under [`volumes`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L41-L46), check that the `source` for `/home/ros/.ros` is the folder you chose in step 8.
+- Under [`command`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L60), check that `model:=remo` or `model:=diffbot` matches your robot.
+- For the PC master example, look under [`environment`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L35-L38) for the PC's master address in `ROS_MASTER_URI` and the Pi's own address in `ROS_IP`. `ROS_HOSTNAME` should be absent or `null`.
+
+Clear any conflicting exports, for example with `unset ROBOT_MODEL`, and check again.
+
+For either master, begin with the firmware, USB and device checks at the top of [Start](usage.md#start). If the Pi will run the master, follow [Without any PC](usage.md#without-any-pc) after those checks. Otherwise continue with step 1 of Start.
 
 The rest of this page is reference: when Compose reads `.env`, every setting, and how `compose.yaml` uses them.
 
@@ -370,7 +397,7 @@ A variable with the same name in the Raspberry Pi's shell wins over `.env` ([pre
 | [`ROBOT_MODEL`]({{ robot_container_src_url }}/.docker/robot/env.example#L9-L11) | `remo` | `remo` or `diffbot`, the robot the container runs on |
 | [`COMPOSE_PROFILES`]({{ robot_container_src_url }}/.docker/robot/env.example#L19-L25) | not set | [`lidar`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L66) starts the lidar container too. Only together with [`ROS_MASTER_URI`]({{ robot_container_src_url }}/.docker/robot/env.example#L13-L16), the ROS master on the PC |
 | `ROS_MASTER_URI` | not set | The ROS master on the PC. Without it, the bringup starts a master on the robot |
-| [`ROS_IP`]({{ robot_container_src_url }}/.docker/robot/env.example#L17) | not set | The robot's own IP address. Instead of `ROS_IP`, you can set [`ROS_HOSTNAME`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L38) to a name the Pi and PC can resolve. [Clear both before disconnecting](usage.md#without-any-pc) |
+| [`ROS_IP`]({{ robot_container_src_url }}/.docker/robot/env.example#L17) | not set | The robot's own IP address. If you use [`ROS_HOSTNAME`]({{ robot_container_src_url }}/.docker/robot/compose.yaml#L38) instead of `ROS_IP`, choose a name that resolves to the Pi from both the PC's dev container and the robot containers. [Clear both before disconnecting](usage.md#without-any-pc) |
 | [`TEENSY_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L27-L28), [`LIDAR_DEVICE`]({{ robot_container_src_url }}/.docker/robot/env.example#L29) | `/dev/teensy`, `/dev/rplidar` | The serial devices on the Raspberry Pi, from [step 7](#7-stable-device-names) |
 | [`DIALOUT_GID`]({{ robot_container_src_url }}/.docker/robot/env.example#L31-L33) | `20` | The number of the group that owns the serial devices on the Raspberry Pi |
 | [`ROBOT_DATA`]({{ robot_container_src_url }}/.docker/robot/env.example#L35-L37) | `~/robot-data` | The folder for logs, from [step 8](#8-the-folder-for-logs) |
@@ -391,7 +418,7 @@ Docker looks up group names inside the container, where the same name can have a
 
     [`stat`](https://manpages.ubuntu.com/manpages/noble/man1/stat.1.html) follows the link with `-L` and prints the device's group number (`%g`) and permissions (`%A`). For example, in `crw-rw----`, the middle `rw-` gives the group read and write access.
 
-3. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. The [supplied rules]({{ robot_container_src_url }}/.docker/robot/99-diffbot-robot.rules#L10-L14) only create links. If needed, have the Pi's administrator correct the device rules. Reconnect the devices and repeat the `stat` checks. Changing the group number in Compose alone cannot grant missing permissions.
+3. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. The [supplied rules]({{ robot_container_src_url }}/.docker/robot/99-diffbot-robot.rules#L10-L14) only create links. If needed, have the Pi's administrator correct the device rules. If the rules changed, reconnect the affected devices and repeat the `stat` checks. Changing the group number in Compose alone cannot grant missing permissions.
 
 4. Set [`DIALOUT_GID`](#all-settings) in [`.env`](setup.md#when-compose-reads-env) to the common group number, or remove the setting if the devices use the default group. Clear any shell override with `unset DIALOUT_GID`. Check `group_add` for every enabled service with `docker compose config` before starting the containers.
 

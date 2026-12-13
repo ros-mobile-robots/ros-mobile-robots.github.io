@@ -48,8 +48,8 @@ The default path has five steps.
 
 1. **[CI](../../development/ci.md) builds one image for each processor architecture:** arm64 for the Raspberry Pi and amd64 for a PC. The [workflow](image.md#how-its-tested) selects changes by file path and also runs on request.
 2. **CI tests each build without hardware:** the [smoke test](image.md#the-smoke-test) starts Remo's bringup and looks for two lines reporting running controllers.
-3. **The publisher groups both builds under a fixed tag:** only a qualifying push or manual run on `noetic-devel` can [publish](image.md#how-its-published), and both builds must pass first. GitHub's registry stores the images under [`ghcr.io/ros-mobile-robots/diffbot-robot`](versions.md#versions).
-4. **The Raspberry Pi downloads its build if missing:** the default download follows `noetic`. If the publisher fails to move that tag to the new version, the Pi can still download an earlier version. With the default settings, [`docker compose up`](usage.md#start) downloads the arm64 image only if the Pi has no copy. Later starts reuse that copy until you [update the image](versions.md#update-the-default-image).
+3. **The publisher labels both builds:** only a qualifying push or manual run on `noetic-devel` can [publish](image.md#how-its-published), and both builds must pass first. GitHub's registry stores the images under [`ghcr.io/ros-mobile-robots/diffbot-robot`](versions.md#versions). A tag is a label for an image version. The publisher gives both builds a [shared tag containing the commit ID](versions.md#run-one-fixed-version).
+4. **The Raspberry Pi downloads its build if missing:** by default, the Pi requests the version labeled `noetic`. If publication stops before that label moves, the Pi can still download the earlier version. [`docker compose up`](usage.md#start) downloads the arm64 image only if the Pi has no copy. Later starts reuse that copy until you [update the image](versions.md#update-the-default-image).
 5. **Docker starts the containers:** the bringup container runs the robot's nodes. With the [lidar profile](setup.md#9-settings) enabled, a second container runs the lidar driver.
 
 ## How it fits together

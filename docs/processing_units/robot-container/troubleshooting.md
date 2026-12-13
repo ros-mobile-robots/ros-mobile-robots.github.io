@@ -96,9 +96,9 @@ A variable with the same name in the Raspberry Pi's shell wins over [`.env`](set
 The [serial device group](setup.md#why-dialout_gid-is-a-number) applies to both containers. Changing the group to fix one device can cut off access to the other.
 
 1. In `docker compose config`, find the host `source` for `/dev/ttyACM0` under [`bringup`](setup.md#how-composeyaml-uses-the-settings) → `devices`. With the lidar enabled, also find the `source` for `/dev/ttyUSB0` under `lidar` → `devices`.
-2. Run `stat -Lc '%g %A'` on each host path. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. If needed, have the Pi's administrator correct the device rules. After reconnecting the devices, repeat the `stat` checks.
+2. Run `stat -Lc '%g %A'` on each host path. Check group read and write access on each connected serial device. With the lidar enabled, both devices should grant that access to the same group. If needed, have the Pi's administrator correct the device rules. If the rules changed, reconnect the affected devices and repeat the `stat` checks.
 3. Set [`DIALOUT_GID`](setup.md#all-settings) to the common group number if needed. Clear any shell override with `unset DIALOUT_GID`. In `docker compose config`, check `group_add` for every enabled service.
-4. If [rosserial]({{ robot_container_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L22) exited while `bringup` stayed up, run `docker compose down` first. The launch file disables automatic restart for rosserial. Also run `docker compose down` if you reconnected a device. Read the [odometry warning and start commands](usage.md#all-commands), then start the containers with the command for your image.
+4. Restarting bringup starts a new odometry estimate. End the measurement run before taking the containers down. If you reconnected a device or [rosserial]({{ robot_container_src_url }}/diffbot_bringup/launch/minimal.launch#L20-L22) exited while `bringup` stayed up, run `docker compose down`. The launch file disables automatic restart for rosserial. Then use the [start command for your image](usage.md#all-commands).
 
 In `docker compose logs bringup`, *Requesting topics...* shows an attempt to contact the Teensy. Look for [publisher or subscriber setup](usage.md#2-the-containers-output-shows-no-error) according to the topic's direction. Then [check that encoder messages arrive](usage.md#3-the-topics-carry-data). If the lidar is enabled, check for scans too.
 
@@ -162,7 +162,7 @@ After the fix, `rostopic hz /diffbot/measured_joint_states` on the PC should pri
 
 [rosserial](../teensy-mcu.md#other-boards-such-as-an-arduino) opened the serial port but couldn't complete a valid exchange with the Teensy. The error alone doesn't tell you whether any bytes arrived.
 
-- **Check:** verify the firmware installed on the Teensy and use a USB data cable.
+- **Check:** look up the board and firmware version in your [record of the last flash](versions.md#what-a-test-report-needs). The Teensy can't report the commit. If you're unsure what was flashed, follow the flashing steps below. Use a USB data cable.
 - **Fix:** on the Raspberry Pi, run `docker compose down`, so that rosserial releases the serial port. Connect the Teensy to the PC and flash the firmware, as [Firmware Container](../../development/firmware-container.md#use-it) shows. Then connect the Teensy to the Raspberry Pi again and repeat the [start command for your image](usage.md#all-commands).
 - **Then:** look for *Setup publisher on …* for each topic the firmware sends and *Setup subscriber on …* for each topic the firmware receives. [Check for encoder messages](usage.md#3-the-topics-carry-data) to confirm delivery.
 

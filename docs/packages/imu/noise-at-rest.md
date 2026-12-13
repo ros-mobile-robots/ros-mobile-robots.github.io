@@ -88,7 +88,7 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 ## Run the tool
 
-Open a terminal with the diffbot workspace built and loaded, then change to the directory containing the bag. Choose the tab for the machine where you want to analyze the recording.
+Choose where you want to analyze the recording. Follow that tab to open a shell with the diffbot workspace loaded and reach the bag's directory.
 
 === "Robot container"
 
@@ -101,9 +101,9 @@ Open a terminal with the diffbot workspace built and loaded, then change to the 
     ```
 
     ??? help "If the command below cannot find the tool"
-        1. Type `exit` to return to the Raspberry Pi's host shell in `~/diffbot/.docker/robot`. To keep the robot running its current image, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed) and use the *Dev container on the PC* tab. Skip the remaining steps.
+        1. Type `exit` to return to the Pi's host shell in `~/diffbot/.docker/robot`. If you want to keep the current image running, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed), use the *Dev container on the PC* tab and stop here. To analyze the recording on the Pi, continue with step 2.
 
-        2. To run the tool on the Raspberry Pi, update the clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, skip steps 3 and 4. Copy the recording to the PC and use the *Dev container on the PC* tab.
+        2. Update the Pi's clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, skip steps 3 and 4. Copy the recording to the PC and use the *Dev container on the PC* tab.
 
         3. If both are present, [rebuild on the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) and [switch to the local image](../../processing_units/robot-container/versions.md#start-your-own-build). The tool's presence in a published image hasn't been verified.
 
