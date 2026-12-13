@@ -311,7 +311,7 @@ Each name should link to a kernel device, for example `/dev/teensy -> ttyACM0`.
 
 ## 8. The folder for logs
 
-On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is `~/robot-data`. If the path already exists, inspect it with `ls -ldn ~/robot-data`. For a shared folder or a symbolic link, choose a new dedicated path. Substitute your chosen path in the first two commands below. The third shows your user ID.
+On the Raspberry Pi, use a dedicated folder for ROS logs and recordings. The default is `~/robot-data`. If the path already exists, inspect it with `ls -ldn ~/robot-data`. For a shared folder or a symbolic link, choose a new dedicated path. For a custom folder, replace `~/robot-data` in the first two commands and in the permission checks with the folder's absolute path. If it contains spaces, quote the whole path, for example `"/srv/my data"` or `"/srv/my data/log"`. The third shows your user ID.
 
 ```console
 mkdir -p ~/robot-data
@@ -321,7 +321,7 @@ id -u
 
 Check the owner and permissions that `ls -ldn` shows. The [container user `ros`]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) has user ID (UID) 1000. UID 1000 must be able to enter the folder and write to it, even if `id -u` prints `1000`.
 
-For permission changes or an existing `log` directory, follow **only steps 2 and 3** of the [folder permission checks](troubleshooting.md#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog). Substitute your chosen path. Continue with [step 9](#9-settings) before starting any containers.
+For permission changes or an existing `log` directory, follow **only steps 2 and 3** of the [folder permission checks](troubleshooting.md#the-bringup-stops-with-cannot-create-log-directory-and-permission-denied-for-homerosroslog). Continue with [step 9](#9-settings) before starting any containers.
 
 ## 9. Settings
 
