@@ -24,6 +24,7 @@ and that the include is the output of this script.
 """
 
 from enum import Enum
+from enum import StrEnum
 import json
 import math
 from pathlib import Path
@@ -36,6 +37,7 @@ from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import style_element
 from board_drawings import svg_element
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -57,6 +59,7 @@ STRAIGHT_ANGULAR_VELOCITY = 1e-12
 # of the figure only. The ROS test compares without it. Both limits travel to diffdrive.js in
 # the include's data (model_limits_data()), so the script and the page compute with one value
 ROUNDING_ALLOWANCE = 1e-9
+MOTION_DECIMALS = 3
 # MkDocs inserts the include into a Markdown page: a blank line would end its HTML block, and
 # these character pairs would start an expression of the macros plugin
 TEMPLATE_MARKERS = ('{{', '{#', '{%')
@@ -558,6 +561,16 @@ class Prompt(NamedTuple):
     answer: str
 
 
+class ExampleKey(StrEnum):
+    """The five guided examples."""
+
+    RADIUS = 'radius'
+    SEPARATION = 'separation'
+    OFFSET = 'offset'
+    CONTACT = 'contact'
+    TRACKING = 'tracking'
+
+
 class Example(NamedTuple):
     """A guided example: its settings, and a question and an answer for each of the drives.
 
@@ -565,7 +578,7 @@ class Example(NamedTuple):
     for that drive, other_prompt for the test's other one and arc_prompt for the arc.
     """
 
-    key: str
+    key: ExampleKey
     command: CommandKind
     settings: Settings
     primary_prompt: Prompt
@@ -573,10 +586,10 @@ class Example(NamedTuple):
     arc_prompt: Prompt
 
 
-# Each example changes one setting of the example robot
+# Each example changes one setting on either robot
 EXAMPLES = (
     Example(
-        key='radius',
+        key=ExampleKey.RADIUS,
         command=CommandKind.FORWARD,
         settings=Settings(radius_percent=110),
         primary_prompt=Prompt(
@@ -619,7 +632,7 @@ EXAMPLES = (
         ),
     ),
     Example(
-        key='separation',
+        key=ExampleKey.SEPARATION,
         command=CommandKind.TURN,
         settings=Settings(separation_percent=95),
         primary_prompt=Prompt(
@@ -659,7 +672,7 @@ EXAMPLES = (
         ),
     ),
     Example(
-        key='offset',
+        key=ExampleKey.OFFSET,
         command=CommandKind.TURN,
         settings=Settings(offset_mm=20),
         primary_prompt=Prompt(
@@ -702,7 +715,7 @@ EXAMPLES = (
         ),
     ),
     Example(
-        key='contact',
+        key=ExampleKey.CONTACT,
         command=CommandKind.TURN,
         settings=Settings(contact_percent=100),
         primary_prompt=Prompt(
@@ -743,7 +756,7 @@ EXAMPLES = (
         ),
     ),
     Example(
-        key='tracking',
+        key=ExampleKey.TRACKING,
         command=CommandKind.FORWARD,
         settings=Settings(tracking_percent=80),
         primary_prompt=Prompt(
@@ -782,21 +795,9 @@ EXAMPLES = (
         ),
     ),
 )
-NUMBER_WORDS = {3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven'}
-# The example's button, and its text while other values are set: it sets the example's values back
-SHOW_TEXT = 'Show what happens'
-REPLAY_TEXT = 'Play the example'
-# Under the play bar: before the answer, and while other values are set
-HINT_TEXT = (
-    'Press Play or move the time slider to the end to see the answer. Once the results appear,'
-    ' they show the end of the drive even if you rewind or change a value.'
-)
-DIFFERS_TEXT = (
-    'Compare your changes below the sliders. Open "Change the values yourself" if needed.'
-    f' "{REPLAY_TEXT}" restores the example\'s robot and settings.'
-)
-# The list under the sliders: the values that differ from the example's
-CHANGES_LEAD = 'Your values:'
+# Only the static examples belong in the search index.
+LIVE = 'data-live hidden data-search-exclude="true"'
+HINT_TEXT = 'Move the time slider to the end or use the button beside it to see the answer.'
 # In the place of the check table, while the figure shows a drive that the test doesn't have
 NO_CHECKS_HINT = (
     '<b>The simulation test only drives straight and turns in place.</b>'
@@ -806,23 +807,12 @@ NO_CHECKS_HINT = (
 NO_CHECKS_SUMMARY = 'These are predictions. The simulation test does not drive an arc.'
 
 
-def changed_settings(settings: Settings) -> Dict[str, int]:
-    """Return the settings that differ from the robot's own values, by name."""
-    return {
-        name: value
-        for name, value in settings._asdict().items()
-        if value != getattr(DEFAULT_SETTINGS, name)
-    }
-
-
-def other_test_command(kind: CommandKind) -> CommandKind:
-    """Return the test's other drive, for one of the test's two drives."""
-    return CommandKind.TURN if kind is CommandKind.FORWARD else CommandKind.FORWARD
+OTHER_TEST_COMMAND = {CommandKind.FORWARD: CommandKind.TURN, CommandKind.TURN: CommandKind.FORWARD}
 
 
 def example_drive_kinds(example: Example) -> Tuple[CommandKind, ...]:
     """Return an example's drives: the one it opens with, the test's other one, then the arc."""
-    return (example.command, other_test_command(example.command), CommandKind.ARC)
+    return (example.command, OTHER_TEST_COMMAND[example.command], CommandKind.ARC)
 
 
 def example_prompt(example: Example, kind: CommandKind) -> Prompt:
@@ -832,40 +822,45 @@ def example_prompt(example: Example, kind: CommandKind) -> Prompt:
     return example.primary_prompt if kind is example.command else example.other_prompt
 
 
-def example_drive(example: Example, kind: Optional[CommandKind] = None) -> Drive:
+def example_drive(
+    robot: Robot, example: Example, kind: Optional[CommandKind] = None
+) -> Drive:
     """Return a guided example's drive: the one it opens with, or the drive of kind."""
     command = COMMANDS[kind or example.command]
-    return simulate(ROBOTS[EXAMPLE_ROBOT], command, example.settings)
+    return simulate(robot, command, example.settings)
+
+
+def largest_passing_separation_error() -> int:
+    """Return the largest whole separation error (%) allowed by the ideal turn comparison."""
+    turn = CommandKind.TURN
+    return math.floor(100 * CHECKS[turn].agreement.tolerance / COMMANDS[turn].angle)
 
 
 def check_text_values(kind: CommandKind) -> Dict[str, str]:
-    """Return the texts of a test's expected values and tolerances, for an example's texts.
-
-    expected_turned is the expected angle, turned_tolerance its delta, agreement_tolerance the
-    delta of the check that compares the odometry with the true pose. On an ideal turn, the
-    fractional separation error equals the fractional error in the angle turned. Show the last
-    passing and first failing whole percentages for that comparison.
-    """
+    """Return the expected values and tolerances for the example's text."""
     if kind not in CHECKS:
         return {}
-    checks, command = CHECKS[kind], COMMANDS[kind]
+    checks = CHECKS[kind]
     values = {}
     for check in checks.each_view:
         values[f'expected_{check.quantity.value}'] = format_number(check.expected)
         values[f'{check.quantity.value}_tolerance'] = format_number(check.tolerance)
     values['agreement_tolerance'] = format_number(checks.agreement.tolerance)
     if kind is CommandKind.TURN:
-        passing_error = math.floor(100 * checks.agreement.tolerance / command.angle)
+        passing_error = largest_passing_separation_error()
         values['passing_error'] = str(passing_error)
         values['failing_error'] = str(passing_error + 1)
     return values
 
 
-def example_text_values(example: Example, kind: Optional[CommandKind] = None) -> Dict[str, str]:
-    """Return the texts that fill an example's question and answer, for the drive of kind."""
-    kind = kind or example.command
-    robot = ROBOTS[EXAMPLE_ROBOT]
-    drive = example_drive(example, kind)
+def motion_text(value: float) -> str:
+    """Format a motion or length with the standard precision of the figure."""
+    return f'{value:.{MOTION_DECIMALS}f}'
+
+
+def example_text_values(robot: Robot, example: Example, kind: CommandKind) -> Dict[str, str]:
+    """Return the values for one robot's question and answer on the selected command."""
+    drive = example_drive(robot, example, kind)
     settings = example.settings
     inputs = model_inputs(robot, settings)
     # How much less the robot turns than its odometry reports
@@ -883,18 +878,38 @@ def example_text_values(example: Example, kind: Optional[CommandKind] = None) ->
         'separation_error': f'{100 - settings.separation_percent}',
         'offset_cm': format_number(settings.offset_mm / 10),
         'tracking': f'{settings.tracking_percent}',
-        'odometry_forward': f'{drive.odometry.forward:.3f}',
-        'model_forward': f'{drive.model.forward:.3f}',
-        'odometry_turned': f'{drive.odometry.turned:.3f}',
-        'model_turned': f'{drive.model.turned:.3f}',
-        'command_turned': f'{drive.command.turned:.3f}',
-        'gap_turned': f'{abs(drive.odometry.turned - drive.model.turned):.3f}',
+        'odometry_forward': motion_text(drive.odometry.forward),
+        'model_forward': motion_text(drive.model.forward),
+        'odometry_turned': motion_text(drive.odometry.turned),
+        'model_turned': motion_text(drive.model.turned),
+        'command_turned': motion_text(drive.command.turned),
+        'gap_turned': motion_text(abs(drive.odometry.turned - drive.model.turned)),
         'gap_position_cm': f'{position_gap * 100:.1f}',
         'model_distance_cm': f'{motion_quantity_value(Quantity.DISTANCE, drive.model) * 100:.1f}',
         'less_percent': f'{less * 100:.0f}',
-        'contact_separation': f'{inputs.contact_separation:.3f}',
-        'separation': f'{robot.wheels.separation:.3f}',
+        'contact_separation': motion_text(inputs.contact_separation),
+        'separation': motion_text(robot.wheels.separation),
     }
+
+
+class CommandPrompt(NamedTuple):
+    """One question, the static answer and any other robot’s differing answer."""
+
+    question: str
+    answer: str
+    alternatives: Dict[str, str]
+
+
+def command_prompt(example: Example, kind: CommandKind) -> CommandPrompt:
+    """Compute both robots' answers and keep one copy of each shared text."""
+    prompt = example_prompt(example, kind)
+    values = {key: example_text_values(robot, example, kind) for key, robot in ROBOTS.items()}
+    question = prompt.question.format(**values[EXAMPLE_ROBOT])
+    answers = {key: prompt.answer.format(**texts) for key, texts in values.items()}
+    answer = answers[EXAMPLE_ROBOT]
+    return CommandPrompt(question, answer, {
+        key: text for key, text in answers.items() if text != answer
+    })
 
 
 # --- The drawing -----------------------------------------------------------------------------
@@ -924,7 +939,7 @@ class DrawingSizes(NamedTuple):
     cross_half_px: float
     dot_radius_px: float
     ring_radius_px: float
-    axle_dot_radius_px: float
+    diamond_half_px: float
     grid_steps: Tuple[float, ...]
     grid_spacing_px: float
     intervals: int
@@ -943,14 +958,12 @@ DRAWING = DrawingSizes(
     cross_half_px=5,
     dot_radius_px=5,
     ring_radius_px=5.5,
-    axle_dot_radius_px=4,
+    diamond_half_px=5,
     grid_steps=(0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0),
     grid_spacing_px=22,
     intervals=150,
 )
 DRAWING_TITLE = 'One drive from above: the command, the odometry and the true pose'
-# A path leaves out a point that lies at most this far (px) from the line between its neighbors
-PATH_SIMPLIFICATION_TOLERANCE_PX = 0.1
 
 
 class PixelPoint(NamedTuple):
@@ -1064,41 +1077,11 @@ def points_attribute(points: Sequence[PixelPoint]) -> str:
     return ' '.join(f'{point.x:.1f},{point.y:.1f}' for point in points)
 
 
-def distance_to_segment(point: PixelPoint, start: PixelPoint, end: PixelPoint) -> float:
-    """Return the distance (px) from a point to the segment between two points.
-
-    A segment whose two ends are one point is that point.
-    """
-    along_x, along_y = end.x - start.x, end.y - start.y
-    length_squared = along_x ** 2 + along_y ** 2
-    if length_squared == 0:
-        return math.hypot(point.x - start.x, point.y - start.y)
-    # Where the point's foot lies on the segment: 0 at its start, 1 at its end, clamped to both
-    share = ((point.x - start.x) * along_x + (point.y - start.y) * along_y) / length_squared
-    share = max(0.0, min(1.0, share))
-    foot = PixelPoint(start.x + share * along_x, start.y + share * along_y)
-    return math.hypot(point.x - foot.x, point.y - foot.y)
-
-
-def without_straight_runs(points: Sequence[PixelPoint]) -> List[PixelPoint]:
-    """Return the points without each one that lies between the kept one before and the next.
-
-    A straight path keeps its two ends. A point stays when it lies more than
-    PATH_SIMPLIFICATION_TOLERANCE_PX from the segment between its neighbors, so a path that turns
-    back keeps its turning point.
-    """
-    if len(points) < 3:
-        return list(points)
-    kept = [points[0]]
-    for point, following in zip(points[1:-1], points[2:]):
-        if distance_to_segment(point, kept[-1], following) > PATH_SIMPLIFICATION_TOLERANCE_PX:
-            kept.append(point)
-    return kept + [points[-1]]
-
-
 def path_polyline_svg(scale: DrawingScale, poses: Sequence[Pose], css_class: str) -> str:
-    """Return a view's path through its poses as an SVG polyline."""
-    points = without_straight_runs([scale.to_pixels(pose.position) for pose in poses])
+    """Draw a constant-velocity path, using just the endpoints on a straight drive."""
+    if poses[0].theta == poses[-1].theta:
+        poses = [poses[0], poses[-1]]
+    points = [scale.to_pixels(pose.position) for pose in poses]
     return f'<polyline class="ix-path {css_class}" points="{points_attribute(points)}"/>'
 
 
@@ -1151,6 +1134,16 @@ def robot_outline(
     return ''.join(parts)
 
 
+def axle_diamond(center: PixelPoint) -> str:
+    """Mark the axle midpoint with a diamond in the drawing and its key."""
+    half = DRAWING.diamond_half_px
+    points = [
+        PixelPoint(center.x, center.y - half), PixelPoint(center.x + half, center.y),
+        PixelPoint(center.x, center.y + half), PixelPoint(center.x - half, center.y),
+    ]
+    return f'<polygon class="ix-diamond" points="{points_attribute(points)}"/>'
+
+
 def true_pose_markers(scale: DrawingScale, axle: Pose, frame_offset: float) -> str:
     """Return the model's markers: a dot at base_footprint, and with an offset the axle's midpoint.
 
@@ -1162,9 +1155,9 @@ def true_pose_markers(scale: DrawingScale, axle: Pose, frame_offset: float) -> s
         middle = scale.to_pixels(axle.position)
         markers.append(
             f'<line class="ix-link" x1="{middle.x:.1f}" y1="{middle.y:.1f}" x2="{frame.x:.1f}"'
-            f' y2="{frame.y:.1f}"/><circle class="ix-dot ix-axle" cx="{middle.x:.1f}"'
-            f' cy="{middle.y:.1f}" r="{DRAWING.axle_dot_radius_px:g}"/>'
+            f' y2="{frame.y:.1f}"/>'
         )
+        markers.append(axle_diamond(middle))
     markers.append(
         f'<circle class="ix-dot" cx="{frame.x:.1f}" cy="{frame.y:.1f}"'
         f' r="{DRAWING.dot_radius_px:g}"/>'
@@ -1232,14 +1225,16 @@ def static_drawing() -> StaticDrawing:
     example = EXAMPLES[0]
     robot = ROBOTS[EXAMPLE_ROBOT]
     inputs = model_inputs(robot, example.settings)
-    drive = example_drive(example)
+    drive = example_drive(robot, example)
     scale = drawing_scale(DRAWING.static_width_px, drive.samples, outline_reach_metres(inputs))
     step = grid_step(scale)
     views = {DrawingView.COMMAND, DrawingView.ODOMETRY, DrawingView.MODEL}
     if inputs.frame_offset > 0:
         views.add(DrawingView.AXLE)
     changes = ', '.join(
-        setting_text(name, value) for name, value in changed_settings(example.settings).items()
+        setting_text(slider, getattr(example.settings, slider.setting))
+        for slider in CONFIGURATION_SLIDERS + WHAT_IF_SLIDERS
+        if getattr(example.settings, slider.setting) != getattr(DEFAULT_SETTINGS, slider.setting)
     )
     return StaticDrawing(
         static_drive_svg(drive, inputs, scale, step),
@@ -1250,12 +1245,8 @@ def static_drawing() -> StaticDrawing:
     )
 
 
-def setting_text(name: str, value: int) -> str:
-    """Return a setting with its value as the figure names it: 'wheel speed reached 80 %'."""
-    slider = next(
-        candidate for candidate in CONFIGURATION_SLIDERS + WHAT_IF_SLIDERS
-        if candidate.setting == name
-    )
+def setting_text(slider: 'Slider', value: int) -> str:
+    """Return a setting with its value as the figure names it."""
     # A label that starts with a code name keeps its case
     label = slider.label
     if not label.startswith('<'):
@@ -1301,7 +1292,7 @@ LEGEND = (
         DrawingView.AXLE,
         "axle's midpoint",
         '<line class="ix-path ix-axle" x1="2" y1="6" x2="18" y2="6"/>'
-        '<circle class="ix-dot ix-axle" cx="23" cy="6" r="3.5"/>',
+        + axle_diamond(PixelPoint(23, 6)),
         starts_hidden=True,
     ),
 )
@@ -1309,6 +1300,16 @@ LEGEND = (
 
 # The units of the sliders' values: a percentage or millimetres
 SliderUnit = Literal['%', 'mm']
+
+
+class Setting(StrEnum):
+    """The fields of Settings that the sliders change."""
+
+    RADIUS = 'radius_percent'
+    SEPARATION = 'separation_percent'
+    OFFSET = 'offset_mm'
+    CONTACT = 'contact_percent'
+    TRACKING = 'tracking_percent'
 
 
 class Slider(NamedTuple):
@@ -1319,7 +1320,7 @@ class Slider(NamedTuple):
     shows, with the same placeholders.
     """
 
-    setting: str
+    setting: Setting
     unit: SliderUnit
     lowest: int
     highest: int
@@ -1336,13 +1337,13 @@ class Slider(NamedTuple):
 
 CONFIGURATION_SLIDERS = (
     Slider(
-        'radius_percent', '%', 80, 120, 1, 'Configured wheel radius',
+        Setting.RADIUS, '%', 80, 120, 1, 'Configured wheel radius',
         "<code>wheel_radius</code> in <code>geometry.yaml</code>, as a share of the robot's wheel"
         ' radius',
         "{default} %: the robot's own radius",
     ),
     Slider(
-        'separation_percent', '%', 80, 120, 1, 'Configured wheel separation',
+        Setting.SEPARATION, '%', 80, 120, 1, 'Configured wheel separation',
         '<code>wheel_separation</code> in <code>geometry.yaml</code>, as a share of the distance'
         " between the robot's wheels",
         "{default} %: the robot's own separation",
@@ -1350,22 +1351,22 @@ CONFIGURATION_SLIDERS = (
 )
 WHAT_IF_SLIDERS = (
     Slider(
-        'offset_mm', 'mm', 0, 60, 1, '<code>base_footprint</code> behind the axle',
-        "On DiffBot and Remo this is {default} mm: <code>base_footprint</code> lies at the axle's"
-        ' midpoint.',
+        Setting.OFFSET, 'mm', 0, 60, 1, '<code>base_footprint</code> behind the axle',
+        'Move the reported origin of <code>base_footprint</code> behind the axle in the ideal'
+        ' model. Both robots use {default} mm. Odometry assumes the axle midpoint.',
         "{default} mm: at the axle's midpoint, as on DiffBot and Remo",
     ),
     Slider(
-        'contact_percent', '%', 0, 100, 5, 'Where the wheels push on the ground',
-        "{lowest} %: in the middle of each wheel. {highest} %: at the wheels' outer edges. An"
-        ' assumption that only changes how far apart the wheels push when the robot turns. No'
-        ' contact forces are computed.',
+        Setting.CONTACT, '%', 0, 100, 5, 'Where the wheels push on the ground',
+        'At {lowest} % the contacts lie at the wheel centers. At {highest} % each contact moves'
+        ' out by half a wheel width. The contacts are one wheel width farther apart. The wheels'
+        ' stay in place. The figure computes no contact forces.',
         "{lowest} %: the wheels' middle · {highest} %: their outer edges",
     ),
     Slider(
-        'tracking_percent', '%', 70, 110, 1, 'Wheel speed reached',
-        'The share of its commanded speed that each wheel reaches, the same for both wheels. A'
-        ' fixed share, not a PID controller.',
+        Setting.TRACKING, '%', 70, 110, 1, 'Wheel speed reached',
+        'Both wheels run at the same fixed percentage of their commanded speeds from the start.'
+        ' Above {default} % they run faster than commanded.',
         '{default} %: the commanded speed',
     ),
 )
@@ -1436,7 +1437,6 @@ def model_limits_data() -> Dict[str, float]:
 
 def figure_data() -> Dict[str, object]:
     """Return the data that motion-lab.js reads from the include."""
-    first = EXAMPLES[0]
     return {
         'source': SOURCE_COMMIT,
         'robots': robots_data(),
@@ -1447,16 +1447,14 @@ def figure_data() -> Dict[str, object]:
             entry.view.value: entry.text for entry in LEGEND if entry.view is not DrawingView.AXLE
         },
         'drawing': {camel_case(name): value for name, value in DRAWING._asdict().items()},
-        'default': {'robot': EXAMPLE_ROBOT, 'command': first.command.value},
-        'texts': {
-            'show': SHOW_TEXT, 'replay': REPLAY_TEXT, 'changesLead': CHANGES_LEAD,
-            'noChecks': NO_CHECKS_SUMMARY,
-        },
+        'defaultRobot': EXAMPLE_ROBOT,
+        'motionDecimals': MOTION_DECIMALS,
+        'noChecks': NO_CHECKS_SUMMARY,
         'examples': [
             {
-                'key': example.key,
+                'key': example.key.value,
                 'command': example.command.value,
-                'settings': changed_settings(example.settings),
+                'settings': example.settings._asdict(),
             }
             for example in EXAMPLES
         ],
@@ -1466,7 +1464,7 @@ def figure_data() -> Dict[str, object]:
 def legend_glyph_svg(entry: LegendEntry) -> str:
     """Return the small line-and-symbol sample of a legend entry."""
     return (
-        '<svg class="ix-glyph" viewBox="0 0 28 12" aria-hidden="true">'
+        '<svg class="ix-glyph" width="28" height="12" viewBox="0 0 28 12" aria-hidden="true">'
         f'{entry.glyph_elements_svg}</svg>'
     )
 
@@ -1482,44 +1480,41 @@ def legend_html(drawing: StaticDrawing) -> str:
     return f'<ul class="ix-legend">{entries}</ul>'
 
 
-def example_item_html(example: Example) -> str:
-    """Return an example's list item: its questions, its button and its answers, one per drive.
-
-    The question and the answer of the drive that the example opens with show without
-    JavaScript, the other drives' only in the live figure.
-    """
-    questions, answers = [], []
-    for kind in example_drive_kinds(example):
-        texts = example_text_values(example, kind)
-        prompt = example_prompt(example, kind)
-        live = '' if kind is example.command else ' data-live hidden'
-        questions.append(f'<span class="ix-question" data-drive="{kind.value}"{live}>'
-                         f'{prompt.question.format(**texts)}</span>')
-        answers.append(f'<span class="ix-answer" data-drive="{kind.value}"{live}>'
-                       f'{prompt.answer.format(**texts)}</span>')
-    return (
-        f'<li data-example-item="{example.key}"><span'
-        f' class="ix-prompts">{"".join(questions)}</span> <button type="button" class="ix-show"'
-        f' data-example="{example.key}" data-live hidden>{SHOW_TEXT}</button>'
-        f'{"".join(answers)}</li>'
-    )
+def example_item_html(example: Example, prompts: Dict[CommandKind, CommandPrompt]) -> str:
+    """Show the opening question and answer on paper and keep the other texts for the controls."""
+    parts = [f'<li data-example-item="{example.key.value}">']
+    for kind, prompt in prompts.items():
+        live = '' if kind is example.command else f' {LIVE}'
+        parts.append(f'<span class="ix-question" data-drive="{kind.value}"{live}>'
+                     f'{prompt.question}</span> ')
+        parts.append(f'<span class="ix-answer" data-drive="{kind.value}"{live}>'
+                     f'{prompt.answer}</span>')
+        for robot, answer in prompt.alternatives.items():
+            parts.append(f'<span class="ix-answer" data-drive="{kind.value}"'
+                         f' data-robot="{robot}" {LIVE}>{answer}</span>')
+    return ''.join(parts) + '</li>'
 
 
 def steps_html() -> str:
-    """Return the guided examples: the introduction, the stepper and the examples' list."""
+    """Return the introduction, the stepper and the examples' questions and answers."""
     robot = ROBOTS[EXAMPLE_ROBOT].name
-    examples = ''.join(example_item_html(example) for example in EXAMPLES)
+    examples = ''.join(example_item_html(example, {
+        kind: command_prompt(example, kind) for kind in example_drive_kinds(example)
+    }) for example in EXAMPLES)
     return ''.join([
         '<div class="ix-steps">',
-        f'<p><b>{NUMBER_WORDS[len(EXAMPLES)]} examples to try.</b> Each example changes one'
-        f' setting for {robot} in the figure. Make a prediction.<span data-live hidden> Press'
-        ' Play or move the time slider to see how the three views compare.</span></p>',
-        '<div class="ix-stepper" data-live hidden><button type="button"'
-        ' class="ix-previous">Previous</button><span class="ix-step-count"></span><button'
-        ' type="button" class="ix-next">Next</button><button'
-        ' type="button" class="ix-reset" title="Back to the robot\'s own values">Reset'
-        ' values</button><button type="button" class="ix-enlarge">Enlarge</button></div>',
-        f'<ol class="ix-examples">{examples}</ol>',
+        f'<p class="ix-static-only">The drawing and all the examples show {robot}.'
+        ' Compare the ring and dot with the two distances in the first answer.</p>',
+        f'<p {LIVE}>Each example changes one setting. Make a prediction, then try the drive'
+        ' with the values shown. Previous and Next load the new example’s values and command.'
+        f' Printing shows the original {robot} examples.</p>',
+        f'<div class="ix-stepper" {LIVE}><button type="button" class="ix-previous">Previous'
+        '</button><span class="ix-step-count"></span><button type="button" class="ix-next">'
+        'Next</button><button type="button" class="ix-reset">Reset to the example</button>'
+        '<button type="button" class="ix-enlarge">Enlarge</button></div>',
+        f'<b class="ix-setup" {LIVE}></b>',
+        f'<div class="ix-prompts"><ol class="ix-examples">{examples}</ol>'
+        f'<p class="ix-custom" {LIVE}></p></div>',
         '</div>',
     ])
 
@@ -1535,7 +1530,7 @@ def toolbar_html(drawing: StaticDrawing) -> str:
     )
     return (
         '<div class="ix-toolbar"><div class="ix-choice" role="group" aria-label="Command"'
-        f' data-live hidden><span>Command</span>{buttons}</div>{legend_html(drawing)}</div>'
+        f' {LIVE}><span>Command</span>{buttons}</div>{legend_html(drawing)}</div>'
     )
 
 
@@ -1548,33 +1543,25 @@ def plot_html(drawing: StaticDrawing) -> str:
     """
     return '\n'.join([
         f'<div class="ix-plot" style="aspect-ratio: 1 / {DRAWING.aspect}">{drawing.svg}</div>',
-        '<p class="ix-now ix-sr" id="motion-lab-now" data-live hidden></p>',
+        f'<p class="ix-now ix-sr" id="motion-lab-now" {LIVE}></p>',
         f'<p class="ix-plotnote"><span class="ix-static-only">{drawing.grid_note}</span><span'
         f' class="ix-static-only">{drawing.example_note}</span><span'
-        f' class="ix-static-only">{drawing.time_note}</span><span class="ix-gridnote" data-live'
-        ' hidden></span><span class="ix-time" data-live hidden></span></p>',
-        '<div class="ix-playbar" data-live hidden><button type="button"'
+        f' class="ix-static-only">{drawing.time_note}</span><span class="ix-gridnote"'
+        f' {LIVE}></span><span class="ix-time" {LIVE}></span></p>',
+        f'<p class="ix-readings" {LIVE}><b></b><span></span><span></span></p>',
+        f'<div class="ix-playbar" {LIVE}><button type="button"'
         ' class="ix-play">Play</button><input type="range" class="ix-scrub" min="0"'
         f' max="{DRAWING.intervals}" value="0" aria-label="Time in the drive"></div>',
     ])
 
 
 def results_html() -> str:
-    """Return the places of the answer and the summary, filled by the script.
-
-    The answer, the hint before it and the note that other values are set share one place under
-    the play bar, as high as the highest of them: none of them moves what lies below.
-    """
-    return ''.join([
-        '<div class="ix-results" data-live hidden>',
-        '<div class="ix-answer-area">',
-        '<p class="ix-shown-answer" tabindex="-1"></p>',
-        f'<p class="ix-hint">{HINT_TEXT}</p>',
-        f'<p class="ix-differs">{DIFFERS_TEXT}</p>',
-        '</div>',
-        '<p class="ix-summary" id="motion-lab-summary"></p>',
-        '</div>',
-    ])
+    """Put the end results below the controls."""
+    return (
+        f'<div class="ix-results" {LIVE}>'
+        f'<p class="ix-hint">{HINT_TEXT}</p>'
+        '<p class="ix-shown-answer"></p><p class="ix-summary"></p></div>'
+    )
 
 
 def tables_html() -> str:
@@ -1583,13 +1570,15 @@ def tables_html() -> str:
     A drive without checks shows the hint in the check table's place.
     """
     return ''.join([
-        '<div class="ix-tables" data-live hidden>',
-        '<table class="ix-table"><caption>Motion at the end of the drive, relative to the start'
+        f'<div class="ix-tables" {LIVE}>',
+        '<table class="ix-table"><caption>Motion at <span class="ix-end-time"></span>,'
+        ' relative to the start'
         '</caption><thead><tr><th scope="col">View</th><th'
         ' scope="col">forward</th><th scope="col">left</th><th scope="col">turned</th></tr>'
         '</thead><tbody class="ix-motion-rows"></tbody></table>',
-        '<table class="ix-table ix-checks"><caption>The test\'s checks, predicted for this'
-        ' drive</caption><thead><tr><th scope="col">Check</th><th scope="col">Allowed</th><th'
+        '<table class="ix-table ix-checks"><caption>Predicted checks at'
+        ' <span class="ix-end-time"></span></caption><thead><tr><th scope="col">Check</th>'
+        '<th scope="col">Allowed</th><th'
         ' scope="col">This drive</th><th scope="col">Result</th></tr></thead><tbody'
         ' class="ix-check-rows"></tbody></table>',
         f'<p class="ix-no-checks" hidden>{NO_CHECKS_HINT}</p>',
@@ -1604,8 +1593,9 @@ def slider_html(slider: Slider) -> str:
     # The short help repeats the help text: screen readers hear the help text only
     return (
         f'<div class="ix-control"><label for="{slider.element_id}">{slider.label}</label><output'
-        f' for="{slider.element_id}"></output><input type="range" id="{slider.element_id}"'
-        f' data-setting="{slider.setting}" data-unit="{slider.unit}" min="{slider.lowest}"'
+        f' for="{slider.element_id}" aria-hidden="true"></output>'
+        f'<input type="range" id="{slider.element_id}"'
+        f' data-setting="{slider.setting.value}" data-unit="{slider.unit}" min="{slider.lowest}"'
         f' max="{slider.highest}"'
         f' step="{slider.step}" value="{default}" aria-describedby="{slider.element_id}-help">'
         f'<small id="{slider.element_id}-help">{slider.help_text.format(**values)}</small>'
@@ -1620,7 +1610,7 @@ def settings_html() -> str:
         f'<option value="{key}">{robot.name}</option>' for key, robot in ROBOTS.items()
     )
     return '\n'.join([
-        '<details class="ix-settings" data-live hidden><summary>Change the values'
+        f'<details class="ix-settings" {LIVE}><summary>Change the values'
         ' yourself</summary>',
         '<div class="ix-controls">',
         '<div class="ix-control ix-choice"><label for="motion-lab-robot">Robot</label><select'
@@ -1629,11 +1619,9 @@ def settings_html() -> str:
         *(slider_html(slider) for slider in CONFIGURATION_SLIDERS),
         '<p class="ix-group">What if</p>',
         *(slider_html(slider) for slider in WHAT_IF_SLIDERS),
-        # Under the sliders, the list of the values that differ from the example's: it grows and
-        # shrinks without moving a slider
-        '<p class="ix-changes" hidden></p>',
         '<div><button type="button" class="ix-reset">Reset to the robot\'s values</button>'
-        ' <small>Double-click or double-tap a slider to reset only that one.</small></div>',
+        ' <small>Double-click or double-tap a slider to reset only that value.</small></div>',
+        '<p class="ix-changes" hidden></p>',
         '</div>',
         '</details>',
     ])
@@ -1642,14 +1630,18 @@ def settings_html() -> str:
 def caption_html() -> str:
     """Return the figure's caption: what the drawing shows, and what the figure computes."""
     return (
-        '<figcaption><p>The cross marks the command, the ring the odometry and the dot the'
-        ' true pose in the ideal model. The odometry has a dashed robot outline and a solid'
-        ' track. The faint outline marks the start.</p>'
+        '<figcaption><p>Forward points right at the start. Left points up. Trace the cross for'
+        ' the command, the ring for odometry and the dot for the true position of'
+        ' <code>base_footprint</code> in the ideal model. Compare the headings even when the'
+        ' markers overlap. The dashed outline uses the configured dimensions. The solid outline'
+        ' uses the robot’s dimensions. The faint outline marks the start.</p>'
+        f'<p {LIVE}>With an offset, the diamond marks the axle midpoint. The tables compare'
+        ' each prediction separately. A failed assertion can stop the simulation test before'
+        ' later checks run. Extra digits show when rounding would hide a failure.</p>'
         '<p class="ix-model-note">The figure compares unrounded values. To allow for'
         f' floating-point rounding, the figure adds {ROUNDING_ALLOWANCE:.9f} m or'
         f' {ROUNDING_ALLOWANCE:.9f} rad to each tolerance. The simulation test uses the stated'
-        ' tolerances alone.'
-        ' The table shows extra digits when rounding would hide a failed check. See the'
+        ' tolerances alone. See the'
         f' <a href="{SOURCE_URL}/diffbot_gazebo/test/test_drive.py#L186-L223">checks in'
         ' <code>test_drive.py</code></a>.</p>'
         '<p class="ix-model-note">The wheel width comes from <code>length</code> in'
@@ -1667,19 +1659,29 @@ def motion_lab_include_html() -> str:
     lines = [
         '<!-- Written by scripts/figures/motion_lab_figures.py -->',
         '<figure class="ix ix-motion" data-ix="motion-lab">',
+        # Material sets display on details. Keep controls hidden and markers legible even
+        # without interactive.css. Its drawing rules take precedence over :where().
+        style_element([
+            ('.md-typeset .ix [hidden]', 'display:none!important'),
+            (':where(.ix .ix-path, .ix .ix-cross, .ix .ix-ring, .ix .ix-robot line,'
+             ' .ix .ix-wheel)', 'fill:none;stroke:currentColor'),
+            (':where(.ix .ix-dot, .ix .ix-head)', 'fill:currentColor'),
+            (':where(.ix .ix-odometry .ix-wheel)', 'stroke-dasharray:5 3'),
+            (':where(.ix .ix-start)', 'opacity:.45'),
+        ]),
         f'<script type="application/json" class="ix-data">{data}</script>',
         # Enlarged, the figure shows the stage and the side next to each other
         '<div class="ix-stage">',
         steps_html(),
         toolbar_html(drawing),
         plot_html(drawing),
-        results_html(),
         '</div>',
-        '<div class="ix-side">',
-        tables_html(),
+        '<div class="ix-side" role="region" aria-label="Settings and results">',
         settings_html(),
+        results_html(),
+        tables_html(),
         '</div>',
-        '<div class="ix-announce" aria-live="polite"></div>',
+        '<div class="ix-announce" aria-live="polite" aria-atomic="true"></div>',
         caption_html(),
         '</figure>',
     ]

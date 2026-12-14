@@ -40,7 +40,7 @@ After the checks pass, commit any generator changes and the regenerated include 
 
 ## What the tests check
 
-The figure has 168 tests across both suites. There are 73 unit tests and 95 browser tests. The tests check the figure without running ROS or Gazebo.
+The figure has 178 tests across both suites. There are 70 unit tests and 108 browser tests. The tests check the figure without running ROS or Gazebo.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare the Python model with results worked out by hand. The table names the test classes.
 
@@ -49,13 +49,13 @@ The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare t
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Opening drive</td><td><code>TestGuidedExamples</code> and <code>TestAnswerTexts</code> check the changed setting, motion, predicted failures and answer for each example.</td><td>12</td></tr>
-<tr><td>Other test drive</td><td><code>TestOtherDrives</code> keeps each example's setting and switches from straight travel to a turn or from a turn to straight travel.</td><td>5</td></tr>
+<tr><td>Other test drive</td><td><code>TestOtherDrives</code> keeps each example's setting and switches from straight travel to a turn or from a turn to straight travel.</td><td>6</td></tr>
 <tr><td>Arc</td><td><code>TestArc</code>, <code>TestArcExamples</code> and <code>TestArcAnswerTexts</code> check wheel speeds, end positions, angles, answers and the absence of checks.</td><td>16</td></tr>
 <tr><td>Checks</td><td><code>TestChecks</code> checks row order, tolerance boundaries and the turn with a separation error of 6 % or 7 %.</td><td>4</td></tr>
 <tr><td>Model</td><td><code>TestKinematics</code> and <code>TestModelLimits</code> check relative motion, circular paths, the straight-line approximation and the rounding allowance.</td><td>7</td></tr>
 <tr><td>Defaults</td><td><code>TestRobotsOwnValues</code> compares all three views with the command for each robot.</td><td>1</td></tr>
-<tr><td>Drawing</td><td><code>TestDrawing</code> checks which path points remain, how the outline fits and how far apart the grid lines lie. It checks that the drawing places the axle path above the other paths and below the robots.</td><td>9</td></tr>
-<tr><td>Include</td><td><code>TestInclude</code> compares the file with the script's output and checks the source revision, tolerances, drawing data, time steps, buttons and hint.</td><td>19</td></tr>
+<tr><td>Drawing</td><td><code>TestDrawing</code> checks which path points remain, how the outline fits and how far apart the grid lines lie. It checks that the drawing places the axle path above the other paths and below the robots.</td><td>6</td></tr>
+<tr><td>Include</td><td><code>TestInclude</code> compares the file with the script's output and checks the source revision, tolerances, drawing data, time steps, buttons and hint.</td><td>18</td></tr>
 </tbody>
 </table>
 </div>
@@ -66,14 +66,14 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 <table aria-label="Browser tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Loading and fallback</td><td>Simulation Test starts the interactive figure. Interactive Figures shows the flow diagram and omits the interactive module and stylesheet tags. The tests check startup errors, requested hosts and the static version in print or when scripts cannot run.</td><td>7</td></tr>
-<tr><td>Numbers</td><td>The displayed answers match the generated text. The tables match the Python predictions. The tests compare displayed values with verdicts near the limits.</td><td>8</td></tr>
-<tr><td>Drawing</td><td>Outlines and markers match the static drawing or the positions calculated for a particular time and scale.</td><td>3</td></tr>
-<tr><td>Examples</td><td>Each command has its own question. Once you finish that drive with the example's settings, its answer stays available at those settings even after you rewind.</td><td>8</td></tr>
-<tr><td>Playback</td><td>Playback advances, stops on pause and resumes from the same sample. Earlier frame times cannot move it backward. Edits keep the current time. With reduced motion, Play jumps between the start and end.</td><td>6</td></tr>
-<tr><td>Values</td><td>Changing the robot and resetting the sliders restore default values. A double tap resets one slider. Simulated drags leave it alone. The tests check the list of changes. Replay restores the example's robot and settings.</td><td>7</td></tr>
-<tr><td>Layout</td><td>The tests compare the positions of the drawing and selected controls after edits. They check table labels and values down to 320 px and reject headings clipped by the viewport or a container.</td><td>9</td></tr>
-<tr><td>Enlarged view</td><td>The Enlarge button appears when the window is wide enough for the browser's default font size. Tabbing skips controls on the background page. Closing the dialog returns the figure to the page.</td><td>10</td></tr>
+<tr><td>Loading and fallback</td><td>Simulation Test starts the interactive figure. Interactive Figures shows the flow diagram and omits the interactive module and stylesheet tags. The tests check startup errors, requested hosts and the static version in print or when scripts cannot run.</td><td>10</td></tr>
+<tr><td>Numbers</td><td>The displayed answers match the generated text. The tables match the Python predictions. The tests compare displayed values with verdicts near the limits.</td><td>9</td></tr>
+<tr><td>Drawing</td><td>Outlines and markers match the static drawing or the positions calculated for a particular time and scale.</td><td>5</td></tr>
+<tr><td>Examples</td><td>Each command has its own question. Once you finish that drive with the example's settings, its answer stays available at those settings even after you rewind.</td><td>10</td></tr>
+<tr><td>Playback</td><td>Playback advances, stops on pause and resumes from the same sample. Earlier frame times cannot move it backward. Edits keep the current time. With reduced motion, Play jumps between the start and end.</td><td>7</td></tr>
+<tr><td>Values</td><td>Changing the robot and resetting the sliders restore default values. A double tap resets one slider. Simulated drags leave it alone. The tests check the list of changes. Replay restores the example's robot and settings.</td><td>8</td></tr>
+<tr><td>Layout</td><td>The tests compare the positions of the drawing and selected controls after edits. They check table labels and values down to 320 px and reject headings clipped by the viewport or a container.</td><td>11</td></tr>
+<tr><td>Enlarged view</td><td>The Enlarge button appears when the window is wide enough for the browser's default font size. Tabbing skips controls on the background page. Closing the dialog returns the figure to the page.</td><td>11</td></tr>
 <tr><td>Keyboard and accessible text</td><td>Keys move focus and sliders. The drawing description follows the time. The tests read the question, answer or delayed summary in the area that announces changes to assistive technology.</td><td>10</td></tr>
 <tr><td>Arc and command changes</td><td>The arc shows a prediction and a hint. The tests check the ring and dot at the start, halfway point and end. They compare the curves traced by the ground frame and the axle midpoint with the predicted paths. With a frame offset, they check that three dots along the axle path sit above the other paths. They also cover the controls, narrow and enlarged layouts, reduced motion and print.</td><td>14</td></tr>
 <tr><td>Page log</td><td><code>TestPageLog</code> distinguishes blocked requests from errors and checks cleanup after a failed navigation.</td><td>6</td></tr>

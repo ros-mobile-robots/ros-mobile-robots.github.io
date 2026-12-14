@@ -3,6 +3,7 @@
    end symbol as well as in color, and each color has at least 3:1 contrast
    against the drawing's background in both color schemes. */
 .ix {
+  --ix-ready: 1;
   --ix-command: #6b7280;
   --ix-odometry: #1f6fd0;
   --ix-model: #c74a12;
@@ -23,14 +24,13 @@
 .md-typeset figure.ix { display: block; width: 100%; max-width: 100%; margin: 1.2em 0; text-align: left; container-type: inline-size; }
 .md-typeset .ix figcaption { max-width: none; margin: 1em 0 0; font-style: normal; font-size: .7rem; color: var(--md-default-fg-color--light); }
 .md-typeset .ix figcaption > p { margin: 0; }
-.md-typeset .ix [hidden] { display: none !important; }
 
 /* The row above the drawing: the command, and the legend with a line-and-symbol sample per view */
 .ix .ix-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4em 1.2em; margin: .8em 0 .4em; }
 .ix .ix-toolbar .ix-choice { font-size: .7rem; }
 .md-typeset .ix .ix-legend { display: flex; flex-wrap: wrap; gap: .1em 1.2em; margin: 0; padding: 0; list-style: none; font-size: .7rem; }
 .md-typeset .ix .ix-legend li { display: inline-flex; align-items: center; gap: .4em; margin: 0; }
-.ix .ix-glyph { flex: none; width: 28px; height: 12px; overflow: visible; }
+.ix .ix-glyph { flex: none; overflow: visible; }
 
 /* The drawing. Its box keeps its shape while the static version is replaced */
 .ix .ix-plot { width: 100%; background: var(--ix-surface); border: 1px solid var(--ix-line); border-radius: .2rem; overflow: hidden; }
@@ -50,7 +50,7 @@
 .ix .ix-robot.ix-model .ix-wheel { fill: var(--md-default-bg-color); fill-opacity: .8; }
 .ix .ix-robot.ix-model .ix-head, .ix .ix-dot { fill: var(--ix-model); }
 .ix .ix-dot { stroke: var(--ix-surface); stroke-width: 1.5; }
-.ix .ix-dot.ix-axle { fill: var(--ix-axle); }
+.ix .ix-diamond { fill: var(--ix-axle); stroke: var(--ix-surface); stroke-width: 1; }
 .ix .ix-robot .ix-link { stroke-width: 1; stroke-dasharray: 2 2; }
 .ix .ix-robot.ix-odometry line, .ix .ix-robot.ix-odometry .ix-wheel { stroke: var(--ix-odometry); stroke-dasharray: 5 3; }
 .ix .ix-robot.ix-odometry .ix-head { fill: var(--ix-odometry); }
@@ -62,6 +62,15 @@
 .ix .ix-robot.ix-start .ix-head { fill: var(--md-default-fg-color--light); }
 .md-typeset .ix .ix-plotnote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1em; margin: .2em 0 0; font-size: .64rem; color: var(--md-default-fg-color--light); font-variant-numeric: tabular-nums; }
 
+/* Allow for the end time and the extra decimal places at a check boundary. */
+.ix .ix-time { min-width: 18ch; text-align: right; }
+.md-typeset .ix .ix-readings { margin: .2em 0; font-size: .7rem; font-variant-numeric: tabular-nums; }
+@container (max-width: 22rem) {
+  .md-typeset .ix .ix-readings { display: grid; grid-template-columns: auto 1fr; }
+  .ix .ix-readings b { grid-row: span 2; margin-right: .4em; }
+  .ix .ix-control output { grid-column: 1 / -1; }
+}
+
 /* Buttons and sliders */
 .ix button { font: inherit; font-size: .7rem; font-weight: 700; line-height: 1.4; padding: .25em .8em; color: var(--md-default-fg-color); background: var(--md-default-bg-color); border: 1px solid var(--md-default-fg-color--light); border-radius: .2rem; cursor: pointer; }
 .ix button:hover { border-color: var(--md-accent-fg-color); }
@@ -70,7 +79,10 @@
 .ix input[type="range"] { width: 100%; margin: 0; accent-color: var(--ix-odometry); }
 .ix select { font: inherit; font-size: .7rem; padding: .2em .4em; color: var(--md-default-fg-color); background: var(--md-default-bg-color); border: 1px solid var(--md-default-fg-color--light); border-radius: .2rem; }
 .ix .ix-playbar { display: flex; align-items: center; gap: .6em; margin: .4em 0 0; }
-.ix .ix-playbar button { min-width: 4.2em; white-space: nowrap; }
+.ix .ix-playbar button { flex: 0 0 9em; white-space: nowrap; }
+
+.ix .ix-playbar input { min-width: 0; }
+.ix .ix-reset[aria-disabled="true"] { opacity: .5; cursor: default; }
 
 /* Guided examples: a numbered list in the static version. Once the script runs, one example at a
    time: the questions share one grid cell, so the place above the drawing is as high as the
@@ -78,22 +90,16 @@
 .md-typeset .ix .ix-steps > p { margin: 0 0 .2em; }
 .md-typeset .ix .ix-examples { margin: 0 0 0 1.2em; padding: 0; }
 .md-typeset .ix .ix-examples li { margin: .5em 0; }
-.md-typeset .ix.ix-is-live .ix-examples { display: grid; grid-template-columns: minmax(0, 1fr); margin: .5em 0 0; list-style: none; }
-.md-typeset .ix.ix-is-live .ix-examples > li { grid-area: 1 / 1; margin: 0; }
-.ix.ix-is-live .ix-examples > li:not(.ix-current) { visibility: hidden; }
-.ix.ix-is-live .ix-examples > li.ix-revealed .ix-show { visibility: hidden; }
+@media screen {
+  .md-typeset .ix.ix-is-live :is(.ix-prompts, .ix-examples, .ix-examples li) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; list-style: none; }
+  .md-typeset .ix.ix-is-live :is(.ix-examples, .ix-examples li, .ix-question, .ix-custom) { grid-area: 1 / 1; margin: 0; }
+  .ix.ix-is-live .ix-question:not(.ix-drive) { visibility: hidden; }
+  .ix.ix-is-live .ix-answer { display: none; }
+}
+.ix .ix-setup { display: block; margin-top: .5em; }
 .ix .ix-answer, .ix .ix-shown-answer { display: block; margin-top: .25em; padding-left: .6em; border-left: 3px solid var(--ix-line); }
-/* The answer, hint and changed-values note share one grid cell under the play bar. The
-   comparison itself follows the last slider */
-.md-typeset .ix .ix-answer-area { display: grid; grid-template-columns: minmax(0, 1fr); margin: .8em 0 0; }
-.md-typeset .ix .ix-answer-area > p { grid-area: 1 / 1; margin: 0; }
-.ix .ix-answer-area > .ix-off { visibility: hidden; }
-.md-typeset .ix .ix-hint, .md-typeset .ix .ix-differs, .md-typeset .ix .ix-changes { font-size: .7rem; color: var(--md-default-fg-color--light); }
+.md-typeset .ix .ix-hint, .md-typeset .ix .ix-changes { font-size: .7rem; color: var(--md-default-fg-color); }
 .md-typeset .ix .ix-changes { margin: .2em 0 0; }
-/* An example's questions, one per drive, share one place: switching the drive moves nothing */
-.md-typeset .ix.ix-is-live .ix-prompts { display: grid; grid-template-columns: minmax(0, 1fr); }
-.md-typeset .ix.ix-is-live .ix-prompts > .ix-question { grid-area: 1 / 1; }
-.ix.ix-is-live .ix-prompts > .ix-question:not(.ix-drive) { visibility: hidden; }
 .ix .ix-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .8em; margin: .5em 0 0; }
 .ix .ix-stepper .ix-reset { margin-left: auto; }
 .ix .ix-stepper button:disabled { opacity: .4; cursor: default; }
@@ -101,11 +107,7 @@
 
 /* Results */
 .md-typeset .ix .ix-summary { margin: 1em 0 .4em; padding: .5em .7em; background: var(--ix-surface); border-radius: .2rem; font-variant-numeric: tabular-nums; }
-/* A drive's results wait for its end */
-.md-typeset .ix.ix-waiting .ix-summary, .md-typeset .ix.ix-waiting .ix-table { display: none; }
-.md-typeset .ix .ix-table { display: table; width: 100%; margin: .8em 0 0; border-collapse: collapse; font-size: .7rem; font-variant-numeric: tabular-nums; }
-/* Fixed columns: a changed value never changes a column's width, so nothing below moves */
-.md-typeset .ix .ix-table { table-layout: fixed; }
+.md-typeset .ix .ix-table { table-layout: fixed; display: table; width: 100%; margin: .8em 0 0; border-collapse: collapse; font-size: .7rem; font-variant-numeric: tabular-nums; }
 .md-typeset .ix .ix-table thead th:first-child { width: 40%; }
 .md-typeset .ix .ix-table caption { caption-side: top; padding: 0 0 .3em; text-align: left; font-weight: 700; }
 .md-typeset .ix .ix-table th, .md-typeset .ix .ix-table td { padding: .35em .5em; text-align: left; vertical-align: top; border-bottom: 1px solid var(--md-default-fg-color--lightest); }
@@ -142,13 +144,15 @@
 /* The values to change, in one of the site's collapsible blocks */
 .md-typeset .ix details.ix-settings { margin: 1em 0 0; }
 .ix .ix-controls { display: grid; gap: .7em; padding: .2em 0 .6em; font-size: .8rem; }
-.ix .ix-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .8em; align-items: baseline; }
+.ix .ix-control { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 .8em; overflow-wrap: anywhere; align-items: baseline; }
 .ix .ix-control label { font-weight: 700; }
-.ix .ix-control output { min-width: 16ch; font-size: .7rem; color: var(--md-default-fg-color--light); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ix .ix-control output { min-width: 17ch; font-size: .7rem; color: var(--md-default-fg-color--light); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.ix .ix-control output[for="motion-lab-contact-percent"] { min-width: 15em; }
 .ix .ix-control input, .ix .ix-control small { grid-column: 1 / -1; }
 /* The help text's short form shows only in the enlarged figure */
 .ix .ix-control .ix-key { display: none; }
-.ix .ix-control small, .ix .ix-controls > small { font-size: .64rem; line-height: 1.4; color: var(--md-default-fg-color--light); }
+.md-typeset .ix .ix-controls small { opacity: 1; font-size: .64rem; line-height: 1.4; color: var(--md-default-fg-color); }
+.md-typeset .ix .ix-controls small code { color: inherit; }
 .ix .ix-choice { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; }
 .ix .ix-choice > span, .ix .ix-choice > label { font-weight: 700; }
 .md-typeset .ix .ix-group { margin: .4em 0 -.2em; font-size: .64rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--md-default-fg-color--light); }
@@ -164,10 +168,11 @@
   .ix-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--md-typeset-color); background: var(--md-default-bg-color); }
   .ix-dialog::backdrop { background: var(--md-default-bg-color); }
   .md-typeset figure.ix.ix-wide { display: grid; height: 100%; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 0 1.6rem; margin: 0; padding: .8rem 1.2rem; }
-  .ix.ix-wide .ix-stage, .ix.ix-wide .ix-side { min-height: 0; overflow-y: auto; }
+  .ix.ix-wide .ix-stage, .ix.ix-wide .ix-side { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
   .md-typeset .ix.ix-wide .ix-steps > p, .ix.ix-wide details.ix-settings > summary { display: none; }
   .md-typeset .ix.ix-wide details.ix-settings { margin: 0; }
   .ix.ix-wide .ix-controls { gap: .35em; }
+  .md-typeset .ix.ix-wide .ix-results { font-size: .7rem; }
   /* The sliders' help texts stay on the page: enlarged, their short form gives the tables room */
   .ix.ix-wide .ix-control small { display: none; }
   .ix.ix-wide .ix-control .ix-key { display: block; }
@@ -178,11 +183,8 @@
 /* On paper: the static drawing with its own notes and legend, and every example's answer */
 @media print {
   .md-typeset .ix [data-live], .md-typeset .ix .ix-live-plot { display: none !important; }
-  .md-typeset .ix.ix-is-live .ix-static, .md-typeset .ix .ix-answer[hidden]:not([data-live]) { display: block !important; }
-  .ix .ix-question { visibility: visible !important; }
-  .md-typeset .ix.ix-is-live .ix-static-only { display: inline !important; }
+  .md-typeset .ix.ix-is-live .ix-static, .md-typeset .ix.ix-is-live p.ix-static-only { display: block !important; }
+  .md-typeset .ix.ix-is-live span.ix-static-only { display: inline !important; }
   .md-typeset .ix .ix-legend [data-static-unused] { display: none !important; }
   .md-typeset .ix .ix-legend li:not([data-static-unused]) { display: inline-flex !important; visibility: visible !important; }
-  .md-typeset .ix.ix-is-live .ix-examples { display: block; margin-left: 1.2em; list-style: decimal; }
-  .md-typeset .ix .ix-examples li { display: list-item !important; visibility: visible !important; }
 }

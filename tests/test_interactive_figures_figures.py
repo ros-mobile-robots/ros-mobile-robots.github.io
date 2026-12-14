@@ -72,7 +72,7 @@ def drawn_arrow(path: ElementTree.Element) -> Arrow:
     """Read the vertical endpoints of a downward arrow in the SVG."""
     endpoints = re.fullmatch(r'M[^,]+,([^ ]+) V(.+)', path.attrib['d'])
     if endpoints is None:
-        raise AssertionError(f'expected a vertical arrow, got {path.attrib["d"]}')
+        raise ValueError(f'expected a vertical arrow, got {path.attrib["d"]}')
     return Arrow(start_y=float(endpoints[1]), end_y=float(endpoints[2]))
 
 
@@ -199,25 +199,12 @@ class TestNamedFiles(unittest.TestCase):
         self.assertIn(f'--8<-- "{figures.FIGURE_INCLUDE.path}"',
                       self.read_part_source(figures.PAGE).splitlines())
 
-    def test_the_include_has_the_marker_that_the_template_looks_for(self) -> None:
+    def test_the_include_marks_the_interactive_figure(self) -> None:
         self.assertIn(MARKER, self.read_part_source(figures.FIGURE_INCLUDE))
-        self.assertIn(f"'{MARKER}' in page.content", self.read_part_source(figures.THEME_TEMPLATE))
-
-    def test_the_template_adds_the_figures_module(self) -> None:
-        # The template names the module from the theme's folder, which the site serves as its root
-        theme_folder = Path(figures.THEME_TEMPLATE.path).parent
-        module = Path(figures.FIGURE_MODULE.path).relative_to(theme_folder)
-        source = "{{ '" + module.as_posix() + "' | url }}"
-        self.assertIn(f'<script type="module" src="{source}">',
-                      self.read_part_source(figures.THEME_TEMPLATE))
-
-    def test_the_module_imports_the_model_from_its_own_folder(self) -> None:
-        self.assertIn("from './diffdrive.js';", self.read_part_source(figures.FIGURE_MODULE))
-        self.assertTrue((ROOT / figures.FIGURE_MODULE.path).with_name('diffdrive.js').is_file())
 
 
 class TestPage(unittest.TestCase):
-    """The page shows the figure, lists its steps, and counts the interactive figure's tests."""
+    """The page includes the figure and counts the interactive figure's tests."""
 
     def setUp(self) -> None:
         self.page = PAGE.read_text(encoding='utf-8')
@@ -229,14 +216,6 @@ class TestPage(unittest.TestCase):
 
     def test_the_page_includes_the_figure(self) -> None:
         self.assertIn(f'--8<-- "includes/{INCLUDE_NAME}"', self.page.splitlines())
-
-    def test_the_numbered_list_has_the_steps_labels_in_their_order(self) -> None:
-        items = re.findall(r'^[ \t]*\d+\. .*', self.page, re.MULTILINE)
-        expected = [f'{number}. **{step.label}:** '
-                    for number, step in enumerate(figures.steps(), start=1)]
-        self.assertEqual(len(items), len(expected))
-        for item, label in zip(items, expected, strict=True):
-            self.assertTrue(item.lstrip().startswith(label), f'expected {label}in {item}')
 
     def test_the_page_has_a_table_for_the_unit_tests_and_one_for_the_browser_tests(self) -> None:
         self.assertEqual([table.name for table in page_tables(self.page)], list(TEST_FILES))

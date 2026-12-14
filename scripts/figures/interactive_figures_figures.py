@@ -190,8 +190,8 @@ def part_height(part: Part) -> float:
     return FIRST_BASELINE + (len(part_lines(part)) - 1) * LINE_HEIGHT + LAST_LINE_PADDING
 
 
-def stage_parts(stage_number: int) -> Iterator[Step]:
-    """Yield a stage's parts with the label of the step that leads to each.
+def stage_steps(stage_number: int) -> Iterator[Step]:
+    """Yield a stage's steps, including the starting point of the flow.
 
     The first stage starts with the generator script, to which no step leads.
     """
@@ -209,16 +209,16 @@ def placed_stages() -> List[PlacedStage]:
     top = float(EDGE)
     step_number = 0
     for stage_number, stage in enumerate(STAGES):
-        y = top + BAND_NAME_HEIGHT
+        cursor_y = top + BAND_NAME_HEIGHT
         placed = []
-        for step in stage_parts(stage_number):
+        for step in stage_steps(stage_number):
             if step.label:
                 step_number += 1
-                y += ARROW_LENGTH
-            box = Box(PART_X, y, PART_WIDTH, part_height(step.leads_to))
+                cursor_y += ARROW_LENGTH
+            box = Box(PART_X, cursor_y, PART_WIDTH, part_height(step.leads_to))
             placed.append(PlacedPart(step.leads_to, box, step_number, step.label))
-            y = box.bottom
-        band = Box(EDGE, top, WIDTH - 2 * EDGE, y + BAND_BOTTOM_PADDING - top)
+            cursor_y = box.bottom
+        band = Box(EDGE, top, WIDTH - 2 * EDGE, cursor_y + BAND_BOTTOM_PADDING - top)
         stages.append(PlacedStage(stage.name, band, tuple(placed)))
         top = band.bottom + BAND_GAP
     return stages
