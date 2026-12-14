@@ -659,13 +659,15 @@ class TestInclude(unittest.TestCase):
         """Check where the meshes sit and which way the URDF layers differ."""
         self.assertIn(
             'The view lines up the caster’s four spacers with the holes at the rear of the '
-            'plate. The URDF puts the caster pivot about 30 mm farther forward.',
+            'plate. The URDF places the caster pivot about 30 mm ahead of the center of '
+            'those four holes.',
             model_note_text('Acrylic plate:'),
         )
-        self.assertIn(
-            'The caster’s frames, collision shapes, inertia boxes and centers of mass stay '
-            'at their URDF positions, about 30 mm ahead of the caster meshes.',
-            build.INCLUDE.read_text(encoding='utf-8'),
+        text = build.INCLUDE.read_text(encoding='utf-8')
+        self.assertEqual(
+            re.findall(r'<p class="ix-model-note ix-caster-note" hidden>(.*?)</p>', text),
+            ['The explorer shifts the caster meshes back about 30 mm to line up the spacers '
+             'with the rear holes. The other caster layers keep their URDF positions.'],
         )
 
     def test_the_motor_note_explains_the_overlap_in_the_explorer(self) -> None:
@@ -702,7 +704,7 @@ class TestInclude(unittest.TestCase):
         control = text.index('class="ix-wheels"')
         self.assertLess(text.index('class="ix-view3d"'), control)
         self.assertLess(control, text.index('class="ix-panels"'))
-        self.assertLess(control, text.index('class="ix-settings"'))
+        self.assertLess(text.index('class="ix-settings"'), control)
         label = 'Turn the drive wheels'
         self.assertIn(f'<label for="urdf-explorer-wheels">{label}</label>', text)
         frames = re.search(r'<p data-step-text="frames".*?</p>', text)
@@ -725,7 +727,7 @@ class TestInclude(unittest.TestCase):
         )
 
     def test_reordering_the_views_keeps_the_first_camera_button_pressed(self) -> None:
-        """Match every button to the camera data after moving Top to the first position."""
+        """Match every button to the camera data after reversing the views."""
         views = list(reversed(build.VIEWS))
         prepared = build.prepare_robot(URDF)
         size = build.opening_bytes(prepared)

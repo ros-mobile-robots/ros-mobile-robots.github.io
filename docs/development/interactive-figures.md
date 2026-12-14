@@ -88,7 +88,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 
 ### URDF explorer
 
-The figure has 95 tests across both suites. There are 52 unit tests and 43 browser tests.
+The figure has 107 tests across both suites. There are 52 unit tests and 55 browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
@@ -97,7 +97,7 @@ The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distri
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Robot files</td><td>The description has the expected revision, checksum, notice and 11 links. Each hub lies one collision radius above the ground. Each motor shaft points outward along its wheel axis. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
-<tr><td>Plate</td><td>The display data matches a fresh drawing. The tests check the plate's span and height, the caster hole pattern and selected openings and bracket dimensions. Both pairs of brackets must fit their seats and notches. The three caster meshes move together. Each M3 screw must fit through its mounting hole when centered on the matching spacer.</td><td>14</td></tr>
+<tr><td>Plate</td><td>The display data matches a fresh drawing. The tests check the plate's span and height, the caster hole pattern and selected openings and bracket dimensions. Both pairs of brackets must fit their seats and notches. The generator gives all three caster meshes the same rearward offset. Each M3 screw must fit through its mounting hole when centered on the matching spacer.</td><td>14</td></tr>
 <tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>6</td></tr>
 <tr><td>Meshes</td><td>The component files and notices match the pinned commit. Each of the seven mesh addresses maps to the expected part.</td><td>5</td></tr>
 <tr><td>Build inputs</td><td>Unmapped visual meshes, unused parts, missing selections, blank lines and template markers stop the build. The axle midpoint must lie directly above the footprint origin.</td><td>6</td></tr>
@@ -113,7 +113,7 @@ The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
-<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting the plate and motors, all four camera views, zoom, reset and keyboard focus. They check the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>41</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting parts, five camera views, zoom, reset, touch gestures and keyboard focus. They check the enlarged layout, the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>53</td></tr>
 <tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright setup raises, the test checks that unittest exits the mocked site context once.</td><td>1</td></tr>
 </tbody>
 </table>
@@ -125,6 +125,10 @@ To simulate a browser losing access to 3D graphics, another test sends a WebGL c
 
 The page tests compare the origins of the two base frames, the chassis and both drive wheels to the nearest 0.1 mm. They check the top view, inertia boxes and selection of the caster base by its center of mass, 20 mm below its link origin. At +90° the left wheel's x axis points down in the drawing and text. The Frames instruction names the wheel even after a reader selects the chassis or clears the selection.
 
-The tests compare each caster mesh's position along the robot with its frame, collision shape, inertia box and center of mass. Only the meshes move back to the mounting holes. In the enlarged view, the tests check when the note explaining the different positions appears.
+For each caster link, the tests compare the visual origin with its frame, collision shape, inertia box and center of mass along the robot's length. In **Side**, the wheel's name follows the displayed hub. In **Frames**, the axes start at the hub in the URDF. In the enlarged view, the tests check when the note explaining the different positions appears.
+
+At 390 × 844, 1024 × 768 and 1440 × 900 px, the tests check that the camera controls stay with the drawing while the steps and links scroll. They check where focus returns and whether the layers stay open or closed on the page. At 1440 × 900 and 2000 × 1050 px, the heading **Selected link** must fit in the initial enlarged view.
+
+The camera tests project the parts onto the canvas. They check that **Below** looks up at the whole robot and that a double-click, a double-tap or **Zoom to link** frames the caster wheel. **Whole robot** keeps the direction, layers and selection. The tests also check the arrow buttons, keyboard controls, zoom limits, one-finger scrolling and turning, and two-finger zooming and panning. A drag interrupts a camera move. With reduced motion the camera goes straight to the chosen view.
 
 At 390 px the tests check that the wheel and its slider fit on one screen and that the page header clears the link name when the browser scrolls to the figure, the Frames button or the slider. The tests measure all three gaps between axis labels in Top at 45° and in Front at +90° after six and eight clicks on **Zoom out**. The tests scroll the link table to the last column at 390 and 1440 px in both themes.
