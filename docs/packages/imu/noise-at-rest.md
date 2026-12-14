@@ -32,7 +32,7 @@ Put the robot on a firm surface, and don't touch the robot or its table during t
       /diffbot/imu/data_raw
     ```
 
-    `-w /home/ros/.ros` runs the command in this folder of the container, so the recording ends up in `~/robot-data` on the Raspberry Pi, or in the folder that the variable [`ROBOT_DATA`](../../processing_units/robot-container/setup.md#all-settings) names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without `-w`, the file would be saved inside the container and be gone after `docker compose down`. The box "Running a command in a container" in [Start, Check and Stop → All commands](../../processing_units/robot-container/usage.md#all-commands) explains `docker compose exec` and `/entrypoint.sh`.
+    `-w /home/ros/.ros` runs the command in this folder of the container, so the recording ends up in `~/robot-data` on the Raspberry Pi, or in the folder that the variable [`ROBOT_DATA`](../../processing_units/robot-container/setup.md#all-settings) names if you set it. Docker Compose, the program that starts the robot's containers, mounts that folder there: both names lead to the same files. Without `-w`, the file would be saved inside the container and be gone after `docker compose down`. [Start, Check and Stop → On the robot alone](../../processing_units/robot-container/usage.md#on-the-robot-alone) explains `docker compose exec` and `/entrypoint.sh`.
 
 === "Native ROS"
 
@@ -88,11 +88,11 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 ## Run the tool
 
-**You need:** the recording, and a terminal that is in the recording's folder and has the diffbot workspace built and sourced:
+Choose where you want to analyze the recording. Follow that tab to open a shell with the diffbot workspace loaded and reach the bag's directory.
 
 === "Robot container"
 
-    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the bringup's container:
+    On the Raspberry Pi, in `~/diffbot/.docker/robot`, open a shell in the running bringup container. This command loads ROS and the workspace and opens `/home/ros/.ros`, where the [robot container recording step](#record-the-imu-at-rest) saved the bag by default. If you saved the recording in a subdirectory, change to that directory.
 
     ```console
     docker compose exec \
@@ -100,9 +100,14 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
       /entrypoint.sh bash
     ```
 
-    The shell starts in the recording's folder, with ROS and the workspace loaded. `exit` closes the shell.
+    ??? help "If the command below cannot find the tool"
+        1. Type `exit` to return to the Pi's host shell in `~/diffbot/.docker/robot`. If you want to keep the current image running, [copy the recording to your PC](#copy-the-recording-to-the-pc-if-needed), use the *Dev container on the PC* tab and stop here. To analyze the recording on the Pi, continue with step 2.
 
-    In an image that was built before the tool was added, `rosrun` doesn't find [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py). Then update the code and build the image again, with the two commands in the row "Update the code" of the command table in [Start, Check and Stop → All commands](../../processing_units/robot-container/usage.md#all-commands).
+        2. Update the Pi's clone with `git pull`. After the update succeeds, [check both Compose files](../../processing_units/robot-container/versions.md#before-you-choose-an-image). Check that your clone contains [`imu_noise_at_rest.py`]({{ imu_noise_src_url }}/diffbot_bringup/scripts/imu_noise_at_rest.py) and its [installation rule]({{ imu_noise_src_url }}/diffbot_bringup/CMakeLists.txt#L170-L174). If either is missing, skip steps 3 and 4. Copy the recording to the PC and use the *Dev container on the PC* tab.
+
+        3. If both are present, [rebuild on the Raspberry Pi](../../processing_units/robot-container/versions.md#on-the-raspberry-pi) and [switch to the local image](../../processing_units/robot-container/versions.md#start-your-own-build). The tool's presence in a published image hasn't been verified.
+
+        4. Wait for the bringup to run again. Repeat the `docker compose exec` command above, return to the bag's directory and retry the tool.
 
 === "Native ROS"
 
@@ -110,13 +115,13 @@ Git lists the copy as an untracked file of your clone. Delete the copy after the
 
 === "Dev container on the PC"
 
-    In a terminal of the dev container, change to the clone, into which the copy step fetched the recording, or to the subfolder of the clone that holds your recording:
+    In the dev container, change to the directory where you copied the recording. If you copied the bag to the root of your diffbot clone, use this command.
 
     ```console
     cd /home/ros/catkin_ws/src/diffbot
     ```
 
-Then run the tool, with the name of your recording in place of the example's:
+Run the tool in the bag's directory. Replace the example filename with yours.
 
 ```console
 rosrun diffbot_bringup \

@@ -174,12 +174,12 @@ The Teensy toolchain isn't in the image: PlatformIO downloads it into `/pio-core
 
 ### Your user ID, and the other containers
 
-The ID travels in four steps: the script takes `id -u`, Compose passes it to the build as `USER_UID`, the Dockerfile creates the user `pio` with it, and the container runs as that ID. Files that the build writes into your clone, such as `firmware.hex`, then belong to your user, not to root or another ID.
+The firmware build uses your numeric user and group IDs for [`pio`]({{ firmware_src_url }}/.docker/firmware/Dockerfile#L29-L34). By default, [`run.sh`]({{ firmware_src_url }}/.docker/firmware/run.sh#L31-L32) reads the IDs with `id -u` and `id -g`. [Compose]({{ firmware_src_url }}/.docker/firmware/compose.yaml#L22-L25) passes them to the build as `USER_UID` and `USER_GID` and runs the container with those IDs. Files the build writes into your clone, such as `firmware.hex`, then belong to your user.
 
-The other containers solve the same problem differently:
+The dev and robot containers also use numeric IDs to control access to files on the host.
 
-- **The [dev container](dev-container-internals.md)** creates its user `ros` with 1000, the usual ID of the first user on Linux. VS Code changes that user to your user and group IDs when it creates the container ([`updateRemoteUserUID`](https://containers.dev/implementors/json_reference/#-general-devcontainerjson-properties-), on by default on Linux). The firmware container runs without VS Code, so it gets your user and group IDs at build time instead.
-- **The [robot container](../processing_units/robot-container/index.md)** runs as `ros` with 1000 on the Raspberry Pi, the robot's first user. The planned published image ([diffbot#151](https://github.com/ros-mobile-robots/diffbot/pull/151)) is built once per architecture with the IDs 1000, not for each robot's user. [Setup](../processing_units/robot-container/setup.md#8-the-folder-for-logs) covers a robot whose first user has another ID.
+- **The [dev container](dev-container-internals.md):** the [image build]({{ robot_container_src_url }}/.devcontainer/noetic/Dockerfile#L40-L47) gives `ros` user and group IDs of 1000 by default. On Linux, with [`updateRemoteUserUID`](https://containers.dev/implementors/json_reference/#-general-devcontainerjson-properties-) enabled (the default), VS Code adjusts the IDs of `ros` to match the host user's IDs when creating the container.
+- **The [robot container](../processing_units/robot-container/index.md):** the [image build]({{ robot_container_src_url }}/.docker/robot/Dockerfile#L49-L56) gives `ros` user and group IDs of 1000 on both architectures. [Setup](../processing_units/robot-container/setup.md#8-the-folder-for-logs) covers a Raspberry Pi whose first user has another ID.
 
 ### In CI
 
