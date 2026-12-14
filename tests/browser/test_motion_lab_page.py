@@ -1153,7 +1153,7 @@ class TestExamples(MotionLabPageCase):
         page.select_option(ROBOT, 'diffbot')
         for opened in (True, False):
             if not opened:
-                page.press(f'{FIGURE} summary', 'Enter')
+                page.press(f'{FIGURE} .ix-settings > summary', 'Enter')
             for button, example in (('next', figures.EXAMPLES[1]),
                                     ('previous', figures.EXAMPLES[0])):
                 page.click(ARC_BUTTON)
@@ -1610,7 +1610,7 @@ class TestValues(MotionLabPageCase):
                                   text)
                 self.assertTrue(page.eval_on_selector(changes, VISIBLE_BOX))
                 self.assertEqual(page.eval_on_selector_all(changes, CUT_CELLS), [])
-                page.press(f'{FIGURE} summary', 'Enter')
+                page.press(f'{FIGURE} .ix-settings > summary', 'Enter')
                 self.assertEqual(page.inner_text(SETUP), 'Your values on DiffBot')
                 self.assertTrue(page.is_visible(CUSTOM))
 
