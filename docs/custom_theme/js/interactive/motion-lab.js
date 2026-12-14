@@ -299,9 +299,11 @@ function bindEnlargedView(root) {
     root.classList.remove('ix-wide');
     document.documentElement.classList.remove('ix-wide-open');
     enlarge.textContent = 'Enlarge';
-    // The keyboard's place: where it was if it can still be there, else the summary of the closed
-    // values, the Enlarge button, or Play. A control in a closed block or a hidden button can't
-    // take the focus, so the first one that takes it keeps it.
+    restoreFocus(focused);
+  }
+
+  function restoreFocus(focused) {
+    // A control hidden by the closed settings or a narrower window cannot take focus.
     const inClosedSettings = focused && !settings.open && settings.contains(focused);
     for (const element of [focused, inClosedSettings ? settings.querySelector('summary') : null, enlarge, find('.ix-play')]) {
       element?.focus();
@@ -338,6 +340,14 @@ function modelInputs(robot, command, settings) {
   };
 }
 
+function motionFromStart(start, end) {
+  return {
+    command: relativeMotion(start.command, end.command),
+    odometry: relativeMotion(start.odometry, end.odometry),
+    model: relativeMotion(start.frame, end.frame),
+  };
+}
+
 /** The drive of the current controls: its inputs, its poses over time, its motions and checks. */
 function computeDrive(inputs, kind, data) {
   const { command } = inputs, sizes = data.drawing;
@@ -350,12 +360,7 @@ function computeDrive(inputs, kind, data) {
   });
   const samples = [];
   for (let index = 0; index <= sizes.intervals; index++) samples.push(posesAt(command.duration * index / sizes.intervals));
-  const start = samples[0], end = samples[sizes.intervals];
-  const motion = {
-    command: relativeMotion(start.command, end.command),
-    odometry: relativeMotion(start.odometry, end.odometry),
-    model: relativeMotion(start.frame, end.frame),
-  };
+  const motion = motionFromStart(samples[0], samples[sizes.intervals]);
   const checks = predictChecks(data.checks[kind], motion.odometry, motion.model,
     data.modelLimits.roundingAllowance);
   return { kind, inputs, samples, motion, checks };
@@ -365,7 +370,7 @@ function computeDrive(inputs, kind, data) {
 
 function createDisplay(root, data) {
   const find = (selector) => root.querySelector(selector);
-  const findAll = (selector) => root.querySelectorAll(selector);
+  const findAll = (selector) => [...root.querySelectorAll(selector)];
   const plot = find('.ix-plot'), sizes = data.drawing;
   const svg = svgElement('svg', {
     class: 'ix-live-plot', role: 'img', 'aria-label': find('.ix-static title').textContent,
@@ -386,36 +391,45 @@ function createDisplay(root, data) {
   }
 
   // The text by the drawing, the time slider and the image description use the same sample.
-  function renderReadings(shownSample, atEnd) {
-    const { samples, inputs, kind } = drive, start = samples[0];
-    const command = relativeMotion(start.command, shownSample.command);
-    const odometry = relativeMotion(start.odometry, shownSample.odometry);
-    const model = relativeMotion(start.frame, shownSample.frame);
+  function renderSampleText(sample, atEnd) {
+    const motion = atEnd ? drive.motion : motionFromStart(drive.samples[0], sample);
     const formatSampleValue = (view, quantity) => atEnd ? formatEndValue(view, quantity)
-      : formatDecimal(motionQuantityValue(quantity, { odometry, model }[view]));
-    const straight = kind === 'forward';
+      : formatDecimal(motionQuantityValue(quantity, motion[view]));
+    const elapsed = sample.t.toFixed(2), duration = drive.inputs.command.duration.toFixed(2);
+    renderReadings(formatSampleValue);
+    renderTime(elapsed, duration, atEnd);
+    find('.ix-now').textContent = describeSample(motion, formatSampleValue, `At ${elapsed} s of ${duration} s, `);
+  }
+
+  function renderReadings(formatSampleValue) {
+    const straight = drive.kind === 'forward';
     const quantity = straight ? 'forward' : 'turned', unit = straight ? 'm' : 'rad';
     const readings = find('.ix-readings');
     const [label, odometryValue, trueValue] = readings.children;
     label.textContent = straight ? 'Forward' : 'Turned';
     odometryValue.textContent = ` · Odometry ${formatSampleValue('odometry', quantity)} ${unit}`;
     trueValue.textContent = ` · True pose ${formatSampleValue('model', quantity)} ${unit}`;
-    const elapsed = shownSample.t.toFixed(2), duration = inputs.command.duration.toFixed(2);
+  }
+
+  function renderTime(elapsed, duration, atEnd) {
     find('.ix-time').textContent = atEnd ? `t = ${duration} s, the end` : `t = ${elapsed} s of ${duration} s`;
-    find('.ix-scrub').setAttribute('aria-valuetext', `${elapsed} of ${duration} seconds. ${readings.textContent}`);
-    const timePrefix = `At ${elapsed} s of ${duration} s, `;
+    const readings = find('.ix-readings').textContent;
+    find('.ix-scrub').setAttribute('aria-valuetext', `${elapsed} of ${duration} seconds. ${readings}`);
+  }
+
+  function describeSample({ command, odometry, model }, formatSampleValue, timePrefix) {
     const descriptions = {
       forward: () => `${timePrefix}the commanded distance is ${formatDecimal(command.forward)} m. The odometry reports`
         + ` ${formatSampleValue('odometry', 'forward')} m and the robot in the model has travelled`
         + ` ${formatSampleValue('model', 'forward')} m.`,
       turn: () => `${timePrefix}the commanded angle is ${formatDecimal(command.turned)} rad.`
         + ` The odometry reports ${formatSampleValue('odometry', 'turned')} rad`
-        + ` and the robot in the model has turned ${formatSampleValue('model', 'turned')} rad. Its base_footprint is`
-        + ` ${formatSampleValue('model', 'distance')} m from its starting point.`,
+        + ` and the robot in the model has turned ${formatSampleValue('model', 'turned')} rad.`
+        + ` The origin of base_footprint is ${formatSampleValue('model', 'distance')} m from its start.`,
       arc: () => `${timePrefix}the command gives ${formatPlace(command)}. The odometry reports ${formatPlace(odometry)}.`
         + ` The model predicts ${formatPlace(model)}.`,
     };
-    find('.ix-now').textContent = descriptions[kind]();
+    return descriptions[drive.kind]();
   }
 
   // --- Render: the numbers next to the drawing -----------------------------------------------
@@ -449,7 +463,7 @@ function createDisplay(root, data) {
     }).join('');
   }
 
-  /** The check table, or the hint in its place for a drive that the test has no checks for. */
+  /** Render one row per check. renderDrive handles the hint for a command without checks. */
   function renderCheckTable({ checks }) {
     find('.ix-check-rows').innerHTML = checks.map((check) => {
       const result = check.passes ? '<span class="ix-pass">✔ passes</span>' : '<span class="ix-fail">✖ fails</span>';
@@ -460,19 +474,24 @@ function createDisplay(root, data) {
     }).join('');
   }
 
+  function failureDescriptions(checks) {
+    return checks.filter(check => !check.passes).map(check => check.view === 'agreement'
+      ? `${check.nameInSentence} (${formatDecimal(check.value, check.digits)} ${check.unit} apart)` : check.nameInSentence);
+  }
+
   function renderSummary({ kind, inputs, motion, checks }) {
     const { odometry, model } = motion;
     const viewSentences = {
       forward: () => `The odometry reports ${formatEndValue('odometry', 'forward')} m. `
         + `In the model, the robot drives ${formatEndValue('model', 'forward')} m. `,
       turn: () => `The odometry reports a turn of ${formatEndValue('odometry', 'turned')} rad. `
-        + `In the model, the robot turns ${formatEndValue('model', 'turned')} rad`
-        + ` and base_footprint ends ${formatEndValue('model', 'distance')} m from its start. `,
+        + `In the model, the robot turns ${formatEndValue('model', 'turned')} rad. `
+        + `The origin of base_footprint ends ${formatEndValue('model', 'distance')} m from its start. `,
       arc: () => `The odometry reports ${formatPlace(odometry)}. The model predicts ${formatPlace(model)}. `,
     };
-    let text = `At ${inputs.command.duration.toFixed(2)} s. ${inputs.robot.name}, ${inputs.command.text}. ${viewSentences[kind]()}`;
-    const failing = checks.filter((check) => !check.passes).map((check) => check.view === 'agreement'
-      ? `${check.nameInSentence} (${formatDecimal(check.value, check.digits)} ${check.unit} apart)` : check.nameInSentence);
+    const failing = failureDescriptions(checks);
+    let text = `${inputs.robot.name} at ${inputs.command.duration.toFixed(2)} s. `
+      + `The command was to ${inputs.command.text}. ${viewSentences[kind]()}`;
     text += checks.length ? `${checks.length - failing.length} of ${checks.length} checks pass.` : data.noChecks;
     // The failing checks' names are for screen readers: the check table shows them, and the box
     // keeps its size when other checks fail
@@ -488,7 +507,7 @@ function createDisplay(root, data) {
 
   /** Each slider's value next to its label, as the eye reads it and as a screen reader hears it. */
   function renderSliderOutputs(inputs, sliders) {
-    const sliderNumber = (name) => sliders[name].value;
+    const sliderValueText = (name) => sliders[name].value;
     const setSliderOutput = (name, shown, spoken) => {
       sliders[name].closest('.ix-control').querySelector('output').textContent = shown;
       sliders[name].setAttribute('aria-valuetext', spoken);
@@ -496,13 +515,13 @@ function createDisplay(root, data) {
     const formatMillimetres = (metres, digits) => (metres * 1000).toFixed(digits);
     const radius = formatMillimetres(inputs.configured.radius, 1), separation = formatMillimetres(inputs.configured.separation, 1);
     const contact = formatMillimetres(inputs.contactSeparation, 0);
-    setSliderOutput('radius_percent', `${sliderNumber('radius_percent')} % · ${radius} mm`, `${sliderNumber('radius_percent')} percent, ${radius} millimeters`);
-    setSliderOutput('separation_percent', `${sliderNumber('separation_percent')} % · ${separation} mm`,
-      `${sliderNumber('separation_percent')} percent, ${separation} millimeters`);
-    setSliderOutput('offset_mm', `${sliderNumber('offset_mm')} mm`, `${sliderNumber('offset_mm')} millimeters behind the axle`);
-    setSliderOutput('contact_percent', `${sliderNumber('contact_percent')} % · contacts ${contact} mm apart`,
-      `${sliderNumber('contact_percent')} percent, contacts ${contact} millimeters apart`);
-    setSliderOutput('tracking_percent', `${sliderNumber('tracking_percent')} %`, `${sliderNumber('tracking_percent')} percent of the commanded speed`);
+    setSliderOutput('radius_percent', `${sliderValueText('radius_percent')} % · ${radius} mm`, `${sliderValueText('radius_percent')} percent, ${radius} millimeters`);
+    setSliderOutput('separation_percent', `${sliderValueText('separation_percent')} % · ${separation} mm`,
+      `${sliderValueText('separation_percent')} percent, ${separation} millimeters`);
+    setSliderOutput('offset_mm', `${sliderValueText('offset_mm')} mm`, `${sliderValueText('offset_mm')} millimeters behind the axle`);
+    setSliderOutput('contact_percent', `${sliderValueText('contact_percent')} % · contacts ${contact} mm apart`,
+      `${sliderValueText('contact_percent')} percent, contacts ${contact} millimeters apart`);
+    setSliderOutput('tracking_percent', `${sliderValueText('tracking_percent')} %`, `${sliderValueText('tracking_percent')} percent of the commanded speed`);
   }
 
   // Keep the entry's space so that the drawing stays still when the offset changes.
@@ -512,19 +531,21 @@ function createDisplay(root, data) {
     entry.style.visibility = inputs.frameOffset === 0 ? 'hidden' : '';
   }
 
+  function resizeDrawing(width) {
+    scale = drawingScale(width, drive.samples, outlineReachMetres(drive.inputs, sizes), sizes);
+    svg.setAttribute('viewBox', `0 0 ${width} ${scale.height}`);
+    const spacing = gridStep(scale, sizes);
+    grid = gridGroup(scale, spacing);
+    find('.ix-gridnote').textContent = `Grid: ${Math.round(spacing * 100)} cm`;
+  }
+
   function renderSample(index) {
     const width = Math.max(sizes.minimumWidthPx, Math.round(plot.clientWidth));
     if (scale?.width === width && index === drawnIndex) return;
+    if (scale?.width !== width) resizeDrawing(width);
     drawnIndex = index;
-    if (scale?.width !== width) {
-      scale = drawingScale(width, drive.samples, outlineReachMetres(drive.inputs, sizes), sizes);
-      svg.setAttribute('viewBox', `0 0 ${width} ${scale.height}`);
-      const spacing = gridStep(scale, sizes);
-      grid = gridGroup(scale, spacing);
-      find('.ix-gridnote').textContent = `Grid: ${Math.round(spacing * 100)} cm`;
-    }
     drawSample(svg, grid, scale, drive, index, sizes);
-    renderReadings(drive.samples[index], index === sizes.intervals);
+    renderSampleText(drive.samples[index], index === sizes.intervals);
   }
 
   function renderDrive(prediction, sliders) {
@@ -596,6 +617,8 @@ function createSession(root, data) {
   const robot = find('.ix-robot-select'), scrub = find('.ix-scrub');
   const previous = find('.ix-previous'), next = find('.ix-next');
   const exampleReset = find('.ix-stepper .ix-reset'), robotReset = find('.ix-settings .ix-reset');
+  const disclosure = find('.ix-settings'), hint = find('.ix-hint');
+  const playHint = hint.textContent, releaseHint = 'Release the slider to finish with these values.';
   const sliders = Object.fromEntries(findAll('input[data-setting]').map(input => [input.dataset.setting, input]));
   const names = Object.keys(sliders);
   const nominal = Object.fromEntries(names.map(name => [name, Number(sliders[name].defaultValue)]));
@@ -608,7 +631,8 @@ function createSession(root, data) {
   const command = () => data.commands[kind];
   const completionKey = () => `${robot.value}:${example().key}:${kind}`;
   const atEnd = () => Number(scrub.value) === last;
-  const answered = () => !changes.length && completed.has(completionKey());
+  const driveName = () => ({ forward: 'straight drive', turn: 'turn', arc: 'arc' })[kind];
+  const answered = (differences = changes) => !pending.size && !differences.length && completed.has(completionKey());
   const stop = bindPlayback(root, data, command, seek);
 
   function applySettings(settings) {
@@ -616,28 +640,41 @@ function createSession(root, data) {
     for (const name of names) sliders[name].value = settings[name];
   }
 
-  function compareSettings(settings) {
-    const target = example().settings;
-    return names.filter(name => settings[name] !== target[name]).map(name => {
-      const input = sliders[name], unit = input.dataset.unit;
-      const label = input.closest('.ix-control').querySelector('label').textContent;
-      return `${label} ${input.value} ${unit} (the example: ${target[name]} ${unit})`;
-    });
+  function describeChange(name, value) {
+    const input = sliders[name], unit = input.dataset.unit;
+    const label = input.closest('.ix-control').querySelector('label').textContent;
+    return `${label} ${value} ${unit} (${example().settings[name]} ${unit} in the example)`;
   }
 
-  function renderQuestion(settings) {
-    const custom = changes.length > 0;
-    exampleReset.setAttribute('aria-disabled', String(!custom));
+  function compareSettings(settings) {
+    return names.filter(name => settings[name] !== example().settings[name])
+      .map(name => describeChange(name, settings[name]));
+  }
+
+  function renderResets(settings) {
+    exampleReset.setAttribute('aria-disabled', String(!changes.length));
     robotReset.setAttribute('aria-disabled', String(names.every(name => settings[name] === nominal[name])));
-    find('.ix-setup').textContent = `${custom ? 'Your values' : 'Example values'} on ${data.robots[robot.value].name}`;
+  }
+
+  function renderChangeList() {
     const list = find('.ix-changes');
-    list.hidden = !custom;
-    list.textContent = custom ? changes.join('. ') + '.' : '';
+    list.hidden = !changes.length;
+    list.textContent = changes.length ? changes.join('. ') + '.' : '';
+  }
+
+  function comparisonText() {
+    if (changes.length === 1) return changes[0];
+    const cue = disclosure.open ? 'Compare the values below the sliders'
+      : `Open ${disclosure.querySelector('summary').textContent} to compare`;
+    return `${changes.length} changes from example ${index + 1}. ${cue}`;
+  }
+
+  function renderQuestion() {
+    const custom = changes.length > 0;
+    find('.ix-setup').textContent = `${custom ? 'Your values' : 'Example values'} on ${data.robots[robot.value].name}`;
     const question = find('.ix-custom');
     question.hidden = !custom;
-    const comparison = changes.length === 1 ? changes[0] : `${changes.length} changes. See the list below the sliders`;
-    const driveName = { forward: 'straight drive', turn: 'turn', arc: 'arc' }[kind];
-    question.textContent = custom ? `${comparison}. How do the three views compare on this ${driveName}?` : '';
+    question.textContent = custom ? `${comparisonText()}. How do the three views compare on this ${driveName()}?` : '';
     selectPrompt(custom);
   }
 
@@ -655,17 +692,23 @@ function createSession(root, data) {
     if (!pending.size && !changes.length && atEnd()) completed.add(completionKey());
   }
 
+  function answerHtml() {
+    const selector = `.ix-current .ix-answer[data-drive="${kind}"]`;
+    const source = find(`${selector}[data-robot="${robot.value}"]`) || find(selector);
+    const context = `Example ${index + 1} on ${data.robots[robot.value].name}, ${driveName()}`;
+    return `<b>${context} at ${command().duration.toFixed(2)} s.</b> ${source.innerHTML}`;
+  }
+
   function renderOutcome() {
-    const show = answered(), results = show || (changes.length > 0 && atEnd());
+    const show = answered(), heldAtEnd = pending.size > 0 && atEnd();
+    // While a slider is held at the end, the numbers follow it. Only the answer waits for the release.
+    const results = show || heldAtEnd || (changes.length > 0 && atEnd());
     const answer = find('.ix-shown-answer');
     answer.hidden = !show;
-    answer.textContent = '';
-    if (show) {
-      const selector = `.ix-current .ix-answer[data-drive="${kind}"]`;
-      const source = find(`${selector}[data-robot="${robot.value}"]`) || find(selector);
-      answer.innerHTML = `<b>${data.robots[robot.value].name} at ${command().duration.toFixed(2)} s.</b> ${source.innerHTML}`;
-    }
-    find('.ix-hint').hidden = show || changes.length > 0;
+    answer.innerHTML = show ? answerHtml() : '';
+    hint.hidden = show || changes.length > 0;
+    hint.dataset.alternate = heldAtEnd ? playHint : releaseHint;
+    hint.firstElementChild.textContent = heldAtEnd ? releaseHint : playHint;
     find('.ix-summary').hidden = !results;
     for (const table of findAll('.ix-table')) {
       table.hidden = !results || (table.classList.contains('ix-checks') && !data.checks[kind].length);
@@ -684,6 +727,10 @@ function createSession(root, data) {
   function updateOutcome() {
     recordCompletion();
     renderOutcome();
+    updateAnnouncement();
+  }
+
+  function updateAnnouncement() {
     const region = find('.ix-announce'), message = announcement();
     if (message !== region.textContent) region.textContent = message;
   }
@@ -691,18 +738,14 @@ function createSession(root, data) {
   function seek(sample) {
     scrub.value = sample;
     display.renderSample(sample);
-    if (sample === last || (changes.length && !find('.ix-summary').hidden)) updateOutcome();
+    if (sample === last || pending.size || (changes.length && !find('.ix-summary').hidden)) updateOutcome();
   }
 
-  /** Only a new command or example opens at a remembered endpoint. Edits keep the clock. */
-  function refreshDrive(opening = false) {
-    const settings = readSettings();
-    changes = compareSettings(settings);
-    if (opening) {
-      scrub.value = answered() ? last : 0;
-      stop();
-    }
-    renderQuestion(settings);
+  function refreshDrive(settings = readSettings(), differences = compareSettings(settings)) {
+    changes = differences;
+    renderResets(settings);
+    renderChangeList();
+    renderQuestion();
     const inputs = modelInputs(data.robots[robot.value], command(), settings);
     display.renderDrive(computeDrive(inputs, kind, data), sliders);
     display.renderSample(Number(scrub.value));
@@ -714,7 +757,12 @@ function createSession(root, data) {
     for (const button of findAll('[data-command]')) {
       button.setAttribute('aria-pressed', String(button.dataset.command === kind));
     }
-    refreshDrive(true);
+    // Only opening a command or example moves to a remembered endpoint.
+    const settings = readSettings();
+    const differences = compareSettings(settings);
+    scrub.value = answered(differences) ? last : 0;
+    stop();
+    refreshDrive(settings, differences);
   }
 
   function openExample(position) {
@@ -743,6 +791,11 @@ function createSession(root, data) {
   }
 
   function bindSettings() {
+    disclosure.addEventListener('toggle', () => {
+      if (changes.length < 2) return;
+      renderQuestion();
+      updateAnnouncement();
+    });
     for (const input of Object.values(sliders)) {
       let beforeDrag;
       input.addEventListener('pointerdown', () => { beforeDrag = input.value; });

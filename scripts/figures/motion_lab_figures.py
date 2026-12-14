@@ -13,7 +13,7 @@ needs:
 The diffbot repository at SOURCE_COMMIT gives wheel_radius and wheel_separation in
 diffbot_control/config/<robot>/geometry.yaml and the commands and tolerances in
 diffbot_gazebo/test/test_drive.py. Wheel width is length in each robot's front_wheel.yaml.
-diffbot_dev.repos pins remo_description to the release at REMO_DESCRIPTION_COMMIT.
+diffbot_dev.repos pins remo_description to d966e189eab1c6e9b8844d9ddacff874755cea10.
 The arc is the figure's own drive. test_drive.py drives no arc, so the arc has no checks.
 Update the values here when they change there, and run from the repository root:
 
@@ -31,7 +31,6 @@ from pathlib import Path
 from typing import Dict
 from typing import FrozenSet
 from typing import List
-from typing import Literal
 from typing import NamedTuple
 from typing import Optional
 from typing import Sequence
@@ -45,11 +44,6 @@ INCLUDE = ROOT / 'includes' / 'motion-lab.html'
 
 SOURCE_COMMIT = 'f5f282eed7b6a2b146d40c7d5fd641b8a339a77d'
 SOURCE_URL = f'https://github.com/ros-mobile-robots/diffbot/blob/{SOURCE_COMMIT}'
-
-REMO_DESCRIPTION_COMMIT = 'd966e189eab1c6e9b8844d9ddacff874755cea10'
-REMO_DESCRIPTION_URL = (
-    f'https://github.com/ros-mobile-robots/remo_description/blob/{REMO_DESCRIPTION_COMMIT}'
-)
 
 # Approximate the path as straight below this angular speed (rad/s). This also avoids dividing
 # by zero when computing the circle radius.
@@ -599,8 +593,9 @@ EXAMPLES = (
             ),
             answer=(
                 'The odometry reports {odometry_forward} m. The robot drives {model_forward} m.'
-                ' The oversized radius makes the controller ask for too few wheel turns.'
-                ' The odometry uses the same radius, so each turn counts for too much distance.'
+                ' The controller asks for too few wheel revolutions because the configured radius'
+                ' is too large. Odometry uses that same radius and assigns too much distance to'
+                ' each revolution.'
                 ' Only the check that compares the distances fails.'
             ),
         ),
@@ -640,8 +635,8 @@ EXAMPLES = (
             answer=(
                 'No. The odometry reports {odometry_turned} rad, and the robot turns'
                 ' {model_turned} rad. The two differ by {gap_turned} rad, within the'
-                ' {agreement_tolerance} rad limit. In the ideal drive, the agreement check'
-                ' passes with a separation error of {passing_error} % and fails at'
+                " {agreement_tolerance} rad limit. With the other settings at the robot's values,"
+                ' the angle comparison passes at {passing_error} % separation error and fails at'
                 ' {failing_error} %.'
             ),
         ),
@@ -652,8 +647,8 @@ EXAMPLES = (
             ),
             answer=(
                 'All checks pass. Both wheels roll the same distance on this straight drive.'
-                ' Changing their configured separation leaves the forward distance at'
-                ' {model_forward} m in both views.'
+                ' Changing the separation leaves both the odometry and the predicted forward'
+                ' distance at {model_forward} m.'
             ),
         ),
         arc_prompt=Prompt(
@@ -675,9 +670,9 @@ EXAMPLES = (
         settings=Settings(offset_mm=20),
         primary_prompt=Prompt(
             question=(
-                '<b>What if <code>base_footprint</code> were {offset_cm} cm behind the axle?</b>'
-                ' The robot is told to {command}. Does <code>base_footprint</code> stay where it'
-                ' was?'
+                '<b>Suppose the origin of <code>base_footprint</code> is {offset_cm} cm'
+                ' behind the axle.</b>'
+                ' The robot is told to {command}. Does that point stay in place?'
             ),
             answer=(
                 'No. The axle midpoint stays in place, but the frame origin follows an arc and'
@@ -688,27 +683,27 @@ EXAMPLES = (
         ),
         other_prompt=Prompt(
             question=(
-                '<b>What if <code>base_footprint</code> were {offset_cm} cm behind the axle?</b>'
+                '<b>Suppose the origin of <code>base_footprint</code> is {offset_cm} cm'
+                ' behind the axle.</b>'
                 " When the robot is told to {command}, does that point travel as far as the axle's"
                 ' midpoint?'
             ),
             answer=(
-                "Yes. The robot's heading stays constant, so the axle's midpoint and"
-                ' <code>base_footprint</code> both move forward {model_forward} m. All checks'
-                ' pass.'
+                "Yes. The robot's heading stays constant, so the axle midpoint and the frame"
+                ' origin both move forward {model_forward} m. All checks pass.'
             ),
         ),
         arc_prompt=Prompt(
             question=(
-                '<b>Suppose <code>base_footprint</code> lies {offset_cm} cm behind the axle.</b>'
-                ' The command is to {command}. Does the frame follow the commanded arc?'
+                '<b>Suppose the origin of <code>base_footprint</code> is {offset_cm} cm'
+                ' behind the axle.</b>'
+                ' The command is to {command}. Does that point follow the commanded arc?'
             ),
             answer=(
-                "No. The axle's midpoint starts {offset_cm} cm ahead of the command marker."
-                ' It follows an arc of the same shape from that starting point. The origin of'
-                " <code>base_footprint</code> moves around the same center as the axle's midpoint,"
-                ' on a slightly larger circle. The frame ends {gap_position_cm} cm from the'
-                ' position the odometry reports. Both views show a turn of {model_turned} rad.'
+                'No. The axle midpoint starts {offset_cm} cm ahead of the cross and follows a'
+                ' copy of the commanded arc from there. The dot turns about the same center as'
+                ' the midpoint, on a slightly larger circle. It ends {gap_position_cm} cm from'
+                ' the ring. Both angles are {model_turned} rad.'
             ),
         ),
     ),
@@ -722,7 +717,7 @@ EXAMPLES = (
                 ' told to {command}. How far does the robot turn?'
             ),
             answer=(
-                'The robot turns {model_turned} rad, {less_percent} % less than commanded.'
+                'The robot turns {model_turned} rad, about {less_percent} % less than commanded.'
                 ' The contact points are {contact_separation} m apart instead of {separation} m,'
                 ' so the same wheel motion turns the robot less. The odometry still reports'
                 ' {odometry_turned} rad and the agreement check fails.'
@@ -784,15 +779,16 @@ EXAMPLES = (
             ),
             answer=(
                 'Yes. The robot covers {tracking} % of the arc. It turns {model_turned} rad'
-                ' instead of {command_turned} rad. The odometry counts the wheel turns and'
-                ' reports the same pose.'
+                ' instead of {command_turned} rad. Odometry counts the wheel revolutions, so'
+                ' the ring follows the dot through the same {tracking} % of the commanded arc.'
             ),
         ),
     ),
 )
 # Only the static examples belong in the search index.
-LIVE = 'data-live hidden data-search-exclude="true"'
-HINT_TEXT = 'To see the answer, let the drive finish or move the time slider to the end.'
+EXCLUDE = 'data-search-exclude="true"'
+LIVE = f'data-live hidden {EXCLUDE}'
+HINT_TEXT = 'To reveal the answer, play to the end or move the time slider there.'
 # In the place of the check table, while the figure shows a drive that the test doesn't have
 NO_CHECKS_HINT = (
     'The simulation test drives straight and turns in place. The arc has no test checks.'
@@ -1234,7 +1230,7 @@ def static_drawing() -> StaticDrawing:
         static_drive_svg(drive, inputs, scale, step),
         grid_note=f'Grid: {round(step * 100)} cm',
         time_note=f't = {COMMANDS[example.command].duration:.2f} s, the end',
-        example_note=f"The first example at its drive's end: {robot.name}, {changes}",
+        example_note=f'Example 1 at the end of the drive · {robot.name} · {changes}',
         views=frozenset(views),
     )
 
@@ -1292,8 +1288,11 @@ LEGEND = (
 )
 
 
-# The units of the sliders' values: a percentage or millimetres
-SliderUnit = Literal['%', 'mm']
+class SliderUnit(StrEnum):
+    """The units of the sliders' values."""
+
+    PERCENT = '%'
+    MILLIMETRES = 'mm'
 
 
 class Setting(StrEnum):
@@ -1331,12 +1330,12 @@ class Slider(NamedTuple):
 
 CONFIGURATION_SLIDERS = (
     Slider(
-        Setting.RADIUS, '%', 80, 120, 1, 'Configured wheel radius',
+        Setting.RADIUS, SliderUnit.PERCENT, 80, 120, 1, 'Configured wheel radius',
         "At {default} %, <code>wheel_radius</code> matches the robot's wheel radius.",
         "{default} %: the robot's own radius",
     ),
     Slider(
-        Setting.SEPARATION, '%', 80, 120, 1, 'Configured wheel separation',
+        Setting.SEPARATION, SliderUnit.PERCENT, 80, 120, 1, 'Configured wheel separation',
         'At {default} %, <code>wheel_separation</code> matches the distance between the'
         ' wheel centers.',
         "{default} %: the robot's own separation",
@@ -1344,20 +1343,21 @@ CONFIGURATION_SLIDERS = (
 )
 WHAT_IF_SLIDERS = (
     Slider(
-        Setting.OFFSET, 'mm', 0, 60, 1, '<code>base_footprint</code> behind the axle',
-        'Both robots use {default} mm. Try moving the reported point behind the axle.'
-        ' The odometry still tracks the axle midpoint.',
-        "{default} mm: at the axle's midpoint, as on DiffBot and Remo",
+        Setting.OFFSET, SliderUnit.MILLIMETRES, 0, 60, 1,
+        '<code>base_footprint</code> behind the axle',
+        'In the figure both robots start with the tracked point at the axle midpoint.'
+        ' Move the point behind the axle. Odometry still tracks the midpoint.',
+        '{default} mm: at the axle midpoint',
     ),
     Slider(
-        Setting.CONTACT, '%', 0, 100, 5, 'Where the wheels push on the ground',
-        'At {lowest} % the contacts lie under the wheel centers. At {highest} % each moves'
-        ' out by half a wheel width. The contacts are then one wheel width farther apart,'
-        ' but the wheels stay put.',
+        Setting.CONTACT, SliderUnit.PERCENT, 0, 100, 5, 'Where the wheels push on the ground',
+        'At {lowest} % each wheel pushes directly under its center. At {highest} % each'
+        ' pushes at its outer edge. The contacts are then one wheel width farther apart.'
+        ' The wheels stay put.',
         "{lowest} %: the wheels' middle · {highest} %: their outer edges",
     ),
     Slider(
-        Setting.TRACKING, '%', 70, 110, 1, 'Wheel speed reached',
+        Setting.TRACKING, SliderUnit.PERCENT, 70, 110, 1, 'Wheel speed reached',
         'Both wheels keep this percentage of their commanded speeds from the start.'
         ' Above {default} % the wheels run faster than commanded.',
         '{default} %: the commanded speed',
@@ -1470,13 +1470,14 @@ def legend_html(drawing: StaticDrawing) -> str:
         f'{legend_glyph_svg(entry)}{entry.text}</li>'
         for entry in LEGEND
     )
-    return f'<ul class="ix-legend">{entries}</ul>'
+    return f'<ul class="ix-legend" {EXCLUDE}>{entries}</ul>'
 
 
-def example_item_html(example: Example, prompts: Dict[CommandKind, CommandPrompt]) -> str:
+def example_item_html(example: Example) -> str:
     """Show the opening question and answer on paper and keep the other texts for the controls."""
     parts = [f'<li data-example-item="{example.key.value}">']
-    for kind, prompt in prompts.items():
+    for kind in example_drive_kinds(example):
+        prompt = command_prompt(example, kind)
         live = '' if kind is example.command else f' {LIVE}'
         parts.append(f'<span class="ix-question" data-drive="{kind.value}"{live}>'
                      f'{prompt.question}</span> ')
@@ -1491,17 +1492,15 @@ def example_item_html(example: Example, prompts: Dict[CommandKind, CommandPrompt
 def steps_html() -> str:
     """Return the introduction, the stepper and the examples' questions and answers."""
     robot = ROBOTS[EXAMPLE_ROBOT].name
-    examples = ''.join(example_item_html(example, {
-        kind: command_prompt(example, kind) for kind in example_drive_kinds(example)
-    }) for example in EXAMPLES)
+    examples = ''.join(example_item_html(example) for example in EXAMPLES)
     return ''.join([
         '<div class="ix-steps">',
-        f'<p class="ix-static-only">The drawing and all the examples show {robot} with wheels'
-        ' that roll without slipping. Compare the ring and dot with the two distances in the'
-        ' first answer.</p>',
-        f'<p {LIVE}>Each example changes one setting. Previous and Next load the new example’s'
-        ' values and command on the same robot. Printing shows the original'
-        f' {robot} examples.</p>',
+        f'<p class="ix-static-only" {EXCLUDE}>The drawing shows {robot} at the end of example'
+        ' 1. Compare the ring and dot with the distances in the first answer. All'
+        f' {len(EXAMPLES)} examples assume the wheels roll without slipping.</p>',
+        f'<p {LIVE}>Each example changes one setting. <b>Previous</b> and <b>Next</b> load the'
+        ' example’s settings and command and keep the selected robot. Printing shows the'
+        f' {len(EXAMPLES)} {robot} examples.</p>',
         f'<div class="ix-stepper" {LIVE}><button type="button" class="ix-previous">Previous'
         '</button><span class="ix-step-count"></span><button type="button" class="ix-next">'
         'Next</button><button type="button" class="ix-reset">Reset to the example</button>'
@@ -1536,12 +1535,14 @@ def plot_html(drawing: StaticDrawing) -> str:
     screen readers: what the drawing shows at the play bar's time.
     """
     return '\n'.join([
-        f'<div class="ix-plot" style="aspect-ratio: 1 / {DRAWING.aspect}">{drawing.svg}</div>',
+        f'<div class="ix-plot" {EXCLUDE} style="aspect-ratio: 1 / {DRAWING.aspect}">'
+        f'{drawing.svg}</div>',
         f'<p class="ix-now ix-sr" id="motion-lab-now" {LIVE}></p>',
-        f'<p class="ix-plotnote"><span class="ix-static-only">{drawing.grid_note}</span><span'
-        f' class="ix-static-only">{drawing.example_note}</span><span'
-        f' class="ix-static-only">{drawing.time_note}</span><span class="ix-gridnote"'
-        f' {LIVE}></span><span class="ix-time" {LIVE}></span></p>',
+        f'<p class="ix-plotnote" {EXCLUDE}>'
+        f'<span class="ix-static-only">{drawing.grid_note}</span> '
+        f'<span class="ix-static-only">{drawing.example_note}</span> '
+        f'<span class="ix-static-only">{drawing.time_note}</span>'
+        f'<span class="ix-gridnote" {LIVE}></span><span class="ix-time" {LIVE}></span></p>',
         f'<p class="ix-readings" {LIVE}><b></b><span></span><span></span></p>',
         f'<div class="ix-playbar" {LIVE}><button type="button"'
         ' class="ix-play">Play</button><input type="range" class="ix-scrub" min="0"'
@@ -1553,7 +1554,7 @@ def results_html() -> str:
     """Put the end results below the controls."""
     return (
         f'<div class="ix-results" {LIVE}>'
-        f'<p class="ix-hint">{HINT_TEXT}</p>'
+        f'<p class="ix-hint"><span>{HINT_TEXT}</span></p>'
         '<p class="ix-shown-answer"></p><p class="ix-summary"></p></div>'
     )
 
@@ -1625,25 +1626,20 @@ def settings_html() -> str:
 def caption_html() -> str:
     """Return the figure's caption: what the drawing shows, and what the figure computes."""
     return (
-        '<figcaption><p>Follow the cross for the command and the ring for the odometry.'
-        ' The dot marks the origin of <code>base_footprint</code>, the ground frame in the'
-        ' ideal drive.</p>'
-        f'<p {LIVE}>When the dot is behind the axle, a diamond marks the axle midpoint.</p>'
-        '<p>Compare the controller’s wheel settings (dashed outline) with the robot’s own'
-        ' dimensions (solid outline). At the faint starting outline, forward points right'
-        ' and left points up.</p>'
-        f'<p {LIVE}>On turns, compare the arrows even when the markers overlap.</p>'
-        '<details><summary>Check limits and wheel widths</summary>'
+        f'<figcaption {EXCLUDE}><p>The cross marks the command and the ring marks odometry.'
+        " The dot marks the origin of <code>base_footprint</code>, the robot's ground"
+        ' reference frame.</p>'
+        f'<p {LIVE}>When the dot is behind the axle, the diamond marks the axle midpoint.</p>'
+        "<p>The dashed outline uses the controller's wheel settings. The solid one uses the"
+        " robot's dimensions. At the faint starting outline, forward points right and left"
+        ' points up.</p>'
+        f'<p {LIVE}>For turns, compare the arrows.</p>'
+        '<details><summary>Check limits</summary>'
         '<p class="ix-model-note">To allow for rounding in the calculation, the figure'
         f' adds {ROUNDING_ALLOWANCE:.9f} m or {ROUNDING_ALLOWANCE:.9f} rad to each tolerance.'
         ' The simulation test uses the stated tolerances alone. See the'
         f' <a href="{SOURCE_URL}/diffbot_gazebo/test/test_drive.py#L186-L223">checks in'
-        ' <code>test_drive.py</code></a>.</p>'
-        '<p class="ix-model-note">The wheel width comes from <code>length</code> in'
-        f' <a href="{SOURCE_URL}/diffbot_description/config/diffbot/front_wheel.yaml#L3">'
-        "DiffBot's <code>front_wheel.yaml</code></a> and"
-        f' <a href="{REMO_DESCRIPTION_URL}/config/remo/front_wheel.yaml#L3">'
-        "Remo's <code>front_wheel.yaml</code></a>.</p></details></figcaption>"
+        ' <code>test_drive.py</code></a>.</p></details></figcaption>'
     )
 
 
@@ -1661,7 +1657,11 @@ def motion_lab_include_html() -> str:
             (':where(.ix .ix-path, .ix .ix-cross, .ix .ix-ring, .ix .ix-robot line,'
              ' .ix .ix-wheel)', 'fill:none;stroke:currentColor'),
             (':where(.ix .ix-dot, .ix .ix-head)', 'fill:currentColor'),
-            (':where(.ix .ix-odometry .ix-wheel)', 'stroke-dasharray:5 3'),
+            (':where(.ix .ix-grid line)', 'stroke:var(--md-default-fg-color--lightest,#8884)'),
+            (':where(.ix .ix-path.ix-model)', 'stroke-width:4'),
+            (':where(.ix .ix-path.ix-odometry)', 'stroke:gray;stroke-width:2'),
+            (':where(.ix .ix-path.ix-command)', 'stroke-dasharray:5 4'),
+            (':where(.ix .ix-odometry .ix-wheel, .ix .ix-odometry line)', 'stroke-dasharray:5 3'),
             (':where(.ix .ix-start)', 'opacity:.45'),
         ]),
         f'<script type="application/json" class="ix-data">{data}</script>',

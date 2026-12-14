@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
 sys.path.insert(0, str(ROOT / 'tests'))
 
 from figure_script_runs import run_with_an_ascii_locale  # noqa: E402
+from figure_styles import elements_in  # noqa: E402
 import interactive_figures_figures as figures  # noqa: E402
 import motion_lab_figures  # noqa: E402
 
@@ -34,8 +35,8 @@ TEST_FILES = {
     'Unit tests': ROOT / 'tests' / 'test_motion_lab_figures.py',
     'Browser tests': ROOT / 'tests' / 'browser' / 'test_motion_lab_page.py',
 }
-TEST_TOTALS = re.compile(r'The figure has (\d+) tests across both suites\. '
-                         r'There are (\d+) unit tests and (\d+) browser tests\.')
+TEST_TOTALS = re.compile(r'The motion figure has (\d+) tests, (\d+) unit tests and '
+                         r'(\d+) browser tests\.')
 
 
 class Arrow(NamedTuple):
@@ -200,7 +201,10 @@ class TestNamedFiles(unittest.TestCase):
                       self.read_part_source(figures.PAGE).splitlines())
 
     def test_the_include_marks_the_interactive_figure(self) -> None:
-        self.assertIn(MARKER, self.read_part_source(figures.FIGURE_INCLUDE))
+        include = self.read_part_source(figures.FIGURE_INCLUDE)
+        markers = [tag.attributes.get('data-ix') for tag in elements_in(include)
+                   if tag.name == 'figure']
+        self.assertEqual(markers, ['motion-lab'])
 
 
 class TestPage(unittest.TestCase):
