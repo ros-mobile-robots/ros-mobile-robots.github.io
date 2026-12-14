@@ -251,7 +251,7 @@ function buildLayers(model, data) {
   for (const link of Object.values(model.links)) {
     const selectionParts = [];
     linkParts.set(link.name, selectionParts);
-    addShapes(link, data.motorOffsets[link.name] ?? 0, content, selectionParts);
+    addShapes(link, data.visualOffsets[link.name] ?? 0, content, selectionParts);
     const size = data.links[link.name].box;
     if (size) addInertia(link, size, content, selectionParts);
     const axes = new THREE.AxesHelper(AXIS_LENGTH);
@@ -375,6 +375,8 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   // --- Selection -----------------------------------------------------------------------------
   function updateSelection() {
     const link = state.selected && model.links[state.selected];
+    const explainCaster = state.layers.size > 1 || data.casterLinks.includes(state.selected);
+    find('.ix-caster-note').hidden = !state.layers.has('visual') || !explainCaster;
     selectionBox.visible = false;
     label.hidden = true;
     for (const marker of axisLabels) marker.hidden = true;
@@ -417,8 +419,12 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function placeLabels() {
     const link = state.selected && model.links[state.selected];
     if (!link || label.hidden) return;
-    const origin = project(link.getWorldPosition(new THREE.Vector3()));
-    if (state.layers.has('frames')) {
+    // The caster mesh can sit entirely behind its frame. Keep the name by the selection.
+    const showFrames = state.layers.has('frames');
+    const followCaster = !showFrames && state.layers.has('visual') && data.casterLinks.includes(link.name);
+    const point = new THREE.Vector3();
+    const origin = project(followCaster ? selectionBox.box.getCenter(point) : link.getWorldPosition(point));
+    if (showFrames) {
       // Keep the link name clear of the three moving labels around the origin.
       label.style.left = label.style.top = '4px';
       placeAxisLabels(link, origin);

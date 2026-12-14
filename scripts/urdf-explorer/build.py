@@ -1,8 +1,9 @@
 """Build the data of the URDF explorer on docs/robot-description.md.
 
 The explorer takes DiffBot's links, joints, collisions and inertias from the expanded
-URDF. It displays the plate drawn by robot05.py and six glTF parts. Only the motor
-visual origins need an adjustment to put the shafts on the wheel axes.
+URDF. It displays the plate drawn by robot05.py and six glTF parts. The explorer
+aligns the motor shafts with the drive hubs and the caster with the plate's rear
+holes by shifting only the visual shapes.
 
 Run from the repository root with two local clones containing the pinned commits
 (pip install -r scripts/urdf-explorer/requirements.txt):
@@ -66,6 +67,8 @@ PACKAGE = 'diffbot_description'
 XACRO = 'urdf/diffbot.urdf.xacro'
 URDF = 'diffbot.urdf'
 WHEEL_JOINTS = ('front_left_wheel_joint', 'front_right_wheel_joint')
+CASTER_PIVOT = 'rear_caster_rotation_link'
+CASTER_LINKS = ('rear_caster_base_link', CASTER_PIVOT, 'rear_caster_wheel_link')
 MODELS_REPOSITORY = 'robot_component_models'
 MODELS_COMMIT = 'ac25dce362923c3929c814120a4122fcad6a13a4'
 PACKAGE_VERSION = '1.1.0'
@@ -242,10 +245,14 @@ class PreparedRobot(NamedTuple):
     links: List[Link]
     axle_midpoint: Vector
     base_height: float
-    caster_distance_mm: float
     motor_inset_mm: float
-    motor_offsets: Dict[str, float]
+    visual_offsets: Dict[str, float]
     plate: dict[str, object]
+
+    @property
+    def caster_shift_mm(self) -> int:
+        """Round the rearward shift to 5 mm because the drawing estimates the axle position."""
+        return 5 * round(-self.visual_offsets[CASTER_PIVOT] * 1000 / 5)
 
 
 def git_bytes(repository: Path, spec: str) -> bytes:
@@ -442,16 +449,21 @@ def origin_xyz(element: ET.Element) -> Vector:
     return Vector(*map(float, xyz.split()))
 
 
-def motor_offsets(joints: Dict[str, ET.Element]) -> Dict[str, float]:
-    """Align the DG01D-E shafts with the drive hubs, in metres along each motor link's x."""
-    offsets = {}
+def visual_offsets(joints: Dict[str, ET.Element], axle_x: float) -> Dict[str, float]:
+    """Align the caster and motors in metres along each link's local x axis."""
+    # The four spacers center on the swivel axis, 1 mm behind the base mesh origin
+    # (provenance/swivel_caster_30mm.md). All three caster links face forward at rest.
+    hole_center_mm = robot05.CASTER_REAR + robot05.CASTER_PITCH / 2
+    target_x = axle_x - (robot05.AXLE - hole_center_mm) / 1000
+    pivot_x = origin_xyz(joints[CASTER_PIVOT]).x
+    offsets = {name: target_x - pivot_x for name in CASTER_LINKS}
     # On the right the joint's pitch reverses link x. The visual's yaw reverses
     # mesh x again, so the shaft is forward of the mesh origin on both sides.
     for side, direction in [('left', 1), ('right', -1)]:
         motor = f'{side}_motor'
         joint_x = origin_xyz(joints[motor]).x
-        axle_x = origin_xyz(joints[f'front_{side}_wheel']).x
-        offsets[motor] = direction * (axle_x - joint_x - robot05.SHAFT_X / 1000)
+        hub_x = origin_xyz(joints[f'front_{side}_wheel']).x
+        offsets[motor] = direction * (hub_x - joint_x - robot05.SHAFT_X / 1000)
     return offsets
 
 
@@ -471,16 +483,14 @@ def prepare_robot(urdf: str) -> PreparedRobot:
     top_z = origin_xyz(chassis).z + height / 2
     axle_x = origin_xyz(joints[SELECTED_WHEEL]).x
     plate = robot05.plate(axle_x * 1000, top_z * 1000)
-    pivot_x = origin_xyz(joints['rear_caster_rotation_link']).x
     # Use the midpoint of the gap as a reference, assuming equal bracket thicknesses.
     # Only the face spacings were measured. The motor joint comes from the URDF.
     bracket_midpoint_mm = (robot05.INNER_FACE + robot05.OUTER_FACE) / 2
     motor_y_mm = origin_xyz(joints['left_motor']).y * 1000
     return PreparedRobot(
         urdf=urdf, visuals=visuals, links=links, axle_midpoint=axle_midpoint(joints),
-        base_height=base.z, caster_distance_mm=(axle_x - pivot_x) * 1000,
-        motor_inset_mm=bracket_midpoint_mm - motor_y_mm,
-        motor_offsets=motor_offsets(joints), plate=plate,
+        base_height=base.z, motor_inset_mm=bracket_midpoint_mm - motor_y_mm,
+        visual_offsets=visual_offsets(joints, axle_x), plate=plate,
     )
 
 
@@ -561,15 +571,11 @@ def model_notes(prepared: PreparedRobot) -> str:
     caster = f'{package}/config/diffbot/caster_wheel.yaml'
     motor = f'{package}/urdf/include/common_macros.urdf.xacro#L126-L127'
     height = millimetres(prepared.axle_midpoint.z)
-    # Round to the nearest 5 mm because the axle position on the plate is estimated.
-    hole_distance = robot05.AXLE - robot05.CASTER_REAR - robot05.CASTER_PITCH / 2
-    holes_mm = 5 * round(hole_distance / 5)
-    description_mm = 5 * round(prepared.caster_distance_mm / 5)
     return (
         '<p class="ix-model-note"><b>Robot description:</b> '
         f'<a href="{GITHUB}/diffbot/tree/{DIFFBOT_COMMIT}">DiffBot at '
         f'<code>{DIFFBOT_COMMIT[:7]}</code></a> supplies the frames, joints, collision shapes, '
-        'masses, centers of mass and moments of inertia. The explorer moves the wheels '
+        'masses, centers of mass and moments of inertia. The explorer turns the drive wheels '
         'without simulating forces.</p>\n'
         '<p class="ix-model-note"><b>Display models:</b> The wheels, swivel caster, laser '
         f'scanner and <a href="{provenance}/dg01d_e_gearmotor.md#the-robots-motor-joints">'
@@ -584,9 +590,10 @@ def model_notes(prepared: PreparedRobot) -> str:
         'dimensions measured on the robot and the '
         '<a href="../components/#robot-base">Joy-IT robot05 kit photo</a>. '
         'The drawing estimates the front curve, obscured holes and parts of the brackets. '
-        f'The <a href="{caster}">caster pivot</a> in the URDF is about {description_mm} mm '
-        'behind the drive axle, and the four mounting holes on the robot are centered '
-        f'about {holes_mm} mm behind the axle. '
+        f'The view lines up the <a href="{provenance}/swivel_caster_30mm.md#frames">'
+        'caster’s four spacers</a> with the holes at the rear of the plate. '
+        f'The URDF puts the <a href="{caster}">caster pivot</a> about '
+        f'{prepared.caster_shift_mm} mm farther forward. '
         f'In the explorer, each <a href="{motor}">motor</a> sits about '
         f'{round(prepared.motor_inset_mm)} mm inward from the midpoint between its brackets '
         'and overlaps its inner bracket.</p>\n'
@@ -616,7 +623,8 @@ def explorer_figure(prepared: PreparedRobot, size: int) -> str:
         'urdf': URDF,
         'wheelJoints': WHEEL_JOINTS,
         'visuals': {uri: posixpath.basename(file) for uri, file in prepared.visuals.items()},
-        'motorOffsets': prepared.motor_offsets,
+        'visualOffsets': prepared.visual_offsets,
+        'casterLinks': CASTER_LINKS,
         'links': link_data(prepared.links),
         'cameraTarget': CAMERA_TARGET,
         'views': [
@@ -652,7 +660,8 @@ def explorer_figure(prepared: PreparedRobot, size: int) -> str:
         '<!-- Generated by scripts/urdf-explorer/build.py -->',
         '<figure class="ix ix-urdf" data-ix="urdf-explorer">',
         '<figcaption><span class="ix-static-only">The fixed picture shows DiffBot from the '
-        'front left.</span><span class="ix-view-hint" data-live hidden>Drag sideways to turn '
+        'front left, with the caster under the rear mounting holes.</span>'
+        '<span class="ix-view-hint" data-live hidden>Drag sideways to turn '
         'the view. Pinch or hold Ctrl and scroll to zoom.</span></figcaption>',
         '<script type="application/json" class="ix-data">'
         f'{json.dumps(data, separators=(",", ":"))}</script>',
@@ -660,7 +669,8 @@ def explorer_figure(prepared: PreparedRobot, size: int) -> str:
         '<div class="ix-view3d">',
         f'<img class="ix-poster ix-static off-glb" src="{DATA_URL}/poster-diffbot.webp" '
         'width="1200" height="800" alt="DiffBot from the front left with a laser scanner '
-        'above a clear plate, blue motors, two drive wheels and a rear caster" loading="lazy">',
+        'above a clear plate, blue motors, two drive wheels and a caster under the four '
+        'rear mounting holes" loading="lazy">',
         '<div class="ix-view3d-start" data-live hidden>'
         '<button type="button" class="ix-open">Open the 3D view</button>'
         '<small class="ix-download" title="Estimated download for the viewer scripts '
@@ -676,6 +686,9 @@ def explorer_figure(prepared: PreparedRobot, size: int) -> str:
         f'<div class="ix-step-texts">{texts}'
         f'<p class="ix-derived" data-step-text="{Layer.FRAMES}" hidden>'
         f'{axle_text(prepared)}</p></div>',
+        '<p class="ix-model-note ix-caster-note" hidden>The caster’s frames, collision shapes, '
+        'inertia boxes and centers of mass stay at their URDF positions, about '
+        f'{prepared.caster_shift_mm} mm ahead of the caster meshes.</p>',
         '<div class="ix-panels">',
         '<div class="ix-panel"><p class="ix-group">Links</p><div class="ix-tree"></div></div>',
         '<div class="ix-panel"><p class="ix-group">Selected link</p>'

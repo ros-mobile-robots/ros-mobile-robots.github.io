@@ -6,7 +6,7 @@ The [simulation test](simulation-test.md) drives the robots in Gazebo and would 
 
 ## What it compares
 
-The test protects against a change on one side without the other:
+The test compares the drive wheels in the URDF with the controller settings. It leaves out the caster, which [Explore DiffBot](../robot-description.md#explore-diffbot) shows at the plate's rear mounting holes. The test catches two kinds of mismatch.
 
 - **A length that differs:** [diff_drive_controller](../packages/imu/robot_localization.md#how-it-fits-together) computes the odometry and the wheel commands from [`wheel_radius`](../packages/imu/robot_localization.md#how-it-fits-together) and [`wheel_separation`](../packages/imu/robot_localization/tests/gazebo.md#why-a-wrong-wheel-separation). With a value that differs from the URDF, these calculations no longer fit the robot that the URDF describes and that Gazebo simulates.
 - **A joint list in the wrong order:** on the real robot, the hardware interface sends the wheel commands in the order of its [`joints`](#the-hardware-interfaces-joint-order) list. In the wrong order, the left wheel's command drives the right motor. Gazebo doesn't use this list.

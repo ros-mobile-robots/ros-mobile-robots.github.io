@@ -35,6 +35,8 @@ In the illustrated [`diffbot_description` package](https://github.com/ros-mobile
 
 Open the 3D view and select the left drive wheel. Follow the four steps to compare the treaded tire, the sphere that determines contact and the box that represents the mass distribution. Then turn the wheel and follow its axes.
 
+In **What you see**, choose **Top** and look through the clear plate at the caster's four spacers. Switch to **What collides** to see how far forward the URDF places the caster's collision shapes.
+
 The explorer uses [DiffBot's URDF at `f5f282e`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/diffbot.urdf.xacro#L66-L70). This URDF has no [`imu_link`](packages/imu/simulation/position-and-axes.md#the-two-frames-and-their-fixed-joint) for the simulated inertial measurement unit. [DiffBot's URDF at `1e8955f`](https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10) gives that frame a provisional position.
 
 The [`check_urdf` example under Required Tools](#required-tools) shows a different link tree. If your browser cannot show 3D graphics, open **All DiffBot links** below the picture for each link's parent, joint type, mass and shapes.

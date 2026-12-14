@@ -28,6 +28,7 @@ GITHUB = 'https://github.com/ros-mobile-robots'
 MODELS_REPOSITORY = f'{GITHUB}/robot_component_models'
 LINK_COUNT = 11
 PLATE_BODY_WIDTH_MM = 109.73
+CASTER_SPAN_MM = 29.6
 CROSS_CORNERS = 12
 
 
@@ -45,7 +46,7 @@ class IncludeData(TypedDict):
 
     visuals: dict[str, str]
     links: dict[str, LinkData]
-    motorOffsets: dict[str, float]
+    visualOffsets: dict[str, float]
     cameraTarget: list[float]
     views: list[dict[str, object]]
 
@@ -155,7 +156,7 @@ class TestRobotFiles(unittest.TestCase):
     def test_both_motor_shafts_point_outward_on_their_wheel_axes(self) -> None:
         """Transform the shaft axis from the component drawing through both URDF rotations."""
         root = ET.fromstring(URDF)
-        offsets = include_data()['motorOffsets']
+        offsets = include_data()['visualOffsets']
         shaft_x_m = 0.023765
         for side, outward in [('left', 1), ('right', -1)]:
             with self.subTest(side=side):
@@ -295,21 +296,51 @@ class TestPlate(unittest.TestCase):
         self.assertEqual(plate['thickness'], thickness_mm)
         self.assertEqual(plate['bottomZ'] + plate['thickness'], box_top_mm)
 
-    def test_the_four_caster_holes_stay_behind_the_urdf_pivot(self) -> None:
+    def test_the_four_caster_holes_keep_the_measured_spacing_from_the_rear(self) -> None:
         """Check the measured pattern independently of the caster mesh and joint."""
         plate = json.loads(PLATE.read_bytes())
         pitch_mm = 24.5
-        span_mm = 29.6
+        half_span_mm = CASTER_SPAN_MM / 2
         rear_mm = 7.10
-        holes = [(x, y) for x, y, _ in plate['holes'] if abs(y) == span_mm / 2]
+        holes = [(x, y) for x, y, _ in plate['holes'] if abs(y) == half_span_mm]
         expected = [(x, y) for x in (rear_mm, rear_mm + pitch_mm)
-                    for y in (-span_mm / 2, span_mm / 2)]
+                    for y in (-half_span_mm, half_span_mm)]
         self.assertCountEqual(holes, expected)
-        pivot = build.child(ET.fromstring(URDF), 'joint[@name="rear_caster_rotation_joint"]')
-        pivot_x_mm = build.origin_xyz(pivot).x * 1000
-        center_mm = plate['rearX'] + sum(x for x, _ in holes) / len(holes)
-        mounting_offset_mm = 30.15
-        self.assertAlmostEqual(pivot_x_mm - center_mm, mounting_offset_mm)
+
+    def test_each_caster_standoff_lines_up_with_its_mounting_hole(self) -> None:
+        """Fit each M3 screw through the drawing at the bore center in the base mesh."""
+        plate = json.loads(PLATE.read_bytes())
+        root = ET.fromstring(URDF)
+        base = build.child(root, 'joint[@name="rear_caster_base_joint"]')
+        visual = build.child(root, 'link[@name="rear_caster_base_link"]/visual')
+        offset = include_data()['visualOffsets']['rear_caster_base_link']
+        origin = build.origin_xyz(base)
+        mesh = build.origin_xyz(visual)
+        base_x_mm = (origin.x + mesh.x + offset) * 1000 - plate['rearX']
+        base_y_mm = (origin.y + mesh.y) * 1000
+        # Bore centers in the base frame, from provenance/swivel_caster_30mm.md
+        # (Frames at MODELS_COMMIT). The M3 screws pass through the acrylic.
+        screw_diameter_mm = 3
+        holes = sorted(hole for hole in plate['holes'] if abs(hole[1]) == CASTER_SPAN_MM / 2)
+        bores = [(x, y) for x in (-13, 11) for y in (-15, 15)]
+        for (x, y), (hole_x, hole_y, diameter) in zip(bores, holes, strict=True):
+            with self.subTest(x=x, y=y):
+                error = math.hypot(base_x_mm + x - hole_x, base_y_mm + y - hole_y)
+                self.assertLessEqual(error, (diameter - screw_diameter_mm) / 2)
+
+    def test_the_three_caster_meshes_move_together_while_the_urdf_pivot_stays_put(self) -> None:
+        """Compare the displayed swivel axis and the URDF pivot relative to the drive axle."""
+        root = ET.fromstring(URDF)
+        pivot = build.child(root, 'joint[@name="rear_caster_rotation_joint"]')
+        hub = build.child(root, 'joint[@name="front_left_wheel_joint"]')
+        pivot_x = build.origin_xyz(pivot).x - build.origin_xyz(hub).x
+        urdf_x_m = -0.0955
+        hole_center_m = -0.12565
+        self.assertAlmostEqual(pivot_x, urdf_x_m)
+        offsets = include_data()['visualOffsets']
+        for part in ('base', 'rotation', 'wheel'):
+            name = f'rear_caster_{part}_link'
+            self.assertAlmostEqual(pivot_x + offsets[name], hole_center_m, msg=name)
 
     def test_the_plate_has_the_expected_number_of_each_kind_of_opening(self) -> None:
         """Count the interior openings separately from the outer notches."""
@@ -619,16 +650,22 @@ class TestInclude(unittest.TestCase):
         self.assertIn('measured on the robot', plate)
         self.assertIn('estimates the front curve, obscured holes and parts of the brackets', plate)
         self.assertIn('href="../components/#robot-base"', plate)
+        self.assertIn(f'href="{provenance}/swivel_caster_30mm.md#frames"', plate)
         self.assertIn(f'href="{package}/config/diffbot/caster_wheel.yaml"', plate)
         self.assertIn(f'href="{package}/urdf/include/common_macros.urdf.xacro#L126-L127"', plate)
         self.assertIn(f'href="{provenance}/tt_motor_wheel_65mm.md#frame"', wheels)
 
-    def test_the_caster_note_distinguishes_the_urdf_pivot_from_the_hole_center(self) -> None:
-        """Compare distances behind the axle to the nearest 5 mm."""
+    def test_the_plate_and_layer_notes_explain_the_caster_position(self) -> None:
+        """Check where the meshes sit and which way the URDF layers differ."""
         self.assertIn(
-            'The caster pivot in the URDF is about 95 mm behind the drive axle, and the four '
-            'mounting holes on the robot are centered about 125 mm behind the axle.',
+            'The view lines up the caster’s four spacers with the holes at the rear of the '
+            'plate. The URDF puts the caster pivot about 30 mm farther forward.',
             model_note_text('Acrylic plate:'),
+        )
+        self.assertIn(
+            'The caster’s frames, collision shapes, inertia boxes and centers of mass stay '
+            'at their URDF positions, about 30 mm ahead of the caster meshes.',
+            build.INCLUDE.read_text(encoding='utf-8'),
         )
 
     def test_the_motor_note_explains_the_overlap_in_the_explorer(self) -> None:

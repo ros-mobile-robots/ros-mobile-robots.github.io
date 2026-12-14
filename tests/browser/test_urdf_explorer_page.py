@@ -604,6 +604,51 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assert_vector(caster['box'], CASTER_CENTER_M)
         self.assert_vector(caster['dot'], CASTER_CENTER_M)
 
+    def test_only_the_three_caster_visuals_move_back_to_the_plate_holes(self) -> None:
+        """Check world positions with the collisions, inertia boxes and centers visible."""
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="inertia"]').click()
+        figure.locator('.ix-settings summary').click()
+        figure.locator('[data-layer="collision"]').check()
+        pivot_x_m = -0.0955
+        holes_x_m = -0.12565
+        # The base origin is forward of the swivel axis. The wheel trails the fork.
+        origins_m = {CASTER_BASE: 0.001, 'rear_caster_rotation_link': 0,
+                     'rear_caster_wheel_link': -0.016}
+        for name, offset in origins_m.items():
+            with self.subTest(link=name):
+                positions = figure.evaluate("""(root, name) => {
+                    const link = root.ixView.debug().model.links[name];
+                    const x = part => part.getWorldPosition(link.position.clone()).x;
+                    return {frame: x(link),
+                            visual: x(link.children.find(part => part.isURDFVisual)),
+                            collision: x(link.children.find(part => part.isURDFCollider))};
+                }""", name)
+                self.assertAlmostEqual(positions['visual'], holes_x_m + offset)
+                self.assertAlmostEqual(positions['frame'], pivot_x_m + offset)
+                self.assertAlmostEqual(positions['collision'], pivot_x_m + offset)
+                inertia = page.evaluate(INERTIA, name)
+                self.assertAlmostEqual(inertia['box'][0], pivot_x_m + offset)
+                self.assertAlmostEqual(inertia['dot'][0], pivot_x_m + offset)
+
+    def test_the_caster_note_appears_for_a_selected_caster_or_a_visible_overlay(self) -> None:
+        """Follow selection, a preset and a custom layer choice in the enlarged view."""
+        figure = self.open_view().page.locator(FIGURE)
+        note = figure.locator('.ix-caster-note')
+        self.assertFalse(note.is_visible())
+        figure.locator('.ix-enlarge').click()
+        for part in ('base', 'rotation', 'wheel'):
+            figure.locator(f'[data-link="rear_caster_{part}_link"]').click()
+            self.assertTrue(note.is_visible())
+        figure.locator('[data-link="chassis_link"]').click()
+        self.assertFalse(note.is_visible())
+        figure.locator('[data-step="collision"]').click()
+        self.assertTrue(note.is_visible())
+        figure.locator('.ix-settings summary').click()
+        figure.locator('[data-layer="visual"]').uncheck()
+        self.assertFalse(note.is_visible())
+
     def test_the_caster_dot_alone_selects_the_base_and_bounds_its_center(self) -> None:
         """Click the projected center, then click empty space to clear the selection."""
         page = self.open_view().page

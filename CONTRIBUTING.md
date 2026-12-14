@@ -36,7 +36,7 @@ CI runs the unit tests, the strict build, the browser tests and the spelling che
 
     The size beside **Open the 3D view** is a local gzip estimate for the viewer scripts, DiffBot's URDF, the plate data and each distinct part file. The [size test](tests/test_urdf_explorer.py) allows ±0.07 MB for rounding and compression differences. A separate test compares the whole include with a fresh render. Regenerate even when a code size change fits within the tolerance.
 
-    Capture [`poster-diffbot.webp`](docs/resources/urdf-explorer/poster-diffbot.webp) manually whenever the opening view changes. Save only the 1200 × 800 px canvas in **What you see**, with the default **3D** camera, the wheels at 0° and no link selected. Check that the plate edges are clear and the blue motors are visible through the acrylic. Inspect the picture before opening the view in both themes and in print.
+    Capture [`poster-diffbot.webp`](docs/resources/urdf-explorer/poster-diffbot.webp) manually whenever the opening view changes. In **Top**, check that the caster’s four spacers line up with the rear mounting holes. Return to **3D**. Save only the 1200 × 800 px canvas in **What you see**, with the drive wheels at 0° and no link selected. Check that the plate edges are clear and the blue motors are visible through the acrylic. Inspect the picture before opening the view in both themes and in print.
 - **The glossary:** The terms in `includes/glossary.yml` show their definitions on hover on every page, and the Glossary page lists them.
 - **Shared links:** The reference definitions for parts and books in `includes/links.md` cover Amazon.com and Amazon.de. Reuse them and say on the page that they are affiliate links.
 
