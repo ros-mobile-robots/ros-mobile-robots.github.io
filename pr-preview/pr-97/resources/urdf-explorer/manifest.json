@@ -1,94 +1,45 @@
 {
- "robots": {
-  "diffbot": {
-   "urdf": "diffbot.urdf",
-   "sha256": "3e0fdc32a182326c3d7536787d0ae4e20b7a6a62cd4c2d9b8171530cf2cf3322",
-   "notices": [
-    "notices/diffbot/LICENSE"
-   ],
-   "source": {
-    "repository": "https://github.com/ros-mobile-robots/diffbot",
-    "commit": "f5f282eed7b6a2b146d40c7d5fd641b8a339a77d",
-    "file": "diffbot_description/urdf/diffbot.urdf.xacro"
-   },
-   "visuals": {
-    "package://diffbot_description/meshes/components/wheel.stl": "tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb",
-    "package://diffbot_description/meshes/diffbot/caster_base.stl": "swivel_caster_30mm/swivel_caster_30mm_base.glb",
-    "package://diffbot_description/meshes/diffbot/caster_wheel.stl": "swivel_caster_30mm/swivel_caster_30mm_wheel.glb",
-    "package://diffbot_description/meshes/diffbot/caster_wheel_support.stl": "swivel_caster_30mm/swivel_caster_30mm_wheel_support.glb",
-    "package://diffbot_description/meshes/diffbot/chassis.stl": null,
-    "package://diffbot_description/meshes/diffbot/motor.stl": null,
-    "package://diffbot_description/meshes/sensors/rplidar-a2.stl": "rplidar_a2/rplidar_a2.glb"
-   }
-  },
-  "remo": {
-   "urdf": "remo.urdf",
-   "sha256": "151db0e44201d62c9d025f9be37cc5482887fe1d6d2e2019eb2a2f8e437e169e",
-   "notices": [
-    "notices/remo/LICENSE",
-    "notices/remo/acknowledgements.txt"
-   ],
-   "source": {
-    "repository": "https://github.com/ros-mobile-robots/remo_description",
-    "commit": "ab75923ddcffd4c7f9bc68ba662ffd2713599d9e",
-    "file": "urdf/remo.urdf.xacro"
-   },
-   "visuals": {
-    "package://remo_description/meshes/components/adafruit_dc_stepper_featherwing.stl": null,
-    "package://remo_description/meshes/components/battery_pack.stl": null,
-    "package://remo_description/meshes/components/bno055.stl": null,
-    "package://remo_description/meshes/components/breadboard_400_point.stl": "breadboard_400_point/breadboard_400_point.glb",
-    "package://remo_description/meshes/components/power_bank.stl": null,
-    "package://remo_description/meshes/components/raspberry_pi_4B.stl": "raspberry_pi_4b/raspberry_pi_4b.glb",
-    "package://remo_description/meshes/components/slamtec_rplidar_usb_to_serial.stl": null,
-    "package://remo_description/meshes/components/teensy_4-0.stl": "teensy_4_0/teensy_4_0.glb",
-    "package://remo_description/meshes/components/wheel.stl": "tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb",
-    "package://remo_description/meshes/remo/DG01D-E_motor_w_encoder.stl": null,
-    "package://remo_description/meshes/remo/camera_mount/Raspberry_pi_CAM_holder.stl": null,
-    "package://remo_description/meshes/remo/camera_mount/camera_mount.stl": null,
-    "package://remo_description/meshes/remo/caster/caster_base_65mm.stl": null,
-    "package://remo_description/meshes/remo/caster/caster_shroud_65mm.stl": null,
-    "package://remo_description/meshes/remo/chassis.stl": null,
-    "package://remo_description/meshes/remo/deck/raspberry_pi_deck.stl": null,
-    "package://remo_description/meshes/remo/lidar_platform/platfom_rplidar_a2.stl": null,
-    "package://remo_description/meshes/remo/lidar_platform/slamtec_holder.stl": null,
-    "package://remo_description/meshes/sensors/raspi_cam_v2_IMX219.stl": "raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb",
-    "package://remo_description/meshes/sensors/rplidar-a2.stl": "rplidar_a2/rplidar_a2.glb"
-   }
-  }
+ "urdf": "diffbot.urdf",
+ "sha256": "3e0fdc32a182326c3d7536787d0ae4e20b7a6a62cd4c2d9b8171530cf2cf3322",
+ "notices": [
+  "notices/diffbot/LICENSE"
+ ],
+ "source": {
+  "repository": "https://github.com/ros-mobile-robots/diffbot",
+  "commit": "f5f282eed7b6a2b146d40c7d5fd641b8a339a77d",
+  "file": "diffbot_description/urdf/diffbot.urdf.xacro"
+ },
+ "visuals": {
+  "package://diffbot_description/meshes/diffbot/chassis.stl": "robot05.json",
+  "package://diffbot_description/meshes/diffbot/caster_base.stl": "swivel_caster_30mm/swivel_caster_30mm_base.glb",
+  "package://diffbot_description/meshes/diffbot/caster_wheel_support.stl": "swivel_caster_30mm/swivel_caster_30mm_wheel_support.glb",
+  "package://diffbot_description/meshes/diffbot/caster_wheel.stl": "swivel_caster_30mm/swivel_caster_30mm_wheel.glb",
+  "package://diffbot_description/meshes/components/wheel.stl": "tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb",
+  "package://diffbot_description/meshes/diffbot/motor.stl": "dg01d_e_gearmotor/dg01d_e_gearmotor.glb",
+  "package://diffbot_description/meshes/sensors/rplidar-a2.stl": "rplidar_a2/rplidar_a2.glb"
+ },
+ "plate": {
+  "file": "robot05.json",
+  "source": "scripts/urdf-explorer/robot05.py",
+  "photo": "docs/resources/components/car-kit05.jpg",
+  "license": "CC-BY-NC-SA-4.0",
+  "bytes": 6525,
+  "sha256": "161ed4ae5159884cc03c1d2c35925b74d61f9229265e17e34319273d42e1c13d"
  },
  "meshes": {
-  "breadboard_400_point.glb": {
+  "dg01d_e_gearmotor.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
-    "file": "meshes/breadboard_400_point/breadboard_400_point.glb"
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
+    "file": "meshes/dg01d_e_gearmotor/dg01d_e_gearmotor.glb"
    },
-   "bytes": 289564,
-   "sha256": "5588e7d2f95bccc4ff8c2753074cfd1aeb3b47f74dee075a6ea0436bb2b38dc2"
-  },
-  "raspberry_pi_4b.glb": {
-   "source": {
-    "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
-    "file": "meshes/raspberry_pi_4b/raspberry_pi_4b.glb"
-   },
-   "bytes": 1484576,
-   "sha256": "1ce6e800eafd0cb65c111fe49ef555e029a6324abe3ce16bb49f2c137c3c37c6"
-  },
-  "raspberry_pi_camera_v2.glb": {
-   "source": {
-    "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
-    "file": "meshes/raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb"
-   },
-   "bytes": 116304,
-   "sha256": "f6f7d17571b1d0342d305c066e43adaed48c1b4fa0c19f2456f35bbb92dd5842"
+   "bytes": 400400,
+   "sha256": "9ec27f729cdbbeeb32f3de232d5ece4fd01bc74f7683ea2822cc03512735ac5a"
   },
   "rplidar_a2.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
     "file": "meshes/rplidar_a2/rplidar_a2.glb"
    },
    "bytes": 331748,
@@ -97,7 +48,7 @@
   "swivel_caster_30mm_base.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
     "file": "meshes/swivel_caster_30mm/swivel_caster_30mm_base.glb"
    },
    "bytes": 656100,
@@ -106,7 +57,7 @@
   "swivel_caster_30mm_wheel.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
     "file": "meshes/swivel_caster_30mm/swivel_caster_30mm_wheel.glb"
    },
    "bytes": 120812,
@@ -115,25 +66,16 @@
   "swivel_caster_30mm_wheel_support.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
     "file": "meshes/swivel_caster_30mm/swivel_caster_30mm_wheel_support.glb"
    },
    "bytes": 279872,
    "sha256": "de50fc10a92ed663fd8db1d5dd9caf1b5cd5fcc5eede65d1bad875b775c55135"
   },
-  "teensy_4_0.glb": {
-   "source": {
-    "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
-    "file": "meshes/teensy_4_0/teensy_4_0.glb"
-   },
-   "bytes": 899724,
-   "sha256": "6a5d03b299b1020aae40f7773d2c8c452ed6cbd6993c0947bc69c800712dc25d"
-  },
   "tt_motor_wheel_65mm.glb": {
    "source": {
     "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-    "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+    "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
     "file": "meshes/tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb"
    },
    "bytes": 2194204,
@@ -143,7 +85,7 @@
  "mesh_license": {
   "source": {
    "repository": "https://github.com/ros-mobile-robots/robot_component_models",
-   "commit": "ab4c05f36979a23eb2be384674333d534634dd8c",
+   "commit": "ac25dce362923c3929c814120a4122fcad6a13a4",
    "file": "LICENSE"
   },
   "sha256": "9c5eb23482ed878672ff8677d4ffd9b0c604d29338b7707edc6e9a9bb5543768"

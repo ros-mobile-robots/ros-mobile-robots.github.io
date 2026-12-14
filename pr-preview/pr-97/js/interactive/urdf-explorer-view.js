@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import URDFLoader from 'urdf-loader';
 
-const COLORS = { collision: 0xe8590c, inertia: 0x7048e8, com: 0x0f8a5f, standIn: 0x9aa0a6, selected: 0x1f6fd0 };
+const COLORS = { collision: 0xe8590c, inertia: 0x7048e8, com: 0x0f8a5f, selected: 0x1f6fd0 };
 const AXIS_LENGTH = 0.03;  // Metres from the link origin to each labelled end
 
 const millimetres = (metres) => `${+(metres * 1000).toFixed(1)}`;
@@ -54,95 +54,175 @@ function separateLabels(points, spacing) {
   }
 }
 
-/** Share the part downloads between links and robots. A failed transfer can be retried. */
-function partLoader(dataUrl) {
+/** Join two semicircular ends with straight sides. */
+function roundSlot([start, end, diameter]) {
+  const angle = Math.atan2(end[1] - start[1], end[0] - start[0]);
+  const normal = angle + Math.PI / 2;
+  const slot = new THREE.Path();
+  slot.absarc(...start, diameter / 2, normal, normal + Math.PI);
+  slot.absarc(...end, diameter / 2, normal - Math.PI, normal);
+  slot.closePath();
+  return slot;
+}
+
+/** Share one material per opacity across the plate and its brackets. */
+function acrylicMaterials() {
+  const line = (opacity) => new THREE.LineBasicMaterial({
+    color: 0x2f7482, transparent: true, opacity, depthWrite: false,
+  });
+  return {
+    surface: new THREE.MeshStandardMaterial({
+      color: 0xa9d8e2, roughness: 0.24, transparent: true, opacity: 0.3, depthWrite: false,
+    }),
+    top: line(0.95),
+    bottom: line(0.6),
+    opening: line(0.55),
+  };
+}
+
+/** Cut round holes, polygonal openings and rounded slots out of the outline. */
+function acrylicShape(profile) {
+  const points = (path) => path.map(([x, y]) => new THREE.Vector2(x, y));
+  const shape = new THREE.Shape(points(profile.outline));
+  for (const [x, y, diameter] of profile.holes) {
+    const hole = new THREE.Path();
+    hole.absarc(x, y, diameter / 2, 0, 2 * Math.PI);
+    shape.holes.push(hole);
+  }
+  for (const path of profile.cutouts ?? []) shape.holes.push(new THREE.Path(points(path)));
+  for (const slot of profile.slots) shape.holes.push(roundSlot(slot));
+  return shape;
+}
+
+/** Trace both outer rims but only the top rim of each opening. */
+function acrylicSheet(profile, thickness, materials) {
+  const shape = acrylicShape(profile);
+  const curveSegments = 12;
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness, bevelEnabled: false, curveSegments,
+  });
+  const sheet = new THREE.Mesh(geometry, materials.surface);
+  sheet.userData.acrylic = true;
+  function addRim(path, height, material) {
+    const points = path.getPoints(curveSegments);
+    const rim = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points), material);
+    rim.position.z = height;
+    sheet.add(rim);
+  }
+  addRim(shape, thickness, materials.top);
+  addRim(shape, 0, materials.bottom);
+  for (const hole of shape.holes) addRim(hole, thickness, materials.opening);
+  return sheet;
+}
+
+/** Stand the four brackets on edge, then convert the assembly from mm to metres. */
+function acrylicPlate(profile) {
+  const { bracket, thickness } = profile;
+  const materials = acrylicMaterials();
+  const plate = acrylicSheet(profile, thickness, materials);
+  plate.position.set(profile.rearX, 0, profile.bottomZ);
+  const support = acrylicSheet(bracket, thickness, materials);
+  support.rotation.x = Math.PI / 2;
+  for (const center of bracket.centers) {
+    const copy = support.clone();
+    copy.position.set(bracket.x, center + thickness / 2, 0);
+    plate.add(copy);
+  }
+  const assembly = new THREE.Group();
+  assembly.scale.setScalar(0.001);
+  assembly.add(plate);
+  return assembly;
+}
+
+async function fetchFile(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+}
+
+/** Share each part download between links. A failed transfer can be retried. */
+function partLoader(dataUrl, partCache) {
   const loader = new GLTFLoader();
-  const parts = new Map();
   return function loadPart(file) {
-    if (!parts.has(file)) {
+    if (!partCache.has(file)) {
       const url = new URL(`meshes/${file}`, dataUrl);
-      const loading = loader.loadAsync(url.href).then((result) => result.scene);
-      parts.set(file, loading);
-      loading.catch(() => parts.delete(file));
+      const loading = file.endsWith('.json')
+        ? fetchFile(url).then((response) => response.json()).then(acrylicPlate)
+        : loader.loadAsync(url.href).then((result) => visualModel(result.scene));
+      partCache.set(file, loading);
+      loading.catch(() => partCache.delete(file));
     }
-    return parts.get(file);
+    return partCache.get(file);
   };
 }
 
 /** Keep the glTF axis conversion inside the group whose transform URDFLoader sets. */
 function visualModel(part) {
-  const copy = part.clone(true);
-  copy.rotation.x = Math.PI / 2;  // glTF has y up, the robot's frames z up
-  copy.traverse((mesh) => { if (mesh.isMesh) mesh.material = mesh.material.clone(); });
+  // With no environment to reflect, metals look black. Let the lights show their base colors.
+  part.traverse(({ material }) => {
+    if (material?.isMeshStandardMaterial) material.metalness = 0;
+  });
+  part.rotation.x = Math.PI / 2;  // glTF has y up, the robot's frames z up
   const holder = new THREE.Group();
-  holder.userData.isModel = true;
-  holder.add(copy);
+  holder.add(part);
   return holder;
 }
 
-/** Load all of a robot's files without changing the displayed scene. */
-async function loadRobotModel(spec, dataUrl, loadPart) {
-  const response = await fetch(new URL(spec.urdf, dataUrl));
-  if (!response.ok) throw new Error(`${spec.urdf}: ${response.status}`);
+/** Build a detached graph. Only a complete load reaches the scene. */
+async function loadRobotModel(data, dataUrl, partCache) {
+  const response = await fetchFile(new URL(data.urdf, dataUrl));
+  const loadPart = partLoader(dataUrl, partCache);
   const loader = new URDFLoader();
   loader.parseCollision = true;
   loader.packages = (name) => `package://${name}`;
   const waiting = [];
   loader.loadMeshCb = (path, manager, material, done) => {
     // Normalize . and .. in the package URI before looking up the replacement.
-    const file = spec.visuals[new URL(path).href];
-    if (!file) { done(null); return; }
-    waiting.push(loadPart(file).then((part) => done(visualModel(part))));
+    const file = data.visuals[new URL(path).href];
+    if (!file) throw new Error(`Unmapped visual mesh: ${path}`);
+    waiting.push(loadPart(file).then((part) => done(part.clone())));
   };
   const model = loader.parse(await response.text());
   await Promise.all(waiting);
   return model;
 }
 
-/** Draw the link's collision shape in gray at the collision origin. */
-function standInFor(collider) {
-  const standIn = new THREE.Group();
-  standIn.position.copy(collider.position);
-  standIn.quaternion.copy(collider.quaternion);
-  for (const mesh of collider.children) {
-    const copy = mesh.clone();
-    copy.material = new THREE.MeshStandardMaterial({ color: COLORS.standIn, roughness: 0.85 });
-    standIn.add(copy);
-  }
-  return standIn;
-}
-
-function addShapes(link, content, parts) {
-  const colliders = link.children.filter((child) => child.isURDFCollider);
-  for (const collider of colliders) {
+function addShapes(link, offset, content, selectionParts) {
+  for (const collider of link.children.filter((child) => child.isURDFCollider)) {
     collider.traverse((mesh) => {
       if (mesh.isMesh) mesh.material = new THREE.MeshStandardMaterial({
         color: COLORS.collision, transparent: true, opacity: 0.55, depthWrite: false, roughness: 0.6,
       });
     });
     content.collision.push(collider);
-    parts.push(collider);
+    selectionParts.push(collider);
   }
   for (const visual of link.children.filter((child) => child.isURDFVisual)) {
-    if (visual.children.some((child) => child.userData.isModel)) {
-      // The parts' models are in metres. Only the original mesh needs the URDF scale.
-      visual.scale.set(1, 1, 1);
-    }
-    if (visual.children.length) {
-      content.visual.push(visual);
-      parts.push(visual);
-    } else {
-      for (const collider of colliders) {
-        const standIn = standInFor(collider);
-        link.add(standIn);
-        content.visual.push(standIn);
-        parts.push(standIn);
-      }
-    }
+    visual.scale.set(1, 1, 1);  // Replacement visuals use metres.
+    visual.position.x += offset;
+    content.visual.push(visual);
+    selectionParts.push(visual);
   }
 }
 
-function addInertia(link, size, content, parts) {
+/** Fade edges as well as surfaces. The plate is already translucent in the first step. */
+function fadeVisuals(visuals, fade) {
+  for (const visual of visuals) {
+    visual.traverse(({ material }) => {
+      if (!material) return;
+      const opacity = material.userData.originalOpacity ??= material.opacity;
+      const transparent = fade || opacity < 1;
+      if (material.transparent !== transparent) {
+        material.transparent = transparent;
+        material.needsUpdate = true;
+      }
+      material.opacity = fade ? opacity * 0.16 : opacity;
+      material.depthWrite = !transparent;
+    });
+  }
+}
+
+function addInertia(link, size, content, selectionParts) {
   const { xyz, rpy } = link.inertial.origin;
   const frame = new THREE.Group();
   frame.position.set(...xyz);
@@ -156,24 +236,24 @@ function addInertia(link, size, content, parts) {
   ));
   frame.add(box);
   content.inertia.push(box);
-  parts.push(box);
+  selectionParts.push(box);
   const dot = new THREE.Mesh(new THREE.SphereGeometry(0.004, 16, 12),
     new THREE.MeshBasicMaterial({ color: COLORS.com, transparent: true, depthTest: false }));
   dot.renderOrder = 10;
   frame.add(dot);
   content.com.push(dot);
-  parts.push(dot);
+  selectionParts.push(dot);
 }
 
-function buildLayers(model, spec, layers) {
-  const content = Object.fromEntries(layers.map(({ id }) => [id, []]));
+function buildLayers(model, data) {
+  const content = Object.fromEntries(data.layers.map(({ id }) => [id, []]));
   const linkParts = new Map();
   for (const link of Object.values(model.links)) {
-    const parts = [];
-    linkParts.set(link.name, parts);
-    addShapes(link, content, parts);
-    const size = spec.links[link.name].box;
-    if (size) addInertia(link, size, content, parts);
+    const selectionParts = [];
+    linkParts.set(link.name, selectionParts);
+    addShapes(link, data.motorOffsets[link.name] ?? 0, content, selectionParts);
+    const size = data.links[link.name].box;
+    if (size) addInertia(link, size, content, selectionParts);
     const axes = new THREE.AxesHelper(AXIS_LENGTH);
     axes.material.depthTest = false;
     axes.renderOrder = 15;
@@ -183,15 +263,8 @@ function buildLayers(model, spec, layers) {
   return { content, linkParts };
 }
 
-export async function openExplorer(root, data, dataUrl, firstRobotKey) {
-  const find = (selector) => root.querySelector(selector);
-  const findAll = (selector) => [...root.querySelectorAll(selector)];
-  const stage = find('.ix-stage'), view = find('.ix-view3d'), explorer = find('.ix-explorer');
-  const robotSelect = find('.ix-robot-select'), wheels = find('.ix-wheels');
-  const state = { step: data.steps[0], layers: new Set(), selected: null, enlarged: false };
-  let animationRequest = 0;
-
-  // --- Scene ---------------------------------------------------------------------------------
+/** Set up the canvas, lighting, ground grid and camera for one view. */
+function createScene() {
   const canvas = document.createElement('canvas');
   canvas.className = 'ix-canvas';
   canvas.setAttribute('role', 'img');
@@ -215,7 +288,18 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   // One finger up or down scrolls the page, one finger sideways turns the view
   canvas.style.touchAction = 'pan-y';
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
+  return { canvas, renderer, scene, camera, controls };
+}
 
+export async function openExplorer(root, data, dataUrl, partCache) {
+  const find = (selector) => root.querySelector(selector);
+  const findAll = (selector) => [...root.querySelectorAll(selector)];
+  const stage = find('.ix-stage'), view = find('.ix-view3d'), explorer = find('.ix-explorer');
+  const wheels = find('.ix-wheels');
+  const state = { layers: new Set(), selected: null, enlarged: false };
+  let animationRequest = 0;
+
+  const { canvas, renderer, scene, camera, controls } = createScene();
   const label = document.createElement('div');
   label.className = 'ix-frame-label';
   label.hidden = true;
@@ -245,67 +329,35 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   controls.addEventListener('change', requestRender);
 
   // --- The robot -----------------------------------------------------------------------------
-  const loadPart = partLoader(dataUrl);
-  let active;
   const selectionBox = new THREE.Box3Helper(new THREE.Box3(), COLORS.selected);
   selectionBox.material.depthTest = false;
   selectionBox.renderOrder = 20;
   selectionBox.visible = false;
   scene.add(selectionBox);
 
-  async function prepareRobot(robotKey) {
-    const spec = data.robots[robotKey];
-    const model = await loadRobotModel(spec, dataUrl, loadPart);
-    return { robotKey, spec, model, ...buildLayers(model, spec, data.layers) };
+  let model;
+  try {
+    model = await loadRobotModel(data, dataUrl, partCache);
+  } catch (error) {
+    controls.dispose();
+    renderer.dispose();
+    throw error;
   }
-
-  // Keep the two graphs with their layer and selection objects, including in-flight loads.
-  const robots = new Map();
-  function loadRobot(robotKey) {
-    if (!robots.has(robotKey)) {
-      const loading = prepareRobot(robotKey);
-      robots.set(robotKey, loading);
-      loading.catch(() => robots.delete(robotKey));
-    }
-    return robots.get(robotKey);
-  }
-
-  function showRobot(prepared) {
-    if (active) scene.remove(active.model);
-    active = prepared;
-    scene.add(active.model);
-    robotSelect.title = active.spec.source;
-    find('.ix-derived').textContent = active.spec.derived;
-    buildTree();
-    state.selected = null;
-    wheels.value = wheels.defaultValue;
-    turnWheels();
-    showStep(state.step ?? data.steps[0]);
-  }
+  const { content, linkParts } = buildLayers(model, data);
+  scene.add(model);
 
   // --- Layers --------------------------------------------------------------------------------
   function applyLayers() {
-    const { content } = active;
-    const others = [...state.layers].some((layer) => layer !== 'visual');
+    const overlay = [...state.layers].some((layer) => layer !== 'visual');
     for (const [layer, objects] of Object.entries(content)) {
       for (const object of objects) object.visible = state.layers.has(layer);
     }
-    // The visual shapes become see-through when another layer is shown inside them
-    for (const object of content.visual) {
-      object.traverse((mesh) => {
-        if (!mesh.isMesh) return;
-        const material = mesh.material;
-        if (material.transparent !== others) { material.transparent = others; material.needsUpdate = true; }
-        material.opacity = others ? 0.16 : 1;
-        material.depthWrite = !others;
-      });
-    }
+    fadeVisuals(content.visual, overlay);
     for (const box of findAll('[data-layer]')) box.checked = state.layers.has(box.dataset.layer);
     updateSelection();
   }
 
   function showExplanation(step) {
-    state.step = step;
     for (const button of findAll('[data-step]')) {
       button.setAttribute('aria-pressed', String(button.dataset.step === step?.id));
     }
@@ -322,7 +374,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   // --- Selection -----------------------------------------------------------------------------
   function updateSelection() {
-    const link = state.selected && active.model.links[state.selected];
+    const link = state.selected && model.links[state.selected];
     selectionBox.visible = false;
     label.hidden = true;
     for (const marker of axisLabels) marker.hidden = true;
@@ -330,7 +382,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     if (link) {
       scene.updateMatrixWorld(true);
       const box = new THREE.Box3();
-      for (const part of active.linkParts.get(link.name)) if (part.visible) box.expandByObject(part);
+      for (const part of linkParts.get(link.name)) if (part.visible) box.expandByObject(part);
       if (box.isEmpty()) box.setFromCenterAndSize(link.getWorldPosition(new THREE.Vector3()), new THREE.Vector3(0.01, 0.01, 0.01));
       selectionBox.box.copy(box);
       selectionBox.visible = true;
@@ -363,7 +415,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   }
 
   function placeLabels() {
-    const link = state.selected && active && active.model.links[state.selected];
+    const link = state.selected && model.links[state.selected];
     if (!link || label.hidden) return;
     const origin = project(link.getWorldPosition(new THREE.Vector3()));
     if (state.layers.has('frames')) {
@@ -384,17 +436,17 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   function showInfo() {
     const info = find('.ix-info');
-    const link = state.selected && active.model.links[state.selected];
+    const link = state.selected && model.links[state.selected];
     if (!link) {
       info.innerHTML = '<p>Choose a link in the list, or click a part in the 3D view.</p>';
-      canvas.setAttribute('aria-label', `${active.spec.name}'s robot model in 3D. The tables list each link’s parent, joint type, mass and shapes.`);
+      canvas.setAttribute('aria-label', "DiffBot's URDF in 3D. The table lists each link’s parent, joint type, mass and shapes.");
       return;
     }
     const rows = [];
     const labels = data.linkLabels;
     const position = link.getWorldPosition(new THREE.Vector3());
-    rows.push([labels.frame, `x ${millimetres(position.x)}, y ${millimetres(position.y)}, z ${millimetres(position.z)} mm from <code>${active.model.name}</code>`]);
-    rows.push([labels.axes, `${orientation(link, data.axes)} Directions use x, y, z in <code>${active.model.name}</code>.`]);
+    rows.push([labels.frame, `x ${millimetres(position.x)}, y ${millimetres(position.y)}, z ${millimetres(position.z)} mm from <code>${model.name}</code>`]);
+    rows.push([labels.axes, `${orientation(link, data.axes)} Directions use x, y, z in <code>${model.name}</code>.`]);
     const joint = link.parent && link.parent.isURDFJoint ? link.parent : null;
     if (joint) {
       const axis = joint.jointType === 'fixed' ? '' : `, turns about ${joint.axis.toArray().map((value) => +value.toFixed(2)).join(' ')}`;
@@ -402,7 +454,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     } else {
       rows.push([labels.joint, 'none (root link)']);
     }
-    const details = active.spec.links[link.name];
+    const details = data.links[link.name];
     rows.push([labels.visual, details.visual], [labels.collision, details.collision]);
     if (details.box) {
       const { inertia, origin } = link.inertial;
@@ -415,7 +467,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
       rows.push([labels.mass, 'none (a frame without a body)']);
     }
     info.innerHTML = `<p class="ix-link-name"><code>${link.name}</code></p><dl>${rows.map(([term, text]) => `<dt>${term}</dt><dd>${text}</dd>`).join('')}</dl>`;
-    canvas.setAttribute('aria-label', `${active.spec.name}'s robot model in 3D, link ${link.name} selected. Its values are in the text next to the view.`);
+    canvas.setAttribute('aria-label', `DiffBot's URDF in 3D, link ${link.name} selected. Its values are in the text next to the view.`);
   }
 
   // The links as a nested list, in the order of the URDF's tree
@@ -427,18 +479,8 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
       const name = link.name.replaceAll('_', '_<wbr>');
       return `<li><button type="button" data-link="${link.name}" aria-pressed="false">${name}</button>${inner}</li>`;
     };
-    find('.ix-tree').innerHTML = `<ul>${list(active.model)}</ul>`;
+    find('.ix-tree').innerHTML = `<ul>${list(model)}</ul>`;
     for (const button of findAll('.ix-tree button')) button.addEventListener('click', () => select(button.dataset.link));
-  }
-
-  // Leave the poster and form intact if loading fails.
-  let initial;
-  try {
-    initial = await loadRobot(firstRobotKey);
-  } catch (error) {
-    controls.dispose();
-    renderer.dispose();
-    throw error;
   }
 
   // --- Controls ------------------------------------------------------------------------------
@@ -501,7 +543,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
 
   function turnWheels() {
     const angle = Number(wheels.value);
-    for (const name of active.spec.wheelJoints) active.model.joints[name].setJointValue(THREE.MathUtils.degToRad(angle));
+    for (const name of data.wheelJoints) model.joints[name].setJointValue(THREE.MathUtils.degToRad(angle));
     wheels.closest('.ix-control').querySelector('output').textContent = `${angle}°`;
     wheels.setAttribute('aria-valuetext', `${angle} degrees`);
     updateSelection();
@@ -529,7 +571,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
       const pointer = new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, -(event.clientY - box.top) / box.height * 2 + 1);
       ray.setFromCamera(pointer, camera);
       // Dots draw over the other shapes, so a visible dot gets the first chance at a hit.
-      const dots = active.content.com.filter((dot) => dot.visible);
+      const dots = content.com.filter((dot) => dot.visible);
       const hit = ray.intersectObjects(dots, false)[0] ?? pickShape(ray);
       let link = hit ? hit.object : null;
       while (link && !link.isURDFLink) link = link.parent;
@@ -540,38 +582,14 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   function pickShape(ray) {
     const visible = [];
     for (const layer of ['visual', 'collision', 'inertia']) {
-      for (const object of active.content[layer]) {
+      for (const object of content[layer]) {
         object.traverseVisible((mesh) => { if (mesh.isMesh) visible.push(mesh); });
       }
     }
-    return ray.intersectObjects(visible, false)[0];
+    // A motor visible through the plate should be selectable from above.
+    const hits = ray.intersectObjects(visible, false);
+    return hits.find((hit) => !hit.object.userData.acrylic) ?? hits[0];
   }
-
-  // The robot select moves from the start box to the camera buttons
-  find('.ix-viewbar').prepend(robotSelect.closest('label'));
-  // A robot's files take a moment to load, and the reader may choose again meanwhile. Only the
-  // latest choice changes the view. An earlier choice whose files arrive later, or fail, is dropped
-  let choices = 0;
-  async function switchRobot() {
-    const choice = ++choices;
-    const robotKey = robotSelect.value;
-    const status = find('.ix-status');
-    if (robotKey === active.robotKey) { status.hidden = true; return; }
-    status.hidden = false;
-    status.textContent = `Loading ${data.robots[robotKey].name} …`;
-    try {
-      const prepared = await loadRobot(robotKey);
-      if (choice !== choices) return;
-      showRobot(prepared);
-      status.hidden = true;
-    } catch (error) {
-      if (choice !== choices) return;
-      console.error(error);
-      robotSelect.value = active.robotKey;
-      status.textContent = 'This robot’s files couldn’t be loaded. The other robot is still shown.';
-    }
-  }
-  robotSelect.addEventListener('change', switchRobot);
 
   // Enlarge: the whole stage in a dialog that fills the window, where the wheel zooms directly
   const dialog = document.createElement('dialog');
@@ -620,7 +638,7 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
     event.preventDefault();
     const status = find('.ix-status');
     status.hidden = false;
-    status.textContent = 'The browser stopped the 3D view. Reload the page to open it again.';
+    status.textContent = 'The 3D view stopped. Reload the page to try again or open "All DiffBot links".';
   });
 
   // --- Start ---------------------------------------------------------------------------------
@@ -639,23 +657,16 @@ export async function openExplorer(root, data, dataUrl, firstRobotKey) {
   observer.observe(view);
   resize();
   setView();
-  showRobot(initial);
+  buildTree();
+  wheels.value = wheels.defaultValue;
+  turnWheels();
+  showStep(data.steps[0]);
   cancelAnimationFrame(animationRequest);
   render();
   find('.ix-poster').hidden = true;
   find('.ix-view-hint').hidden = false;  // The caption's sentence on how to turn and zoom
 
   return {
-    close() {
-      window.removeEventListener('beforeprint', returnToPage);
-      returnToPage();
-      observer.disconnect();
-      cancelAnimationFrame(animationRequest);
-      controls.dispose();
-      renderer.dispose();
-      find('.ix-render').replaceChildren();
-      dialog.remove();
-    },
-    debug: () => ({ ...active, state, camera, renderer, robots, selectionBox }),
+    debug: () => ({ model, content, state, camera, selectionBox }),
   };
 }
