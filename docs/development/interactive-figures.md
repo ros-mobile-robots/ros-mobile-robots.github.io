@@ -2,7 +2,7 @@
 
 [Try the three views](simulation-test.md#try-the-three-views) lets readers change the wheel radius and separation used by the controller. They can compare the commanded motion, the motion the controller calculates from wheel angles (odometry) and the motion predicted by the ideal model.
 
-The [URDF explorer](../robot-description.md#explore-the-robot-models) lets readers compare a wheel's appearance, collision shape, mass distribution and moving frame. For either figure, check the static example and the version that responds to the controls.
+The [URDF explorer](../robot-description.md#explore-diffbot) lets readers compare a DiffBot wheel's appearance, collision shape, mass distribution and moving frame. For either figure, check the static example and the version that responds to the controls.
 
 ## How the figure is built
 
@@ -34,7 +34,7 @@ venv/bin/mkdocs build --strict
 venv/bin/python -m unittest discover -s tests/browser -v
 ```
 
-After the checks pass, commit any generator changes and the regenerated include together.
+After the checks pass, commit the generator changes with the regenerated include and any changed model files, notices and manifest.
 
 [`local_site.py`]({{ docs_repo_url }}/tests/browser/local_site.py) serves `site/` on your PC and blocks requests outside that local site. [Testing and CI](ci.md#this-documentation-site) explains when both suites run on GitHub.
 
@@ -88,34 +88,41 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 
 ### URDF explorer
 
-The figure has 66 tests across both suites. There are 28 unit tests and 38 browser tests.
+The figure has 91 tests across both suites. There are 50 unit tests and 41 browser tests.
 
-The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed robot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
+The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
 <div class="readable-table">
 <table aria-label="Explorer unit tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Robot files</td><td>The two descriptions have the expected revisions, checksums, notices and link counts. Each hub lies one collision radius above the ground. The tests check Remo's camera position relative to the ground frame and the pitch of the camera joint. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
-<tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>4</td></tr>
-<tr><td>Meshes</td><td>The part files and notices match the pinned release. Each mesh address maps to the expected part or has no replacement.</td><td>5</td></tr>
-<tr><td>Build inputs</td><td>Unused meshes, missing selections, blank lines and template markers stop the build.</td><td>3</td></tr>
-<tr><td>Include</td><td>The tests compare the whole include with a fresh render and both tables with expected rows. They check sources, tire dimensions, lesson instructions, camera buttons, slider placement, markup and compression. The size estimate allows ±0.07 MB per robot.</td><td>9</td></tr>
+<tr><td>Robot files</td><td>The description has the expected revision, checksum, notice and 11 links. Each hub lies one collision radius above the ground. Each motor shaft points outward along its wheel axis. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
+<tr><td>Plate</td><td>The display data matches a fresh drawing. The tests check the plate's span and height, the caster hole pattern and selected openings and bracket dimensions. Both pairs of brackets must fit their seats and notches.</td><td>12</td></tr>
+<tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>6</td></tr>
+<tr><td>Meshes</td><td>The component files and notices match the pinned commit. Each of the seven mesh addresses maps to the expected part.</td><td>5</td></tr>
+<tr><td>Build inputs</td><td>Unmapped visual meshes, unused parts, missing selections, blank lines and template markers stop the build. The axle midpoint must lie directly above the footprint origin.</td><td>6</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and the link table with expected rows. They check the sources and the dimensions in the notes about the caster, motors and tires. They also check lesson instructions, axle and base heights, camera buttons, slider and caption placement, markup and compression. The size estimate allows ±0.07 MB.</td><td>14</td></tr>
 </tbody>
 </table>
 </div>
 
-The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py) checks the [explorer on Robot Description](../robot-description.md#explore-the-robot-models) and the files that the build supplies.
+The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py) checks the [explorer on Robot Description](../robot-description.md#explore-diffbot) and the files that the build supplies.
 
 <div class="readable-table">
 <table aria-label="Explorer browser tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares each robot description, its notices and the manifest with the source files.</td><td>1</td></tr>
-<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, switching robots, the four steps, picking, all four camera views, zoom, keyboard focus, print and the static picture and tables when the view cannot open.</td><td>36</td></tr>
+<tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting the plate and motors, all four camera views, zoom, reset and keyboard focus. They check the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>39</td></tr>
 <tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright setup raises, the test checks that unittest exits the mocked site context once.</td><td>1</td></tr>
 </tbody>
 </table>
 </div>
 
-The page tests compare frame positions to the nearest 0.1 mm and check the top view, inertia boxes and an offset center of mass. At +90° the left wheel's x axis points down in the drawing and text. The Frames instruction names the wheel even after a reader selects the chassis or clears the selection. At 390 px the wheel and its slider fit on one screen. The tests measure all three gaps between axis labels in Top at 45° and in Front at +90° after six and eight clicks on **Zoom out**. The tests scroll both tables to the last column at 390 and 1440 px in both themes.
+At 320, 390 and 1440 px, a test stops the first download of the motor file. The test checks that **Open the 3D view** and the error message fit inside the view without overlapping. A second click requests the file again and loads both motors.
+
+To simulate a browser losing access to 3D graphics, another test sends a WebGL context loss event to the canvas. The test checks that the message suggests reloading the page or opening **All DiffBot links**.
+
+The page tests compare the origins of the two base frames, the chassis and both drive wheels to the nearest 0.1 mm. They check the top view, inertia boxes and selection of the caster base by its center of mass, 20 mm below its link origin. At +90° the left wheel's x axis points down in the drawing and text. The Frames instruction names the wheel even after a reader selects the chassis or clears the selection.
+
+At 390 px the tests check that the wheel and its slider fit on one screen and that the page header clears the link name when the browser scrolls to the figure, the Frames button or the slider. The tests measure all three gaps between axis labels in Top at 45° and in Front at +90° after six and eight clicks on **Zoom out**. The tests scroll the link table to the last column at 390 and 1440 px in both themes.

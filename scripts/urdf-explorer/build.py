@@ -1,31 +1,21 @@
 """Build the data of the URDF explorer on docs/robot-description.md.
 
-The explorer shows DiffBot's and Remo's frames and compares the appearance, collision shapes
-and mass distribution of their parts. This script collects what the page needs from pinned
-commits of the robots' repositories:
+The explorer takes DiffBot's links, joints, collisions and inertias from the expanded
+URDF. It displays the plate drawn by robot05.py and six glTF parts. Only the motor
+visual origins need an adjustment to put the shafts on the wheel axes.
 
-- docs/resources/urdf-explorer/<robot>.urdf: the robot's xacro file, expanded;
-- docs/resources/urdf-explorer/notices/<robot>/: the package notices;
-- docs/resources/urdf-explorer/meshes/: the glTF files of the parts that have a model in
-  robot_component_models, with the notice files that accompany them there;
-- docs/resources/urdf-explorer/manifest.json: where each file comes from, with checksums;
-- includes/urdf-explorer.html: the figure's markup, its data, and the tables of all links,
-  which are also what the page shows without JavaScript.
-
-The URDF stays the source for links, joints, frames, collision shapes and inertias. Only the
-visual meshes are exchanged: VISUALS maps each mesh that a URDF names to the part's glTF file,
-which has the same frame. A mesh without an entry is drawn as the link's collision shape.
-
-Run from the repository root, with clones of the three repositories that contain the pinned
-commits (pip install -r scripts/urdf-explorer/requirements.txt):
+Run from the repository root with two local clones containing the pinned commits
+(pip install -r scripts/urdf-explorer/requirements.txt):
 
     python3 scripts/urdf-explorer/build.py --diffbot ~/dev/diffbot \
-        --remo ~/dev/remo_description --models ~/dev/robot_component_models
+        --models ~/dev/robot_component_models
 
+This writes includes/urdf-explorer.html and the files in docs/resources/urdf-explorer:
+diffbot.urdf, its notice, the part files and notices, and manifest.json with their sources.
 The picture that the page shows before the 3D view opens, poster-diffbot.webp in the data
 folder, is a screenshot of the explorer's first step and isn't written by this script.
 
-tests/test_urdf_explorer.py checks the generated files against this script's tables.
+tests/test_urdf_explorer.py checks the generated files against the pinned inputs.
 """
 
 import argparse
@@ -44,6 +34,8 @@ import tarfile
 import tempfile
 from typing import Dict, List, NamedTuple, Optional, Tuple
 import xml.etree.ElementTree as ET
+
+import robot05
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = ROOT / 'docs' / 'resources' / 'urdf-explorer'
@@ -69,51 +61,20 @@ VIEWER_FILES = (
 )
 
 
-class Robot(NamedTuple):
-    """Where a robot's model comes from, and the joints of its two drive wheels.
-
-    package_dir is the folder of the description package in the repository, with a slash at
-    its end, or empty if the repository is the package.
-    """
-
-    name: str
-    repository: str
-    commit: str
-    package_dir: str
-    xacro: str
-    wheel_joints: Tuple[str, str]
-
-
-ROBOTS = {
-    'diffbot': Robot(
-        name='DiffBot',
-        repository='diffbot',
-        commit='f5f282eed7b6a2b146d40c7d5fd641b8a339a77d',
-        package_dir='diffbot_description/',
-        xacro='urdf/diffbot.urdf.xacro',
-        wheel_joints=('front_left_wheel_joint', 'front_right_wheel_joint'),
-    ),
-    'remo': Robot(
-        name='Remo',
-        repository='remo_description',
-        commit='ab75923ddcffd4c7f9bc68ba662ffd2713599d9e',  # Version 2.7.0
-        package_dir='',
-        xacro='urdf/remo.urdf.xacro',
-        wheel_joints=('front_left_wheel_joint', 'front_right_wheel_joint'),
-    ),
-}
-
-# robot_component_models 1.0.0
+DIFFBOT_COMMIT = 'f5f282eed7b6a2b146d40c7d5fd641b8a339a77d'
+PACKAGE = 'diffbot_description'
+XACRO = 'urdf/diffbot.urdf.xacro'
+URDF = 'diffbot.urdf'
+WHEEL_JOINTS = ('front_left_wheel_joint', 'front_right_wheel_joint')
 MODELS_REPOSITORY = 'robot_component_models'
-MODELS_COMMIT = 'ab4c05f36979a23eb2be384674333d534634dd8c'
+MODELS_COMMIT = 'ac25dce362923c3929c814120a4122fcad6a13a4'
+PACKAGE_VERSION = '1.1.0'
 NOMINAL_WHEEL_SIZE = '65 mm'
 TIRE_RADIUS = 0.0333  # Metres, from provenance/tt_motor_wheel_65mm.md at MODELS_COMMIT
 
-# The visual meshes that the URDFs name, and the part's glTF file that the explorer draws in
-# their place. The glTF files are in metres and in the frame of the mesh they stand for, so the
-# explorer applies the visual's origin from the URDF and no scale
-DIFFBOT_MESHES = 'package://diffbot_description/meshes'
-REMO_MESHES = 'package://remo_description/meshes'
+DIFFBOT_MESHES = f'package://{PACKAGE}/meshes'
+PLATE = 'robot05.json'
+MOTOR = 'dg01d_e_gearmotor/dg01d_e_gearmotor.glb'
 CASTER = 'swivel_caster_30mm/swivel_caster_30mm'
 VISUALS = {
     f'{DIFFBOT_MESHES}/components/wheel.stl': 'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb',
@@ -121,31 +82,20 @@ VISUALS = {
     f'{DIFFBOT_MESHES}/diffbot/caster_wheel_support.stl': f'{CASTER}_wheel_support.glb',
     f'{DIFFBOT_MESHES}/diffbot/caster_wheel.stl': f'{CASTER}_wheel.glb',
     f'{DIFFBOT_MESHES}/sensors/rplidar-a2.stl': 'rplidar_a2/rplidar_a2.glb',
-    f'{REMO_MESHES}/components/wheel.stl': 'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb',
-    f'{REMO_MESHES}/sensors/rplidar-a2.stl': 'rplidar_a2/rplidar_a2.glb',
-    f'{REMO_MESHES}/components/raspberry_pi_4B.stl': 'raspberry_pi_4b/raspberry_pi_4b.glb',
-    f'{REMO_MESHES}/components/breadboard_400_point.stl': (
-        'breadboard_400_point/breadboard_400_point.glb'
-    ),
-    f'{REMO_MESHES}/components/teensy_4-0.stl': 'teensy_4_0/teensy_4_0.glb',
-    f'{REMO_MESHES}/sensors/raspi_cam_v2_IMX219.stl': (
-        'raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb'
-    ),
+    f'{DIFFBOT_MESHES}/diffbot/chassis.stl': PLATE,
+    f'{DIFFBOT_MESHES}/diffbot/motor.stl': MOTOR,
 }
-# The parts' names for the tables, by glTF file
+# Part names for the link table and the selected link panel.
 PART_NAMES = {
     'tt_motor_wheel_65mm/tt_motor_wheel_65mm.glb': f'{NOMINAL_WHEEL_SIZE} wheel',
     f'{CASTER}_base.glb': 'swivel caster, base',
     f'{CASTER}_wheel_support.glb': 'swivel caster, fork',
     f'{CASTER}_wheel.glb': 'swivel caster, wheel',
     'rplidar_a2/rplidar_a2.glb': 'laser scanner',
-    'raspberry_pi_4b/raspberry_pi_4b.glb': 'Raspberry Pi 4 B',
-    'breadboard_400_point/breadboard_400_point.glb': 'breadboard',
-    'teensy_4_0/teensy_4_0.glb': 'Teensy 4.0',
-    'raspberry_pi_camera_v2/raspberry_pi_camera_v2.glb': 'camera module',
+    MOTOR: 'DG01D-E gear motor',
+    PLATE: 'acrylic plate and motor brackets',
 }
 
-STAND_IN = 'simple shape (the collision shape)'
 SELECTED_WHEEL = 'front_left_wheel'
 WHEEL_CONTROL = 'Turn the drive wheels'
 COLLISION_TITLE = 'What collides'
@@ -204,38 +154,40 @@ STEPS = [
         Layer.VISUAL,
         'What you see',
         'Select the left drive wheel and look at the raised blocks on the tire. '
-        'RViz would draw the mesh named in the URDF. The explorer uses a replacement mesh '
-        'for the wheel.',
+        'RViz draws the mesh named in the URDF. The explorer shows a replacement '
+        f'{NOMINAL_WHEEL_SIZE} wheel mesh. Choose <b>Top</b> and look through the clear plate '
+        'for the blue DG01D-E motor beside the left wheel.',
         (Layer.VISUAL,), None,
     ),
     Step(
         Layer.COLLISION,
         COLLISION_TITLE,
-        'Compare the treaded tire with the orange <b>collision sphere</b>. The simulator checks '
-        'the sphere for contact. On flat ground the sphere touches at one point directly '
-        'below the hub, in the center plane of the upright wheel.',
+        "Compare the left wheel's treaded tire with the orange <b>collision sphere</b> "
+        'around its hub. The simulator checks the sphere for contact. On flat ground the '
+        'sphere touches at one point directly below the hub, in the center plane of the '
+        'upright wheel.',
         (Layer.VISUAL, Layer.COLLISION), SELECTED_WHEEL,
     ),
     Step(
         Layer.INERTIA,
         'Where the mass is',
         f'Compare the uniform box with the sphere you saw in <b>{COLLISION_TITLE}</b>. '
-        'The box has the same mass and inertia as the wheel. The dot marks the center of mass. '
+        'The box has the same mass and inertia as the wheel. '
+        "The dot inside the left wheel's box marks the wheel's center of mass. "
         'The box sides follow the axes of the inertial frame, the coordinate system for '
         'the moments of inertia. '
-        'Each moment describes how strongly the wheel resists a change in rotation. '
-        'A 90° rotation about wheel x puts inertial z along negative wheel y. '
-        'The wheel turns about y, so the axle moment is '
-        f'<a href="{GITHUB}/diffbot/blob/{ROBOTS["diffbot"].commit}/diffbot_description/'
-        'urdf/include/common_macros.urdf.xacro#L285-L292"><code>izz</code> on DiffBot</a> '
-        f'and <a href="{GITHUB}/remo_description/blob/{ROBOTS["remo"].commit}/urdf/include/'
-        'common_macros.urdf.xacro#L263-L270"><code>izz</code> on Remo</a>.',
+        'Each moment describes resistance to a change in rotation about one axis. '
+        "A 90° rotation about the wheel's x axis points the inertial z axis along the "
+        "wheel's negative y axis. The wheel turns about its y axis, so the moment "
+        'about the axle is '
+        f'<a href="{GITHUB}/diffbot/blob/{DIFFBOT_COMMIT}/{PACKAGE}/'
+        'urdf/include/common_macros.urdf.xacro#L285-L292"><code>izz</code></a>.',
         (Layer.VISUAL, Layer.INERTIA, Layer.COM), SELECTED_WHEEL,
     ),
     Step(
         Layer.FRAMES,
         'Frames',
-        f'Select the left drive wheel. Move <b>{WHEEL_CONTROL}</b> from 0° to +90°. '
+        f'Select the left drive wheel. Set <b>{WHEEL_CONTROL}</b> to 0°, then slide to +90°. '
         "The wheel's x axis turns from forward to down. "
         'The base frames stay fixed with x forward, y left and z up.',
         (Layer.VISUAL, Layer.FRAMES), SELECTED_WHEEL,
@@ -283,18 +235,17 @@ class Link(NamedTuple):
 
 
 class PreparedRobot(NamedTuple):
-    """The expanded robot and values shared by the manifest, tables and view."""
+    """The expanded robot and values shared by the manifest, table and view."""
 
     urdf: str
-    visuals: Dict[str, Optional[str]]
+    visuals: Dict[str, str]
     links: List[Link]
     axle_midpoint: Vector
     base_height: float
-
-    @property
-    def meshes(self) -> set[str]:
-        """Return the distinct model paths that this robot needs."""
-        return {file for file in self.visuals.values() if file}
+    caster_distance_mm: float
+    motor_inset_mm: float
+    motor_offsets: Dict[str, float]
+    plate: dict[str, object]
 
 
 def git_bytes(repository: Path, spec: str) -> bytes:
@@ -303,45 +254,23 @@ def git_bytes(repository: Path, spec: str) -> bytes:
     return subprocess.run(command, check=True, capture_output=True).stdout
 
 
-def git_commit(repository: Path, ref: str) -> str:
-    """Return the full commit ID, peeling an annotated tag if necessary."""
-    command = ['git', '-C', str(repository), 'rev-parse', '--verify', f'{ref}^{{commit}}']
-    return subprocess.run(command, check=True, capture_output=True, text=True).stdout.strip()
+def expand_xacro(repository: Path) -> str:
+    """Expand DiffBot's xacro file at the pinned commit."""
+    import xacro  # Unit tests read the expanded URDF without installing xacro.
 
-
-def copy_robot_notices(repository: Path, key: str, robot: Robot) -> List[str]:
-    """Copy the package notices and return their paths relative to the manifest."""
-    sources = {'LICENSE': 'LICENSE'}
-    if key == 'remo':
-        sources['acknowledgements.txt'] = (
-            'open-source-license-acknowledgements-and-third-party-copyrights.md'
-        )
-    folder = DATA_DIR / 'notices' / key
-    folder.mkdir(parents=True, exist_ok=True)
-    for name, source in sources.items():
-        data = git_bytes(repository, f'{robot.commit}:{robot.package_dir}{source}')
-        (folder / name).write_bytes(data)
-    return [(folder / name).relative_to(DATA_DIR).as_posix() for name in sources]
-
-
-def expand_xacro(repository: Path, robot: Robot) -> str:
-    """Return the robot's URDF: its xacro file at the pinned commit, expanded."""
-    import xacro  # Imported here, so the tests can use this module's tables without xacro
-
-    prefix = robot.package_dir
-    command = ['git', '-C', str(repository), 'archive', robot.commit]
-    command += [f'{prefix}urdf', f'{prefix}config']
+    command = ['git', '-C', str(repository), 'archive', DIFFBOT_COMMIT]
+    command += [f'{PACKAGE}/urdf', f'{PACKAGE}/config']
     archive = subprocess.run(command, check=True, capture_output=True).stdout
     with tempfile.TemporaryDirectory() as folder:
         tarfile.open(fileobj=io.BytesIO(archive)).extractall(folder, filter='data')
-        package = Path(folder) / prefix
+        package = Path(folder) / PACKAGE
         # The xacro files find their package with $(find ...), which needs a ROS installation.
         # The package is this folder
         for path in (package / 'urdf').rglob('*.xacro'):
             text = path.read_text(encoding='utf-8')
             text = text.replace('$(find ${package_name})', str(package))
             path.write_text(text, encoding='utf-8')
-        document = xacro.process_file(str(package / robot.xacro))
+        document = xacro.process_file(str(package / XACRO))
     # Without the XML comments: the explorer reads elements only, and xacro's own header comment
     # names the temporary folder, which changes from run to run
     urdf = re.sub(r'<!--.*?-->', '', document.toprettyxml(indent='  '), flags=re.DOTALL)
@@ -391,18 +320,20 @@ def shape_text(element: ET.Element) -> str:
     return 'mesh'
 
 
-def visual_text(visual: Optional[ET.Element]) -> str:
-    """Say what the explorer draws for a link's visual: a part's model or a shape.
+def replacement_file(mesh: ET.Element) -> str:
+    """Require a display model for every visual mesh in the description."""
+    uri = mesh_uri(attribute(mesh, 'filename'))
+    if uri not in VISUALS:
+        raise ValueError(f'Unmapped visual mesh: {uri}')
+    return VISUALS[uri]
 
-    A mesh without a model is drawn as the link's collision shape, which STAND_IN says.
-    """
+
+def visual_text(visual: Optional[ET.Element]) -> str:
+    """Name the part shown for a physical link."""
     if visual is None:
         return 'none'
-    shape = child(visual, 'geometry')[0]
-    if shape.tag != 'mesh':
-        return shape_text(visual)
-    model = VISUALS.get(mesh_uri(attribute(shape, 'filename')))
-    return f'model: {PART_NAMES[model]}' if model else STAND_IN
+    mesh = child(child(visual, 'geometry'), 'mesh')
+    return f'model: {PART_NAMES[replacement_file(mesh)]}'
 
 
 def check_mass(where: str, mass: float) -> None:
@@ -443,7 +374,7 @@ def inertia_box(where: str, mass: float, tensor: ET.Element) -> Vector:
     return Vector(side(iyy, izz, ixx), side(ixx, izz, iyy), side(ixx, iyy, izz))
 
 
-def link_row(robot: str, link: ET.Element, joint: Optional[ET.Element]) -> Link:
+def link_row(link: ET.Element, joint: Optional[ET.Element]) -> Link:
     """Describe one link for the table and the selected link panel."""
     name = attribute(link, 'name')
     parent = 'none: the root' if joint is None else attribute(child(joint, 'parent'), 'link')
@@ -454,7 +385,7 @@ def link_row(robot: str, link: ET.Element, joint: Optional[ET.Element]) -> Link:
     if inertial is not None:
         kilograms = float(attribute(child(inertial, 'mass'), 'value'))
         mass = f'{kilograms * 1000:g} g'
-        box = inertia_box(f'{robot}, {name}', kilograms, child(inertial, 'inertia'))
+        box = inertia_box(name, kilograms, child(inertial, 'inertia'))
     return Link(
         name=name,
         parent=parent,
@@ -476,55 +407,87 @@ def footprint_position(name: str, joints: Dict[str, ET.Element]) -> Vector:
         visited.add(name)
         joint = joints[name]
         origin = child(joint, 'origin')
-        # Both robots have aligned axes on these paths. A rotated parent would require
+        # DiffBot has aligned axes on these paths. A rotated parent would require
         # rotating the child offset before adding the translation.
         if any(float(angle) != 0 for angle in origin.get('rpy', '0 0 0').split()):
             raise ValueError(f'{name}: expected axes aligned with base_footprint at rest')
-        offset = Vector(*(float(value) for value in attribute(origin, 'xyz').split()))
+        offset = origin_xyz(joint)
         position = Vector(position.x + offset.x, position.y + offset.y, position.z + offset.z)
         name = attribute(child(joint, 'parent'), 'link')
     return position
 
 
-def axle_midpoint(robot: Robot, joints: Dict[str, ET.Element]) -> Vector:
+def axle_midpoint(joints: Dict[str, ET.Element]) -> Vector:
     """Find the point halfway between the drive hubs in the footprint frame."""
     children = {attribute(joint, 'name'): name for name, joint in joints.items()}
-    left, right = (footprint_position(children[name], joints) for name in robot.wheel_joints)
+    left, right = (footprint_position(children[name], joints) for name in WHEEL_JOINTS)
     return Vector((left.x + right.x) / 2, (left.y + right.y) / 2, (left.z + right.z) / 2)
 
 
-def axle_text(robot: Robot, prepared: PreparedRobot) -> str:
+def axle_text(prepared: PreparedRobot) -> str:
     """Describe the axle midpoint and base height in the footprint frame."""
     midpoint = prepared.axle_midpoint
+    if midpoint.x != 0 or midpoint.y != 0:
+        raise ValueError('The axle midpoint must lie directly above base_footprint')
     return (
-        f"In {robot.name}'s model, the midpoint between the two drive wheels is "
-        f'{millimetres(midpoint.x)} mm ahead of base_footprint, '
-        f'{millimetres(midpoint.y)} mm to its left and '
-        f'{millimetres(midpoint.z)} mm above the ground. '
-        f'base_link is {millimetres(prepared.base_height)} mm above the ground.'
+        "In DiffBot's URDF the axle midpoint is "
+        f'{millimetres(midpoint.z)} mm directly above <code>base_footprint</code>. '
+        f'<code>base_link</code> is {millimetres(prepared.base_height)} mm above the ground.'
     )
 
 
-def prepare_robot(robot: Robot, urdf: str) -> PreparedRobot:
-    """Collect the lesson values and mesh paths from one expanded URDF."""
+def origin_xyz(element: ET.Element) -> Vector:
+    """Read the translation in the parent link, in metres."""
+    xyz = attribute(child(element, 'origin'), 'xyz')
+    return Vector(*map(float, xyz.split()))
+
+
+def motor_offsets(joints: Dict[str, ET.Element]) -> Dict[str, float]:
+    """Align the DG01D-E shafts with the drive hubs, in metres along each motor link's x."""
+    offsets = {}
+    # On the right the joint's pitch reverses link x. The visual's yaw reverses
+    # mesh x again, so the shaft is forward of the mesh origin on both sides.
+    for side, direction in [('left', 1), ('right', -1)]:
+        motor = f'{side}_motor'
+        joint_x = origin_xyz(joints[motor]).x
+        axle_x = origin_xyz(joints[f'front_{side}_wheel']).x
+        offsets[motor] = direction * (axle_x - joint_x - robot05.SHAFT_X / 1000)
+    return offsets
+
+
+def prepare_robot(urdf: str) -> PreparedRobot:
+    """Collect DiffBot's lesson values and display parts from the expanded URDF."""
     root = ET.fromstring(urdf)
     joints = {attribute(child(joint, 'child'), 'link'): joint for joint in root.findall('joint')}
-    links = [
-        link_row(robot.name, link, joints.get(attribute(link, 'name')))
-        for link in root.findall('link')
-    ]
-    uris = {mesh_uri(attribute(mesh, 'filename')) for mesh in root.iter('mesh')}
-    visuals = {uri: VISUALS.get(uri) for uri in sorted(uris)}
+    visuals = {
+        mesh_uri(attribute(mesh, 'filename')): replacement_file(mesh)
+        for mesh in root.findall('link/visual/geometry/mesh')
+    }
+    links = [link_row(link, joints.get(attribute(link, 'name'))) for link in root.findall('link')]
     base = footprint_position('base_link', joints)
-    return PreparedRobot(urdf, visuals, links, axle_midpoint(robot, joints), base.z)
+    chassis = child(root, 'link[@name="chassis_link"]/collision')
+    box = child(chassis, 'geometry/box')
+    height = Vector(*map(float, attribute(box, 'size').split())).z
+    top_z = origin_xyz(chassis).z + height / 2
+    axle_x = origin_xyz(joints[SELECTED_WHEEL]).x
+    plate = robot05.plate(axle_x * 1000, top_z * 1000)
+    pivot_x = origin_xyz(joints['rear_caster_rotation_link']).x
+    # Use the midpoint of the gap as a reference, assuming equal bracket thicknesses.
+    # Only the face spacings were measured. The motor joint comes from the URDF.
+    bracket_midpoint_mm = (robot05.INNER_FACE + robot05.OUTER_FACE) / 2
+    motor_y_mm = origin_xyz(joints['left_motor']).y * 1000
+    return PreparedRobot(
+        urdf=urdf, visuals=visuals, links=links, axle_midpoint=axle_midpoint(joints),
+        base_height=base.z, caster_distance_mm=(axle_x - pivot_x) * 1000,
+        motor_inset_mm=bracket_midpoint_mm - motor_y_mm,
+        motor_offsets=motor_offsets(joints), plate=plate,
+    )
 
 
 def transfer_bytes(data: bytes) -> int:
     """Return about how many bytes the site sends for a file.
 
-    The site's host, GitHub Pages, sends the scripts, the URDF files and the glTF files
-    compressed with gzip. Its sizes are within 2 % of this function's for the explorer's files
-    (compared with curl on a pull request's preview).
+    Estimate the compressed transfer locally. The server's gzip settings can differ.
     """
     return len(gzip.compress(data, compresslevel=6, mtime=0))
 
@@ -544,10 +507,10 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def table(name: str, rows: List[Link]) -> str:
+def table(rows: List[Link]) -> str:
     """Return the HTML table of a robot's links."""
-    columns = ['Link', 'Parent link']
-    columns.extend(LINK_LABELS[key] for key in ('joint', 'mass', 'visual', 'collision'))
+    columns = ['Link', 'Parent link', 'Joint type']
+    columns.extend(LINK_LABELS[key] for key in ('mass', 'visual', 'collision'))
     head = ''.join(f'<th scope="col">{column}</th>' for column in columns)
     body = ''
     for row in rows:
@@ -555,8 +518,8 @@ def table(name: str, rows: List[Link]) -> str:
         body += f'<tr><th scope="row"><code>{html.escape(row.name)}</code></th>'
         body += ''.join(f'<td>{html.escape(cell)}</td>' for cell in cells) + '</tr>'
     return (
-        f'<div class="ix-table-scroll" tabindex="0" role="region" aria-label="{name} links">'
-        f'<table class="ix-table"><caption>{name}: {len(rows)} links</caption>'
+        '<div class="ix-table-scroll" tabindex="0" role="region" aria-label="DiffBot links">'
+        f'<table class="ix-table"><caption>DiffBot: {len(rows)} links</caption>'
         f'<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
     )
 
@@ -579,57 +542,59 @@ def view_buttons() -> str:
     )
 
 
-def robot_data(key: str, prepared: PreparedRobot) -> dict[str, object]:
-    """Return one robot's fixed lesson data for the browser."""
-    robot = ROBOTS[key]
+def link_data(links: List[Link]) -> dict[str, object]:
+    """Collect the fixed values in the selected link panel."""
     return {
-        'name': robot.name,
-        'urdf': f'{key}.urdf',
-        'wheelJoints': robot.wheel_joints,
-        'visuals': {
-            uri: posixpath.basename(file) if file else None
-            for uri, file in prepared.visuals.items()
-        },
-        'source': f'{robot.repository} at {robot.commit[:7]}',
-        'derived': axle_text(robot, prepared),
-        'links': {
-            link.name: {
-                'visual': link.visual, 'collision': link.collision,
-                'mass': link.mass, 'box': link.box,
-            }
-            for link in prepared.links
-        },
+        link.name: {
+            'visual': link.visual, 'collision': link.collision,
+            'mass': link.mass, 'box': link.box,
+        }
+        for link in links
     }
 
 
-def model_notes(robots: Dict[str, PreparedRobot], models_commit: str) -> str:
-    """Identify the snapshots, the visual replacements and the drive wheels' ground clearance."""
-    sources = ' and '.join(
-        f'<a href="{GITHUB}/{robot.repository}/tree/{robot.commit}">{robot.name} at '
-        f'<code>{robot.commit[:7]}</code></a>'
-        for robot in ROBOTS.values()
-    )
+def model_notes(prepared: PreparedRobot) -> str:
+    """Identify the description, display models and visible differences on the robot."""
     models = f'{GITHUB}/{MODELS_REPOSITORY}'
-    tire = f'{models}/blob/{models_commit}/provenance/tt_motor_wheel_65mm.md#frame'
-    diffbot_height = robots['diffbot'].axle_midpoint.z
-    remo_height = robots['remo'].axle_midpoint.z
-    caster = next(link for link in robots['remo'].links if link.name == 'rear_caster_wheel_link')
+    provenance = f'{models}/blob/{MODELS_COMMIT}/provenance'
+    package = f'{GITHUB}/diffbot/blob/{DIFFBOT_COMMIT}/{PACKAGE}'
+    caster = f'{package}/config/diffbot/caster_wheel.yaml'
+    motor = f'{package}/urdf/include/common_macros.urdf.xacro#L126-L127'
+    height = millimetres(prepared.axle_midpoint.z)
+    # Round to the nearest 5 mm because the axle position on the plate is estimated.
+    hole_distance = robot05.AXLE - robot05.CASTER_REAR - robot05.CASTER_PITCH / 2
+    holes_mm = 5 * round(hole_distance / 5)
+    description_mm = 5 * round(prepared.caster_distance_mm / 5)
     return (
-        f'<p class="ix-model-note"><b>URDF snapshots:</b> {sources} supply the frames, joints, '
-        'collision shapes, masses, centers of mass and moments of inertia. The explorer '
-        'moves joints without simulating forces.</p>\n'
-        '<p class="ix-model-note"><b>Explorer visuals:</b> The explorer replaces each URDF '
-        f'mesh with a part from <a href="{models}/tree/{models_commit}">'
-        f'<code>{MODELS_REPOSITORY}</code></a> when available. These parts use binary glTF '
-        'files (GLB). For other meshes the explorer draws the collision shape in gray. '
-        'Remo’s rear caster wheel uses its URDF visual '
-        f'directly ({caster.visual}).</p>\n'
-        f'<p class="ix-model-note"><b>Drive wheels:</b> The {NOMINAL_WHEEL_SIZE} name is nominal. '
-        f'The <a href="{tire}">displayed tire</a> is {millimetres(2 * TIRE_RADIUS)} mm across. '
-        'The hub height equals the collision radius on each robot. On DiffBot both are '
-        f'{diffbot_height * 1000:.1f} mm, so the tire meets the ground. On Remo both are '
-        f'{remo_height * 1000:.1f} mm, so the tire extends about '
-        f'{millimetres(TIRE_RADIUS - remo_height)} mm below the ground.</p>'
+        '<p class="ix-model-note"><b>Robot description:</b> '
+        f'<a href="{GITHUB}/diffbot/tree/{DIFFBOT_COMMIT}">DiffBot at '
+        f'<code>{DIFFBOT_COMMIT[:7]}</code></a> supplies the frames, joints, collision shapes, '
+        'masses, centers of mass and moments of inertia. The explorer moves the wheels '
+        'without simulating forces.</p>\n'
+        '<p class="ix-model-note"><b>Display models:</b> The wheels, swivel caster, laser '
+        f'scanner and <a href="{provenance}/dg01d_e_gearmotor.md#the-robots-motor-joints">'
+        'DG01D-E motors</a> come from '
+        f'<a href="{models}/tree/{MODELS_COMMIT}"><code>{MODELS_REPOSITORY}</code> '
+        f'at <code>{MODELS_COMMIT[:7]}</code></a> (package version {PACKAGE_VERSION}). '
+        "The explorer shifts each motor mesh along the robot's length to put the shaft on "
+        'the wheel axis. The joint positions stay as the URDF defines them. '
+        f'The view leaves a gap beneath the <a href="{provenance}/rplidar_a2.md#frame">'
+        'laser scanner</a>.</p>\n'
+        '<p class="ix-model-note"><b>Acrylic plate:</b> The plate and motor brackets follow '
+        'dimensions measured on the robot and the '
+        '<a href="../components/#robot-base">Joy-IT robot05 kit photo</a>. '
+        'The drawing estimates the front curve, obscured holes and parts of the brackets. '
+        f'The <a href="{caster}">caster pivot</a> in the URDF is about {description_mm} mm '
+        'behind the drive axle, and the four mounting holes on the robot are centered '
+        f'about {holes_mm} mm behind the axle. '
+        f'In the explorer, each <a href="{motor}">motor</a> sits about '
+        f'{round(prepared.motor_inset_mm)} mm inward from the midpoint between its brackets '
+        'and overlaps its inner bracket.</p>\n'
+        '<p class="ix-model-note"><b>Drive wheels:</b> '
+        f"{NOMINAL_WHEEL_SIZE} is the wheel's nominal size. "
+        f'The <a href="{provenance}/tt_motor_wheel_65mm.md#frame">displayed tire</a> '
+        f'is {millimetres(2 * TIRE_RADIUS)} mm across. The hub height and the collision '
+        f'radius are both {height} mm, so the tire meets the ground.</p>'
     )
 
 
@@ -645,12 +610,14 @@ def wheel_control() -> str:
     )
 
 
-def explorer_figure(
-    robots: Dict[str, PreparedRobot], sizes: Dict[str, int], models_commit: str,
-) -> str:
-    """Return the figure, its lesson data and the tables of all links."""
+def explorer_figure(prepared: PreparedRobot, size: int) -> str:
+    """Return the figure, its lesson data and the table of all links."""
     data = {
-        'robots': {key: robot_data(key, robot) for key, robot in robots.items()},
+        'urdf': URDF,
+        'wheelJoints': WHEEL_JOINTS,
+        'visuals': {uri: posixpath.basename(file) for uri, file in prepared.visuals.items()},
+        'motorOffsets': prepared.motor_offsets,
+        'links': link_data(prepared.links),
         'cameraTarget': CAMERA_TARGET,
         'views': [
             {'id': view.view_id, 'label': view.label, 'position': view.position}
@@ -668,10 +635,6 @@ def explorer_figure(
             for step in STEPS
         ],
     }
-    shown_sizes = {key: megabytes(size) for key, size in sizes.items()}
-    options = ''.join(
-        f'<option value="{key}">{robot.name}</option>' for key, robot in ROBOTS.items()
-    )
     steps = ''.join(
         f'<button type="button" data-step="{step.layer}" aria-pressed="{str(index == 0).lower()}">'
         f'{index + 1}. {step.title}</button>'
@@ -688,19 +651,20 @@ def explorer_figure(
     lines = [
         '<!-- Generated by scripts/urdf-explorer/build.py -->',
         '<figure class="ix ix-urdf" data-ix="urdf-explorer">',
+        '<figcaption><span class="ix-static-only">The fixed picture shows DiffBot from the '
+        'front left.</span><span class="ix-view-hint" data-live hidden>Drag sideways to turn '
+        'the view. Pinch or hold Ctrl and scroll to zoom.</span></figcaption>',
         '<script type="application/json" class="ix-data">'
         f'{json.dumps(data, separators=(",", ":"))}</script>',
         '<div class="ix-stage">',
         '<div class="ix-view3d">',
         f'<img class="ix-poster ix-static off-glb" src="{DATA_URL}/poster-diffbot.webp" '
-        'width="1200" height="800" alt="DiffBot from the front left with two drive wheels, a '
-        'small caster wheel at the back and the laser scanner on top" loading="lazy">',
+        'width="1200" height="800" alt="DiffBot from the front left with a laser scanner '
+        'above a clear plate, blue motors, two drive wheels and a rear caster" loading="lazy">',
         '<div class="ix-view3d-start" data-live hidden>'
-        f'<label>Robot <select class="ix-robot-select">{options}</select></label>'
         '<button type="button" class="ix-open">Open the 3D view</button>'
-        f'<small class="ix-download" data-sizes="{html.escape(json.dumps(shown_sizes))}" '
-        'title="Estimated download for the viewer scripts and the chosen robot’s files '
-        'with gzip compression"></small>'
+        '<small class="ix-download" title="Estimated download for the viewer scripts '
+        f'and DiffBot\'s files with gzip compression">About {megabytes(size)}</small>'
         '</div>',
         '<p class="ix-status" role="status" data-live hidden></p>',
         '<div class="ix-render" data-live></div>',
@@ -710,7 +674,8 @@ def explorer_figure(
         wheel_control(),
         f'<div class="ix-steps" role="group" aria-label="Four steps">{steps}</div>',
         f'<div class="ix-step-texts">{texts}'
-        f'<p class="ix-derived" data-step-text="{Layer.FRAMES}" hidden></p></div>',
+        f'<p class="ix-derived" data-step-text="{Layer.FRAMES}" hidden>'
+        f'{axle_text(prepared)}</p></div>',
         '<div class="ix-panels">',
         '<div class="ix-panel"><p class="ix-group">Links</p><div class="ix-tree"></div></div>',
         '<div class="ix-panel"><p class="ix-group">Selected link</p>'
@@ -723,12 +688,9 @@ def explorer_figure(
         '</div></details>',
         '</div>',
         '</div>',
-        '<figcaption><span class="ix-static-only">The fixed picture shows DiffBot from the '
-        'front left.</span><span class="ix-view-hint" data-live hidden>Drag sideways to turn '
-        'the view. Pinch or hold Ctrl and scroll to zoom.</span></figcaption>',
-        model_notes(robots, models_commit),
-        '<details class="ix-link-tables"><summary>All links as tables</summary>',
-        *(table(ROBOTS[key].name, robots[key].links) for key in ROBOTS),
+        model_notes(prepared),
+        '<details class="ix-link-table"><summary>All DiffBot links</summary>',
+        table(prepared.links),
         '</details>',
         '</figure>',
     ]
@@ -736,94 +698,98 @@ def explorer_figure(
 
 
 def parse_arguments() -> argparse.Namespace:
-    """Read the three clone paths."""
+    """Read the two clone paths."""
     parser = argparse.ArgumentParser(description=(__doc__ or '').splitlines()[0])
     parser.add_argument('--diffbot', type=Path, required=True, help='a clone of diffbot')
-    parser.add_argument('--remo', type=Path, required=True, help='a clone of remo_description')
     parser.add_argument(
         '--models', type=Path, required=True, help='a clone of robot_component_models'
     )
     return parser.parse_args()
 
 
-def copy_meshes(repository: Path, commit: str) -> None:
-    """Copy the released meshes and their notices at the same commit."""
+def copy_meshes(repository: Path) -> None:
+    """Copy the six glTF parts and their notices from the same commit."""
     folder = DATA_DIR / 'meshes'
     folder.mkdir(parents=True, exist_ok=True)
-    for file in sorted(PART_NAMES):
+    for file in sorted(PART_NAMES.keys() - {PLATE}):
         for suffix in ('', '.license'):
             path = folder / (posixpath.basename(file) + suffix)
-            path.write_bytes(git_bytes(repository, f'{commit}:meshes/{file}{suffix}'))
-    (folder / 'LICENSE').write_bytes(git_bytes(repository, f'{commit}:LICENSE'))
+            path.write_bytes(git_bytes(repository, f'{MODELS_COMMIT}:meshes/{file}{suffix}'))
+    (folder / 'LICENSE').write_bytes(git_bytes(repository, f'{MODELS_COMMIT}:LICENSE'))
 
 
-def check_meshes(robots: Dict[str, PreparedRobot]) -> None:
-    """Require the named parts, replacement paths and parts used by the robots to agree."""
-    used = {file for robot in robots.values() for file in robot.meshes}
-    for source, files in [('URDFs', used), ('VISUALS', set(VISUALS.values()))]:
-        difference = files ^ set(PART_NAMES)
+def check_meshes(prepared: PreparedRobot) -> None:
+    """Require the named parts, replacement paths and parts used by DiffBot to agree."""
+    for source, files in [('URDF', prepared.visuals), ('VISUALS', VISUALS)]:
+        difference = set(files.values()) ^ PART_NAMES.keys()
         if difference:
             raise ValueError(f'{source} and PART_NAMES disagree on {sorted(difference)}')
 
 
-def check_selections(robots: Dict[str, PreparedRobot]) -> None:
-    """Require every preset's selected link in both trees."""
-    for key, robot in robots.items():
-        names = {link.name for link in robot.links}
-        for step in STEPS:
-            if step.select and step.select not in names:
-                raise ValueError(f'{key}: {step.layer} selects missing link {step.select}')
+def check_selections(prepared: PreparedRobot) -> None:
+    """Require every preset's selected link in the tree."""
+    names = {link.name for link in prepared.links}
+    for step in STEPS:
+        if step.select and step.select not in names:
+            raise ValueError(f'{step.layer} selects missing link {step.select}')
 
 
-def check_include(output: str) -> None:
-    """Reject blank lines that end a Markdown HTML block and template expressions."""
+def check_blank_lines(output: str) -> None:
+    """Reject blank lines that end a Markdown HTML block."""
     if '\n\n' in output:
         raise ValueError('Blank line in the explorer HTML block')
+
+
+def check_template_markers(output: str) -> None:
+    """Reject expressions that the template engine would interpret."""
     for pair in ('{{', '{#', '{%'):
         if pair in output:
             raise ValueError(f'Template marker {pair} in the explorer HTML block')
 
 
-def transfer_sizes(robots: Dict[str, PreparedRobot]) -> Dict[str, int]:
-    """Count the viewer scripts, each URDF and one transfer per distinct model."""
-    code = viewer_bytes()
-    sizes = {}
-    for key, robot in robots.items():
-        folder = DATA_DIR / 'meshes'
-        meshes = sum(
-            transfer_bytes((folder / posixpath.basename(file)).read_bytes())
-            for file in robot.meshes
-        )
-        sizes[key] = code + transfer_bytes(robot.urdf.encode('utf-8')) + meshes
-    return sizes
+def check_include(output: str) -> None:
+    """Check the HTML before MkDocs inserts the figure."""
+    check_blank_lines(output)
+    check_template_markers(output)
 
 
-def write_robot(key: str, prepared: PreparedRobot, repository: Path) -> dict[str, object]:
-    """Write a robot's URDF and notices and return their manifest entry."""
-    robot = ROBOTS[key]
-    filename = f'{key}.urdf'
+def opening_bytes(prepared: PreparedRobot) -> int:
+    """Count the viewer scripts, the URDF and one transfer per distinct model."""
+    folder = DATA_DIR / 'meshes'
+    meshes = sum(
+        transfer_bytes((folder / posixpath.basename(file)).read_bytes())
+        for file in set(prepared.visuals.values())
+    )
+    return viewer_bytes() + transfer_bytes(prepared.urdf.encode('utf-8')) + meshes
+
+
+def write_robot(prepared: PreparedRobot, repository: Path) -> dict[str, object]:
+    """Write DiffBot's URDF and package notice and return their manifest entry."""
     data = prepared.urdf.encode('utf-8')
-    (DATA_DIR / filename).write_bytes(data)
+    (DATA_DIR / URDF).write_bytes(data)
+    notice = 'notices/diffbot/LICENSE'
+    (DATA_DIR / notice).parent.mkdir(parents=True, exist_ok=True)
+    (DATA_DIR / notice).write_bytes(git_bytes(repository, f'{DIFFBOT_COMMIT}:{PACKAGE}/LICENSE'))
     return {
-        'urdf': filename,
+        'urdf': URDF,
         'sha256': sha256(data),
-        'notices': copy_robot_notices(repository, key, robot),
+        'notices': [notice],
         'source': {
-            'repository': f'{GITHUB}/{robot.repository}',
-            'commit': robot.commit,
-            'file': robot.package_dir + robot.xacro,
+            'repository': f'{GITHUB}/diffbot',
+            'commit': DIFFBOT_COMMIT,
+            'file': f'{PACKAGE}/{XACRO}',
         },
         'visuals': prepared.visuals,
     }
 
 
-def mesh_entry(file: str, commit: str) -> dict[str, object]:
+def mesh_entry(file: str) -> dict[str, object]:
     """Describe a distributed model file or its common license in the manifest."""
     data = (DATA_DIR / 'meshes' / posixpath.basename(file)).read_bytes()
     entry: dict[str, object] = {
         'source': {
             'repository': f'{GITHUB}/{MODELS_REPOSITORY}',
-            'commit': commit,
+            'commit': MODELS_COMMIT,
             'file': file,
         },
     }
@@ -833,56 +799,51 @@ def mesh_entry(file: str, commit: str) -> dict[str, object]:
     return entry
 
 
-def write_files(
-    robots: Dict[str, PreparedRobot], clones: Dict[str, Path], commit: str, output: str,
-) -> None:
-    """Write the robots and their notices, the manifest and the validated include."""
+def plate_json(prepared: PreparedRobot) -> str:
+    """Serialize the dimensions that three.js extrudes when the reader opens the view."""
+    return json.dumps(prepared.plate, separators=(',', ':'), allow_nan=False) + '\n'
+
+
+def write_manifest(robot: dict[str, object]) -> None:
+    """Record the description, the original plate illustration and the pinned part files."""
+    plate = (DATA_DIR / 'meshes' / PLATE).read_bytes()
     manifest = {
-        'robots': {
-            key: write_robot(key, robot, clones[key]) for key, robot in robots.items()
+        **robot,
+        'plate': {
+            'file': PLATE,
+            'source': 'scripts/urdf-explorer/robot05.py',
+            'photo': 'docs/resources/components/car-kit05.jpg',
+            'license': 'CC-BY-NC-SA-4.0',
+            'bytes': len(plate),
+            'sha256': sha256(plate),
         },
         'meshes': {
-            posixpath.basename(file): mesh_entry(f'meshes/{file}', commit)
-            for file in sorted(PART_NAMES)
+            posixpath.basename(file): mesh_entry(f'meshes/{file}')
+            for file in sorted(PART_NAMES.keys() - {PLATE})
         },
-        'mesh_license': mesh_entry('LICENSE', commit),
+        'mesh_license': mesh_entry('LICENSE'),
     }
     text = json.dumps(manifest, indent=1) + '\n'
     (DATA_DIR / 'manifest.json').write_text(text, encoding='utf-8')
-    INCLUDE.write_text(output, encoding='utf-8')
-
-
-def report(robots: Dict[str, PreparedRobot], sizes: Dict[str, int]) -> None:
-    """Report mesh coverage and the estimated download per robot."""
-    code = viewer_bytes()
-    for key, robot in robots.items():
-        with_model = sum(1 for file in robot.visuals.values() if file)
-        print(
-            f'{ROBOTS[key].name}: {len(robot.links)} links, {with_model} of '
-            f'{len(robot.visuals)} visual meshes have a model, the view fetches about '
-            f'{megabytes(sizes[key])} compressed ({(sizes[key] - code) / 1e6:.2f} MB of '
-            f'model files and {code / 1e6:.2f} MB of code)'
-        )
-    print(f'wrote {DATA_DIR.relative_to(ROOT)} and {INCLUDE.relative_to(ROOT)}')
 
 
 def main() -> None:
-    """Build the explorer from the pinned descriptions and model files."""
+    """Build the explorer from DiffBot's pinned description and the display models."""
     arguments = parse_arguments()
-    clones = {'diffbot': arguments.diffbot, 'remo': arguments.remo}
-    robots = {
-        key: prepare_robot(robot, expand_xacro(clones[key], robot))
-        for key, robot in ROBOTS.items()
-    }
-    commit = git_commit(arguments.models, MODELS_COMMIT)
-    copy_meshes(arguments.models, commit)
-    check_meshes(robots)
-    check_selections(robots)
-    sizes = transfer_sizes(robots)
-    output = explorer_figure(robots, sizes, commit)
+    prepared = prepare_robot(expand_xacro(arguments.diffbot))
+    check_meshes(prepared)
+    check_selections(prepared)
+    copy_meshes(arguments.models)
+    (DATA_DIR / 'meshes' / PLATE).write_text(plate_json(prepared), encoding='utf-8')
+    size = opening_bytes(prepared)
+    output = explorer_figure(prepared, size)
     check_include(output)
-    write_files(robots, clones, commit, output)
-    report(robots, sizes)
+    robot = write_robot(prepared, arguments.diffbot)
+    write_manifest(robot)
+    INCLUDE.write_text(output, encoding='utf-8')
+    print(f'DiffBot: {len(prepared.links)} links, {len(prepared.visuals)} visual meshes, '
+          f'about {megabytes(size)} compressed')
+    print(f'wrote {DATA_DIR.relative_to(ROOT)} and {INCLUDE.relative_to(ROOT)}')
 
 
 if __name__ == '__main__':

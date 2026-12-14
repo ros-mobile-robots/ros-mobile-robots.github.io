@@ -1,12 +1,12 @@
-Link,Parent link,Joint,Mass,Explorer visual,Collision shape
+Link,Parent link,Joint type,Mass,Explorer visual,Collision shape
 base_footprint,none: the root,,none,none,none
 base_link,base_footprint,fixed,none,none,none
-chassis_link,base_link,fixed,771 g,simple shape (the collision shape),box 195 × 80 × 5 mm
+chassis_link,base_link,fixed,771 g,model: acrylic plate and motor brackets,box 195 × 80 × 5 mm
 rear_caster_base_link,chassis_link,fixed,10 g,"model: swivel caster, base",box 40 × 40 × 40 mm
 rear_caster_rotation_link,chassis_link,continuous,10 g,"model: swivel caster, fork",box 40 × 40 × 40 mm
 rear_caster_wheel_link,rear_caster_rotation_link,continuous,18 g,"model: swivel caster, wheel","cylinder, radius 15 mm, length 10 mm"
 front_right_wheel,chassis_link,continuous,32 g,model: 65 mm wheel,"sphere, radius 33.3 mm"
 front_left_wheel,chassis_link,continuous,32 g,model: 65 mm wheel,"sphere, radius 33.3 mm"
-right_motor,chassis_link,fixed,41 g,simple shape (the collision shape),box 70 × 22.5 × 18.8 mm
-left_motor,chassis_link,fixed,41 g,simple shape (the collision shape),box 70 × 22.5 × 18.8 mm
+right_motor,chassis_link,fixed,41 g,model: DG01D-E gear motor,box 70 × 22.5 × 18.8 mm
+left_motor,chassis_link,fixed,41 g,model: DG01D-E gear motor,box 70 × 22.5 × 18.8 mm
 rplidar_laser_link,chassis_link,fixed,190 g,model: laser scanner,"cylinder, radius 15 mm, length 10 mm"

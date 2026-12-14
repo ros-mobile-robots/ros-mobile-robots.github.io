@@ -59,7 +59,7 @@ A [URDF link](https://wiki.ros.org/urdf/XML/link) can serve just as a coordinate
 - **Collision:** the geometry that the physics engine checks for contacts. Its shape decides where the wheel touches the ground.
 - **Inertial:** the mass, the center of mass and the inertia tensor. They decide how the wheel accelerates under a torque.
 
-The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71) descriptions in the [Robot Description explorer](../../robot-description.md#explore-the-robot-models) give each drive wheel a spherical collision shape and the inertia of a solid cylinder. Compare the explorer's replacement wheel mesh with the sphere and the box of equal mass and inertia.
+The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71) URDFs give each drive wheel a spherical collision shape and the inertia of a solid cylinder. In [Explore DiffBot](../../robot-description.md#explore-diffbot), compare the treaded tire with the collision sphere and the box that has the same mass and inertia as the wheel.
 
 ### Where does a wheel push on the ground?
 
@@ -76,7 +76,7 @@ In every turn, the wheels' mean speeds over the last 2 s of the command are clos
 - **Spheres:** the true turn is 0.98 to 0.99 of the odometry's on DiffBot, and 1.000 on Remo.
 - **Cylinders:** DiffBot turns about 0.847 of its odometry's angle in all six turns, the outer-edge ratio. Remo turns 0.852 to the left, again its outer-edge ratio, $0.144 / 0.169$, but 0.87 to the right in these runs, and once 1.21, the point at the plot's right edge.
 
-The cylinders sometimes behave as if they pushed at their outer edges. The experiment measures the effect on the turn and leaves the locations of the contact forces unknown. On flat ground, a sphere puts the effective contact where the kinematic model assumes it.
+The cylinders sometimes behave as if they pushed at their outer edges. The experiment measures the effect on the turn and leaves the locations of the contact forces unknown. On flat ground, the sphere puts the contact point directly below the hub, as the kinematic model assumes.
 
 A sphere has limits too. It doesn't reproduce the tire's width, deformation or contact patch, and it only represents an upright wheel on flat ground: on a slope or an edge, it can touch the ground beside the real tire. Other tasks may need another shape.
 

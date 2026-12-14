@@ -7,7 +7,6 @@ Build the site first, then run from the repository root:
 """
 
 from collections import Counter
-from collections.abc import Callable
 import contextlib
 import json
 import math
@@ -28,7 +27,6 @@ from local_site import SITE_HOSTS
 from playwright.sync_api import Browser
 from playwright.sync_api import Page
 from playwright.sync_api import Request
-from playwright.sync_api import Route
 
 # The explorer's build script has the list of the files that are the 3D view's code
 SCRIPTS = Path(__file__).resolve().parent.parent.parent / 'scripts'
@@ -40,7 +38,9 @@ LOAD_TIMEOUT_MS = 120000
 FAILURE_TIMEOUT_MS = 60000
 BEFORE_OPEN_MS = 500
 WHEEL_DELTA = 120
+SMALL_PHONE_WIDTH = 320
 PHONE_WIDTH = 390
+PHONE_HEIGHT = 844
 DESKTOP_WIDTH = 1440
 WHEEL_STATE = f"""() => {{
     const root = document.querySelector('{FIGURE}');
@@ -51,7 +51,10 @@ WHEEL_STATE = f"""() => {{
     }};
 }}"""
 # What the 3D view needs. None of it may be requested before the reader opens the view
-VIEW_FILES = ('three-0.170.0', 'urdf-loader-0.13.1', 'urdf-explorer-view.js', '.urdf', '.glb')
+VIEW_FILES = (
+    'three-0.170.0', 'urdf-loader-0.13.1', 'urdf-explorer-view.js', '.urdf', '.glb',
+    'robot05.json',
+)
 # Where the site keeps its own scripts and the explorer's data
 VIEW_FOLDERS = ('/js/', '/resources/urdf-explorer/')
 
@@ -87,43 +90,17 @@ TOP_DIRECTIONS = f"""async () => {{
         leftX: project(0, distance).x - origin.x,
     }};
 }}"""
-# A robot's entry in the figure's data
-ROBOT_DATA = f"""(robot) => {{
-    const data = JSON.parse(document.querySelector('{FIGURE} .ix-data').textContent);
-    return data.robots[robot];
-}}"""
-# The robot that the open explorer shows, and what its controls and texts say about it
-SHOWN = f"""() => {{
-    const root = document.querySelector('{FIGURE}');
-    const {{ model, robotKey }} = root.ixView.debug();
-    const status = root.querySelector('.ix-status');
-    return {{
-        selected: root.querySelector('.ix-robot-select').value,
-        state: robotKey,
-        source: root.querySelector('.ix-robot-select').title,
-        model: model.robotName,
-        links: Object.keys(model.links).length,
-        listed: root.querySelectorAll('.ix-tree button').length,
-        label: root.querySelector('.ix-canvas').getAttribute('aria-label'),
-        derived: root.querySelector('.ix-derived').textContent,
-        status: status.hidden ? '' : status.textContent,
-    }};
-}}"""
-MODEL_SHOWN = f"key => document.querySelector('{FIGURE}').ixView.debug().model.robotName === key"
-REMO_SHOWN = f"({MODEL_SHOWN})('remo')"
-SWITCH_FAILED = f"document.querySelector('{FIGURE} .ix-status').textContent.includes('couldn’t')"
-STATUS_HIDDEN = f"document.querySelector('{FIGURE} .ix-status').hidden"
 # The slider, its output and accessible text, and the two wheel joint angles in degrees
 WHEELS = f"""() => {{
     const root = document.querySelector('{FIGURE}');
-    const {{ model, robotKey }} = root.ixView.debug();
+    const {{ model }} = root.ixView.debug();
     const data = JSON.parse(root.querySelector('.ix-data').textContent);
     const slider = root.querySelector('.ix-wheels');
     return {{
         slider: slider.value,
         shown: slider.closest('.ix-control').querySelector('output').textContent,
         aria: slider.getAttribute('aria-valuetext'),
-        joints: data.robots[robotKey].wheelJoints.map(
+        joints: data.wheelJoints.map(
             (name) => Math.round(model.joints[name].angle * 180 / Math.PI)),
     }};
 }}"""
@@ -145,14 +122,18 @@ BUTTONS_OUTSIDE_PANEL = """(tree) => {
 }"""
 
 
-def wait_until(page: Page, condition: Callable[[], bool], timeout: int = 60000) -> None:
-    """Wait until a condition on the test's side holds, while the page keeps working."""
-    waited = 0
-    while not condition():
-        if waited >= timeout:
-            raise TimeoutError('the condition did not hold in time')
-        page.wait_for_timeout(50)
-        waited += 50
+# Project a point in the footprint frame into the canvas in CSS pixels.
+CANVAS_POINT = """async (root, center) => {
+    await new Promise(requestAnimationFrame);
+    const {camera} = root.ixView.debug();
+    const point = camera.position.clone().fromArray(center).project(camera);
+    const canvas = root.querySelector('.ix-canvas');
+    return {x: (1 + point.x) * canvas.clientWidth / 2,
+            y: (1 - point.y) * canvas.clientHeight / 2};
+}"""
+CASTER_BASE = 'rear_caster_base_link'
+# The base joint is 4.5 mm above chassis_link. Its center of mass is 20 mm below the joint.
+CASTER_CENTER_M = [-0.0185 - 0.076, 0, 0.0503 + 0.0045 - 0.020]
 
 
 class Preset(NamedTuple):
@@ -165,11 +146,13 @@ class Preset(NamedTuple):
 
 
 LEFT_WHEEL = 'front_left_wheel'
+LINK_COUNT = 11
+FRAMES = Preset('frames', '4. Frames', {'visual', 'frames'}, LEFT_WHEEL)
 PRESETS = [
     Preset('visual', '1. What you see', {'visual'}, None),
     Preset('collision', '2. What collides', {'visual', 'collision'}, LEFT_WHEEL),
     Preset('inertia', '3. Where the mass is', {'visual', 'inertia', 'com'}, LEFT_WHEEL),
-    Preset('frames', '4. Frames', {'visual', 'frames'}, LEFT_WHEEL),
+    FRAMES,
 ]
 LAYER_LABELS = {
     'visual': 'Visual shapes', 'collision': 'Collision shapes', 'inertia': 'Inertia boxes',
@@ -230,16 +213,17 @@ INERTIA = f"""(name) => {{
 class TestBuiltRobotFiles(unittest.TestCase):
     """The files that MkDocs distributes with the explorer."""
 
-    def test_the_built_site_keeps_each_urdf_and_its_notices_together(self) -> None:
-        """Check that the build preserves the URDFs and their full notice texts."""
+    def test_the_built_site_has_only_diffbots_files_and_preserves_their_bytes(self) -> None:
+        """Check the complete resource tree, including the plate, notices and poster."""
         from build import DATA_DIR
 
         built = SITE_DIR / 'resources' / 'urdf-explorer'
-        source = (DATA_DIR / 'manifest.json').read_bytes()
-        self.assertEqual((built / 'manifest.json').read_bytes(), source)
-        for robot in json.loads(source)['robots'].values():
-            for name in [robot['urdf'], *robot['notices']]:
-                self.assertEqual((built / name).read_bytes(), (DATA_DIR / name).read_bytes(), name)
+        files = {path.relative_to(DATA_DIR) for path in DATA_DIR.rglob('*') if path.is_file()}
+        self.assertEqual({path.relative_to(built) for path in built.rglob('*') if path.is_file()},
+                         files)
+        self.assertEqual(list(built.glob('*.urdf')), [built / 'diffbot.urdf'])
+        for name in files:
+            self.assertEqual((built / name).read_bytes(), (DATA_DIR / name).read_bytes(), name)
 
 
 class TestUrdfExplorerPage(unittest.TestCase):
@@ -270,15 +254,6 @@ class TestUrdfExplorerPage(unittest.TestCase):
         opened.page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
         return opened
 
-    def choose_robot(self, page: Page, key: str) -> None:
-        """Select a robot without waiting for its files to load."""
-        page.select_option(f'{FIGURE} .ix-robot-select', key)
-
-    def show_remo(self, page: Page) -> None:
-        """Choose Remo and wait for its model to appear."""
-        self.choose_robot(page, 'remo')
-        page.wait_for_function(REMO_SHOWN, timeout=LOAD_TIMEOUT_MS)
-
     def view_requests(self, page: Page) -> Counter[str]:
         """Record the local scripts and robot files the page requests from now on."""
         files: Counter[str] = Counter()
@@ -302,25 +277,23 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertTrue(opened.page.is_visible(f'{FIGURE} .ix-open'))
         self.assertEqual(opened.log.errors, [])
 
-    def test_opening_each_robot_requests_each_counted_local_file_once(self) -> None:
+    def test_opening_the_view_requests_each_counted_local_file_once(self) -> None:
         """Compare the local requests from the click onwards with the build script's list."""
         from build import VIEWER_FILES
 
-        for robot in ('diffbot', 'remo'):
-            with self.subTest(robot=robot):
-                page = self.open_robot_description().page
-                self.choose_robot(page, robot)
-                self.assertRegex(page.inner_text(f'{FIGURE} .ix-download'), r'^About \d\.\d MB$')
-                data = page.evaluate(ROBOT_DATA, robot)
-                fetched = self.view_requests(page)
-                page.click(f'{FIGURE} .ix-open')
-                page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
-                # What the build script adds up: the view's code, the URDF and the parts' models
-                counted = {f'/js/{file}' for file in VIEWER_FILES}
-                counted.add(f'/resources/urdf-explorer/{data["urdf"]}')
-                models = {file for file in data['visuals'].values() if file}
-                counted.update(f'/resources/urdf-explorer/meshes/{file}' for file in models)
-                self.assertEqual(fetched, Counter(counted))
+        page = self.open_robot_description().page
+        figure = page.locator(FIGURE)
+        self.assertRegex(figure.locator('.ix-download').inner_text(), r'^About \d\.\d MB$')
+        data = json.loads(figure.locator('.ix-data').text_content() or '')
+        fetched = self.view_requests(page)
+        figure.locator('.ix-open').click()
+        page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
+        counted = {f'/js/{file}' for file in VIEWER_FILES}
+        counted.add(f'/resources/urdf-explorer/{data["urdf"]}')
+        models = set(data['visuals'].values())
+        counted.update(f'/resources/urdf-explorer/meshes/{file}' for file in models)
+        self.assertEqual(fetched, Counter(counted))
+        self.assertEqual(figure.locator('[data-step="visual"]:focus').count(), 1)
 
     def test_opening_the_view_shows_the_canvas_and_hint_without_errors_or_extra_hosts(
         self,
@@ -334,22 +307,48 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-canvas'))
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-view-hint'))
 
+    def test_opening_the_view_keeps_the_caption_first_and_below_the_stage(self) -> None:
+        """Check the caption's parent, child order and placement with and without a dialog."""
+        page = self.open_robot_description().page
+        figure = page.locator(FIGURE)
+        for live in (False, True):
+            with self.subTest(live=live):
+                if live:
+                    figure.locator('.ix-open').click()
+                    page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
+                self.assertEqual(figure.locator('figcaption').count(), 1)
+                self.assertTrue(figure.evaluate("""root => {
+                    const caption = root.querySelector('figcaption');
+                    const stage = root.querySelector('.ix-stage').getBoundingClientRect();
+                    return root.firstElementChild === caption &&
+                        caption.getBoundingClientRect().top >= stage.bottom;
+                }"""))
+
+    def test_the_single_robot_has_one_tree_button_per_link_and_no_selector(self) -> None:
+        """Compare the live tree with DiffBot's link names."""
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        self.assertEqual(figure.locator('select').count(), 0)
+        positions = page.evaluate(POSITIONS)
+        self.assertEqual(len(positions), LINK_COUNT)
+        buttons = figure.locator('.ix-tree button').evaluate_all(
+            'buttons => buttons.map(button => button.dataset.link)'
+        )
+        self.assertCountEqual(buttons, positions.keys())
+
     def test_diffbot_base_chassis_and_wheels_are_at_their_footprint_positions(self) -> None:
         """Check frame positions in mm, rounded to the nearest 0.1 mm."""
-        link_count = 11
         base_height_mm = 50.3
         chassis_x_mm = -18.5
         half_track_mm = 69
         hub_height_mm = 33.3
         page = self.open_view().page
         positions = page.evaluate(POSITIONS)
-        self.assertEqual(len(positions), link_count)
         self.assertEqual(positions['base_footprint'], [0, 0, 0])
         self.assertEqual(positions['base_link'], [0, 0, base_height_mm])
         self.assertEqual(positions['front_left_wheel'], [0, half_track_mm, hub_height_mm])
         self.assertEqual(positions['front_right_wheel'], [0, -half_track_mm, hub_height_mm])
         self.assertEqual(positions['chassis_link'], [chassis_x_mm, 0, base_height_mm])
-        self.assertEqual(page.evaluate(SHOWN)['source'], 'diffbot at f5f282e')
 
     def test_frames_names_the_wheel_when_the_chassis_or_no_link_is_selected(self) -> None:
         """Turn the wheels with the chassis selected, then click empty space."""
@@ -362,7 +361,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(page.evaluate(WHEELS)['joints'], [quarter_turn_degrees] * 2)
         instruction = figure.locator('[data-step-text="frames"]:not(.ix-derived):visible')
         expected = (
-            'Select the left drive wheel. Move Turn the drive wheels from 0° to +90°. '
+            'Select the left drive wheel. Set Turn the drive wheels to 0°, then slide to +90°. '
             "The wheel's x axis turns from forward to down. "
             'The base frames stay fixed with x forward, y left and z up.'
         )
@@ -435,9 +434,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
     def test_axis_labels_stay_separate_in_top_and_zoomed_out_front_views_on_a_phone(self) -> None:
         """Check Top at 45° and Front at +90° after six and eight clicks on Zoom out."""
-        phone_height_px = 844
         page = self.open_view(
-            width=PHONE_WIDTH, height=phone_height_px, is_mobile=True, has_touch=True
+            width=PHONE_WIDTH, height=PHONE_HEIGHT, is_mobile=True, has_touch=True
         ).page
         figure = page.locator(FIGURE)
         figure.locator('[data-step="frames"]').click()
@@ -515,26 +513,31 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assert_top_directions(page)
         self.assertAlmostEqual(page.evaluate(height), top_height)
 
-    def assert_preset(self, page: Page, preset: Preset, link_count: int) -> None:
-        """Check the drawn layers, controls, explanation and selection labels."""
+    def assert_step_explanation(self, page: Page, preset: Preset) -> None:
+        """Check the active button and the visible instruction and axle dimensions."""
         figure = page.locator(FIGURE)
         button = figure.locator(f'[data-step="{preset.key}"]')
-        button.click()
-        page.evaluate('() => new Promise(requestAnimationFrame)')
         self.assertEqual(button.text_content(), preset.label)
         pressed = figure.locator('[data-step][aria-pressed="true"]')
         self.assertEqual(pressed.all_text_contents(), [preset.label])
         explanation = figure.locator('.ix-step-texts p:visible:not(.ix-derived)')
         self.assertEqual(explanation.get_attribute('data-step-text'), preset.key)
+        self.assertTrue(explanation.inner_text().strip())
         self.assertEqual(figure.locator('.ix-derived').is_visible(), preset.key == 'frames')
-        shown = figure.evaluate(LAYER_STATE)
+
+    def assert_layers(self, shown: dict[str, Any], preset: Preset) -> None:
+        """Compare visible scene objects and labelled checkboxes with the expected layers."""
         # Two links have only frames. Every other link has one object in each layer.
+        frame_only_links = 2
         counts = dict.fromkeys(LAYER_LABELS, 0)
         for layer in preset.layers:
-            counts[layer] = link_count if layer == 'frames' else link_count - 2
+            counts[layer] = LINK_COUNT if layer == 'frames' else LINK_COUNT - frame_only_links
         self.assertEqual(shown['counts'], counts)
         self.assertCountEqual(shown['checked'], preset.layers)
         self.assertEqual(shown['labels'], LAYER_LABELS)
+
+    def assert_selection(self, shown: dict[str, Any], preset: Preset) -> None:
+        """Check that the label, panel, tree and canvas agree on the selected link."""
         for field in ('selected', 'label', 'info'):
             self.assertEqual(shown[field], preset.selection, field)
         self.assertEqual(shown['tree'], [preset.selection] if preset.selection else [])
@@ -543,15 +546,21 @@ class TestUrdfExplorerPage(unittest.TestCase):
         else:
             self.assertNotIn('selected', shown['canvas'])
 
-    def test_each_preset_shows_its_layers_and_labels_on_both_robots(self) -> None:
+    def assert_preset(self, page: Page, preset: Preset) -> None:
+        """Inspect the current step without activating it again."""
+        page.evaluate('() => new Promise(requestAnimationFrame)')
+        self.assert_step_explanation(page, preset)
+        shown = page.locator(FIGURE).evaluate(LAYER_STATE)
+        self.assert_layers(shown, preset)
+        self.assert_selection(shown, preset)
+
+    def test_each_preset_shows_its_layers_and_labels(self) -> None:
         """Return to the first step from a selection so clearing it is observable too."""
         page = self.open_view().page
-        for key, link_count in [('diffbot', 11), ('remo', 25)]:
-            if key == 'remo':
-                self.show_remo(page)
-            for preset in [*PRESETS, PRESETS[0]]:
-                with self.subTest(robot=key, preset=preset.key):
-                    self.assert_preset(page, preset, link_count)
+        for preset in [*PRESETS, PRESETS[0]]:
+            with self.subTest(preset=preset.key):
+                page.click(f'{FIGURE} [data-step="{preset.key}"]')
+                self.assert_preset(page, preset)
 
     def test_collision_shows_the_selected_wheels_shape_and_mass(self) -> None:
         """Read the selected link's fixed values from the panel."""
@@ -584,22 +593,20 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertIn('Moments about inertial x, y, z (ixx, iyy, izz)', info)
         self.assertIn('Box sides along inertial x × y × z: 57.7 × 57.7 × 25 mm', info)
 
-    def test_remos_chassis_box_and_dot_are_15_mm_below_its_link_origin(self) -> None:
+    def test_the_caster_box_and_dot_are_20_mm_below_the_base_joint(self) -> None:
         """Check the offset center in the footprint frame and the box sides in metres."""
         page = self.open_view().page
-        self.show_remo(page)
         page.click(f'{FIGURE} [data-step="inertia"]')
-        chassis = page.evaluate(INERTIA, 'chassis_link')
-        center = [-0.036, 0, 0.0666 - 0.015]
-        self.assertTrue(chassis['visible'])
-        self.assert_vector(chassis['size'], [0.14, 0.08, 0.03])
-        self.assert_vector(chassis['box'], center)
-        self.assert_vector(chassis['dot'], center)
+        caster = page.evaluate(INERTIA, CASTER_BASE)
+        box_side_m = 0.040
+        self.assertTrue(caster['visible'])
+        self.assert_vector(caster['size'], [box_side_m] * 3)
+        self.assert_vector(caster['box'], CASTER_CENTER_M)
+        self.assert_vector(caster['dot'], CASTER_CENTER_M)
 
-    def test_remos_chassis_dot_alone_selects_the_chassis_and_bounds_its_center(self) -> None:
+    def test_the_caster_dot_alone_selects_the_base_and_bounds_its_center(self) -> None:
         """Click the projected center, then click empty space to clear the selection."""
         page = self.open_view().page
-        self.show_remo(page)
         figure = page.locator(FIGURE)
         figure.locator('.ix-settings summary').click()
         figure.locator('[data-layer="com"]').check()
@@ -607,17 +614,9 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(figure.evaluate(LAYER_STATE)['checked'], ['com'])
         canvas = figure.locator('.ix-canvas')
         canvas.scroll_into_view_if_needed()
-        center = [-0.036, 0, 0.0516]  # Metres from base_footprint, 15 mm below chassis_link
-        point = figure.evaluate("""async (root, center) => {
-            await new Promise(requestAnimationFrame);
-            const {camera} = root.ixView.debug();
-            const point = camera.position.clone().fromArray(center).project(camera);
-            const canvas = root.querySelector('.ix-canvas');
-            return {x: (1 + point.x) * canvas.clientWidth / 2,
-                    y: (1 - point.y) * canvas.clientHeight / 2};
-        }""", center)
+        point = figure.evaluate(CANVAS_POINT, CASTER_CENTER_M)
         canvas.click(position=point)
-        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], 'chassis_link')
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], CASTER_BASE)
         bounds = figure.evaluate("""root => {
             const {selectionBox} = root.ixView.debug();
             const {box, visible} = selectionBox;
@@ -625,7 +624,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                     size: box.getSize(box.min.clone()).toArray()};
         }""")
         self.assertTrue(bounds['visible'])
-        self.assert_vector(bounds['center'], center)
+        self.assert_vector(bounds['center'], CASTER_CENTER_M)
         dot_diameter = 0.008
         self.assert_vector(bounds['size'], [dot_diameter] * 3)
         canvas.click(position={'x': 10, 'y': 10})
@@ -633,40 +632,163 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertFalse(figure.evaluate('root => root.ixView.debug().selectionBox.visible'))
 
     def test_a_custom_layer_hides_the_frames_explanation_until_the_preset_returns(self) -> None:
-        """Check both the instruction and the robot-specific text after a custom choice."""
+        """Check both the instruction and the axle dimensions after a custom choice."""
         page = self.open_view().page
         figure = page.locator(FIGURE)
-        frames = next(preset for preset in PRESETS if preset.key == 'frames')
-        self.assert_preset(page, frames, 11)
+        frames = figure.locator('[data-step="frames"]')
+        frames.click()
+        self.assert_preset(page, FRAMES)
         figure.locator('.ix-settings summary').click()
         figure.locator('[data-layer="frames"]').uncheck()
         self.assertEqual(figure.locator('[data-step][aria-pressed=true]').count(), 0)
         self.assertEqual(figure.locator('[data-step-text]:visible').count(), 0)
         self.assertEqual(figure.locator('.ix-axis-label:visible').count(), 0)
-        self.assert_preset(page, frames, 11)
+        frames.click()
+        self.assert_preset(page, FRAMES)
 
-    def draw_all_layers(self, page: Page) -> int:
-        """Wait for each preset to draw before reading the registered geometry count."""
-        figure = page.locator(FIGURE)
-        info = f"document.querySelector('{FIGURE}').ixView.debug().renderer.info"
-        for preset in PRESETS:
-            before = page.evaluate(f'{info}.render.frame')
-            figure.locator(f'[data-step="{preset.key}"]').click()
-            page.wait_for_function(f'frame => {info}.render.frame > frame', arg=before)
-        return int(page.evaluate(f'{info}.memory.geometries'))
-
-    def test_geometry_count_levels_off_after_both_robots_have_drawn_every_layer(self) -> None:
-        """Warm up both models, then check every switch for additional geometries."""
+    def test_the_plate_and_both_motors_are_selectable_from_above(self) -> None:
+        """Click the solid nose of the plate and each gearbox seen through the sheet."""
         page = self.open_view().page
-        first = self.draw_all_layers(page)
-        self.show_remo(page)
-        warm = self.draw_all_layers(page)
-        self.assertGreater(first, 0)
-        self.assertGreater(warm, first)
-        for key in ('diffbot', 'remo', 'diffbot', 'remo'):
-            self.choose_robot(page, key)
-            page.wait_for_function(MODEL_SHOWN, arg=key, timeout=LOAD_TIMEOUT_MS)
-            self.assertEqual(self.draw_all_layers(page), warm, key)
+        figure = page.locator(FIGURE)
+        figure.locator('[data-view="top"]').click()
+        plate_tip_m = [0.055, 0, 0.0528]
+        left_gearbox_m = [0, 0.041, 0.0333]
+        right_gearbox_m = [0, -0.041, 0.0333]
+        for name, point in [('chassis_link', plate_tip_m), ('left_motor', left_gearbox_m),
+                            ('right_motor', right_gearbox_m)]:
+            with self.subTest(link=name):
+                position = figure.evaluate(CANVAS_POINT, point)
+                figure.locator('.ix-canvas').click(position=position)
+                self.assertEqual(figure.locator('.ix-link-name').inner_text(), name)
+
+    def test_the_shaft_meshes_point_outwards_along_the_drive_axes(self) -> None:
+        """Compare the centers of the GLB shaft bounds to the hubs in world coordinates."""
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        for side, sign in [('left', 1), ('right', -1)]:
+            with self.subTest(side=side):
+                actual = figure.evaluate("""(root, side) => {
+                    const {model} = root.ixView.debug();
+                    const motor = model.links[side + '_motor'];
+                    const shaft = motor.getObjectByName('shaft');
+                    shaft.geometry.computeBoundingBox();
+                    const bounds = shaft.geometry.boundingBox;
+                    const center = bounds.getCenter(shaft.position.clone());
+                    const tip = shaft.localToWorld(center.clone().setY(bounds.max.y));
+                    const base = shaft.localToWorld(center.clone().setY(bounds.min.y));
+                    const wheel = model.links['front_' + side + '_wheel'];
+                    const hub = wheel.getWorldPosition(center.clone());
+                    return {axis: tip.clone().sub(base).normalize().toArray(),
+                            offset: tip.sub(hub).toArray()};
+                }""", side)
+                self.assert_vector(actual['axis'], [0, sign, 0])
+                self.assertAlmostEqual(actual['offset'][0], 0, places=7)
+                self.assertAlmostEqual(actual['offset'][2], 0, places=7)
+                self.assertLess(actual['offset'][1] * sign, 0)
+
+    def test_every_visible_mesh_has_zero_metalness_when_the_view_opens(self) -> None:
+        """Check the materials on the displayed meshes, including both motors and the caster."""
+        figure = self.open_view().page.locator(FIGURE)
+        metalness = figure.evaluate("""root => {
+            const {content} = root.ixView.debug();
+            const values = [];
+            for (const visual of content.visual) {
+                visual.traverseVisible(mesh => {
+                    if (mesh.isMesh) values.push(mesh.material.metalness);
+                });
+            }
+            return values;
+        }""")
+        self.assertEqual(set(metalness), {0})
+
+    def assert_acrylic_sheet(self, sheet: dict[str, Any], openings: int, fade: float) -> None:
+        """Check line heights in local mm and the four opacities on one sheet."""
+        thickness_mm = 3
+        surface_opacity = 0.30
+        upper_opacity = 0.95
+        lower_opacity = 0.60
+        opening_opacity = 0.55
+        surface = sheet['surface']
+        self.assertEqual([surface['bottom'], surface['top']], [0, thickness_mm])
+        self.assertAlmostEqual(surface['opacity'], surface_opacity * fade)
+        self.assertCountEqual(
+            [rim['bottom'] for rim in sheet['outlines']], [0, thickness_mm]
+        )
+        self.assertEqual(len(sheet['openings']), openings)
+        for rim in sheet['outlines']:
+            opacity = upper_opacity if rim['bottom'] == thickness_mm else lower_opacity
+            self.assertAlmostEqual(rim['opacity'], opacity * fade)
+        for rim in sheet['openings']:
+            self.assertEqual(rim['bottom'], thickness_mm)
+            self.assertAlmostEqual(rim['opacity'], opening_opacity * fade)
+        for rim in [*sheet['outlines'], *sheet['openings']]:
+            self.assertEqual(rim['top'], rim['bottom'])
+        for part in [surface, *sheet['outlines'], *sheet['openings']]:
+            self.assertTrue(part['transparent'])
+            self.assertFalse(part['write'])
+
+    def assert_visual_materials(self, sample: dict[str, Any], fade: float) -> None:
+        """Check the plate, all four upright brackets and an opaque motor shaft."""
+        plate_openings = 99
+        bracket_openings = 2
+        bracket_count = 4
+        bracket_depth_mm = 25
+        bracket_top_mm = 7
+        self.assert_acrylic_sheet(sample['plate'], plate_openings, fade)
+        self.assertEqual(len(sample['brackets']), bracket_count)
+        for bracket in sample['brackets']:
+            self.assertAlmostEqual(bracket['bottom'], -bracket_depth_mm)
+            self.assertAlmostEqual(bracket['top'], bracket_top_mm)
+            self.assert_acrylic_sheet(bracket, bracket_openings, fade)
+        motor = sample['motor']
+        self.assertAlmostEqual(motor['opacity'], fade)
+        self.assertEqual(motor['transparent'], fade < 1)
+        self.assertEqual(motor['write'], fade == 1)
+
+    def test_each_overlay_fades_the_plate_brackets_and_rims_and_reset_restores_them(self) -> None:
+        """Compare every acrylic surface and line with its own expected height and opacity."""
+        figure = self.open_view().page.locator(FIGURE)
+        materials = """root => {
+            const {model} = root.ixView.debug();
+            const plate = model.links.chassis_link.getObjectByProperty('isMesh', true);
+            const motor = model.links.left_motor.getObjectByName('shaft');
+            const material = object => ({
+                opacity: object.material.opacity, transparent: object.material.transparent,
+                write: object.material.depthWrite,
+            });
+            const sheet = mesh => {
+                mesh.geometry.computeBoundingBox();
+                const bounds = mesh.geometry.boundingBox;
+                const surface = {...material(mesh), bottom: bounds.min.z, top: bounds.max.z};
+                const outlines = [], openings = [];
+                for (const rim of mesh.children.filter(child => child.isLine)) {
+                    rim.geometry.computeBoundingBox();
+                    const box = rim.geometry.boundingBox.clone().applyMatrix4(rim.matrix);
+                    // Both outlines span the entire sheet. An opening ends inside it.
+                    const outer = box.min.x === bounds.min.x && box.max.x === bounds.max.x;
+                    const group = outer ? outlines : openings;
+                    group.push({...material(rim), bottom: box.min.z, top: box.max.z});
+                }
+                return {surface, outlines, openings};
+            };
+            const brackets = plate.children.filter(child => child.isMesh).map(bracket => {
+                const profile = sheet(bracket);
+                // In the plate's coordinates the bracket stands on edge.
+                const box = bracket.geometry.boundingBox.clone().applyMatrix4(bracket.matrix);
+                return {...profile, bottom: box.min.z, top: box.max.z};
+            });
+            return {plate: sheet(plate), brackets, motor: material(motor)};
+        }"""
+        initial = figure.evaluate(materials)
+        self.assert_visual_materials(initial, fade=1)
+        fade_factor = 0.16
+        for preset in PRESETS[1:]:
+            with self.subTest(preset=preset.key):
+                figure.locator(f'[data-step="{preset.key}"]').click()
+                self.assert_visual_materials(figure.evaluate(materials), fade=fade_factor)
+        figure.locator('.ix-settings summary').click()
+        figure.locator('.ix-reset').click()
+        self.assertEqual(figure.evaluate(materials), initial)
 
     def test_enter_on_the_chassis_button_shows_its_visual_and_mass(self) -> None:
         """Select DiffBot's chassis from the tree without a pointer."""
@@ -675,122 +797,73 @@ class TestUrdfExplorerPage(unittest.TestCase):
         page.keyboard.press('Enter')
         info = page.inner_text(f'{FIGURE} .ix-info')
         self.assertIn('chassis_link', info)
-        self.assertIn('simple shape (the collision shape)', info)
+        self.assertIn('model: acrylic plate and motor brackets', info)
         self.assertIn('771 g', info)
 
-    def test_remo_base_chassis_wheels_and_camera_are_at_their_footprint_positions(self) -> None:
-        """Check the second model's positions in mm after switching robots."""
-        link_count = 25
-        base_height_mm = 66.6
-        chassis_x_mm = -36
-        half_track_mm = 72
-        hub_height_mm = 33
-        camera_position_mm = [55.7, -0.4, 87.9]
-        opened = self.open_view()
-        page = opened.page
-        self.show_remo(page)
-        positions = page.evaluate(POSITIONS)
-        self.assertEqual(len(positions), link_count)
-        self.assertEqual(positions['base_footprint'], [0, 0, 0])
-        self.assertEqual(positions['base_link'], [0, 0, base_height_mm])
-        self.assertEqual(positions['chassis_link'], [chassis_x_mm, 0, base_height_mm])
-        self.assertEqual(positions['front_left_wheel'], [0, half_track_mm, hub_height_mm])
-        self.assertEqual(positions['front_right_wheel'], [0, -half_track_mm, hub_height_mm])
-        self.assertEqual(positions['camera_link'], camera_position_mm)
-        self.assertEqual(page.evaluate(SHOWN)['source'], 'remo_description at ab75923')
-        self.assertEqual(opened.log.errors, [])
-
-    def test_robot_chosen_last_is_shown_when_an_earlier_choice_arrives_later(self) -> None:
-        """Release the first choice late and wait for its entire graph to be ready."""
-        opened = self.open_view()
-        page = opened.page
-        held: list[Route] = []
-        page.route('**/remo.urdf', lambda route: held.append(route))
-        self.choose_robot(page, 'remo')
-        wait_until(page, lambda: bool(held))
-        self.choose_robot(page, 'diffbot')
-        page.wait_for_function(STATUS_HIDDEN, timeout=LOAD_TIMEOUT_MS)
-        # Remo's URDF arrives only now, after the reader has gone back to DiffBot
-        held[0].continue_()
-        page.unroute('**/remo.urdf')
-        loaded = page.eval_on_selector(FIGURE, """async root => {
-            const prepared = await root.ixView.debug().robots.get('remo');
-            return prepared.model.robotName;
+    def assert_retry_layout(self, page: Page, *, button_above: bool) -> None:
+        """Check that the button box and message fit on opposite sides of the poster."""
+        layout = page.locator(f'{FIGURE} .ix-view3d').evaluate("""async view => {
+            await document.fonts.ready;
+            const box = selector => view.querySelector(selector).getBoundingClientRect();
+            const inside = (inner, outer) =>
+                inner.left >= outer.left && inner.right <= outer.right &&
+                inner.top >= outer.top && inner.bottom <= outer.bottom;
+            const bounds = view.getBoundingClientRect();
+            const start = box('.ix-view3d-start');
+            const message = box('.ix-status');
+            return {
+                buttonInside: inside(box('.ix-open'), start),
+                startInside: inside(start, bounds),
+                messageInside: inside(message, bounds),
+                startAbove: start.bottom <= message.top,
+                messageAbove: message.bottom <= start.top,
+            };
         }""")
-        self.assertEqual(loaded, 'remo')
-        shown = page.evaluate(SHOWN)
-        self.assertEqual(
-            (shown['selected'], shown['state'], shown['model']), ('diffbot', 'diffbot', 'diffbot')
-        )
-        self.assertEqual((shown['links'], shown['listed']), (11, 11))
-        self.assertIn("In DiffBot's model", shown['derived'])
-        self.assertEqual(shown['status'], '')
-        self.assertEqual(opened.log.errors, [])
-        # The reader can still choose Remo afterwards
-        self.show_remo(page)
-        shown = page.evaluate(SHOWN)
-        self.assertEqual((shown['selected'], shown['state'], shown['links']), ('remo', 'remo', 25))
+        self.assertTrue(layout['buttonInside'])
+        self.assertTrue(layout['startInside'])
+        self.assertTrue(layout['messageInside'])
+        self.assertTrue(layout['startAbove'] if button_above else layout['messageAbove'])
 
-    def test_a_failed_remo_request_keeps_diffbot_selected_and_displayed(self) -> None:
-        """Abort Remo's URDF request and compare the selector, model and link text."""
-        page = self.open_view().page
-        page.route('**/remo.urdf', lambda route: route.abort())
-        self.choose_robot(page, 'remo')
-        page.wait_for_function(SWITCH_FAILED, timeout=FAILURE_TIMEOUT_MS)
-        # A step writes the canvas's description again, with the robot's name
-        page.click(f'{FIGURE} [data-step="collision"]')
-        shown = page.evaluate(SHOWN)
-        self.assertEqual(
-            (shown['selected'], shown['state'], shown['model']), ('diffbot', 'diffbot', 'diffbot')
-        )
-        self.assertIn("DiffBot's robot model", shown['label'])
-        self.assertIn("In DiffBot's model", shown['derived'])
+    def assert_both_motors_loaded(self, page: Page) -> None:
+        """Check that one live canvas replaces the error and both motors have shafts."""
+        figure = page.locator(FIGURE)
+        self.assertEqual(figure.locator('.ix-canvas').count(), 1)
+        self.assertFalse(figure.locator('.ix-status').is_visible())
+        self.assertTrue(figure.evaluate("""root => {
+            const {model} = root.ixView.debug();
+            return ['left_motor', 'right_motor'].every(name =>
+                model.links[name].getObjectByName('shaft')?.isMesh);
+        }"""))
 
-    def test_the_robot_selector_is_disabled_until_the_initial_urdf_loads(self) -> None:
-        """Hold the URDF request and check the selector before and after releasing it."""
-        page = self.open_robot_description().page
-        held: list[Route] = []
-        page.route('**/diffbot.urdf', lambda route: held.append(route))
-        page.click(f'{FIGURE} .ix-open')
-        wait_until(page, lambda: bool(held))
-        self.assertTrue(page.is_disabled(f'{FIGURE} .ix-robot-select'))
-        held[0].continue_()
-        page.unroute('**/diffbot.urdf')
-        page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
-        self.assertTrue(page.is_enabled(f'{FIGURE} .ix-robot-select'))
-        shown = page.evaluate(SHOWN)
-        self.assertEqual(
-            (shown['selected'], shown['state'], shown['links']), ('diffbot', 'diffbot', 11)
-        )
+    def test_the_button_stays_clear_of_the_error_and_retries_the_motor_download(self) -> None:
+        """Abort the shared motor file once, then click again at each screen width."""
+        motor = 'dg01d_e_gearmotor.glb'
+        meshes = '/resources/urdf-explorer/meshes/'
+        for width in (SMALL_PHONE_WIDTH, PHONE_WIDTH, DESKTOP_WIDTH):
+            with self.subTest(width=width):
+                phone = width != DESKTOP_WIDTH
+                page = self.open_robot_description(
+                    width=width, height=PHONE_HEIGHT, is_mobile=phone, has_touch=phone,
+                ).page
+                page.route(f'**/{motor}', lambda route: route.abort(), times=1)
+                fetched = self.view_requests(page)
+                self.assert_failed_start(page)
+                self.assertEqual(fetched[meshes + motor], 1)
+                self.assert_retry_layout(page, button_above=phone)
+                page.locator(f'{FIGURE} .ix-open').click()
+                page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=LOAD_TIMEOUT_MS)
+                self.assertEqual(fetched[meshes + motor], 2)
+                self.assertEqual(fetched[meshes + 'tt_motor_wheel_65mm.glb'], 1)
+                self.assert_both_motors_loaded(page)
 
-    def test_remo_loads_on_retry_after_the_pi_mesh_request_fails(self) -> None:
-        """Let the second request for the Raspberry Pi model succeed."""
-        page = self.open_view().page
-        page.route('**/raspberry_pi_4b.glb', lambda route: route.abort())
-        self.choose_robot(page, 'remo')
-        page.wait_for_function(SWITCH_FAILED, timeout=FAILURE_TIMEOUT_MS)
-        self.assertEqual(page.evaluate(SHOWN)['model'], 'diffbot')
-        # The file can be loaded again, and the reader chooses Remo once more
-        page.unroute('**/raspberry_pi_4b.glb')
-        self.choose_robot(page, 'remo')
-        page.wait_for_function(f'{REMO_SHOWN} || {SWITCH_FAILED}', timeout=LOAD_TIMEOUT_MS)
-        shown = page.evaluate(SHOWN)
-        self.assertEqual(
-            (shown['selected'], shown['state'], shown['model'], shown['links']),
-            ('remo', 'remo', 'remo', 25),
-        )
-        self.assertEqual(shown['status'], '')
-
-    def test_remos_link_buttons_and_names_fit_the_panel_at_both_widths(self) -> None:
+    def test_diffbots_link_buttons_and_names_fit_the_panel_at_both_widths(self) -> None:
         """Measure the tree buttons and their overflow at desktop and small phone widths."""
         phone = {'height': 700, 'is_mobile': True, 'has_touch': True}
         for width, options in ((1280, {}), (320, phone)):
             with self.subTest(width=width):
                 page = self.open_view(width=width, **options).page
-                self.show_remo(page)
                 tree = f'{FIGURE} .ix-tree'
-                # Remo has the longest name, six levels deep in the tree
-                longest = f'{tree} [data-link="slamtec_usb_to_serial_link"]'
+                longest = f'{tree} [data-link="rear_caster_rotation_link"]'
                 self.assertTrue(page.is_visible(longest))
                 self.assertEqual(page.eval_on_selector(tree, BUTTONS_OUTSIDE_PANEL), [])
 
@@ -802,11 +875,50 @@ class TestUrdfExplorerPage(unittest.TestCase):
             {'slider': '0', 'shown': '0°', 'aria': '0 degrees', 'joints': [0, 0]},
         )
 
+    def assert_phone_clearance(self, page: Page) -> None:
+        """Check the top of the live view against the header and the controls against the fold."""
+        bounds = page.locator(FIGURE).evaluate("""async root => {
+            await new Promise(requestAnimationFrame);
+            const box = selector => root.querySelector(selector).getBoundingClientRect();
+            const header = document.querySelector('.md-header').getBoundingClientRect();
+            return {
+                header: header.bottom, view: box('.ix-canvas').top,
+                label: box('.ix-frame-label').top, slider: box('.ix-wheels').bottom,
+                steps: box('.ix-steps').bottom, viewport: innerHeight,
+            };
+        }""")
+        self.assertGreaterEqual(bounds['view'], bounds['header'])
+        self.assertGreaterEqual(bounds['label'], bounds['view'])
+        self.assertLessEqual(bounds['slider'], bounds['viewport'])
+        self.assertLessEqual(bounds['steps'], bounds['viewport'])
+
+    def test_the_inline_frames_label_clears_the_phone_header_with_the_slider_in_view(
+        self,
+    ) -> None:
+        """Turn the wheels, then scroll to the figure, step and slider in turn."""
+        page = self.open_view(width=PHONE_WIDTH, height=PHONE_HEIGHT,
+                              is_mobile=True, has_touch=True).page
+        figure = page.locator(FIGURE)
+        frames = figure.locator('[data-step="frames"]')
+        slider = figure.locator('.ix-wheels')
+        frames.click()
+        quarter_turn_degrees = 90
+        slider.fill(str(quarter_turn_degrees))
+        self.assert_phone_clearance(page)
+        for target, alignment in [(figure, 'start'), (frames, 'center'), (slider, 'center')]:
+            with self.subTest(target=target):
+                target.evaluate(
+                    "(element, block) => element.scrollIntoView({block, behavior: 'instant'})",
+                    alignment,
+                )
+                self.assert_phone_clearance(page)
+
     def test_the_selected_wheel_and_slider_share_a_phone_screen_inline_and_enlarged(
         self,
     ) -> None:
         """Check the projected hub and the full slider in the same 390 px viewport."""
-        page = self.open_view(width=PHONE_WIDTH, height=844, is_mobile=True, has_touch=True).page
+        page = self.open_view(width=PHONE_WIDTH, height=PHONE_HEIGHT,
+                              is_mobile=True, has_touch=True).page
         figure = page.locator(FIGURE)
         figure.locator('[data-step="frames"]').click()
         for enlarged in (False, True):
@@ -842,67 +954,70 @@ class TestUrdfExplorerPage(unittest.TestCase):
                     'wheel': LEFT_WHEEL, 'drawn': True, 'hub': True, 'slider': True,
                 })
 
-    def test_both_tables_fit_their_cells_and_scroll_to_the_last_column_in_each_theme(
+    def test_the_table_fits_its_cells_and_scrolls_to_the_last_column_in_each_theme(
         self,
     ) -> None:
-        """Open both tables in each theme and scroll each one to its right edge."""
+        """Open the table in each theme and scroll to its right edge."""
         for width in (PHONE_WIDTH, DESKTOP_WIDTH):
             for theme, scheme in [('light', 'default'), ('dark', 'slate')]:
                 with self.subTest(width=width, theme=theme):
                     page = self.open_robot_description(width=width, color_scheme=theme).page
                     page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
-                    page.click(f'{FIGURE} .ix-link-tables summary')
-                    tables = page.locator(f'{FIGURE} .ix-table-scroll')
-                    self.assertEqual(tables.count(), 2)
-                    for table in tables.all():
-                        self.assertTrue(table.is_visible())
-                        measured = table.evaluate("""async region => {
-                            await document.fonts.ready;
-                            const cells = [...region.querySelectorAll('th, td')];
-                            const names = [...region.querySelectorAll('tbody th code')];
-                            const viewport = region.getBoundingClientRect();
-                            const fits = cell => {
-                                const box = cell.getBoundingClientRect();
-                                return box.left >= viewport.left - 1 &&
-                                       box.right <= viewport.right + 1;
-                            };
-                            const first = names.every(fits);
-                            region.scrollLeft = region.scrollWidth;
-                            const last = [...region.querySelectorAll('tr > :last-child')];
-                            return {
-                                local: viewport.left >= 0 && viewport.right <= innerWidth,
-                                first, end: last.every(fits),
-                                clipped: cells.filter(cell => cell.scrollWidth > cell.clientWidth
-                                    || cell.scrollHeight > cell.clientHeight)
-                                    .map(cell => cell.textContent),
-                                headers: [...region.querySelectorAll('thead th')]
-                                    .map(cell => cell.textContent),
-                            };
-                        }""")
-                        self.assertTrue(measured['local'])
-                        self.assertTrue(measured['first'])
-                        self.assertTrue(measured['end'])
-                        self.assertEqual(measured['clipped'], [])
-                        self.assertEqual(measured['headers'], [
-                            'Link', 'Parent link', 'Joint', 'Mass', 'Explorer visual',
-                            'Collision shape',
-                        ])
+                    page.click(f'{FIGURE} .ix-link-table summary')
+                    table = page.locator(f'{FIGURE} .ix-table-scroll')
+                    self.assertEqual(table.count(), 1)
+                    self.assertTrue(table.is_visible())
+                    measured = table.evaluate("""async region => {
+                        await document.fonts.ready;
+                        const cells = [...region.querySelectorAll('th, td')];
+                        const names = [...region.querySelectorAll('tbody th code')];
+                        const viewport = region.getBoundingClientRect();
+                        const fits = cell => {
+                            const box = cell.getBoundingClientRect();
+                            return box.left >= viewport.left - 1 &&
+                                   box.right <= viewport.right + 1;
+                        };
+                        const first = names.every(fits);
+                        region.scrollLeft = region.scrollWidth;
+                        const last = [...region.querySelectorAll('tr > :last-child')];
+                        return {
+                            local: viewport.left >= 0 && viewport.right <= innerWidth,
+                            first, end: last.every(fits),
+                            clipped: cells.filter(cell => cell.scrollWidth > cell.clientWidth
+                                || cell.scrollHeight > cell.clientHeight)
+                                .map(cell => cell.textContent),
+                            headers: [...region.querySelectorAll('thead th')]
+                                .map(cell => cell.textContent),
+                        };
+                    }""")
+                    self.assertTrue(measured['local'])
+                    self.assertTrue(measured['first'])
+                    self.assertTrue(measured['end'])
+                    self.assertEqual(measured['clipped'], [])
+                    self.assertEqual(measured['headers'], [
+                        'Link', 'Parent link', 'Joint type', 'Mass', 'Explorer visual',
+                        'Collision shape',
+                    ])
 
-    def test_switching_back_resets_the_cached_wheel_pose_and_slider(self) -> None:
-        """Turn DiffBot's wheels, visit Remo and return to the prepared DiffBot graph."""
+    def test_reset_restores_the_slider_wheels_first_step_and_empty_selection(self) -> None:
+        """Turn both wheels in Frames and check the initial state after Reset."""
         page = self.open_view().page
-        page.fill(f'{FIGURE} .ix-wheels', '90')
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="frames"]').click()
+        figure.locator('.ix-wheels').fill('90')
         self.assertEqual(
             page.evaluate(WHEELS),
             {'slider': '90', 'shown': '90°', 'aria': '90 degrees', 'joints': [90, 90]},
         )
-        self.show_remo(page)
+        figure.locator('.ix-settings summary').click()
+        figure.locator('.ix-reset').click()
         zero = {'slider': '0', 'shown': '0°', 'aria': '0 degrees', 'joints': [0, 0]}
         self.assertEqual(page.evaluate(WHEELS), zero)
-        self.choose_robot(page, 'diffbot')
-        page.wait_for_function(MODEL_SHOWN, arg='diffbot', timeout=LOAD_TIMEOUT_MS)
-        self.assertEqual(page.evaluate(WHEELS), zero)
         self.assertEqual(page.evaluate(X_AXIS, LEFT_WHEEL), [1, 0, 0])
+        self.assertIsNone(figure.evaluate(LAYER_STATE)['selected'])
+        self.assertEqual(figure.evaluate(LAYER_STATE)['checked'], ['visual'])
+        self.assertEqual(figure.locator('[data-step][aria-pressed=true]').inner_text(),
+                         PRESETS[0].label)
 
     def test_an_ordinary_wheel_scrolls_the_inline_page_without_zooming(self) -> None:
         """Observe real page movement and the camera distance over the canvas."""
@@ -969,9 +1084,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(figure.locator('.ix-enlarge').inner_text(), 'Enlarge')
 
     def test_print_shows_the_labelled_diffbot_poster_instead_of_either_live_layout(self) -> None:
-        """Check synchronous return, print styles and recovery with Remo selected."""
+        """Check synchronous return, print styles and recovery of the Frames step."""
         page = self.open_view().page
-        self.show_remo(page)
         figure = page.locator(FIGURE)
         figure.locator('[data-step="frames"]').click()
         for enlarged in (False, True):
@@ -1000,50 +1114,57 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.emulate_media(media='screen')
                 self.assertFalse(poster.is_visible())
                 self.assertTrue(figure.locator('.ix-canvas').is_visible())
-                self.assertEqual(page.evaluate(SHOWN)['model'], 'remo')
+                self.assert_preset(page, FRAMES)
 
-    def test_without_javascript_the_page_has_a_poster_and_two_collapsed_tables(self) -> None:
+    def test_without_javascript_the_page_has_a_poster_and_one_collapsed_table(self) -> None:
         """Check static content and the absence of the interactive hints and button."""
         page = self.open_robot_description(javascript=False).page
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-poster'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-open'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-view-hint'))
-        tables = page.locator(f'{FIGURE} .ix-link-tables table')
-        self.assertEqual(tables.count(), 2)
-        self.assertFalse(tables.first.is_visible())
-        page.click(f'{FIGURE} .ix-link-tables summary')
-        self.assertEqual(page.locator(f'{FIGURE} table:visible').count(), 2)
+        table = page.locator(f'{FIGURE} .ix-link-table table')
+        self.assertEqual(table.count(), 1)
+        self.assertFalse(table.is_visible())
+        page.click(f'{FIGURE} .ix-link-table summary')
+        self.assertTrue(table.is_visible())
+        self.assertEqual(table.locator('tbody tr').count(), LINK_COUNT)
 
-    def assert_static_fallback(self, page: Page) -> None:
-        """Try to open the view and check the failure message, poster and both tables."""
+    def assert_failed_start(self, page: Page) -> None:
+        """Try to open the view and check the poster, recovery message and button focus."""
         page.click(f'{FIGURE} .ix-open')
-        page.wait_for_selector(f'{FIGURE} .ix-status:visible', timeout=FAILURE_TIMEOUT_MS)
         page.wait_for_function(
             f"!document.querySelector('{FIGURE} .ix-open').disabled", timeout=FAILURE_TIMEOUT_MS,
         )
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-poster'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-explorer'))
-        message = page.inner_text(f'{FIGURE} .ix-status')
-        self.assertIn('couldn’t start', message)
-        self.assertIn('The picture shows DiffBot', message)
-        self.assertIn('All links as tables', message)
-        page.click(f'{FIGURE} .ix-link-tables summary')
-        captions = page.locator(f'{FIGURE} table:visible caption').all_text_contents()
-        self.assertEqual(captions, ['DiffBot: 11 links', 'Remo: 25 links'])
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-status'))
+        self.assertEqual(
+            page.inner_text(f'{FIGURE} .ix-status'),
+            "The 3D view couldn't start. "
+            'Try again or open "All DiffBot links" below.',
+        )
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-open:focus'))
 
-    def test_the_poster_and_tables_remain_when_a_required_file_fails(self) -> None:
-        """Block a script, a part and the URDF separately and verify each blocked request."""
-        for missing in ('three.module.min.js', 'tt_motor_wheel_65mm.glb', 'diffbot.urdf'):
+    def assert_static_fallback(self, page: Page) -> None:
+        """Check that the link table opens after the 3D view fails to start."""
+        self.assert_failed_start(page)
+        page.click(f'{FIGURE} .ix-link-table summary')
+        captions = page.locator(f'{FIGURE} table:visible caption').all_text_contents()
+        self.assertEqual(captions, [f'DiffBot: {LINK_COUNT} links'])
+
+    def test_the_poster_and_table_remain_when_a_required_file_fails(self) -> None:
+        """Block a script, a GLB, the plate and the URDF separately and verify each request."""
+        files = ('three.module.min.js', 'tt_motor_wheel_65mm.glb', 'robot05.json', 'diffbot.urdf')
+        for missing in files:
             with self.subTest(missing=missing):
                 opened = self.open_robot_description(blocked=(missing,))
                 self.assert_static_fallback(opened.page)
                 self.assertEqual([Path(path).name for path in opened.log.blocked], [missing])
 
-    def test_the_poster_and_tables_remain_when_webgl_is_unavailable(self) -> None:
+    def test_the_poster_and_table_remain_when_webgl_is_unavailable(self) -> None:
         """Deny only WebGL contexts and verify that the renderer tried to create one."""
         opened = self.open_robot_description()
         page = opened.page
-        self.choose_robot(page, 'remo')
         page.evaluate("""() => {
             const original = HTMLCanvasElement.prototype.getContext;
             const root = document.querySelector('figure[data-ix="urdf-explorer"]');
@@ -1058,6 +1179,17 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assert_static_fallback(page)
         self.assertEqual(page.get_attribute(FIGURE, 'data-context-requested'), 'webgl2')
         self.assertEqual(opened.log.blocked, [])
+
+    def test_the_message_offers_a_reload_and_the_table_after_webgl_context_loss(self) -> None:
+        """Send the context loss event to the live canvas and read the recovery message."""
+        figure = self.open_view().page.locator(FIGURE)
+        figure.locator('.ix-canvas').dispatch_event('webglcontextlost')
+        message = figure.locator('.ix-status')
+        self.assertTrue(message.is_visible())
+        self.assertEqual(
+            message.inner_text(),
+            'The 3D view stopped. Reload the page to try again or open "All DiffBot links".',
+        )
 
 
 class TestExplorerSetup(unittest.TestCase):
