@@ -22,10 +22,13 @@ function prepare(root) {
       status.hidden = true;
       root.classList.add('ix-is-live');
       // The button is gone now: the keyboard's place moves to the first step
-      root.querySelector('[data-step]').focus({ preventScroll: true });
+      const firstStep = find('[data-step]');
+      firstStep.focus({ preventScroll: true });
+      firstStep.scrollIntoView({ block: 'nearest' });
     } catch (error) {
       console.error('The 3D view could not start:', error);
       root.classList.remove('ix-is-live');
+      find('.ix-camera').hidden = true;
       find('.ix-explorer').hidden = true;
       open.disabled = false;
       open.focus({ preventScroll: true });

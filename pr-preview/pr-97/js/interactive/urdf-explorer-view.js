@@ -251,7 +251,7 @@ function buildLayers(model, data) {
   for (const link of Object.values(model.links)) {
     const selectionParts = [];
     linkParts.set(link.name, selectionParts);
-    addShapes(link, data.motorOffsets[link.name] ?? 0, content, selectionParts);
+    addShapes(link, data.visualOffsets[link.name] ?? 0, content, selectionParts);
     const size = data.links[link.name].box;
     if (size) addInertia(link, size, content, selectionParts);
     const axes = new THREE.AxesHelper(AXIS_LENGTH);
@@ -268,6 +268,8 @@ function createScene() {
   const canvas = document.createElement('canvas');
   canvas.className = 'ix-canvas';
   canvas.setAttribute('role', 'img');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('aria-describedby', 'urdf-camera-help');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   const scene = new THREE.Scene();
@@ -284,11 +286,126 @@ function createScene() {
   scene.add(grid);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.enableDamping = !reducedMotion();
-  // One finger up or down scrolls the page, one finger sideways turns the view
-  canvas.style.touchAction = 'pan-y';
+  controls.minDistance = 0.06;
+  controls.maxDistance = 3;
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
   return { canvas, renderer, scene, camera, controls };
+}
+
+/** Orbit around the target even between opposite views. A straight line would cross the robot. */
+function cameraMotion(camera, controls, model, requestRender) {
+  const bounds = new THREE.Box3().setFromObject(model).expandByScalar(camera.near);
+  const xAxis = new THREE.Vector3(1, 0, 0);
+  const halfHeightAtUnitDistance = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const durationMs = 260;
+  let motion = null;
+  let updating = false;
+
+  // THREE.Spherical uses y up. DiffBot uses z up.
+  function orbit(offset) {
+    return new THREE.Spherical().setFromCartesianCoords(offset.x, offset.z, -offset.y);
+  }
+  function currentOrbit() {
+    return orbit(camera.position.clone().sub(controls.target));
+  }
+  function place(target, angles) {
+    controls.target.copy(target);
+    camera.position.setFromSpherical(angles).applyAxisAngle(xAxis, Math.PI / 2).add(target);
+  }
+  function move(target, angles, { immediate, framesRobot, turning }) {
+    const start = currentOrbit();
+    const turn = angles.theta - start.theta;
+    start.theta = angles.theta - Math.atan2(Math.sin(turn), Math.cos(turn));
+    // At an exact pole the Cartesian offset loses the horizontal heading.
+    angles.makeSafe();
+    angles.radius = THREE.MathUtils.clamp(angles.radius, controls.minDistance, controls.maxDistance);
+    motion = {
+      start, origin: controls.target.clone(), target, angles, framesRobot, turning,
+      time: performance.now(),
+    };
+    if (immediate || reducedMotion()) {
+      advance(1);
+      update();
+    }
+    requestRender();
+  }
+  function advance(progress) {
+    const { start, origin, target, angles } = motion;
+    const eased = THREE.MathUtils.smoothstep(progress, 0, 1);
+    const angle = (key) => THREE.MathUtils.lerp(start[key], angles[key], eased);
+    const center = origin.clone().lerp(target, eased);
+    if (!origin.equals(target)) controls.cursor.copy(center);
+    place(center, new THREE.Spherical(angle('radius'), angle('phi'), angle('theta')));
+    if (progress >= 1) motion = null;
+  }
+
+  // Allow a close look from the outside, including when orbiting around an off-center link.
+  function update() {
+    if (motion) advance(reducedMotion() ? 1 : (performance.now() - motion.time) / durationMs);
+    const halfHeight = controls.getDistance() * halfHeightAtUnitDistance;
+    controls.maxTargetRadius = Math.min(0.1, halfHeight * 0.8);
+    updating = true;
+    controls.update();
+    updating = false;
+    if (bounds.containsPoint(camera.position)) {
+      const direction = camera.position.clone().sub(controls.target).normalize();
+      const outward = new THREE.Ray(camera.position.clone(), direction);
+      outward.intersectBox(bounds, camera.position);
+    }
+    if (motion) requestRender();
+  }
+  function stop() {
+    motion = null;
+  }
+  function pause() {
+    const pending = motion;
+    stop();
+    return function resume() {
+      motion = pending;
+      requestRender();
+    };
+  }
+  controls.addEventListener('start', stop);
+  // OrbitControls can emit change on every clamp at the zoom limit.
+  controls.addEventListener('change', () => {
+    if (!updating) requestRender();
+  });
+
+  function preset(position, target, immediate) {
+    const center = new THREE.Vector3().fromArray(target);
+    const angles = orbit(new THREE.Vector3().fromArray(position).sub(center));
+    move(center, angles, { immediate, framesRobot: true, turning: true });
+  }
+  function adjust(key) {
+    const angles = motion ? motion.angles.clone() : currentOrbit();
+    // Turn from the displayed heading. A held key can push a queued turn past 180°.
+    if (motion && (key === 'ArrowLeft' || key === 'ArrowRight')) angles.theta = currentOrbit().theta;
+    const turn = Math.PI / 8;
+    switch (key) {
+      case 'ArrowLeft': angles.theta -= turn; break;
+      case 'ArrowRight': angles.theta += turn; break;
+      case 'ArrowUp': angles.phi -= turn; break;
+      case 'ArrowDown': angles.phi += turn; break;
+      // On some keyboards + shares its key with = and needs Shift.
+      case '+': case '=': angles.radius *= 0.8; break;
+      case '-': angles.radius *= 1.25; break;
+    }
+    // A zoom during a turn inherits the destination heading.
+    const turning = key.startsWith('Arrow') || motion?.turning;
+    move((motion?.target ?? controls.target).clone(), angles, { turning });
+  }
+  function fit(box = bounds) {
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    const halfAngle = Math.atan(halfHeightAtUnitDistance);
+    const angles = currentOrbit();
+    angles.radius = 1.08 * sphere.radius / Math.sin(halfAngle);
+    move(sphere.center, angles, { framesRobot: box === bounds });
+  }
+  return {
+    update, preset, adjust, fit, stop, pause,
+    get framesRobot() { return motion?.framesRobot; },
+    get turning() { return motion?.turning; },
+  };
 }
 
 export async function openExplorer(root, data, dataUrl, partCache) {
@@ -297,6 +414,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   const stage = find('.ix-stage'), view = find('.ix-view3d'), explorer = find('.ix-explorer');
   const wheels = find('.ix-wheels');
   const state = { layers: new Set(), selected: null, enlarged: false };
+  let focusedLink = null;
   let animationRequest = 0;
 
   const { canvas, renderer, scene, camera, controls } = createScene();
@@ -315,18 +433,16 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   hint.textContent = 'Hold Ctrl and scroll to zoom';
   hint.hidden = true;
 
-  // Draw only when something changed. With damping, the camera keeps moving for a few frames
+  // Draw only when something changed or a camera move is in progress.
   function render() {
     animationRequest = 0;
-    const moving = controls.update();
+    motion.update();
     renderer.render(scene, camera);
     placeLabels();
-    if (moving && controls.enableDamping) requestRender();
   }
   function requestRender() {
     if (!animationRequest) animationRequest = requestAnimationFrame(render);
   }
-  controls.addEventListener('change', requestRender);
 
   // --- The robot -----------------------------------------------------------------------------
   const selectionBox = new THREE.Box3Helper(new THREE.Box3(), COLORS.selected);
@@ -345,6 +461,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
   const { content, linkParts } = buildLayers(model, data);
   scene.add(model);
+  const motion = cameraMotion(camera, controls, model, requestRender);
 
   // --- Layers --------------------------------------------------------------------------------
   function applyLayers() {
@@ -355,6 +472,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     fadeVisuals(content.visual, overlay);
     for (const box of findAll('[data-layer]')) box.checked = state.layers.has(box.dataset.layer);
     updateSelection();
+    if (focusedLink) focusLink();
   }
 
   function showExplanation(step) {
@@ -365,16 +483,39 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
 
   function showStep(step) {
+    cancelInlineTouch();
     showExplanation(step);
     state.layers = new Set(step.layers);
-    state.selected = step.select;
+    changeSubject(step.select);
     applyLayers();
+    frameLesson();
     showInfo();
   }
 
+  function frameLesson() {
+    // A link fit already follows the layers. A whole-robot move will show the new subject.
+    if (!state.selected || focusedLink || motion.framesRobot) return;
+    // A zoom can still crop the same link after the lesson starts.
+    if (motion.turning) markView(null);
+    motion.stop();
+    if (!inView(linkBounds())) focusLink();
+  }
+
   // --- Selection -----------------------------------------------------------------------------
+  function changeSubject(name) {
+    if (name === state.selected) return;
+    if (focusedLink) motion.stop();
+    focusedLink = null;
+    state.selected = name;
+    cancelInlineTouch();
+  }
+
   function updateSelection() {
     const link = state.selected && model.links[state.selected];
+    nameCanvas();
+    find('.ix-focus').disabled = !link;
+    const explainCaster = state.layers.size > 1 || data.casterLinks.includes(state.selected);
+    find('.ix-caster-note').hidden = !state.layers.has('visual') || !explainCaster;
     selectionBox.visible = false;
     label.hidden = true;
     for (const marker of axisLabels) marker.hidden = true;
@@ -417,8 +558,12 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function placeLabels() {
     const link = state.selected && model.links[state.selected];
     if (!link || label.hidden) return;
-    const origin = project(link.getWorldPosition(new THREE.Vector3()));
-    if (state.layers.has('frames')) {
+    // The caster mesh can sit entirely behind its frame. Keep the name by the selection.
+    const showFrames = state.layers.has('frames');
+    const followCaster = !showFrames && state.layers.has('visual') && data.casterLinks.includes(link.name);
+    const point = new THREE.Vector3();
+    const origin = project(followCaster ? selectionBox.box.getCenter(point) : link.getWorldPosition(point));
+    if (showFrames) {
       // Keep the link name clear of the three moving labels around the origin.
       label.style.left = label.style.top = '4px';
       placeAxisLabels(link, origin);
@@ -429,9 +574,19 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
 
   function select(name) {
-    state.selected = name;
+    changeSubject(name);
     updateSelection();
     showInfo();
+  }
+
+  function nameCanvas() {
+    const help = state.enlarged
+      ? 'Choose a link under Links to hear its values.'
+      : 'The table lists each link’s parent, joint type, mass and shapes.';
+    const subject = state.selected
+      ? `, link ${state.selected} selected. Its values are under Selected link.`
+      : `. ${help}`;
+    canvas.setAttribute('aria-label', `DiffBot's URDF in 3D${subject}`);
   }
 
   function showInfo() {
@@ -439,7 +594,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     const link = state.selected && model.links[state.selected];
     if (!link) {
       info.innerHTML = '<p>Choose a link in the list, or click a part in the 3D view.</p>';
-      canvas.setAttribute('aria-label', "DiffBot's URDF in 3D. The table lists each link’s parent, joint type, mass and shapes.");
       return;
     }
     const rows = [];
@@ -467,7 +621,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       rows.push([labels.mass, 'none (a frame without a body)']);
     }
     info.innerHTML = `<p class="ix-link-name"><code>${link.name}</code></p><dl>${rows.map(([term, text]) => `<dt>${term}</dt><dd>${text}</dd>`).join('')}</dl>`;
-    canvas.setAttribute('aria-label', `DiffBot's URDF in 3D, link ${link.name} selected. Its values are in the text next to the view.`);
   }
 
   // The links as a nested list, in the order of the URDF's tree
@@ -480,7 +633,13 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       return `<li><button type="button" data-link="${link.name}" aria-pressed="false">${name}</button>${inner}</li>`;
     };
     find('.ix-tree').innerHTML = `<ul>${list(model)}</ul>`;
-    for (const button of findAll('.ix-tree button')) button.addEventListener('click', () => select(button.dataset.link));
+    for (const button of findAll('.ix-tree button')) {
+      button.addEventListener('click', () => {
+        select(button.dataset.link);
+        // The caster note can push a focused tree button below the fold.
+        if (state.enlarged) button.scrollIntoView({ block: 'nearest' });
+      });
+    }
   }
 
   // --- Controls ------------------------------------------------------------------------------
@@ -494,38 +653,88 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     hintTimer = setTimeout(() => { hint.hidden = true; }, 1500);
   }, { capture: true });
 
-  function setView(preset = data.views[0]) {
-    // Apply what is left of a drag's damped motion first, so it doesn't move the camera afterwards
-    const damping = controls.enableDamping;
-    controls.enableDamping = false; controls.update(); controls.enableDamping = damping;
-    camera.position.fromArray(preset.position);
-    controls.target.fromArray(data.cameraTarget);
-    controls.update();
+  function markView(id) {
     for (const button of findAll('[data-view]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.view === preset.id));
+      button.setAttribute('aria-pressed', String(button.dataset.view === id));
     }
-    requestRender();
+  }
+  function setView(preset = data.views[0], immediate = false) {
+    cancelInlineTouch();
+    focusedLink = null;
+    motion.preset(preset.position, data.cameraTarget, immediate);
+    markView(preset.id);
+  }
+  function linkBounds() {
+    const box = selectionBox.box.clone();
+    if (state.layers.has('frames')) {
+      const axes = content.frames.find((frame) => frame.parent === model.links[state.selected]);
+      box.expandByObject(axes);
+    }
+    return box;
+  }
+  function inView(box) {
+    camera.updateMatrixWorld();
+    const projection = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+    const { min, max } = box.applyMatrix4(projection);
+    return min.x >= -1 && min.y >= -1 && min.z >= -1 && max.x <= 1 && max.y <= 1 && max.z <= 1;
+  }
+  function fitView(box) {
+    cancelInlineTouch();
+    // A fit keeps the present direction, even halfway to a named view.
+    if (motion.turning) markView(null);
+    focusedLink = box ? state.selected : null;
+    motion.fit(box);
+  }
+  function focusLink() {
+    if (state.selected) fitView(linkBounds());
+  }
+  function cameraKey(key) {
+    if (key === '0') fitView();
+    else {
+      cancelInlineTouch();
+      focusedLink = null;
+      if (key.startsWith('Arrow')) markView(null);
+      motion.adjust(key);
+    }
   }
   function connectCameraButtons() {
     for (const preset of data.views) {
       find(`[data-view="${preset.id}"]`).addEventListener('click', () => setView(preset));
     }
-    const unpressViews = () => { for (const button of findAll('[data-view]')) button.setAttribute('aria-pressed', 'false'); };
-    for (const button of findAll('[data-zoom]')) {
-      button.addEventListener('click', () => {
-        const factor = button.dataset.zoom === '1' ? 0.8 : 1.25;
-        camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
-        controls.update(); requestRender();
-      });
+    for (const button of findAll('[data-turn], [data-zoom]')) {
+      const key = button.dataset.turn ?? (button.dataset.zoom === '1' ? '+' : '-');
+      button.addEventListener('click', () => cameraKey(key));
     }
-    for (const button of findAll('[data-turn]')) {
-      button.addEventListener('click', () => {
-        const angle = Number(button.dataset.turn) * Math.PI / 8;
-        camera.position.sub(controls.target).applyAxisAngle(new THREE.Vector3(0, 0, 1), angle).add(controls.target);
-        controls.update(); unpressViews(); requestRender();
-      });
-    }
-    controls.addEventListener('start', unpressViews);
+    find('.ix-whole').addEventListener('click', () => fitView());
+    find('.ix-focus').addEventListener('click', () => {
+      focusLink();
+      if (!state.enlarged) {
+        canvas.focus({ preventScroll: true });
+        find('.ix-drawing').scrollIntoView({ block: 'center' });
+      }
+    });
+    canvas.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '0'].includes(event.key)) return;
+      event.preventDefault();
+      updateCameraHelp();
+      cameraKey(event.key);
+    });
+    controls.addEventListener('start', () => {
+      focusedLink = null;
+      markView(null);
+    });
+  }
+
+  function updateCameraHelp() {
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const zoom = state.enlarged ? 'scroll' : 'Ctrl + scroll';
+    const turn = state.enlarged ? 'Drag' : 'Swipe sideways';
+    const fingers = state.enlarged ? 'Use two fingers to zoom or pan.' : 'Swipe vertically to scroll.';
+    const mouse = `Drag to turn, right-drag to pan, ${zoom} to zoom. Double-click a part to zoom in.`;
+    const gestures = `${turn} to turn. ${fingers} Double-tap a part to zoom in.`;
+    const keys = 'Arrows turn, + and − zoom, 0 shows the whole robot.';
+    find('.ix-view-hint').textContent = canvas.matches(':focus-visible') ? keys : touch ? gestures : mouse;
   }
 
   function connectLayerControls() {
@@ -534,6 +743,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }
     for (const box of findAll('[data-layer]')) {
       box.addEventListener('change', () => {
+        cancelInlineTouch();
         showExplanation(null);
         if (box.checked) state.layers.add(box.dataset.layer); else state.layers.delete(box.dataset.layer);
         applyLayers();
@@ -560,23 +770,80 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     });
   }
 
-  function connectPicking() {
-    // A click that isn't a drag selects the link of the part under the pointer
+  function linkAt(event) {
+    const box = canvas.getBoundingClientRect();
+    const pointer = new THREE.Vector2(
+      (event.clientX - box.left) / box.width * 2 - 1,
+      1 - (event.clientY - box.top) / box.height * 2,
+    );
     const ray = new THREE.Raycaster();
+    ray.setFromCamera(pointer, camera);
+    // Dots draw over the other shapes, so a visible dot gets the first chance at a hit.
+    const dots = content.com.filter((dot) => dot.visible);
+    const hit = ray.intersectObjects(dots, false)[0] ?? pickShape(ray);
+    let link = hit?.object;
+    while (link && !link.isURDFLink) link = link.parent;
+    return link?.name ?? null;
+  }
+
+  function connectPicking() {
     let pressed = null;
-    canvas.addEventListener('pointerdown', (event) => { pressed = [event.clientX, event.clientY]; });
-    canvas.addEventListener('pointerup', (event) => {
-      if (!pressed || Math.hypot(event.clientX - pressed[0], event.clientY - pressed[1]) > 5) return;
-      const box = canvas.getBoundingClientRect();
-      const pointer = new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1, -(event.clientY - box.top) / box.height * 2 + 1);
-      ray.setFromCamera(pointer, camera);
-      // Dots draw over the other shapes, so a visible dot gets the first chance at a hit.
-      const dots = content.com.filter((dot) => dot.visible);
-      const hit = ray.intersectObjects(dots, false)[0] ?? pickShape(ray);
-      let link = hit ? hit.object : null;
-      while (link && !link.isURDFLink) link = link.parent;
-      select(link ? link.name : null);
+    let previousTap = null;
+    let beforeTouch = null;
+    const distance = (first, last) => Math.hypot(first.clientX - last.clientX, first.clientY - last.clientY);
+    const inlineTouch = (event) => !state.enlarged && event.isPrimary && event.pointerType === 'touch';
+
+    function saveInlineView() {
+      controls.saveState();
+      const preset = find('[data-view][aria-pressed="true"]');
+      beforeTouch = {
+        selected: state.selected, focusedLink, view: preset?.dataset.view, resume: motion.pause(),
+      };
+    }
+
+    // End the tentative drag before a new command reads the camera or the page takes the swipe.
+    function cancelInlineTouch() {
+      if (!beforeTouch) return;
+      const saved = beforeTouch;
+      beforeTouch = null;
+      pressed = previousTap = null;
+      // OrbitControls.reset also ends rotation, so later moves of this finger cannot tilt the view.
+      controls.reset();
+      if (saved.selected !== state.selected) return;
+      focusedLink = saved.focusedLink;
+      markView(saved.view);
+      saved.resume();
+    }
+
+    // Capture the view before OrbitControls starts a possible drag.
+    canvas.addEventListener('pointerdown', (event) => {
+      if (inlineTouch(event)) saveInlineView();
+      // A second finger cancels picking for the entire pinch or pan.
+      pressed = event.isPrimary && event.button === 0 ? event : null;
+      if (!pressed) previousTap = null;
+    }, { capture: true });
+    canvas.addEventListener('pointercancel', (event) => {
+      // The finger can move the camera a little before the page takes over scrolling.
+      if (inlineTouch(event)) cancelInlineTouch();
+      if (event.isPrimary) beforeTouch = null;
+      pressed = previousTap = null;
     });
+    canvas.addEventListener('pointermove', (event) => {
+      if (pressed && distance(pressed, event) > 5) pressed = previousTap = null;
+    });
+    canvas.addEventListener('pointerup', (event) => {
+      if (event.isPrimary) beforeTouch = null;
+      if (!pressed || pressed.pointerId !== event.pointerId) return;
+      pressed = null;
+      const name = linkAt(event);
+      const repeat = name && name === state.selected && previousTap
+        && previousTap.pointerType === event.pointerType
+        && event.timeStamp - previousTap.timeStamp < 400 && distance(previousTap, event) < 20;
+      select(name);
+      if (repeat) focusLink();
+      previousTap = repeat ? null : event;
+    });
+    return cancelInlineTouch;
   }
 
   function pickShape(ray) {
@@ -598,13 +865,24 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   root.append(dialog);
   const home = document.createComment('stage');
   const enlarge = find('.ix-enlarge');
+  const settings = find('.ix-settings');
+  let pageLayersOpen = false;
   function enlargeView() {
+    pageLayersOpen = settings.open;
+    settings.open = true;
     stage.before(home);
     dialog.append(stage);
     state.enlarged = true;
+    nameCanvas();
+    canvas.style.touchAction = 'none';
+    explorer.tabIndex = 0;
+    explorer.setAttribute('role', 'region');
+    explorer.setAttribute('aria-label', 'Steps, layers and links');
+    updateCameraHelp();
     enlarge.textContent = 'Close';
     dialog.showModal();
-    enlarge.focus();
+    explorer.scrollTop = 0;
+    enlarge.focus({ preventScroll: true });
     resize();
   }
 
@@ -614,13 +892,28 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     dialog.close();
     home.replaceWith(stage);
     state.enlarged = false;
+    nameCanvas();
+    canvas.style.touchAction = 'pan-y';
+    settings.open = pageLayersOpen;
+    explorer.removeAttribute('tabindex');
+    explorer.removeAttribute('role');
+    explorer.removeAttribute('aria-label');
+    updateCameraHelp();
     enlarge.textContent = 'Enlarge';
     resize();
-    focused.focus();
-    if (document.activeElement !== focused) enlarge.focus();
+    // A layer checkbox can be hidden again when the page's disclosure closes.
+    if (!settings.open && settings.contains(focused)) settings.querySelector('summary').focus();
+    else if (focused === explorer) enlarge.focus();
+    else focused.focus();
   }
 
   enlarge.addEventListener('click', () => state.enlarged ? returnToPage() : enlargeView());
+  dialog.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    if (event.target.matches('input, select, textarea') || event.target.isContentEditable) return;
+    // Keep the theme's page navigation and search shortcuts inside the dialog.
+    if (['p', ',', 'n', '.', 'f', 's', '/'].includes(event.key)) event.stopPropagation();
+  });
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); returnToPage(); });
   window.addEventListener('beforeprint', returnToPage);
 
@@ -629,6 +922,8 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     if (!width || !height) return;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
+    // Keep the poster framing at 3:2 and both wheels in sight on a tall canvas.
+    camera.zoom = Math.min(1, camera.aspect / 1.15);
     camera.updateProjectionMatrix();
     requestRender();
   }
@@ -648,15 +943,19 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   controls.disconnect();
   controls.connect();
   canvas.style.touchAction = 'pan-y';
+  canvas.addEventListener('focus', updateCameraHelp);
+  canvas.addEventListener('blur', updateCameraHelp);
+  updateCameraHelp();
   connectCameraButtons();
   connectLayerControls();
   connectWheelControls();
-  connectPicking();
+  const cancelInlineTouch = connectPicking();
+  find('.ix-camera').hidden = false;
   explorer.hidden = false;
   find('.ix-view3d-start').hidden = true;
   observer.observe(view);
   resize();
-  setView();
+  setView(data.views[0], true);
   buildTree();
   wheels.value = wheels.defaultValue;
   turnWheels();
@@ -664,7 +963,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   cancelAnimationFrame(animationRequest);
   render();
   find('.ix-poster').hidden = true;
-  find('.ix-view-hint').hidden = false;  // The caption's sentence on how to turn and zoom
 
   return {
     debug: () => ({ model, content, state, camera, selectionBox }),

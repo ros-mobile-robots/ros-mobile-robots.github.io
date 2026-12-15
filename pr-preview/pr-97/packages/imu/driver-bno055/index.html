@@ -62,26 +62,6 @@
         <script src="../../../js/katex-0.19.0/katex.min.js"></script>
         <link rel="stylesheet" type="text/css" href="../../../js/katex-0.19.0/katex.min.css">
         
-        <script src="../../../js/mermaid-8.8.0/mermaid.min.js"></script>
-        <script>mermaid.initialize({ startOnLoad: true, securityLevel: "loose" });</script>
-        <style>
-          /* Mermaid 8.8's themes are fixed colors for a light page. In the dark scheme, these rules
-             give the diagrams dark fills with light lines and text, in the light theme's hues. Being
-             CSS, they also apply when visitors switch the scheme without reloading. */
-          [data-md-color-scheme="slate"] .mermaid .label { color: var(--md-default-fg-color) !important; }
-          [data-md-color-scheme="slate"] .mermaid .label text { fill: var(--md-default-fg-color) !important; }
-          [data-md-color-scheme="slate"] .mermaid .node rect,
-          [data-md-color-scheme="slate"] .mermaid .node polygon { fill: #2b2b46 !important; stroke: #9370db !important; }
-          /* Nodes that a diagram highlights with "class A,B view;", in both schemes */
-          .mermaid .node.view rect { fill: #fff3e0 !important; stroke: #e65100 !important; stroke-width: 3px !important; }
-          [data-md-color-scheme="slate"] .mermaid .node.view rect { fill: #3d2a12 !important; stroke: #ffb74d !important; }
-          [data-md-color-scheme="slate"] .mermaid .cluster rect { fill: #2a2b22 !important; stroke: #aaaa33 !important; }
-          [data-md-color-scheme="slate"] .mermaid .edgePath .path { stroke: var(--md-default-fg-color--light) !important; }
-          [data-md-color-scheme="slate"] .mermaid .arrowheadPath { fill: var(--md-default-fg-color--light) !important; }
-          [data-md-color-scheme="slate"] .mermaid .edgeLabel { background-color: #3a3c48 !important; }
-          [data-md-color-scheme="slate"] .mermaid .edgeLabel rect { fill: #3a3c48 !important; opacity: 1 !important; }
-        </style>
-        
 
     
       
@@ -2140,6 +2120,67 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="From the report to the EKF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-report-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the report shows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-the-configured-variance-is-larger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the configured variance is larger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-imu-message-carries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the IMU message carries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-ekf-weighs-a-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the EKF weighs a reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#before-changing-the-setting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before changing the setting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -5465,6 +5506,67 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="From the report to the EKF">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-the-report-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the report shows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-the-configured-variance-is-larger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the configured variance is larger
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-imu-message-carries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the IMU message carries
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-the-ekf-weighs-a-reading" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the EKF weighs a reading
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#before-changing-the-setting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before changing the setting
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
       </ul>
@@ -5600,7 +5702,7 @@
 <details class="info">
 <summary>Why the accelerometer reads +9.8 m/s² upward at rest</summary>
 <p>The accelerometer contains a tiny suspended mass. When the robot rests on the floor, the floor supports the robot, and the sensor's suspension supports that mass against gravity. It's like the upward force you feel from the floor on your feet.</p>
-<p>The reading is the <strong>specific force</strong>, also called <strong>proper acceleration</strong>: the acceleration relative to free fall. With z pointing upward, gravity is <span class="arithmatex">\(-g\)</span> = −9.81 m/s². So the resting sensor reads 0 − (−9.81) = +9.81 m/s², although the robot's velocity doesn't change. In ideal free fall, the sensor and its mass fall together, and the reading is zero.</p>
+<p>The reading is the <strong>specific force</strong>, also called <strong>proper acceleration</strong>: the acceleration relative to free fall. With z pointing upward, gravity is <span class="arithmatex">\(-g\)</span> = −9.81 m/s². The resting sensor therefore reads 0 − (−9.81) = +9.81 m/s², although the robot's velocity doesn't change. In ideal free fall, the sensor and its mass fall together, and the reading is zero.</p>
 <p><a href="https://www.analog.com/en/resources/technical-articles/accelerometer-and-gyroscopes-sensors-operation-sensing-and-applications.html">Analog Devices</a> explains the mass on its springs and how its movement is measured. <a href="https://github.com/ros-infrastructure/rep/blob/master/rep-0145.rst#data-sources"><abbr title="ROS Enhancement Proposal. A document that defines a ROS convention, such as REP 103 for units and coordinate frames.">REP</abbr> 145</a>, the ROS convention for <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> data, specifies +g on an upward axis at rest.</p>
 </details>
 <figure>
@@ -5608,7 +5710,7 @@
   </p>
 <figcaption>Adafruit Bosch BNO055 IMU</figcaption>
 </figure>
-<p>The robot uses one value from it: the <strong>yaw rate</strong> <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis. The <a href="../robot_localization/"><abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> on the robot's computer fuses it with the wheel odometry, which, on its own, estimates turns less well. The BNO055 sits on the Teensy's <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> bus, and the Teensy's firmware publishes its measurements over <a href="../../../processing_units/teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a>.</p>
+<p>The robot uses one value from it: the <strong>yaw rate</strong> <span class="arithmatex">\(\omega_z\)</span>, the angular velocity about the upward axis. The <a href="../robot_localization/">extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a> on the robot's computer fuses it with the wheel odometry, which, on its own, estimates turns less well. The BNO055 sits on the Teensy's <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> bus, and the Teensy's firmware publishes its measurements over <a href="../../../processing_units/teensy-mcu/#other-boards-such-as-an-arduino">rosserial</a>.</p>
 <p>To estimate your robot's remaining gyroscope bias <span class="arithmatex">\(b\)</span> at rest and to measure how much the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s readings scatter, follow <a href="../noise-at-rest/">Measure <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Bias and Noise at Rest</a>.</p>
 <p><a href="../robot_localization/">Localization: Wheel Odometry and <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a> explains the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. In the Gazebo simulation, a simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes on the same topic, with the same message type and frame and with the orientation marked unavailable, as <a href="../simulation/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>: Simulation</a> shows. The simulation sets its noise's standard deviation <span class="arithmatex">\(\sigma\)</span>, and its <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin writes <span class="arithmatex">\(\sigma^2\)</span> as the <a href="../../../theory/preliminaries/noise-and-covariance/#the-variance-and-the-standard-deviation">variances</a> in the message's covariances, instead of the firmware's settings, as <a href="../simulation/#the-simulation-and-the-real-robot">the simulation and the real robot</a> explains.</p>
 <div class="admonition info">
@@ -5791,10 +5893,10 @@
 <p>The <a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">evidence</a> has the numbers and log excerpts, <a href="https://github.com/ros-mobile-robots/diffbot/issues/169">diffbot#169</a> the full checklist.</p>
 <p>A <a href="https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6684760031">tilt test</a> on 2026-11-05 checked the BNO055's axes on Remo using the Teensy 4.0. With the front held raised, the mean <span class="arithmatex">\(\overline{\tilde f}_y\)</span> of the y readings was +3.21 m/s². With the left side held raised, the mean <span class="arithmatex">\(\overline{\tilde f}_x\)</span> of the x readings was −7.24 m/s². The z reading remained positive during both tilts and was close to +9.8 m/s² with the robot level. These readings show that the board's y axis points forward, its x axis points right, and its z axis points up when Remo is level. The corresponding <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> orientation is <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L27"><code>imu_rpy="0 0 -1.5707963"</code></a>, a −90° rotation about <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L212-L215"><code>chassis_link</code></a>'s z axis. The chip's pin-1 dot sits at the board's front right corner, which with the datasheet's default axes, placement P1 (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=27">BNO055 datasheet, page 27</a>) gives the same. Remo's model has this orientation and the checked position on Remo's Raspberry Pi deck (<a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L12-L27">the mounting arguments in <code>remo.urdf.xacro</code></a> in <a href="../../remo_description/">remo_description</a> 2.5.0). The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s header pins sit in the breadboard, and <code>imu_link</code> lies about 7.6 cm behind the wheel axle and 2.34 cm left of the robot's center line.</p>
 <h2 id="bias-and-noise-at-rest">Bias and noise at rest</h2>
-<p>A gyroscope at rest doesn't read exactly zero. Its readings have an offset, the <strong>bias</strong> <span class="arithmatex">\(b\)</span>, and the <strong>noise</strong> makes them scatter around their expected reading, as <a href="../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> on the Noise and Covariance page explains. <a href="../noise-at-rest/">Measure <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Bias and Noise at Rest</a> shows how to measure both with the tool <code>imu_noise_at_rest.py</code>. Two properties of the BNO055 shape the numbers of the tool's report:</p>
+<p>A gyroscope at rest doesn't read exactly zero. Its readings have an offset, the <strong>bias</strong> <span class="arithmatex">\(b\)</span>, and the <strong>noise</strong> makes them scatter around their expected reading, as <a href="../../../theory/preliminaries/noise-and-covariance/#the-noise-of-one-value">The noise of one value</a> on the Noise and Covariance page explains. The tool <a href="../noise-at-rest/"><code>imu_noise_at_rest.py</code></a> estimates the remaining bias and reports the spread, and <a href="../noise-at-rest-tests/">Tests: <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Bias and Noise at Rest</a> walks through the tool's tests. Two properties of the BNO055 shape the numbers of the tool's report:</p>
 <ul>
-<li><strong>The output step <span class="arithmatex">\(\Delta\)</span>:</strong> the chip sends each value as a whole number, and the firmware's <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/bno055.cpp#L35-L43"><code>bno055Convert()</code></a> divides the angular velocity's number by 900 and the acceleration's number by 100. So the BNO055 reports the angular velocity in steps of <span class="arithmatex">\(\Delta\)</span> = 1/900 rad/s, about 0.0011 rad/s (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35">BNO055 datasheet, table 3-22 on page 35</a>), and the acceleration in steps of 1/100 m/s², 0.01 m/s² (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=33">table 3-17 on page 33</a>). Each reading is a whole number of these steps.</li>
-<li><strong>The offset that the chip's fusion subtracts:</strong> in the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> mode that the firmware selects, the BNO055's fusion estimates the gyroscope's offset by a calibration that runs in the background (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=51">datasheet, section 3.11 on page 51</a>), and the chip subtracts its estimated offset from the output (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35">sections 3.6.5.1 and 3.6.5.3 on pages 35 and 36</a>). So the mean of a recording at rest, <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span> for the yaw rate, estimates the bias that remains in the corrected output. It isn't the bias of the raw sensor, which the firmware never reads.</li>
+<li><strong>The output step <span class="arithmatex">\(\Delta\)</span>:</strong> the chip sends each value as a whole number, and the firmware's <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/bno055.cpp#L35-L43"><code>bno055Convert()</code></a> divides the angular velocity's number by 900 and the acceleration's number by 100. The BNO055 therefore reports the angular velocity in steps of <span class="arithmatex">\(\Delta\)</span> = 1/900 rad/s, about 0.0011 rad/s (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35">BNO055 datasheet, table 3-22 on page 35</a>), and the acceleration in steps of 1/100 m/s², 0.01 m/s² (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=33">table 3-17 on page 33</a>). Each reading is a whole number of these steps.</li>
+<li><strong>The offset that the chip's fusion subtracts:</strong> in the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> mode that the firmware selects, the BNO055's fusion estimates the gyroscope's offset by a calibration that runs in the background (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=51">datasheet, section 3.11 on page 51</a>), and the chip subtracts its estimated offset from the output (<a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=35">sections 3.6.5.1 and 3.6.5.3 on pages 35 and 36</a>). The mean of a recording at rest, <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span> for the yaw rate, therefore estimates the bias that remains in the corrected output. It isn't the bias of the raw sensor, which the firmware never reads.</li>
 </ul>
 <h3 id="results-on-remo">Results on Remo</h3>
 <p>Remo was recorded twice for 180 s at rest: with a Teensy 3.2 on 2026-10-31 (<a href="https://github.com/ros-mobile-robots/diffbot/issues/160#issuecomment-6550353204">the bench checks' results in diffbot#160</a>) and with Remo's own Teensy 4.0 on 2026-11-03 (<a href="https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600460527">the Teensy 4.0 results in diffbot#169</a>). The linked comments summarize the bench checks. The table gives the values from the reports that the first version of the tool printed. The recordings weren't run through the tool again. <a href="../noise-at-rest/#read-the-report">Read the report</a> explains the lines and the columns of the report, which the table's rows follow.</p>
@@ -5861,26 +5963,746 @@
 </table>
 <p>Both boards give the same picture, as expected: the Teensy only reads the sensor's registers. The magnitude <span class="arithmatex">\(\lvert\hat b\rvert\)</span> of the gyroscope's estimated bias stays below 0.0001 rad/s, less than a tenth of one output step <span class="arithmatex">\(\Delta\)</span>. <a href="../noise-at-rest/">Measure <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Bias and Noise at Rest</a> shows with an example how a mean and a standard deviation can lie below one step. The gyroscope's sample standard deviation <span class="arithmatex">\(s\)</span> is smaller than one step too, and each axis read only 7 to 11 different values in 180 s. The gyroscope's sample variance <span class="arithmatex">\(s^2\)</span>, 2 to 7 · 10⁻⁷ (rad/s)², is about a thousand times smaller than the firmware's starting value <span class="arithmatex">\(\sigma^2\)</span> = 4 · 10⁻⁴ (rad/s)².</p>
 <h3 id="from-the-report-to-the-ekf">From the report to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h3>
-<p>Compare the yaw rate's sample variance <span class="arithmatex">\(s^2\)</span> from the recording with the variance <span class="arithmatex">\(\sigma^2\)</span> set in the firmware. The figure follows the measured value from the recording and the setting from the firmware to the filter:</p>
-<div class="mermaid">graph TB
-  RECORDING["Recording at rest"] --&gt;|the bag| TOOL["imu_noise_at_rest.py"]
-  TOOL --&gt;|"row z: variance 5.317 · 10⁻⁷ (rad/s)²"| BASELINE["Baseline at rest"]
-  BASELINE -.-&gt;|"compare by hand"| SETTING["Firmware setting&lt;br/&gt;angular_velocity_variance&lt;br/&gt;4 · 10⁻⁴ (rad/s)²"]
-  SETTING --&gt;|"written into every message"| COVARIANCE["angular_velocity_covariance&lt;br/&gt;indices 0, 4 and 8"]
-  COVARIANCE --&gt;|"index 8: the yaw rate"| FILTER["EKF"]</div>
-<ol>
-<li><strong>In the report:</strong> in the tool's report, which <a href="../noise-at-rest/#read-the-report">Read the report</a> explains, Remo's row <code>z</code> of <a href="#what-the-firmware-publishes"><code>angular_velocity</code></a> has the mean <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span> = +0.00005 rad/s, the sample standard deviation <span class="arithmatex">\(s\)</span> = 0.00073 rad/s and the sample variance <span class="arithmatex">\(s^2\)</span> = 5.317 · 10⁻⁷ (rad/s)². The mean estimates the bias that remains, <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span>. The standard deviation and the variance both describe the spread.</li>
-<li><strong>In the message:</strong> a <code>sensor_msgs/Imu</code> message carries the variances of its angular velocity in the field <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/imu_publisher.h#L220-L224"><code>angular_velocity_covariance</code></a>, a 3 × 3 matrix stored as nine numbers. The yaw rate's variance is the last of them, index 8. <a href="../robot_localization/#the-variances">The variances</a> on the Localization page shows the matrix with the index of every element.</li>
-<li><strong>In the firmware:</strong> the firmware doesn't measure a variance. It writes one setting, <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h#L75"><code>angular_velocity_variance</code></a> = <span class="arithmatex">\(\sigma^2\)</span> = 4 · 10⁻⁴ (rad/s)², to the indices 0, 4 and 8 of every message, as <a href="#what-the-firmware-publishes">What the firmware publishes</a> lists. With the gyroscope at rest at 25 °C and the chip's slow and fast offset cancellation switched off, the <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">BNO055 datasheet, table 0-2 on page 15</a> gives a typical offset of ±1 °/s, about ±0.017 rad/s. The firmware takes the size of that possible offset as a guide for its starting standard deviation of 0.02 rad/s, and it squares that chosen value for the message.</li>
-<li><strong>In the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>:</strong> of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s values, the filter fuses only the yaw rate, so index 8 is the one that it uses. It doesn't fuse the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s acceleration (<a href="../robot_localization/#what-the-filter-fuses">What the filter fuses</a>). The larger the variance, the less the filter trusts the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s yaw rate compared with the wheel odometry's.</li>
-</ol>
-<p>So the measured <span class="arithmatex">\(s^2\)</span> = 5.317 · 10⁻⁷ (rad/s)² is the baseline at rest for a setting <span class="arithmatex">\(\sigma^2\)</span> that is 4 · 10⁻⁴ (rad/s)² today, about 750 times as large. The setting's distance above the baseline is its margin. Four points follow:</p>
+<p>Remo's gyroscope measures the yaw rate <span class="arithmatex">\(\omega_z\)</span>, how fast the robot turns about its vertical axis. The <a href="#results-on-remo">report for Remo at rest with the Teensy 4.0</a> gives the spread of the readings as a sample standard deviation <span class="arithmatex">\(s\)</span> of 0.00073 rad/s. The Teensy, Remo's microcontroller, sends the square of a much larger standard deviation <span class="arithmatex">\(\sigma\)</span> of 0.02 rad/s. This section explains why the chosen <span class="arithmatex">\(\sigma\)</span> is larger than <span class="arithmatex">\(s\)</span> and how the extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>) uses <span class="arithmatex">\(\sigma^2\)</span> to weigh each reading.</p>
+<p>That square is the variance <span class="arithmatex">\(\sigma^2\)</span> that accompanies each yaw-rate reading <span class="arithmatex">\(\tilde\omega_{z,i}\)</span>. The tilde marks a measured value and <span class="arithmatex">\(i\)</span> numbers the readings. The firmware setting <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h#L75"><code>angular_velocity_variance</code></a> holds that square, (0.02 rad/s)² = 0.0004 (rad/s)² = 4 · 10⁻⁴ (rad/s)².</p>
+<p>In the figure, compare the widths of the two intervals on the same scale. Then trace the variance from the firmware to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>.</p>
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-noise .lv-fig .measured-interval{fill:var(--lv-imu);stroke:var(--lv-imu);stroke-width:1}
+.lv-noise .lv-fig .setting-interval{fill:var(--md-default-fg-color--light);fill-opacity:.85;stroke:var(--md-default-fg-color);stroke-width:.8;stroke-dasharray:3 2}
+.lv-noise .lv-fig .zero-guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .compared-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-noise .lv-fig .compared-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .cell-index{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-noise .lv-fig .cell-index.strong{fill:var(--md-default-fg-color)}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 624" role="img" aria-labelledby="imu-noise-report-to-ekf-title"><title id="imu-noise-report-to-ekf-title">Yaw-rate spread and the variance used by the EKF</title>
+<rect class="item" x="4.0" y="4.0" width="292.0" height="78.0" rx="5"></rect>
+<text class="strong" x="12.0" y="22.0" text-anchor="start">The report's row z, Remo at rest</text>
+<text x="12.0" y="40.0" text-anchor="start">mean</text>
+<text x="288.0" y="40.0" text-anchor="end">+0.00005 rad/s</text>
+<text x="12.0" y="56.0" text-anchor="start">std dev</text>
+<text x="288.0" y="56.0" text-anchor="end">0.00073 rad/s</text>
+<text x="12.0" y="72.0" text-anchor="start">variance</text>
+<text x="288.0" y="72.0" text-anchor="end">5.317 · 10⁻⁷ (rad/s)²</text>
+<rect class="item" x="4.0" y="270.0" width="292.0" height="78.0" rx="5"></rect>
+<text class="strong" x="12.0" y="288.0" text-anchor="start">The firmware's setting</text>
+<text class="mono" x="12.0" y="306.0" text-anchor="start">angular_velocity_variance</text>
+<text x="12.0" y="322.0" text-anchor="start"><tspan>variance </tspan><tspan class="variable">σ</tspan><tspan>²</tspan></text>
+<text x="288.0" y="322.0" text-anchor="end">4 · 10⁻⁴ (rad/s)²</text>
+<text x="288.0" y="338.0" text-anchor="end">= (0.02 rad/s)²</text>
+<rect class="item" x="4.0" y="110.0" width="292.0" height="132.0" rx="5"></rect>
+<text class="note" x="150.0" y="126.0" text-anchor="middle">drawn to scale: about 27 times as wide</text>
+<text x="150.0" y="146.0" text-anchor="middle"><tspan>Measured at rest (</tspan><tspan class="variable">s</tspan><tspan>) </tspan><tspan class="strong">±0.00073 rad/s</tspan></text>
+<path class="zero-guide" d="M150.0,149.0 V159.0"></path>
+<rect class="measured-interval" x="145.5" y="152.0" width="8.9" height="4.0" rx="0"></rect>
+<text x="150.0" y="174.0" text-anchor="middle"><tspan>Firmware setting (</tspan><tspan class="variable">σ</tspan><tspan>) </tspan><tspan class="strong">±0.02 rad/s</tspan></text>
+<path class="zero-guide" d="M150.0,177.0 V202.0"></path>
+<rect class="setting-interval" x="28.0" y="180.0" width="244.0" height="4.0" rx="0"></rect>
+<path class="axis" d="M18.0,202.0 H282.0"></path>
+<path class="tick" d="M28.0,198.0 v8"></path>
+<text class="note" x="28.0" y="217.0" text-anchor="middle">−0.02</text>
+<path class="tick" d="M150.0,198.0 v8"></path>
+<text class="note" x="150.0" y="217.0" text-anchor="middle">0</text>
+<path class="tick" d="M272.0,198.0 v8"></path>
+<text class="note" x="272.0" y="217.0" text-anchor="middle">+0.02</text>
+<text class="note" x="150.0" y="232.0" text-anchor="middle">deviation in yaw rate (rad/s)</text>
+<text class="mono" x="150.0" y="399.0" text-anchor="middle">angular_velocity_covariance</text>
+<text class="note" x="150.0" y="414.0" text-anchor="middle">3 × 3, in (rad/s)², index in the corner</text>
+<text x="86.0" y="433.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">x</tspan></text>
+<text x="45.0" y="462.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">x</tspan></text>
+<text x="148.0" y="433.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">y</tspan></text>
+<text x="45.0" y="498.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">y</tspan></text>
+<text x="210.0" y="433.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<text x="45.0" y="534.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<rect class="cell" x="57.0" y="440.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="62.0" y="452.0" text-anchor="start">0</text>
+<text x="88.0" y="468.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="cell" x="119.0" y="440.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="124.0" y="452.0" text-anchor="start">1</text>
+<text class="note" x="150.0" y="468.0" text-anchor="middle">0</text>
+<rect class="cell" x="181.0" y="440.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="186.0" y="452.0" text-anchor="start">2</text>
+<text class="note" x="212.0" y="468.0" text-anchor="middle">0</text>
+<rect class="cell" x="57.0" y="476.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="62.0" y="488.0" text-anchor="start">3</text>
+<text class="note" x="88.0" y="504.0" text-anchor="middle">0</text>
+<rect class="cell" x="119.0" y="476.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="124.0" y="488.0" text-anchor="start">4</text>
+<text x="150.0" y="504.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="cell" x="181.0" y="476.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="186.0" y="488.0" text-anchor="start">5</text>
+<text class="note" x="212.0" y="504.0" text-anchor="middle">0</text>
+<rect class="cell" x="57.0" y="512.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="62.0" y="524.0" text-anchor="start">6</text>
+<text class="note" x="88.0" y="540.0" text-anchor="middle">0</text>
+<rect class="cell" x="119.0" y="512.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="124.0" y="524.0" text-anchor="start">7</text>
+<text class="note" x="150.0" y="540.0" text-anchor="middle">0</text>
+<rect class="cell-fused" x="181.0" y="512.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index strong" x="186.0" y="524.0" text-anchor="start">✓8</text>
+<text class="strong" x="212.0" y="540.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="item" x="4.0" y="576.0" width="292.0" height="44.0" rx="5"></rect>
+<text class="strong" x="150.0" y="595.0" text-anchor="middle">EKF</text>
+<text class="note" x="150.0" y="608.0" text-anchor="middle">fuses only the IMU's yaw rate</text>
+<path class="compared-line" d="M150.0,82.0 L150.0,105.0"></path>
+<path class="compared-head" d="M150.0,110.0 L145.8,103.0 L154.2,103.0 z"></path>
+<text class="note" x="157.0" y="100.0" text-anchor="start">std dev</text>
+<path class="compared-line" d="M150.0,270.0 L150.0,247.0"></path>
+<path class="compared-head" d="M150.0,242.0 L154.2,249.0 L145.8,249.0 z"></path>
+<text class="note" x="157.0" y="260.0" text-anchor="start">std dev</text>
+<path class="flow-line" d="M150.0,348.0 L150.0,383.0"></path>
+<path class="flow-head" d="M150.0,388.0 L145.8,381.0 L154.2,381.0 z"></path>
+<text class="note" x="157.0" y="365.5" text-anchor="start">into every message,</text>
+<text class="note" x="157.0" y="378.5" text-anchor="start">at indices 0, 4 and 8</text>
+<path class="flow-line" d="M212.0,548.0 L212.0,571.0"></path>
+<path class="flow-head" d="M212.0,576.0 L207.8,569.0 L216.2,569.0 z"></path>
+<text class="note" x="205.0" y="566.0" text-anchor="end">yaw-rate variance</text>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 386" role="img" aria-labelledby="imu-noise-report-to-ekf-wide-title"><title id="imu-noise-report-to-ekf-wide-title">Yaw-rate spread and the variance used by the EKF</title>
+<rect class="item" x="4.0" y="4.0" width="196.0" height="78.0" rx="5"></rect>
+<text class="strong" x="12.0" y="22.0" text-anchor="start">The report's row z, Remo at rest</text>
+<text x="12.0" y="40.0" text-anchor="start">mean</text>
+<text x="192.0" y="40.0" text-anchor="end">+0.00005 rad/s</text>
+<text x="12.0" y="56.0" text-anchor="start">std dev</text>
+<text x="192.0" y="56.0" text-anchor="end">0.00073 rad/s</text>
+<text x="12.0" y="72.0" text-anchor="start">variance</text>
+<text x="192.0" y="72.0" text-anchor="end">5.317 · 10⁻⁷ (rad/s)²</text>
+<rect class="item" x="4.0" y="100.0" width="196.0" height="78.0" rx="5"></rect>
+<text class="strong" x="12.0" y="118.0" text-anchor="start">The firmware's setting</text>
+<text class="mono" x="12.0" y="136.0" text-anchor="start">angular_velocity_variance</text>
+<text x="12.0" y="152.0" text-anchor="start"><tspan>variance </tspan><tspan class="variable">σ</tspan><tspan>²</tspan></text>
+<text x="192.0" y="152.0" text-anchor="end">4 · 10⁻⁴ (rad/s)²</text>
+<text x="192.0" y="168.0" text-anchor="end">= (0.02 rad/s)²</text>
+<rect class="item" x="244.0" y="25.0" width="292.0" height="132.0" rx="5"></rect>
+<text class="note" x="390.0" y="41.0" text-anchor="middle">drawn to scale: about 27 times as wide</text>
+<text x="390.0" y="61.0" text-anchor="middle"><tspan>Measured at rest (</tspan><tspan class="variable">s</tspan><tspan>) </tspan><tspan class="strong">±0.00073 rad/s</tspan></text>
+<path class="zero-guide" d="M390.0,64.0 V74.0"></path>
+<rect class="measured-interval" x="385.5" y="67.0" width="8.9" height="4.0" rx="0"></rect>
+<text x="390.0" y="89.0" text-anchor="middle"><tspan>Firmware setting (</tspan><tspan class="variable">σ</tspan><tspan>) </tspan><tspan class="strong">±0.02 rad/s</tspan></text>
+<path class="zero-guide" d="M390.0,92.0 V117.0"></path>
+<rect class="setting-interval" x="268.0" y="95.0" width="244.0" height="4.0" rx="0"></rect>
+<path class="axis" d="M258.0,117.0 H522.0"></path>
+<path class="tick" d="M268.0,113.0 v8"></path>
+<text class="note" x="268.0" y="132.0" text-anchor="middle">−0.02</text>
+<path class="tick" d="M390.0,113.0 v8"></path>
+<text class="note" x="390.0" y="132.0" text-anchor="middle">0</text>
+<path class="tick" d="M512.0,113.0 v8"></path>
+<text class="note" x="512.0" y="132.0" text-anchor="middle">+0.02</text>
+<text class="note" x="390.0" y="147.0" text-anchor="middle">deviation in yaw rate (rad/s)</text>
+<text class="mono" x="121.0" y="229.0" text-anchor="middle">angular_velocity_covariance</text>
+<text class="note" x="121.0" y="244.0" text-anchor="middle">3 × 3, in (rad/s)², index in the corner</text>
+<text x="57.0" y="263.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">x</tspan></text>
+<text x="16.0" y="292.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">x</tspan></text>
+<text x="119.0" y="263.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">y</tspan></text>
+<text x="16.0" y="328.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">y</tspan></text>
+<text x="181.0" y="263.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<text x="16.0" y="364.0" text-anchor="middle"><tspan class="variable">ω</tspan><tspan class="subscript index" dy="2.5">z</tspan></text>
+<rect class="cell" x="28.0" y="270.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="33.0" y="282.0" text-anchor="start">0</text>
+<text x="59.0" y="298.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="cell" x="90.0" y="270.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="95.0" y="282.0" text-anchor="start">1</text>
+<text class="note" x="121.0" y="298.0" text-anchor="middle">0</text>
+<rect class="cell" x="152.0" y="270.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="157.0" y="282.0" text-anchor="start">2</text>
+<text class="note" x="183.0" y="298.0" text-anchor="middle">0</text>
+<rect class="cell" x="28.0" y="306.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="33.0" y="318.0" text-anchor="start">3</text>
+<text class="note" x="59.0" y="334.0" text-anchor="middle">0</text>
+<rect class="cell" x="90.0" y="306.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="95.0" y="318.0" text-anchor="start">4</text>
+<text x="121.0" y="334.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="cell" x="152.0" y="306.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="157.0" y="318.0" text-anchor="start">5</text>
+<text class="note" x="183.0" y="334.0" text-anchor="middle">0</text>
+<rect class="cell" x="28.0" y="342.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="33.0" y="354.0" text-anchor="start">6</text>
+<text class="note" x="59.0" y="370.0" text-anchor="middle">0</text>
+<rect class="cell" x="90.0" y="342.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index" x="95.0" y="354.0" text-anchor="start">7</text>
+<text class="note" x="121.0" y="370.0" text-anchor="middle">0</text>
+<rect class="cell-fused" x="152.0" y="342.0" width="62.0" height="36.0" rx="0"></rect>
+<text class="cell-index strong" x="157.0" y="354.0" text-anchor="start">✓8</text>
+<text class="strong" x="183.0" y="370.0" text-anchor="middle">4 · 10⁻⁴</text>
+<rect class="item" x="360.0" y="338.0" width="176.0" height="44.0" rx="5"></rect>
+<text class="strong" x="448.0" y="357.0" text-anchor="middle">EKF</text>
+<text class="note" x="448.0" y="370.0" text-anchor="middle">fuses only the IMU's yaw rate</text>
+<path class="compared-line" d="M200.0,53.5 L239.0,53.5"></path>
+<path class="compared-head" d="M244.0,53.5 L237.0,57.7 L237.0,49.3 z"></path>
+<text class="note" x="222.0" y="47.5" text-anchor="middle">std dev</text>
+<path class="compared-line" d="M200.0,128.5 L239.0,128.5"></path>
+<path class="compared-head" d="M244.0,128.5 L237.0,132.7 L237.0,124.3 z"></path>
+<text class="note" x="222.0" y="122.5" text-anchor="middle">std dev</text>
+<path class="flow-line" d="M114.0,178.0 L114.0,213.0"></path>
+<path class="flow-head" d="M114.0,218.0 L109.8,211.0 L118.2,211.0 z"></path>
+<text class="note" x="121.0" y="195.5" text-anchor="start">into every message,</text>
+<text class="note" x="121.0" y="208.5" text-anchor="start">at indices 0, 4 and 8</text>
+<path class="flow-line" d="M214.0,360.0 L355.0,360.0"></path>
+<path class="flow-head" d="M360.0,360.0 L353.0,364.2 L353.0,355.8 z"></path>
+<text class="note" x="287.0" y="354.0" text-anchor="middle">yaw-rate variance</text>
+</svg>
+<figcaption>Each interval reaches one standard deviation to both sides of zero. Both are drawn to scale: the firmware setting's is about 27 times as wide as the measured one. A dashed arrow is a comparison by hand. A solid arrow is a value in the message, which the firmware writes and the EKF reads. The measured values are Remo's at rest, with its Teensy 4.0.</figcaption>
+</figure>
+</div>
+
 <ul>
-<li><strong>The tool changes nothing:</strong> it prints a report. A changed setting is an edit of <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h"><code>diffbot_base_config.h</code></a> and a new firmware on the Teensy.</li>
-<li><strong>The starting value stays for now:</strong> the recording at rest doesn't contain the vibration of driving. A check while driving has to show how much the vibration adds. That check has to tell real motion apart from noise, because the readings of a robot that turns or speeds up change for a reason.</li>
-<li><strong>A bias isn't a variance:</strong> the variance says how far the readings scatter around their expected reading. The filter takes that scatter as noise that averages out. A bias shifts every reading the same way and doesn't average out. So the estimated bias <span class="arithmatex">\(\hat b\)</span> doesn't go into <code>angular_velocity_variance</code>. A bias is removed by subtracting it, as the BNO055's fusion does with its own estimate of the offset, which <a href="#bias-and-noise-at-rest">Bias and noise at rest</a> describes.</li>
-<li><strong>What the margin does, and what it doesn't:</strong> a larger variance lowers the weight of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s yaw rate in the filter and raises the uncertainty that the filter reports. So the filter doesn't take a rate that may be off as exact. The margin corrects nothing: a bias that remains still shifts the fused yaw rate, and the heading drifts.</li>
+<li>Follow the dashed arrows to compare <span class="arithmatex">\(s\)</span> and <span class="arithmatex">\(\sigma\)</span> in <a href="#what-the-report-shows">What the report shows</a> and <a href="#why-the-configured-variance-is-larger">Why the configured variance is larger</a>.</li>
+<li>Follow the solid arrows from the setting to the filter in <a href="#what-the-imu-message-carries">What the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> message carries</a> and <a href="#how-the-ekf-weighs-a-reading">How the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> weighs a reading</a>.</li>
+<li><a href="#before-changing-the-setting">Before changing the setting</a> explains how to check the readings while driving.</li>
 </ul>
+<h4 id="what-the-report-shows">What the report shows</h4>
+<p>The tool <a href="../noise-at-rest/"><code>imu_noise_at_rest.py</code></a> summarizes Remo's yaw-rate readings <span class="arithmatex">\(\tilde\omega_{z,i}\)</span> in <a href="../noise-at-rest/#read-the-report">row <code>z</code> under <code>angular_velocity</code></a>. The figure shows three statistics from that row.</p>
+<ul>
+<li><strong>The <a href="../../../theory/preliminaries/noise-and-covariance/#the-mean">sample mean</a> <span class="arithmatex">\(\overline{\tilde\omega}_z\)</span>:</strong> the readings averaged +0.00005 rad/s while Remo stood still. Since the true yaw rate <span class="arithmatex">\(\omega_z\)</span> was 0 rad/s, the mean estimates the remaining bias, <span class="arithmatex">\(\hat b = \overline{\tilde\omega}_z\)</span>.</li>
+<li><strong>The <a href="../../../theory/preliminaries/noise-and-covariance/#the-variance-and-the-standard-deviation">sample standard deviation</a> <span class="arithmatex">\(s\)</span>:</strong> the readings scattered around their mean with <span class="arithmatex">\(s\)</span> = 0.00073 rad/s. That spread is smaller than one <a href="#bias-and-noise-at-rest">output step <span class="arithmatex">\(\Delta\)</span></a>, even though each reading is a whole number of steps.</li>
+<li><strong>The sample variance <span class="arithmatex">\(s^2\)</span>:</strong> the report gives <span class="arithmatex">\(s^2\)</span> = 5.317 · 10⁻⁷ (rad/s)². Squaring the printed <span class="arithmatex">\(s\)</span> gives a slightly larger value, 5.329 · 10⁻⁷ (rad/s)², because the report rounds <span class="arithmatex">\(s\)</span>.</li>
+</ul>
+<h4 id="why-the-configured-variance-is-larger">Why the configured variance is larger</h4>
+<p>In <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> mode, the BNO055 <a href="#bias-and-noise-at-rest">calibrates its gyroscope in the background</a> by estimating the raw offset. The chip subtracts that estimate from the yaw rate, but a steady bias <span class="arithmatex">\(b\)</span> can remain. Such a bias shifts the mean of Remo's readings at rest without changing their sample variance <span class="arithmatex">\(s^2\)</span>.</p>
+<p>To allow for this possible bias, the <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h#L55-L68">firmware configuration</a> uses a deliberately cautious <span class="arithmatex">\(\sigma\)</span> of 0.02 rad/s. The starting value takes the gyroscope's typical offset before correction into account.</p>
+<p><a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=51">Keep the robot still for a few seconds after power-on</a> so the gyroscope can calibrate. The Teensy reads the corrected rate and the <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/bno055.cpp#L277-L295">calibration status</a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/README.md#the-fusion-mode">can publish readings before calibration finishes</a>. The Teensy neither estimates nor subtracts a bias.</p>
+<p>In the figure above, the interval for <span class="arithmatex">\(\sigma\)</span> is about 27.4 times as wide as the interval for <span class="arithmatex">\(s\)</span>. Squaring that ratio gives <span class="arithmatex">\(\sigma^2/s^2 \approx 750\)</span>.</p>
+<p>Two specifications in the BNO055 datasheet help put the setting in context.</p>
+<ul>
+<li><strong>The zero-rate offset:</strong> the raw gyroscope's bias is its average reading at rest before correction. At 25 °C and the nominal supply voltage, <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">table 0-2 of the BNO055 datasheet</a> gives a typical offset of ±1 °/s (about ±0.01745 rad/s) with offset correction off.</li>
+<li><strong>The output noise:</strong> the gyroscope's filter smooths rapid fluctuations. Its bandwidth <span class="arithmatex">\(B\)</span> describes the range of frequencies that pass with little loss. At <span class="arithmatex">\(B\)</span> = 47&nbsp;Hz, <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">table 0-2</a> gives a typical root mean square (RMS) noise of 0.1&nbsp;°/s, or about 0.00175&nbsp;rad/s. For the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> mode used on Remo, <a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=28">table 3-7</a> gives <span class="arithmatex">\(B\)</span> = 32&nbsp;Hz. The <a href="#what-the-firmware-publishes">message rate of 50 Hz</a> tells you how often the Teensy publishes.</li>
+</ul>
+<p><a href="https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=15">Table 0-2</a> also gives the <a href="../../../theory/preliminaries/noise-and-covariance/#how-bandwidth-affects-gyroscope-noise">noise density</a> <span class="arithmatex">\(D\)</span> = 0.014&nbsp;°/s per √Hz. For a rough estimate, assume a constant density and an ideal filter that passes frequencies up to <span class="arithmatex">\(B\)</span> unchanged and blocks higher frequencies. At <span class="arithmatex">\(B\)</span> = 32&nbsp;Hz, the estimated standard deviation is <span class="arithmatex">\(D\sqrt{B}\)</span>. To convert from degrees to radians, use <span class="arithmatex">\(180° = \pi\ \text{rad}\)</span>.</p>
+<div class="arithmatex">\[
+\begin{aligned}
+D\sqrt{B} &amp;= \frac{0.014\ \text{°/s}}{\sqrt{\text{Hz}}} \cdot \sqrt{32\ \text{Hz}} \\
+&amp;\approx 0.0792\ \text{°/s} \\
+&amp;\approx 0.0792\ \text{°/s} \cdot \frac{\pi\ \text{rad}}{180°} \\
+&amp;\approx 0.00138\ \text{rad/s}
+\end{aligned}
+\]</div>
+<p>The estimate is about 1.9 times <a href="#results-on-remo">Remo's measured spread at rest</a>, <span class="arithmatex">\(s\)</span> = 0.00073&nbsp;rad/s.</p>
+<p>In the figure, start at the dot for the configured <span class="arithmatex">\(\sigma\)</span>. Compare the horizontal distance to the typical uncorrected offset with the distances to the noise values.</p>
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 261" role="img" aria-labelledby="imu-noise-magnitudes-title"><title id="imu-noise-magnitudes-title">Yaw-rate noise and uncorrected offset compared with σ</title>
+<text x="6.0" y="18.0" text-anchor="start">Remo at rest, measured s</text>
+<text class="strong" x="294.0" y="18.0" text-anchor="end">0.00073</text>
+<path class="level" d="M10,30 H290"></path>
+<circle class="imu-dot" cx="19.9" cy="30.0" r="5"></circle>
+<text x="6.0" y="60.0" text-anchor="start">Estimated noise at 32 Hz</text>
+<text class="strong" x="294.0" y="60.0" text-anchor="end">≈ 0.00138</text>
+<path class="level" d="M10,72 H290"></path>
+<circle class="imu-dot" cx="28.7" cy="72.0" r="5"></circle>
+<text x="6.0" y="102.0" text-anchor="start">Typical RMS noise at 47 Hz</text>
+<text class="strong" x="294.0" y="102.0" text-anchor="end">≈ 0.00175</text>
+<path class="level" d="M10,114 H290"></path>
+<circle class="imu-dot" cx="33.6" cy="114.0" r="5"></circle>
+<text x="6.0" y="144.0" text-anchor="start">Typical uncorrected offset</text>
+<text class="strong" x="294.0" y="144.0" text-anchor="end">≈ 0.01745</text>
+<path class="level" d="M10,156 H290"></path>
+<circle class="imu-dot" cx="245.6" cy="156.0" r="5"></circle>
+<text x="6.0" y="186.0" text-anchor="start">Configured σ</text>
+<text class="strong" x="294.0" y="186.0" text-anchor="end">0.02</text>
+<path class="level" d="M10,198 H290"></path>
+<circle class="imu-dot" cx="280.0" cy="198.0" r="5"></circle>
+<path class="axis" d="M10,216 H290"></path>
+<path class="tick" d="M10.0,212 v8"></path>
+<text class="note" x="10.0" y="231.0" text-anchor="middle">0</text>
+<path class="tick" d="M77.5,212 v8"></path>
+<text class="note" x="77.5" y="231.0" text-anchor="middle">0.005</text>
+<path class="tick" d="M145.0,212 v8"></path>
+<text class="note" x="145.0" y="231.0" text-anchor="middle">0.01</text>
+<path class="tick" d="M212.5,212 v8"></path>
+<text class="note" x="212.5" y="231.0" text-anchor="middle">0.015</text>
+<path class="tick" d="M280.0,212 v8"></path>
+<text class="note" x="280.0" y="231.0" text-anchor="middle">0.02</text>
+<text x="145.0" y="251.0" text-anchor="middle">Magnitude (rad/s)</text>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 209" role="img" aria-labelledby="imu-noise-magnitudes-wide-title"><title id="imu-noise-magnitudes-wide-title">Yaw-rate noise and uncorrected offset compared with σ</title>
+<text x="6.0" y="22.0" text-anchor="start">Remo at rest, measured s</text>
+<text class="strong" x="534.0" y="22.0" text-anchor="end">0.00073</text>
+<path class="level" d="M186,18 H466"></path>
+<circle class="imu-dot" cx="195.9" cy="18.0" r="5"></circle>
+<text x="6.0" y="54.0" text-anchor="start">Estimated noise at 32 Hz</text>
+<text class="strong" x="534.0" y="54.0" text-anchor="end">≈ 0.00138</text>
+<path class="level" d="M186,50 H466"></path>
+<circle class="imu-dot" cx="204.7" cy="50.0" r="5"></circle>
+<text x="6.0" y="86.0" text-anchor="start">Typical RMS noise at 47 Hz</text>
+<text class="strong" x="534.0" y="86.0" text-anchor="end">≈ 0.00175</text>
+<path class="level" d="M186,82 H466"></path>
+<circle class="imu-dot" cx="209.6" cy="82.0" r="5"></circle>
+<text x="6.0" y="118.0" text-anchor="start">Typical uncorrected offset</text>
+<text class="strong" x="534.0" y="118.0" text-anchor="end">≈ 0.01745</text>
+<path class="level" d="M186,114 H466"></path>
+<circle class="imu-dot" cx="421.6" cy="114.0" r="5"></circle>
+<text x="6.0" y="150.0" text-anchor="start">Configured σ</text>
+<text class="strong" x="534.0" y="150.0" text-anchor="end">0.02</text>
+<path class="level" d="M186,146 H466"></path>
+<circle class="imu-dot" cx="456.0" cy="146.0" r="5"></circle>
+<path class="axis" d="M186,164 H466"></path>
+<path class="tick" d="M186.0,160 v8"></path>
+<text class="note" x="186.0" y="179.0" text-anchor="middle">0</text>
+<path class="tick" d="M253.5,160 v8"></path>
+<text class="note" x="253.5" y="179.0" text-anchor="middle">0.005</text>
+<path class="tick" d="M321.0,160 v8"></path>
+<text class="note" x="321.0" y="179.0" text-anchor="middle">0.01</text>
+<path class="tick" d="M388.5,160 v8"></path>
+<text class="note" x="388.5" y="179.0" text-anchor="middle">0.015</text>
+<path class="tick" d="M456.0,160 v8"></path>
+<text class="note" x="456.0" y="179.0" text-anchor="middle">0.02</text>
+<text x="321.0" y="199.0" text-anchor="middle">Magnitude (rad/s)</text>
+</svg>
+<figcaption>The typical uncorrected offset is much closer to σ than any of the noise values.</figcaption>
+</figure>
+</div>
+
+<h4 id="what-the-imu-message-carries">What the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> message carries</h4>
+<p>The Teensy puts each yaw-rate reading <span class="arithmatex">\(\tilde\omega_{z,i}\)</span> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/imu_publisher.h#L216"><code>angular_velocity.z</code></a> of a <a href="../../../theory/preliminaries/noise-and-covariance/#the-imus-message"><code>sensor_msgs/Imu</code></a> message. The field <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/imu/imu_publisher.h#L220-L224"><code>angular_velocity_covariance</code></a> holds a 3 × 3 matrix stored row by row. In every message, the firmware writes the fixed variance <span class="arithmatex">\(\sigma^2\)</span> = 4 · 10⁻⁴ (rad/s)² at indices 0, 4 and 8 for the x, y and z axes. The yaw-rate variance is the last of the nine numbers, at index 8. The <a href="../robot_localization/#the-variances">matrix on the Localization page</a> shows all nine positions. The measured <span class="arithmatex">\(s^2\)</span> stays in the report.</p>
+<h4 id="how-the-ekf-weighs-a-reading">How the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> weighs a reading</h4>
+<p>The <a href="../robot_localization/#the-imu-sample-validator"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a> checks each sample's format and timing. Samples that pass reach the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> with their values and time stamps unchanged. The <a href="../robot_localization/#what-the-filter-fuses"><abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses only the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s yaw rate</a> and reads the measurement variance <span class="arithmatex">\(R_k = \sigma^2\)</span> for filter step <span class="arithmatex">\(k\)</span> from index 8 of <a href="#what-the-imu-message-carries"><code>angular_velocity_covariance</code></a>. <a href="../robot_localization/tests/stepped-clock/">Test: The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> on a Stepped Clock</a> runs the validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> together with wheel and <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> inputs computed by the test.</p>
+<p>The <a href="../../../theory/preliminaries/noise-and-covariance/#what-the-ekf-does-with-a-variance">Kalman gain</a> <span class="arithmatex">\(K_k\)</span> tells you how far the estimate moves from the prediction toward the reading. For the same prediction, a larger <span class="arithmatex">\(R_k\)</span> reduces the gain.</p>
+<p>In the <a href="../../../theory/preliminaries/noise-and-covariance/#the-next-imu-reading">worked example</a>, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> predicts a yaw rate of about 0.4605&nbsp;rad/s at time <span class="arithmatex">\(t_k\)</span>, 20&nbsp;ms after the last correction. The predicted rate is the same as the last corrected rate, but the uncertainty has grown. Suppose the next input is an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading <span class="arithmatex">\(\tilde\omega_{z,i}\)</span> of 0.49&nbsp;rad/s stamped <span class="arithmatex">\(t_k\)</span>. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses that reading to correct its prediction at <span class="arithmatex">\(t_k\)</span>.</p>
+<p>On the yaw-rate axis, trace both arrows from the same prediction toward the same example reading. The upper row uses the configured variance <span class="arithmatex">\(\sigma^2\)</span>. The lower row shows what would happen if the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> used <a href="#what-the-report-shows">Remo's sample variance at rest</a> <span class="arithmatex">\(s^2\)</span> instead.</p>
+<!-- Written by scripts/figures/imu_noise_figures.py -->
+<style>
+.md-typeset figure.lv-figure{margin:1em auto;width:100%;max-width:24rem}
+.lv-figure,.lv-fig{--lv-good:#0ca30c;--lv-bad:#d03b3b;--lv-good-fill:rgba(12,163,12,.13);--lv-bad-fill:rgba(208,59,59,.10);--lv-wheels:#2a78d6;--lv-imu:#eb6834;--lv-estimate:#1baf7a}
+[data-md-color-scheme=slate] .lv-figure,[data-md-color-scheme=slate] .lv-fig{--lv-good-fill:rgba(12,163,12,.22);--lv-bad-fill:rgba(208,59,59,.20);--lv-wheels:#3987e5;--lv-imu:#d95926;--lv-estimate:#199e70}
+.lv-fig{width:100%;height:auto;font-family:var(--md-text-font-family,Roboto),sans-serif}
+.lv-fig text{fill:var(--md-default-fg-color);font-size:10px}
+.lv-fig .band{font-weight:700}
+.lv-fig .name{font-size:11px}
+.lv-fig .mono{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-fig .note{font-size:9.5px;fill:var(--md-default-fg-color--light)}
+.lv-fig .strong{font-weight:700}
+.lv-fig .item{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.lv-fig .tick{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .now{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-fig .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-fig .pass-zone{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1}
+.lv-fig .drop-zone{fill:var(--lv-bad-fill);stroke:none}
+.lv-fig .pass-mark{fill:var(--md-default-bg-color);stroke:var(--lv-good);stroke-width:1.8}
+.lv-fig .drop-mark{fill:var(--md-default-bg-color);stroke:var(--lv-bad);stroke-width:1.8;stroke-dasharray:2.6 1.8}
+.lv-fig .letter{font-size:9px;font-weight:700}
+.lv-fig .cell{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:.8}
+.lv-fig .cell-fused{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-fig .cell-zero{fill:url(#lv-hatch);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-fig .hatch{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.9}
+.lv-fig .subscript{font-size:7.5px}
+.md-typeset figure.lv-figure.lv-large:not(.lv-drawing){max-width:20rem}
+.md-typeset figure.lv-figure.lv-grids{max-width:26rem}
+.lv-large .lv-fig text,.lv-grids .lv-fig text{font-size:12px}
+.lv-large .lv-fig .name,.lv-grids .lv-fig .name{font-size:12.5px}
+.lv-large:not(.lv-drawing) .lv-fig .mono,.lv-grids .lv-fig .mono{font-size:11px}
+.lv-large .lv-fig .note,.lv-grids .lv-fig .note{font-size:11px}
+.lv-large .lv-fig .letter{font-size:10.5px}
+.lv-grids .lv-fig .subscript{font-size:9px}
+.lv-grids .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em 1em}
+.lv-grids .lv-pair .lv-fig{width:11.8rem;max-width:100%}
+.md-typeset .lv-band{margin:.9em 0 .2em;font-weight:700;font-size:.7rem;text-align:left}
+.md-typeset ul.lv-legend{list-style:none;margin:.3em 0 .6em;padding:0;text-align:left;font-size:.7rem}
+.md-typeset ul.lv-legend li{margin:0 0 .25em;padding-left:2em;text-indent:-2em}
+.lv-legend .lv-mark{display:inline-block;box-sizing:border-box;width:1.6em;height:1.6em;line-height:1.35em;border-radius:50%;border:2px solid var(--lv-good);text-align:center;text-indent:0;font-weight:700;font-size:.9em;margin-right:.4em}
+.lv-legend .lv-mark.lv-drop{border:2px dashed var(--lv-bad)}
+.lv-legend .lv-swatch{display:inline-block;box-sizing:border-box;width:1.6em;height:1.2em;line-height:1em;vertical-align:-.2em;border:1px solid var(--md-default-fg-color--light);text-align:center;text-indent:0;font-weight:700;margin-right:.4em}
+.lv-legend .lv-swatch.lv-fused{background:var(--lv-good-fill);border:2px solid var(--lv-good)}
+.lv-legend .lv-swatch.lv-zero{border-style:dashed;background:repeating-linear-gradient(45deg,transparent 0 3px,var(--md-default-fg-color--lighter) 3px 4px)}
+.md-typeset figure.lv-figure.lv-drawing{max-width:18rem}
+.lv-drawing .lv-fig text{font-size:12px}
+.lv-drawing .lv-fig .mono{font-size:11.5px}
+.lv-drawing .lv-fig .quiet{fill:var(--md-default-fg-color--light)}
+.lv-drawing .lv-fig .variable{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:14px}
+.lv-drawing .lv-fig .vector{font-family:KaTeX_Main,"Times New Roman",serif;font-weight:700;font-size:14px}
+.lv-drawing .lv-fig .subscript{font-family:KaTeX_Main,"Times New Roman",serif;font-size:11.5px}
+.lv-drawing .lv-fig .index{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic}
+.lv-drawing .lv-fig .robot-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.lv-drawing .lv-fig .robot-wheel{fill:var(--md-default-fg-color--light);stroke:none}
+.lv-drawing .lv-fig .robot-part{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-drawing .lv-fig .frame-axis-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .frame-axis-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-drawing .lv-fig .transform{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.3;stroke-dasharray:4 3}
+.lv-drawing .lv-fig .angle{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-drawing .lv-fig .pose-body{fill:var(--md-default-bg-color);stroke:var(--md-default-fg-color);stroke-width:1.2;vector-effect:non-scaling-stroke}
+.lv-drawing .lv-fig .pose-wheel{fill:var(--md-default-fg-color);stroke:none}
+.md-typeset figure.lv-figure.lv-symbols{max-width:18rem}
+.lv-symbols .lv-fig .reference{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:3 3}
+.lv-symbols .lv-fig .wheels-dot{fill:var(--lv-wheels);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .imu-dot{fill:var(--lv-imu);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-dot{fill:var(--lv-estimate);stroke:var(--md-default-bg-color);stroke-width:1}
+.lv-symbols .lv-fig .estimate-line{fill:none;stroke:var(--lv-estimate);stroke-width:1.8}
+.lv-symbols .lv-fig .estimate-head{fill:var(--lv-estimate);stroke:none}
+.lv-symbols .lv-fig .imu-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .imu-head{fill:var(--lv-imu);stroke:none}
+.lv-symbols .lv-fig .bell-prediction{fill:var(--lv-estimate);fill-opacity:.16;stroke:var(--lv-estimate);stroke-width:1.6}
+.lv-symbols .lv-fig .bell-imu{fill:var(--lv-imu);fill-opacity:.16;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-symbols .lv-fig .ellipse{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1}
+.lv-symbols .lv-fig .threshold{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.6}
+.lv-symbols .lv-fig .subscript.second-index{font-size:9.5px}
+.lv-symbols .lv-fig .card-pass{fill:var(--lv-good-fill);stroke:var(--lv-good);stroke-width:1.4}
+.lv-symbols .lv-fig .card-drop{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.4;stroke-dasharray:4 3}
+.lv-symbols .lv-fig .verdict-pass{fill:var(--lv-good);font-weight:700}
+.lv-symbols .lv-fig .verdict-drop{fill:var(--lv-bad);font-weight:700}
+.lv-symbols .lv-fig .cell-bad{fill:var(--lv-bad-fill);stroke:var(--lv-bad);stroke-width:1.8}
+.lv-symbols .lv-pair .lv-fig.lv-check-grid{width:9.8rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-check-pair{max-width:22rem}
+.lv-symbols .lv-fig .limit-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.1;stroke-dasharray:5 3}
+.lv-symbols .lv-fig .cell-replaced{fill:url(#lv-hatch-covariance);stroke:var(--md-default-fg-color--light);stroke-width:.8;stroke-dasharray:2 2}
+.lv-symbols .lv-pair{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4em 1.2em}
+.lv-symbols .lv-pair .lv-fig.lv-twist{width:12.6rem;max-width:100%}
+.lv-symbols .lv-pair .lv-fig.lv-angular{width:11.6rem;max-width:100%}
+.md-typeset figure.lv-figure.lv-symbols.lv-covariances{max-width:26rem}
+.lv-noise .lv-fig .level{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:.7;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .zero-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .spread-band{fill:var(--lv-imu);fill-opacity:.14;stroke:none}
+.lv-noise .lv-fig .mean-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .spread-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .reading{fill:var(--md-default-fg-color);fill-opacity:.85;stroke:none}
+.lv-noise .lv-fig .mean-bar,.lv-noise .lv-fig .accent{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.1}
+.lv-noise .lv-fig .true-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8}
+.lv-noise .lv-fig .shifted-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6;stroke-dasharray:5 3}
+.lv-noise .lv-fig .marked-reading{fill:var(--lv-imu);stroke:var(--md-default-fg-color);stroke-width:1.3}
+.lv-noise .lv-fig .selection{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .detail-box{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.lv-noise .lv-fig .bias-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.6}
+.lv-noise .lv-fig .bias-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .noise-line{fill:none;stroke:var(--lv-imu);stroke-width:1.6}
+.lv-noise .lv-fig .noise-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .halo{paint-order:stroke;stroke:var(--md-default-bg-color);stroke-width:3px;stroke-linejoin:round}
+.lv-noise .lv-fig .deviation-line{fill:none;stroke:var(--lv-wheels);stroke-width:1.8;stroke-dasharray:5 3}
+.lv-noise .lv-fig .deviation-head{fill:var(--lv-wheels);stroke:none}
+.lv-noise .lv-fig .connector{fill:none;stroke:var(--lv-wheels);stroke-width:1;stroke-dasharray:1.5 3}
+.lv-noise .lv-fig .reading-dot{fill:var(--md-default-fg-color);stroke:var(--md-default-bg-color);stroke-width:1.5}
+.lv-noise .lv-fig .step-line{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.5}
+.lv-noise .lv-fig .step-bad{fill:none;stroke:var(--lv-bad);stroke-width:2;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .long-interval{fill:none;stroke:var(--lv-bad);stroke-width:1.6}
+.lv-noise .lv-fig .box-edge{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:3 3}
+.lv-noise .lv-fig .gravity-line{fill:none;stroke:var(--lv-imu);stroke-width:2.4}
+.lv-noise .lv-fig .gravity-head{fill:var(--lv-imu);stroke:none}
+.lv-noise .lv-fig .class-name{font-family:var(--md-code-font-family,"Roboto Mono"),monospace;font-size:9.5px}
+.lv-noise .lv-fig .flow-line{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.4}
+.lv-noise .lv-fig .flow-head{fill:var(--md-default-fg-color);stroke:none}
+.lv-noise .lv-fig .refused-line{fill:none;stroke:var(--lv-bad);stroke-width:1.6;stroke-dasharray:4 2.5}
+.lv-noise .lv-fig .refused-head{fill:var(--lv-bad);stroke:none}
+.lv-noise .lv-fig .command-span{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.3}
+.md-typeset .lv-space{container-type:inline-size;margin:1em 0}
+.md-typeset .lv-space figure.lv-figure{margin-top:0;margin-bottom:0}
+.lv-fig.lv-layout-wide{display:none}
+@container (min-width:33.5rem){.lv-space .lv-fig.lv-layout-narrow{display:none}.lv-space .lv-fig.lv-layout-wide{display:inline}.md-typeset .lv-space figure.lv-figure.lv-large.lv-layouts{max-width:36rem}}
+</style>
+<div class="lv-space">
+<figure class="lv-figure lv-large lv-drawing lv-symbols lv-noise lv-layouts">
+<svg class="lv-fig lv-layout-narrow" viewBox="0 0 300 164" role="img" aria-labelledby="imu-noise-ekf-weight-title"><title id="imu-noise-ekf-weight-title">How two variances change the weight of one yaw-rate reading</title>
+<text class="strong" x="42.0" y="16.0" text-anchor="middle">Prediction</text>
+<path class="reference" d="M42,24 L42,120"></path>
+<text class="strong" x="244.0" y="16.0" text-anchor="middle">Example reading</text>
+<path class="reference" d="M244,24 L244,120"></path>
+<path class="axis" d="M42,120 H244"></path>
+<path class="tick" d="M42.0,120 v5"></path>
+<text class="note" x="42.0" y="135.0" text-anchor="middle">0.4605</text>
+<path class="tick" d="M106.9,120 v5"></path>
+<text class="note" x="106.9" y="135.0" text-anchor="middle">0.47</text>
+<path class="tick" d="M175.5,120 v5"></path>
+<text class="note" x="175.5" y="135.0" text-anchor="middle">0.48</text>
+<path class="tick" d="M244.0,120 v5"></path>
+<text class="note" x="244.0" y="135.0" text-anchor="middle">0.49</text>
+<text x="143.0" y="155.0" text-anchor="middle">Yaw rate (rad/s)</text>
+<text x="54.0" y="44.0" text-anchor="start"><tspan>Configured </tspan><tspan class="variable">σ</tspan><tspan>²</tspan></text>
+<text x="232.0" y="44.0" text-anchor="end"><tspan class="variable">K</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 0.67</tspan></text>
+<path class="level" d="M42,58 H244"></path>
+<path class="estimate-line" d="M42.0,58.0 L171.4,58.0"></path>
+<path class="estimate-head" d="M176.4,58.0 L169.4,62.2 L169.4,53.8 z"></path>
+<text x="54.0" y="86.0" text-anchor="start"><tspan>Remo's </tspan><tspan class="variable">s</tspan><tspan>²</tspan></text>
+<text x="232.0" y="86.0" text-anchor="end"><tspan class="variable">K</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 0.999</tspan></text>
+<path class="level" d="M42,100 H244"></path>
+<path class="estimate-line" d="M42.0,100.0 L238.9,100.0"></path>
+<path class="estimate-head" d="M243.9,100.0 L236.9,104.2 L236.9,95.8 z"></path>
+</svg>
+<svg class="lv-fig lv-layout-wide" viewBox="0 0 540 164" role="img" aria-labelledby="imu-noise-ekf-weight-wide-title"><title id="imu-noise-ekf-weight-wide-title">How two variances change the weight of one yaw-rate reading</title>
+<text class="strong" x="42.0" y="16.0" text-anchor="middle">Prediction</text>
+<path class="reference" d="M42,24 L42,120"></path>
+<text class="strong" x="484.0" y="16.0" text-anchor="middle">Example reading</text>
+<path class="reference" d="M484,24 L484,120"></path>
+<path class="axis" d="M42,120 H484"></path>
+<path class="tick" d="M42.0,120 v5"></path>
+<text class="note" x="42.0" y="135.0" text-anchor="middle">0.4605</text>
+<path class="tick" d="M184.1,120 v5"></path>
+<text class="note" x="184.1" y="135.0" text-anchor="middle">0.47</text>
+<path class="tick" d="M334.0,120 v5"></path>
+<text class="note" x="334.0" y="135.0" text-anchor="middle">0.48</text>
+<path class="tick" d="M484.0,120 v5"></path>
+<text class="note" x="484.0" y="135.0" text-anchor="middle">0.49</text>
+<text x="263.0" y="155.0" text-anchor="middle">Yaw rate (rad/s)</text>
+<text x="54.0" y="44.0" text-anchor="start"><tspan>Configured </tspan><tspan class="variable">σ</tspan><tspan>²</tspan></text>
+<text x="472.0" y="44.0" text-anchor="end"><tspan class="variable">K</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 0.67</tspan></text>
+<path class="level" d="M42,58 H484"></path>
+<path class="estimate-line" d="M42.0,58.0 L331.0,58.0"></path>
+<path class="estimate-head" d="M336.0,58.0 L329.0,62.2 L329.0,53.8 z"></path>
+<text x="54.0" y="86.0" text-anchor="start"><tspan>Remo's </tspan><tspan class="variable">s</tspan><tspan>²</tspan></text>
+<text x="472.0" y="86.0" text-anchor="end"><tspan class="variable">K</tspan><tspan class="subscript index" dy="2.5">k</tspan><tspan dy="-2.5"> ≈ 0.999</tspan></text>
+<path class="level" d="M42,100 H484"></path>
+<path class="estimate-line" d="M42.0,100.0 L478.7,100.0"></path>
+<path class="estimate-head" d="M483.7,100.0 L476.7,104.2 L476.7,95.8 z"></path>
+</svg>
+<figcaption>Each arrow ends at the corrected estimate. The estimate moves about two thirds of the way to the reading with the configured variance and would move almost all the way with Remo's sample variance.</figcaption>
+</figure>
+</div>
+
+<p>A longer arrow means the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> gives the reading more weight. The true yaw rate <span class="arithmatex">\(\omega_z\)</span> is unknown in this example, so the arrows alone can't tell you which estimate is more accurate.</p>
+<p>For the same prediction, adding a steady bias <span class="arithmatex">\(b\)</span> to the reading shifts the corrected estimate by <span class="arithmatex">\(K_k b\)</span>. With <span class="arithmatex">\(s^2\)</span>, almost all of that bias would enter this correction. The larger <span class="arithmatex">\(\sigma^2\)</span> reduces the reading's weight but leaves the bias in the reading. <a href="../robot_localization/#the-filters-state">The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> doesn't estimate gyroscope bias</a>. As the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> adds up the turns, the bias can still make the <a href="../noise-at-rest/#how-bias-and-noise-affect-the-heading-estimate">heading drift</a>.</p>
+<h4 id="before-changing-the-setting">Before changing the setting</h4>
+<p>A recording at rest can't tell you how much vibration adds to the spread while driving. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h#L67-L68">firmware configuration comment</a> calls for a comparison with a recording made while driving. For example, compare the readings with an independent yaw-rate reference at the same times. A real turn appears in both sets of readings. Look at the spread of the differences and consider the reference measurement's own uncertainty.</p>
+<p>The tool <a href="../noise-at-rest/"><code>imu_noise_at_rest.py</code></a> only prints a report. The bias estimate <span class="arithmatex">\(\hat b\)</span> is a rate, so it doesn't belong in <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h#L75"><code>angular_velocity_variance</code></a>. To change the setting, edit <a href="https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741/diffbot_firmware/lib/config/diffbot_base_config.h"><code>diffbot_base_config.h</code></a>, rebuild the firmware and upload the new version to the Teensy.</p>
 <h2 id="trying-the-breakout-on-its-own">Trying the breakout on its own</h2>
 <p>To try the breakout separately with an Arduino, see <a href="https://learn.adafruit.com/adafruit-bno055-absolute-orientation-sensor/arduino-code">Adafruit's Arduino guide</a> for wiring, library installation and example programs.</p>
 <details class="info">
