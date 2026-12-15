@@ -169,19 +169,19 @@ See the [catkin-tools cheat sheet](https://catkin-tools.readthedocs.io/en/latest
 
 | Workflow | File | What it does |
 |:---------|:-----|:-------------|
-| Documentation CI | [`.github/workflows/ci.yml`]({{ docs_repo_url }}/.github/workflows/ci.yml) | Runs the unit tests in [`tests/`](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests) and builds the site with `mkdocs build --strict`, which fails on any warning ([strict mode](https://www.mkdocs.org/user-guide/configuration/#strict)), such as a broken link or anchor ([link validation](https://www.mkdocs.org/user-guide/configuration/#validation)). It runs for pull requests into `main` and for pushes to `main`. On a push to `main` it also publishes the site to the `gh-pages` branch, which GitHub Pages serves at ros-mobile-robots.com. |
+| Documentation CI | [`.github/workflows/ci.yml`]({{ docs_repo_url }}/.github/workflows/ci.yml) | On pull requests into `main` and pushes to `main`, `build` runs the [unit tests](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests) and builds the site in [strict mode](https://www.mkdocs.org/user-guide/configuration/#strict). Any warning fails the build, including a [broken link or anchor](https://www.mkdocs.org/user-guide/configuration/#validation). The `browser` job builds the site separately and runs [`tests/browser/`](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests/browser) in headless Chromium. [Interactive Figures](interactive-figures.md#what-the-tests-check) lists the checks. On pushes to `main` only, `deploy` publishes to `gh-pages` after both jobs pass. GitHub Pages serves that branch at ros-mobile-robots.com. |
 | Lint | [`.github/workflows/lint.yml`]({{ docs_repo_url }}/.github/workflows/lint.yml) | Checks the spelling with [codespell](https://github.com/codespell-project/codespell). Its settings are in [`.codespellrc`]({{ docs_repo_url }}/.codespellrc). It runs for pull requests into `main`. |
 | PR preview | [`.github/workflows/preview.yml`]({{ docs_repo_url }}/.github/workflows/preview.yml) | Builds each pull request from a branch in this repository, whichever branch it targets, and publishes it at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`, so changes can be checked on the real site before merging. The preview is removed when the PR is closed. Pull requests from forks get no preview. |
 
-A pull request into another branch than `main`, a stacked pull request, therefore gets the preview, but no unit tests and no spelling check. A pull request from a fork into such a branch gets none of the three. A maintainer can start Documentation CI and Lint by hand on a branch or a tag of this repository. [Checks on a pull request]({{ docs_repo_url }}/AGENTS.md#checks-on-a-pull-request) in this site's AGENTS.md lists the four cases and says what to do in each.
+A stacked pull request targets a branch other than `main`. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run. For a stacked pull request from a fork, Documentation CI and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation CI and Lint by hand on a branch or tag of this repository. [Checks on a pull request]({{ docs_repo_url }}/AGENTS.md#checks-on-a-pull-request) lists the four cases.
 
-Run the same checks on your PC, in the repository's root, with Python 3.12 as in CI:
+On your PC, create the Python 3.12 environment in the repository root and check spelling.
 
 ```console
 python3.12 -m venv venv && venv/bin/pip install -r requirements.txt codespell
-venv/bin/python -m unittest discover -s tests -v
-venv/bin/mkdocs build --strict
 venv/bin/codespell
 ```
+
+Then [run the unit tests, strict build and browser tests](interactive-figures.md#run-the-tests). Discovering tests in `tests/` alone leaves out `tests/browser/`.
 
 While you write, `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` and rebuilds it when a file changes. The command runs until you stop it.

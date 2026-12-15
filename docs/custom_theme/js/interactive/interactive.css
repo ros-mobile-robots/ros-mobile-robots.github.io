@@ -1,0 +1,399 @@
+/* Interactive figures (class ix): the frame, controls and tables that they share, in the site's
+   colors. main.html loads this file on pages that have such a figure. The three views differ in
+   end symbol as well as in color, and each color has at least 3:1 contrast
+   against the drawing's background in both color schemes. */
+.ix {
+  --ix-ready: 1;
+  --ix-command: #6b7280;
+  --ix-odometry: #1f6fd0;
+  --ix-model: #c74a12;
+  --ix-axle: #0f8a5f;
+  --ix-pass: #0a6e0a;
+  --ix-fail: #b3261e;
+  --ix-surface: var(--md-code-bg-color);
+  --ix-line: var(--md-default-fg-color--lighter);
+  --ix-blue: #155eb0;
+  --ix-active: #104c91;
+  --ix-on-blue: #fff;
+  --ix-tint: #e6effc;
+  --ix-edge: #707c90;
+  --ix-ink: #26354d;
+  --ix-muted: #49576b;
+  --ix-radius: .45rem;
+  --ix-height: 1.8rem;
+  --ix-thumb: .9rem;
+  --ix-space: .2rem;
+  --ix-gap: calc(2 * var(--ix-space));
+  --ix-pad: calc(3 * var(--ix-space));
+}
+[data-md-color-scheme="slate"] .ix {
+  --ix-command: #a3a9b6;
+  --ix-odometry: #5b9cf0;
+  --ix-model: #f0763a;
+  --ix-axle: #2fc48d;
+  --ix-pass: #4ccf4c;
+  --ix-fail: #f28b82;
+  --ix-blue: #88c0ff;
+  --ix-active: #b7d9ff;
+  --ix-on-blue: #12263e;
+  --ix-tint: #253952;
+  --ix-edge: #8999af;
+  --ix-ink: #e3ebf7;
+  --ix-muted: #bac6d8;
+}
+@media (any-pointer: coarse) {
+  .ix { --ix-height: max(44px, 1.8rem); --ix-thumb: 1.1rem; }
+}
+.md-typeset figure.ix { display: block; width: 100%; max-width: 100%; margin: 1.2em 0; text-align: left; container-type: inline-size; }
+.md-typeset .ix figcaption { max-width: none; margin: 1em 0 0; font-style: normal; font-size: .7rem; color: var(--md-default-fg-color--light); }
+.md-typeset .ix figcaption > p { margin: 0; }
+
+/* Controls shared by interactive figures */
+.ix button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--ix-space);
+  min-height: var(--ix-height); padding: 0 var(--ix-pad);
+  font: inherit; font-size: .7rem; line-height: 1.25; font-weight: 600;
+  color: var(--ix-ink); background: var(--md-default-bg-color); cursor: pointer;
+  border: 1px solid var(--ix-edge); border-radius: var(--ix-radius);
+}
+.ix button:not(:disabled, [aria-disabled="true"]):hover {
+  color: var(--ix-blue); background: var(--ix-tint); border-color: var(--ix-blue);
+}
+.ix button:not(:disabled, [aria-disabled="true"]):active,
+.ix button[aria-pressed="true"], .ix button.ix-play {
+  color: var(--ix-on-blue); background: var(--ix-blue); border-color: var(--ix-blue);
+}
+.ix button[aria-pressed="true"]:hover, .ix button.ix-play:hover {
+  color: var(--ix-on-blue); background: var(--ix-active); border-color: var(--ix-active);
+}
+.ix button:is(:disabled, [aria-disabled="true"]) {
+  color: var(--ix-muted); opacity: .9; cursor: default; font-weight: 400;
+}
+.md-typeset .ix-motion summary:focus-visible,
+.ix :where(button, input, summary):focus-visible {
+  outline: 2px solid var(--ix-blue); outline-offset: 2px;
+}
+.ix .ix-icon {
+  flex: none; width: 1.2em; height: 1.2em; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none;
+}
+.ix .ix-choice { display: flex; align-items: center; gap: var(--ix-gap); font-size: .7rem; color: var(--ix-ink); }
+.ix .ix-choice > span { font-weight: 700; }
+.ix .ix-segments { display: flex; }
+.ix .ix-segments button { flex: 1 0 auto; border-radius: 0; white-space: nowrap; }
+.ix .ix-segments button:focus-visible { z-index: 1; }
+.ix .ix-segments button + button { margin-left: -1px; }
+.ix .ix-segments button:first-child { border-radius: var(--ix-radius) 0 0 var(--ix-radius); }
+.ix .ix-segments button:last-child { border-radius: 0 var(--ix-radius) var(--ix-radius) 0; }
+.ix .ix-segments button[aria-pressed="true"] { box-shadow: inset 0 -3px var(--ix-on-blue); }
+
+/* The native input owns the full hit area. Its thumb travels between the ends of the rail. */
+.ix .ix-slider { display: block; position: relative; min-width: 0; }
+.ix input[type="range"] {
+  display: block; width: 100%; margin: 0; padding: 0; height: var(--ix-height);
+  cursor: pointer; accent-color: var(--ix-blue);
+}
+.ix .ix-slider input[type="range"] {
+  position: relative; appearance: none; border: 0; background: transparent;
+  border-radius: var(--ix-radius);
+}
+.ix .ix-rail {
+  --ix-origin: 0%;
+  position: absolute; inset-inline: calc(var(--ix-thumb) / 2); top: 50%; transform: translateY(-50%);
+  height: 4px; background: var(--ix-edge); border-radius: var(--ix-radius); pointer-events: none;
+}
+.ix .ix-fill {
+  position: absolute; left: min(var(--ix-origin), var(--ix-position));
+  right: calc(100% - max(var(--ix-origin), var(--ix-position)));
+  top: -1px; bottom: -1px; border-radius: inherit; background: var(--ix-blue);
+}
+.ix .ix-tick {
+  /* Reach the bottom of the hit area, beyond even the pressed thumb's halo. */
+  position: absolute; left: var(--ix-origin); top: 50%; transform: translateX(-50%);
+  height: calc(var(--ix-height) / 2); width: 2px;
+  background: var(--ix-ink); border-radius: var(--ix-radius);
+}
+.ix .ix-slider input::-webkit-slider-runnable-track { background: transparent; }
+.ix .ix-slider input::-moz-range-track { background: transparent; }
+.ix .ix-slider input::-moz-range-progress { background: transparent; }
+.ix .ix-slider input::-webkit-slider-thumb {
+  appearance: none; box-sizing: border-box; width: var(--ix-thumb); height: var(--ix-thumb);
+  border-radius: 50%; border: 2px solid var(--md-default-bg-color);
+  background: var(--ix-knob, var(--ix-blue)); box-shadow: 0 0 0 1px var(--ix-blue), var(--ix-halo, 0 0 transparent);
+}
+.ix .ix-slider input::-moz-range-thumb {
+  box-sizing: border-box; width: var(--ix-thumb); height: var(--ix-thumb);
+  border-radius: 50%; border: 2px solid var(--md-default-bg-color);
+  background: var(--ix-knob, var(--ix-blue)); box-shadow: 0 0 0 1px var(--ix-blue), var(--ix-halo, 0 0 transparent);
+}
+.ix .ix-slider input:is(:hover, :focus-visible) { --ix-halo: 0 0 0 .25rem var(--ix-tint); }
+.ix .ix-slider input:active { --ix-knob: var(--ix-active); --ix-halo: 0 0 0 .3rem var(--ix-tint); }
+
+/* Motion Lab switches and static legend */
+.ix-motion .ix-toolbar { margin: var(--ix-pad) 0 var(--ix-space); }
+.ix-motion .ix-switches {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: var(--ix-gap); margin-bottom: var(--ix-gap);
+}
+.md-typeset .ix .ix-legend { display: flex; flex-wrap: wrap; gap: .1em 1.2em; margin: 0; padding: 0; list-style: none; font-size: .7rem; }
+.md-typeset .ix .ix-legend li { display: inline-flex; align-items: center; gap: .4em; margin: 0; }
+.ix .ix-glyph { flex: none; overflow: visible; }
+
+/* The drawing. Its box keeps its shape while the static version is replaced */
+.ix-motion .ix-player { background: var(--ix-surface); border: 1px solid var(--ix-line); border-radius: var(--ix-radius); overflow: hidden; }
+.ix-motion .ix-plot { width: 100%; overflow: hidden; }
+.ix .ix-plot svg { display: block; width: 100%; height: 100%; }
+.ix .ix-live-plot { display: none; }
+.ix.ix-is-live .ix-live-plot { display: block; }
+.ix.ix-is-live .ix-static, .ix.ix-is-live .ix-static-only { display: none; }
+.ix .ix-grid line { stroke: var(--md-default-fg-color--lightest); stroke-width: 1; }
+.ix .ix-path { fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.ix .ix-path.ix-command { stroke: var(--ix-command); stroke-width: 1.6; stroke-dasharray: 5 4; }
+.ix .ix-path.ix-odometry { stroke: var(--ix-odometry); stroke-width: 2; }
+.ix .ix-path.ix-model { stroke: var(--ix-model); stroke-width: 3.6; }
+.ix .ix-path.ix-axle { stroke: var(--ix-axle); stroke-width: 2.4; stroke-dasharray: .1 6; }
+.ix .ix-live-plot .ix-path.ix-axle { stroke-width: 5.5; stroke-dasharray: .1 10; }
+.ix .ix-robot line, .ix .ix-robot .ix-wheel { fill: none; stroke-width: 1.6; }
+.ix .ix-robot.ix-model line, .ix .ix-robot.ix-model .ix-wheel { stroke: var(--ix-model); stroke-width: 2; }
+.ix .ix-robot.ix-model .ix-wheel { fill: var(--md-default-bg-color); fill-opacity: .8; }
+.ix .ix-robot.ix-model .ix-head, .ix .ix-dot { fill: var(--ix-model); }
+.ix .ix-dot { stroke: var(--ix-surface); stroke-width: 1.5; }
+.ix .ix-diamond { fill: var(--ix-axle); stroke: var(--ix-surface); stroke-width: 1; }
+.ix .ix-robot .ix-link { stroke-width: 1; stroke-dasharray: 2 2; }
+.ix .ix-robot.ix-odometry line, .ix .ix-robot.ix-odometry .ix-wheel { stroke: var(--ix-odometry); stroke-dasharray: 5 3; }
+.ix .ix-robot.ix-odometry .ix-head { fill: var(--ix-odometry); }
+.ix .ix-ring { fill: none; stroke: var(--ix-odometry); stroke-width: 2; }
+.ix .ix-robot.ix-command line { stroke: var(--ix-command); stroke-dasharray: 3 3; }
+.ix .ix-cross { fill: none; stroke: var(--ix-command); stroke-width: 2.2; stroke-linecap: round; }
+.ix .ix-robot.ix-start { opacity: .45; }
+.ix .ix-robot.ix-start line, .ix .ix-robot.ix-start .ix-wheel { stroke: var(--md-default-fg-color--light); stroke-dasharray: 2 3; }
+.ix .ix-robot.ix-start .ix-head { fill: var(--md-default-fg-color--light); }
+.md-typeset .ix .ix-plotnote { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1em; margin: .2em 0 0; font-size: .64rem; color: var(--md-default-fg-color--light); font-variant-numeric: tabular-nums; }
+
+/* The play bar belongs to the drawing. Keep the clock and the readings on stable baselines. */
+.ix-motion .ix-playbar {
+  display: flex; align-items: center; gap: var(--ix-pad); padding: var(--ix-gap) var(--ix-pad);
+  background: var(--md-default-bg-color); border-top: 1px solid var(--ix-line);
+}
+.ix-motion .ix-play { flex: none; width: var(--ix-height); padding: 0; border-radius: 50%; }
+.ix-motion .ix-play .ix-icon { fill: currentColor; stroke: none; width: 1.4em; height: 1.4em; }
+.ix-motion .ix-play:not(.ix-playing) .ix-icon-pause, .ix-motion .ix-playing .ix-icon-play,
+.ix-motion .ix-play:not(.ix-jump) span, .ix-motion .ix-jump .ix-icon { display: none; }
+.ix-motion .ix-play.ix-jump { width: 8em; border-radius: var(--ix-radius); }
+.ix-motion .ix-playbar .ix-slider { flex: 1; }
+.ix-motion .ix-time, .ix-motion .ix-measurements {
+  color: var(--ix-ink); font-size: .7rem; font-variant-numeric: tabular-nums;
+}
+.ix-motion .ix-time { white-space: nowrap; }
+.ix-motion .ix-measurements {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: var(--ix-space); margin: var(--ix-gap) 0;
+}
+.md-typeset .ix .ix-readings { margin: 0; }
+.ix-motion .ix-gridnote { font-size: .64rem; color: var(--ix-muted); white-space: nowrap; }
+@container (max-width: 24rem) {
+  .ix-motion .ix-playbar { gap: var(--ix-gap); padding: var(--ix-space) var(--ix-gap); }
+  .ix-motion .ix-time, .ix-motion .ix-play.ix-jump { font-size: .64rem; }
+  .md-typeset .ix-motion .ix-readings { display: grid; grid-template-columns: auto 1fr; }
+  .ix-motion .ix-readings b { grid-row: span 2; margin-right: var(--ix-space); }
+  .ix-motion .ix-separator { display: none; }
+}
+
+/* Guided examples: a numbered list in the static version. Once the script runs, one example at a
+   time: the questions share one grid cell, so the place above the drawing is as high as the
+   longest question at any width */
+.md-typeset .ix-motion .ix-steps > p { margin: 0 0 .2em; }
+.md-typeset .ix .ix-examples { margin: 0 0 0 1.2em; padding: 0; }
+.md-typeset .ix .ix-examples li { margin: .5em 0; }
+@media screen {
+  .md-typeset .ix.ix-is-live :is(.ix-prompts, .ix-examples, .ix-examples li) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; list-style: none; }
+  .md-typeset .ix.ix-is-live :is(.ix-examples, .ix-examples li, .ix-question, .ix-custom) { grid-area: 1 / 1; margin: 0; }
+  /* Keep the space for hidden questions without exposing empty list items. */
+  .ix.ix-is-live :is(.ix-examples, .ix-examples li):not(:has(.ix-drive)) { visibility: hidden; }
+  .ix.ix-is-live .ix-question:not(.ix-drive) { visibility: hidden; }
+  .ix.ix-is-live .ix-answer { display: none; }
+}
+.ix .ix-setup { display: block; margin-top: .5em; }
+.ix .ix-answer, .ix .ix-shown-answer { display: block; margin-top: .25em; padding-left: .6em; border-left: 3px solid var(--ix-line); }
+.md-typeset .ix .ix-hint, .md-typeset .ix .ix-changes { font-size: .7rem; color: var(--md-default-fg-color); }
+/* Reserve room for the play, finish and saved-results instructions. */
+.ix .ix-hint { display: grid; }
+.ix .ix-hint span, .ix .ix-hint::before, .ix .ix-hint::after { grid-area: 1 / 1; }
+.ix .ix-hint::before { content: attr(data-alternate); visibility: hidden; }
+.ix .ix-hint::after { content: attr(data-other); visibility: hidden; }
+.md-typeset .ix .ix-changes { margin: .2em 0 0; }
+.ix-motion .ix-stepper, .ix-motion .ix-navigation {
+  display: flex; align-items: center; gap: var(--ix-gap);
+}
+.ix-motion .ix-stepper { flex-wrap: wrap; margin-top: var(--ix-gap); }
+/* Reserve the enabled label's width when a button takes the lighter disabled weight. */
+.ix-motion button [data-label]::before {
+  content: attr(data-label); display: block; height: 0; visibility: hidden; font-weight: 600;
+}
+.ix-motion .ix-stepper .ix-reset { margin-left: auto; }
+.ix-motion .ix-step-count { font-size: .7rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ix-motion:not(.ix-wide) .ix-icon-back, .ix-motion.ix-wide .ix-icon-enlarge { display: none; }
+@container (max-width: 31rem) {
+  .ix-motion .ix-navigation, .ix-motion .ix-switches, .ix-motion .ix-choice { width: 100%; }
+  .ix-motion .ix-navigation { justify-content: space-between; }
+  .ix-motion .ix-stepper .ix-reset { margin-left: 0; }
+  .ix-motion .ix-enlarge { margin-left: auto; }
+  .ix-motion .ix-choice > span { min-width: 3em; }
+  .ix-motion .ix-segments { flex: 1; }
+}
+@container (max-width: 21rem) {
+  .ix-motion .ix-navigation, .ix-motion .ix-choice { gap: var(--ix-space); }
+  .ix-motion .ix-choice, .ix-motion .ix-step-count, .ix-motion :is(.ix-navigation, .ix-segments) button {
+    font-size: .64rem;
+  }
+  .ix-motion :is(.ix-navigation, .ix-segments) button { padding: 0 var(--ix-space); }
+}
+@container (max-width: 17rem) {
+  .ix-motion .ix-choice { flex-wrap: wrap; }
+  .ix-motion .ix-segments { flex-basis: 100%; }
+  .ix-motion .ix-measurements { font-size: .64rem; }
+}
+
+/* Results */
+.md-typeset .ix .ix-summary { margin: 1em 0 .4em; padding: .5em .7em; background: var(--ix-surface); border-radius: var(--ix-radius); font-variant-numeric: tabular-nums; }
+.md-typeset .ix .ix-table { table-layout: fixed; display: table; width: 100%; margin: .8em 0 0; border-collapse: collapse; font-size: .7rem; font-variant-numeric: tabular-nums; }
+.md-typeset .ix .ix-table thead th:first-child { width: 40%; }
+.md-typeset .ix .ix-table caption { caption-side: top; padding: 0 0 .3em; text-align: left; font-weight: 700; }
+.md-typeset .ix .ix-table th, .md-typeset .ix .ix-table td { padding: .35em .5em; text-align: left; vertical-align: top; border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+.md-typeset .ix .ix-table thead th { font-weight: 700; color: var(--md-default-fg-color--light); }
+.md-typeset .ix .ix-table tbody th { font-weight: 400; }
+.md-typeset .ix .ix-table td { white-space: nowrap; }
+/* The allowed range may wrap in a narrow column: its text doesn't change with the values */
+.md-typeset .ix .ix-checks td[data-label="Allowed"] { white-space: normal; }
+.ix .ix-table .ix-glyph { margin-right: .4em; vertical-align: -1px; }
+.ix .ix-pass, .ix .ix-fail { font-weight: 700; white-space: nowrap; }
+.ix .ix-pass { color: var(--ix-pass); }
+.ix .ix-fail { color: var(--ix-fail); }
+/* In the check table's place, for a drive that the test has no checks for. It doesn't wait for
+   the drive's end as the tables do */
+.md-typeset .ix .ix-no-checks { margin: .8em 0 0; padding-left: .6em; border-left: 3px solid var(--ix-line); font-size: .7rem; }
+/* In a narrow column each check is a small card: its name, then the allowed range and the value
+   side by side, then the result on a line of its own */
+@container (max-width: 30rem) {
+  .md-typeset .ix .ix-checks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .md-typeset .ix .ix-checks tbody, .md-typeset .ix .ix-checks { display: block; }
+  .md-typeset .ix .ix-checks caption { display: block; }
+  .md-typeset .ix .ix-checks tr { display: grid; grid-template-columns: 1fr 1fr; gap: .1em .8em; padding: .5em 0; border-bottom: 1px solid var(--md-default-fg-color--lightest); }
+  .md-typeset .ix .ix-checks th, .md-typeset .ix .ix-checks td { padding: 0; border: 0; white-space: normal; }
+  .md-typeset .ix .ix-checks tbody th { grid-column: 1 / -1; font-weight: 700; }
+  .md-typeset .ix .ix-checks td:last-child { grid-column: 1 / -1; }
+  .ix .ix-checks td[data-label]::before { content: attr(data-label); display: block; font-size: .6rem; color: var(--md-default-fg-color--light); }
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) th, .md-typeset .ix-motion .ix-table:not(.ix-checks) td { padding: .35em .25em; }
+  /* The glyph sits above the view name. Give the freed space to the three measurements. */
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) thead th:first-child { width: 28%; }
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) td { white-space: normal; }
+  .ix-motion .ix-table:not(.ix-checks) .ix-glyph { display: block; margin: 0 0 .1em; }
+}
+
+/* The native settings disclosure and its controls */
+.md-typeset .ix details.ix-settings {
+  padding: 0; margin: var(--ix-pad) 0 0; border: 1px solid var(--ix-edge);
+  border-radius: var(--ix-radius); box-shadow: none; background: var(--ix-surface); color: var(--ix-ink);
+}
+.md-typeset .ix details.ix-settings > summary {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--ix-gap);
+  min-height: var(--ix-height); margin: 0; padding: var(--ix-space) var(--ix-pad);
+  background: transparent; border-radius: var(--ix-radius); color: var(--ix-ink); font-size: .7rem;
+}
+.md-typeset .ix .ix-settings > summary:hover { background: var(--ix-tint); color: var(--ix-blue); }
+.md-typeset .ix .ix-settings > summary:active { color: var(--ix-active); }
+.md-typeset .ix .ix-settings > summary::before,
+.md-typeset .ix .ix-settings > summary:has(.ix-icon)::after { display: none; }
+.ix .ix-settings[open] .ix-icon-disclose { transform: rotate(180deg); }
+.md-typeset .ix .ix-controls {
+  margin: 0; color: var(--ix-ink); font-size: .7rem; line-height: 1.4;
+}
+.md-typeset .ix-motion .ix-controls { display: grid; gap: var(--ix-pad); padding: var(--ix-pad); }
+.ix-motion .ix-settings-group {
+  display: grid; align-content: start; gap: var(--ix-gap); min-width: 0;
+  container-type: inline-size;
+}
+.md-typeset .ix .ix-group {
+  font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+  color: var(--ix-muted); margin: 0;
+}
+.ix .ix-control {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  column-gap: var(--ix-space); overflow-wrap: anywhere;
+}
+.ix .ix-control label { font-weight: 600; }
+.ix .ix-control output {
+  min-width: 9.5em; padding: .1em var(--ix-space); font-size: .64rem; text-align: right;
+  font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: var(--ix-radius);
+  background: transparent; color: var(--ix-muted);
+}
+.ix .ix-control output.ix-changed { font-weight: 700; color: var(--ix-blue); background: var(--ix-tint); }
+.ix .ix-control :is(input, .ix-slider, small) { grid-column: 1 / -1; }
+.md-typeset .ix :is(.ix-control, .ix-controls) small { opacity: 1; font-size: .64rem; line-height: 1.35; color: var(--ix-muted); }
+.md-typeset .ix :is(.ix-control, .ix-controls) small code { color: inherit; }
+.ix .ix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ix-gap); }
+.ix .ix-actions small { flex: 1 1 16em; }
+.ix .ix-control .ix-key { display: none; }
+.ix-motion .ix-control output[for="motion-lab-contact-percent"] { min-width: 15.5em; }
+@container (max-width: 24rem) {
+  .ix-motion .ix-control output[for="motion-lab-contact-percent"] { grid-column: 1 / -1; justify-self: end; }
+}
+@container (max-width: 14rem) {
+  .ix-motion .ix-control output { grid-column: 1 / -1; justify-self: end; }
+}
+@container (min-width: 33rem) {
+  .ix-motion:not(.ix-wide) .ix-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ix-pad) calc(2 * var(--ix-pad)); }
+  .ix-motion .ix-actions, .ix-motion .ix-changes { grid-column: 1 / -1; }
+}
+@media (any-pointer: coarse) {
+  .ix button { min-width: 44px; }
+  .ix-motion .ix-playbar .ix-slider { min-width: 44px; }
+  .ix-motion .ix-play.ix-jump { flex-shrink: 1; }
+  .md-typeset .ix summary { min-height: var(--ix-height); }
+}
+@media (forced-colors: active) {
+  .ix, [data-md-color-scheme="slate"] .ix {
+    --ix-blue: Highlight; --ix-active: Highlight; --ix-on-blue: HighlightText;
+    --ix-ink: CanvasText; --ix-edge: CanvasText; --ix-tint: Canvas; --ix-muted: CanvasText;
+    --md-default-bg-color: Canvas;
+  }
+  .ix :is(.ix-slider, button[aria-pressed="true"], button.ix-play) { forced-color-adjust: none; }
+  .ix button:is(:disabled, [aria-disabled="true"]) {
+    forced-color-adjust: none; color: GrayText; border-color: GrayText;
+  }
+  .ix .ix-slider input:is(:hover, :focus-visible, :active) { --ix-halo: 0 0 transparent; }
+  .ix .ix-slider input:focus-visible { outline-color: Highlight; }
+  .ix .ix-control output.ix-changed { text-decoration: underline; }
+}
+.md-typeset .ix .ix-model-note { margin: .5em 0 0; font-size: .7rem; color: var(--md-default-fg-color--light); }
+.ix .ix-announce, .ix .ix-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Enlarged: the figure in a modal dialog over the whole window, the stage (question, drawing,
+   play bar, answer, summary, caption) on the left and the side (values, tables) on the right,
+   each scrolling on its own. Screens only: printing brings the figure back to the page.
+   motion-lab.js shows the button from its WIDE_MIN_EM on */
+@media screen {
+  html.ix-wide-open { overflow: hidden; }
+  body > dialog.ix-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--md-typeset-color); background: var(--md-default-bg-color); }
+  body > dialog.ix-dialog::backdrop { background: var(--md-default-bg-color); }
+  .md-typeset figure.ix.ix-wide { display: grid; height: 100%; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 0 1.6rem; margin: 0; padding: .8rem 1.2rem; }
+  .ix.ix-wide .ix-stage, .ix.ix-wide .ix-side { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
+  .md-typeset .ix.ix-wide .ix-steps > p, .ix.ix-wide details.ix-settings > summary { display: none; }
+  .md-typeset .ix.ix-wide details.ix-settings { margin: 0; }
+  .md-typeset .ix.ix-wide .ix-controls { gap: var(--ix-gap); padding: var(--ix-gap); }
+  .md-typeset .ix.ix-wide .ix-results { font-size: .7rem; }
+  /* The sliders' help texts stay on the page: enlarged, their short form gives the tables room */
+  .ix.ix-wide .ix-control small { display: none; }
+  .ix.ix-wide .ix-control .ix-key { display: block; }
+  .md-typeset .ix.ix-wide .ix-table { margin-top: .5em; font-size: .64rem; }
+  .md-typeset .ix.ix-wide .ix-table th, .md-typeset .ix.ix-wide .ix-table td { padding: .2em .4em; }
+}
+
+/* On paper: the static drawing with its own notes and legend, and every example's answer */
+@media print {
+  .md-typeset .ix [data-live], .md-typeset .ix .ix-live-plot { display: none !important; }
+  .md-typeset .ix.ix-is-live .ix-static, .md-typeset .ix.ix-is-live p.ix-static-only { display: block !important; }
+  .md-typeset .ix.ix-is-live span.ix-static-only { display: inline !important; }
+  .md-typeset .ix .ix-legend [data-static-unused] { display: none !important; }
+  .md-typeset .ix .ix-legend li:not([data-static-unused]) { display: inline-flex !important; visibility: visible !important; }
+}
