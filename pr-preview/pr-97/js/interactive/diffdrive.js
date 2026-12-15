@@ -67,7 +67,7 @@ export function relativeMotion(start, end) {
  *
  * straightAngularVelocity is the model's limit below which a drive counts as straight.
  *
- * Returns the wheel speeds, the three velocities and posesAt(t), the poses at a time.
+ * Returns the reached wheel speeds, the three velocities and posesAt(t), the poses at a time.
  */
 export function computeDriveViews({ v, w, radius, separation, configuredRadius, configuredSeparation,
   contactSeparation = separation, frameOffset = 0, tracking = 1, straightAngularVelocity }) {
@@ -91,7 +91,7 @@ export function computeDriveViews({ v, w, radius, separation, configuredRadius, 
       frame,
     };
   };
-  return { wheelSpeeds: { left, right }, velocities: { command: { v, w }, odometry, model }, posesAt };
+  return { reachedWheelSpeeds: { left, right }, velocities: { command: { v, w }, odometry, model }, posesAt };
 }
 
 /**
