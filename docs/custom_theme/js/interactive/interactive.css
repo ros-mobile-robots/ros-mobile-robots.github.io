@@ -208,6 +208,8 @@
 @media screen {
   .md-typeset .ix.ix-is-live :is(.ix-prompts, .ix-examples, .ix-examples li) { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; list-style: none; }
   .md-typeset .ix.ix-is-live :is(.ix-examples, .ix-examples li, .ix-question, .ix-custom) { grid-area: 1 / 1; margin: 0; }
+  /* Keep the space for hidden questions without exposing empty list items. */
+  .ix.ix-is-live :is(.ix-examples, .ix-examples li):not(:has(.ix-drive)) { visibility: hidden; }
   .ix.ix-is-live .ix-question:not(.ix-drive) { visibility: hidden; }
   .ix.ix-is-live .ix-answer { display: none; }
 }

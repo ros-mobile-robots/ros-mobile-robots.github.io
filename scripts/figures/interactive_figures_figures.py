@@ -13,7 +13,6 @@ Run from the repository root after changing the figure:
     python3 scripts/figures/interactive_figures_figures.py
 """
 
-from typing import Iterator
 from typing import List
 from typing import NamedTuple
 from typing import Optional
@@ -120,8 +119,8 @@ class PlacedPart(NamedTuple):
 
     part: Part
     box: Box
-    step_number: int
-    step_label: str
+    step_number: int = 0
+    step_label: str = ''
 
 
 class PlacedStage(NamedTuple):
@@ -190,16 +189,6 @@ def part_height(part: Part) -> float:
     return FIRST_BASELINE + (len(part_lines(part)) - 1) * LINE_HEIGHT + LAST_LINE_PADDING
 
 
-def stage_steps(stage_number: int) -> Iterator[Step]:
-    """Yield a stage's steps, including the starting point of the flow.
-
-    The first stage starts with the generator script, to which no step leads.
-    """
-    if stage_number == 0:
-        yield Step('', GENERATOR_SCRIPT)
-    yield from STAGES[stage_number].steps
-
-
 def placed_stages() -> List[PlacedStage]:
     """Return the stages with their bands and parts placed from the top down.
 
@@ -211,10 +200,13 @@ def placed_stages() -> List[PlacedStage]:
     for stage_number, stage in enumerate(STAGES):
         cursor_y = top + BAND_NAME_HEIGHT
         placed = []
-        for step in stage_steps(stage_number):
-            if step.label:
-                step_number += 1
-                cursor_y += ARROW_LENGTH
+        if stage_number == 0:
+            box = Box(PART_X, cursor_y, PART_WIDTH, part_height(GENERATOR_SCRIPT))
+            placed.append(PlacedPart(GENERATOR_SCRIPT, box))
+            cursor_y = box.bottom
+        for step in stage.steps:
+            step_number += 1
+            cursor_y += ARROW_LENGTH
             box = Box(PART_X, cursor_y, PART_WIDTH, part_height(step.leads_to))
             placed.append(PlacedPart(step.leads_to, box, step_number, step.label))
             cursor_y = box.bottom

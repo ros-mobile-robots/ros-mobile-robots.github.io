@@ -37,6 +37,7 @@ from local_site import STOPPED_REQUEST_ERROR
 # local_site puts scripts/figures on the import path
 import motion_lab_figures as figures
 from playwright.sync_api import Browser
+from playwright.sync_api import CDPSession
 from playwright.sync_api import ConsoleMessage
 from playwright.sync_api import Error as PlaywrightError
 from playwright.sync_api import Locator
@@ -53,6 +54,7 @@ MOTION_TABLE_VIEWS = (
     figures.DrawingView.COMMAND, figures.DrawingView.ODOMETRY, figures.DrawingView.MODEL,
 )
 PAGE = '/development/simulation-test/'
+GUIDE = '/development/interactive-figures/'
 FIGURE = 'figure[data-ix="motion-lab"]'
 ROBOTS = f'{FIGURE} [data-robot-key]'
 SELECTED_ROBOT = f'{ROBOTS}[aria-pressed="true"]'
@@ -70,9 +72,9 @@ DISCLOSURE = f'{FIGURE} .ix-settings > summary'
 ENLARGE = f'{FIGURE} .ix-enlarge'
 PLOT = f'{FIGURE} .ix-plot'
 ARC = figures.CommandKind.ARC
-COMMANDS = f'{FIGURE} [data-command]'
-ARC_BUTTON = f'{FIGURE} [data-command="{ARC.value}"]'
-FORWARD_BUTTON = f'{FIGURE} [data-command="{figures.CommandKind.FORWARD.value}"]'
+COMMANDS = f'{FIGURE} button[data-drive]'
+ARC_BUTTON = f'{FIGURE} button[data-drive="{ARC.value}"]'
+FORWARD_BUTTON = f'{FIGURE} button[data-drive="{figures.CommandKind.FORWARD.value}"]'
 NO_CHECKS_HINT = f'{FIGURE} .ix-no-checks'
 # The figure starts within this time, also on a slow CI runner
 START_TIMEOUT_MS = 15000
@@ -216,7 +218,7 @@ VISIBLE_DRIVES = """parts => parts.filter(
 # The commands whose buttons are pressed
 PRESSED_COMMANDS = """buttons => buttons.filter(
     (button) => button.getAttribute('aria-pressed') === 'true')
-    .map((button) => button.dataset.command)"""
+    .map((button) => button.dataset.drive)"""
 # Call a function of diffdrive.js, the module that motion-lab.js imports from its own folder
 MODEL_CALL = """async ([name, parameters]) => {
   const figureScript = document.querySelector('script[src$="/motion-lab.js"]');
@@ -252,8 +254,9 @@ RADIUS_INPUT = f'#{RADIUS.element_id}'
 PRESET_RADIUS = figures.EXAMPLES[0].settings.radius_percent
 CUSTOM_RADIUS = 105
 PREVIEW_RADIUS = 108
-FIRST_TOUCH = {'pointerId': 1, 'pointerType': 'touch', 'isPrimary': True}
-SECOND_TOUCH = {'pointerId': 2, 'pointerType': 'touch', 'isPrimary': False}
+# One pointer for single-press replays interrupted between input and change.
+SINGLE_TOUCH = {'pointerId': 1, 'pointerType': 'touch', 'isPrimary': True}
+SMALL_RADIUS = 95
 NEAR_LIMIT = figures.Settings(radius_percent=95, tracking_percent=96)
 # A value for every slider that is neither the robot's own nor an example's
 OTHER_SETTINGS = figures.Settings(
@@ -526,6 +529,30 @@ def observe_messages(page: Page) -> None:
     }""")
 
 
+def observe_radius_events(page: Page) -> None:
+    """Record the radius slider's pointer and value events from this point on."""
+    page.locator(RADIUS_INPUT).evaluate("""input => {
+        window.radiusEvents = [];
+        for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'input', 'change']) {
+            input.addEventListener(type, event => {
+                const finger = event instanceof PointerEvent
+                    ? (event.isPrimary ? 'first' : 'second') : '';
+                window.radiusEvents.push([type, finger, input.valueAsNumber]);
+            });
+        }
+    }""")
+
+
+def simulate_page_return(page: Page) -> None:
+    """Simulate hiding and showing the page while a slider is held."""
+    page.evaluate("""() => {
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+
+
 def expected_prompt(
     example: figures.Example, kind: figures.CommandKind, robot: figures.Robot = REMO
 ) -> ExpectedPrompt:
@@ -574,9 +601,95 @@ def preview_radius(radius: Locator, percent: int) -> None:
     radius.dispatch_event('input')
 
 
+class TouchPoint(NamedTuple):
+    """A DevTools touch point in viewport pixels."""
+
+    finger: int
+    x: float
+    y: float
+
+
+class RadiusDrag:
+    """Drag the native thumb and let Chromium dispatch the pointer, input and change events."""
+
+    def __init__(self, page: Page) -> None:
+        """Locate the thumb and its path in the viewport."""
+        self.session: CDPSession = page.context.new_cdp_session(page)
+        radius = page.locator(RADIUS_INPUT)
+        radius.evaluate('input => input.scrollIntoView({block: "center", behavior: "instant"})')
+        rail = radius.evaluate("""input => {
+            const rail = input.closest('.ix-slider').querySelector('.ix-rail');
+            return rail.getBoundingClientRect().toJSON();
+        }""")
+        self.left = rail['left']
+        self.width = rail['width']
+        self.moving = TouchPoint(finger=1, x=self.position(int(radius.input_value())),
+                                 y=rail['top'] + rail['height'] / 2)
+
+    def position(self, percent: int) -> float:
+        """Return the thumb center at this percentage along the rail."""
+        fraction = (percent - RADIUS.lowest) / (RADIUS.highest - RADIUS.lowest)
+        return self.left + self.width * fraction
+
+    def send(self, event: str, *points: TouchPoint) -> None:
+        """Send active points on start or move, the lifted point on end, or cancel all."""
+        self.session.send('Input.dispatchTouchEvent', {
+            'type': event,
+            'touchPoints': [{'id': point.finger, 'x': point.x, 'y': point.y} for point in points],
+        })
+
+    def start(self, percent: int) -> None:
+        """Press the thumb and drag to the requested radius."""
+        self.send('touchStart', self.moving)
+        self.move(percent)
+
+    def move(self, percent: int) -> None:
+        """Move the first finger in small steps to the target radius."""
+        moves = 6
+        start = self.moving.x
+        distance = self.position(percent) - start
+        for step in range(1, moves + 1):
+            self.moving = self.moving._replace(x=start + distance * step / moves)
+            self.send('touchMove', self.moving)
+
+    def add_stationary_finger(self) -> TouchPoint:
+        """Place a second finger beside the first on the same thumb."""
+        offset_px = 1
+        stationary = self.moving._replace(finger=2, x=self.moving.x + offset_px)
+        self.send('touchStart', self.moving, stationary)
+        return stationary
+
+
+def start_radius_drag(page: Page, target: int) -> RadiusDrag:
+    """Drag the radius thumb to the target and leave the finger down."""
+    drag = RadiusDrag(page)
+    drag.start(target)
+    return drag
+
+
+def press_radius_thumb_with_mouse(page: Page, thumb: TouchPoint) -> float:
+    """Hold the mouse beside the touch point on the thumb and return its x coordinate."""
+    offset_px = 2
+    mouse_x = thumb.x + offset_px
+    page.mouse.move(mouse_x, thumb.y)
+    page.mouse.down()
+    return mouse_x
+
+
 def set_scrubber_step(page: Page, steps: int) -> None:
     """Select a sample on the time slider and dispatch its input event."""
     page.fill(SCRUB, str(steps))
+
+
+def move_time_keeping_focus(page: Page, steps: int) -> None:
+    """Move the time slider as playback does, without taking the focus from a held slider.
+
+    Focusing the time slider would blur the held slider. Chromium confirms a changed range on blur.
+    """
+    page.locator(SCRUB).evaluate("""(input, steps) => {
+        input.value = steps;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+    }""", steps)
 
 
 def set_all_sliders(page: Page, settings: figures.Settings) -> None:
@@ -640,7 +753,7 @@ class MotionLabPageCase(SimulationTestPageCase):
         """Check the release cue and visible tables for a held straight-drive preset."""
         self.assertEqual(page.input_value(SCRUB), str(LAST_SAMPLE))
         self.assertTrue(page.is_visible(HINT))
-        self.assertEqual(page.inner_text(HINT), 'Release the slider to finish with these values.')
+        self.assertEqual(page.inner_text(HINT), 'Release the slider to see the answer.')
         self.assertEqual(live_region_text(page), '')
         self.assertFalse(page.is_visible(ANSWER))
         for part in (SUMMARY, MOTION_TABLE.selector, f'{FIGURE} .ix-checks'):
@@ -655,7 +768,7 @@ class MotionLabPageCase(SimulationTestPageCase):
                 if index:
                     page.click(f'{FIGURE} .ix-next')
                 for kind in figures.example_drive_kinds(example):
-                    page.click(f'{FIGURE} [data-command="{kind.value}"]')
+                    page.click(f'{FIGURE} button[data-drive="{kind.value}"]')
                     drive = figures.example_drive(robot, example, kind)
                     yield ShownDrive(page, robot, example, kind, drive)
 
@@ -810,9 +923,43 @@ class TestLoadingAndFallback(MotionLabPageCase):
         log = self.open_live_figure().log
         self.assertLessEqual(set(log.other_hosts), SITE_HOSTS)
 
+    def test_back_to_a_reloaded_figure_opens_the_first_example_at_the_start(self) -> None:
+        example = figures.EXAMPLES[0]
+        drive = figures.example_drive(REMO, example)
+        inputs = figures.model_inputs(REMO, example.settings)
+        for edited in (False, True):
+            with self.subTest(edited=edited):
+                page = self.open_live_figure().page
+                open_example(page, 'offset')
+                if edited:
+                    open_settings(page)
+                    set_all_sliders(page, OTHER_SETTINGS)
+                    page.press(SCRUB, 'End')
+                # Playwright disables Chromium's back/forward cache. A new navigation entry
+                # distinguishes a reload from a return to the original document in memory.
+                page.goto(self.base + GUIDE)
+                page.go_back()
+                page.wait_for_selector(f'{FIGURE}.ix-is-live', timeout=START_TIMEOUT_MS)
+                navigation = page.evaluate("performance.getEntriesByType('navigation')[0].type")
+                self.assertEqual(navigation, 'back_forward')
+                self.assertEqual(shown_settings(page), example.settings)
+                for name, value in example.settings._asdict().items():
+                    slider = slider_for(name)
+                    label = page.text_content(f'output[for="{slider.element_id}"]') or ''
+                    spoken = page.get_attribute(f'#{slider.element_id}', 'aria-valuetext') or ''
+                    self.assertEqual(label.split(' · ')[0], f'{value} {slider.unit}')
+                    self.assertEqual(spoken.split()[0], str(value))
+                self.assert_drawing_shows_sample(page, drive, example.command, FIRST_SAMPLE)
+                markers = expected_marker_centers(page, drive, inputs, FIRST_SAMPLE)
+                self.assert_markers_at(page, markers, 'after Back')
+                self.assertFalse(page.is_visible(ANSWER))
+                page.press(SCRUB, 'End')
+                self.assertIn(expected_prompt(example, example.command).answer,
+                              html_text(page.inner_text(ANSWER)))
+
     def guide_page(self) -> Page:
         """Open the guide without requiring the motion script."""
-        opened = open_page(self.browser, self.base, '/development/interactive-figures/')
+        opened = open_page(self.browser, self.base, GUIDE)
         self.addCleanup(opened.context.close)
         return opened.page
 
@@ -838,7 +985,7 @@ class TestLoadingAndFallback(MotionLabPageCase):
     def test_the_command_buttons_show_the_three_commands(self) -> None:
         page = self.open_live_figure().page
         group = page.locator(FIGURE).get_by_role('group', name='Drive', exact=True)
-        self.assertEqual(group.locator('[data-command]').all_inner_texts(),
+        self.assertEqual(group.locator('button[data-drive]').all_inner_texts(),
                          ['0.6 m straight', '1.5 rad turn', 'arc'])
 
     def test_only_the_play_bar_shows_a_play_button(self) -> None:
@@ -946,7 +1093,7 @@ class TestLoadingAndFallback(MotionLabPageCase):
 
     def assert_no_extra_figure_text(self, text: str) -> None:
         """Reject alternate prompts, controls, legend, notes and caption in search."""
-        self.assertNotRegex(text, r'Reset to the example\s*Enlarge')
+        self.assertNotRegex(text, r"Reset to the example's values\s*Enlarge")
         self.assertNotRegex(text, r'Drive\s*0[.]6 m straight\s*1[.]5 rad turn')
         for leak in ('Previous and Next load', 'to reset only that value', "axle's midpoint",
                      'Does the robot leave the commanded circle?', 'The robot ends 6.5 cm',
@@ -1043,7 +1190,7 @@ class TestNumbers(MotionLabPageCase):
     def test_only_diffbot_fails_turn_agreement_at_forty_percent_contact(self) -> None:
         page = self.editable_page()
         page.click(RESET_ROBOT)
-        page.click(f'{FIGURE} [data-command="turn"]')
+        page.click(f'{FIGURE} button[data-drive="turn"]')
         settings = figures.Settings(contact_percent=CONTACT_PERCENT)
         set_slider(page, slider_for('contact_percent'), settings.contact_percent)
         set_scrubber_step(page, LAST_SAMPLE)
@@ -1055,7 +1202,7 @@ class TestNumbers(MotionLabPageCase):
 
     def test_both_angles_at_the_lower_limit_pass_at_eighty_percent_speed(self) -> None:
         page = self.editable_page()
-        page.click(f'{FIGURE} [data-command="turn"]')
+        page.click(f'{FIGURE} button[data-drive="turn"]')
         page.click(RESET_ROBOT)
         boundary_speed_percent = 80
         set_slider(page, slider_for('tracking_percent'), boundary_speed_percent)
@@ -1066,7 +1213,7 @@ class TestNumbers(MotionLabPageCase):
 
     def test_the_forward_limit_passes_after_resetting_the_contact_experiment(self) -> None:
         page = self.editable_page()
-        page.click(f'{FIGURE} [data-command="turn"]')
+        page.click(f'{FIGURE} button[data-drive="turn"]')
         set_slider(page, slider_for('contact_percent'), CONTACT_PERCENT)
         page.click(RESET_ROBOT)
         self.assertEqual(shown_settings(page).contact_percent,
@@ -1222,7 +1369,7 @@ class TestDrawing(MotionLabPageCase):
             page.click(robot_button(key))
             self.assert_radius_comparison(page, figures.ROBOTS[key], True)
 
-    def test_both_resets_keep_time_and_close_or_restore_the_gap(self) -> None:
+    def test_the_halfway_gap_follows_the_selected_reset(self) -> None:
         page = self.editable_page()
         set_scrubber_step(page, MIDDLE_SAMPLE)
         for key, robot in figures.ROBOTS.items():
@@ -1304,7 +1451,7 @@ class TestExamples(MotionLabPageCase):
         for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, check_table(kind).selector):
             self.assertFalse(page.is_visible(part), part)
 
-    def test_each_drive_opens_with_its_own_visible_question_and_no_results(self) -> None:
+    def test_each_drive_opens_on_its_unanswered_question(self) -> None:
         for shown in self.example_commands():
             with self.subTest(drive=shown.name):
                 self.assert_selected_prompt(shown)
@@ -1312,7 +1459,7 @@ class TestExamples(MotionLabPageCase):
                 self.assert_hidden_results(shown.page, shown.kind)
                 shown.page.click(PLAY)
 
-    def test_navigation_keeps_diffbot_and_the_disclosure_but_loads_each_preset(self) -> None:
+    def test_navigation_loads_each_preset_in_the_current_view(self) -> None:
         page = self.editable_page()
         page.click(robot_button('diffbot'))
         routes = {'next': figures.EXAMPLES[1:], 'previous': figures.EXAMPLES[-2::-1]}
@@ -1385,7 +1532,7 @@ class TestExamples(MotionLabPageCase):
                 for caption in page.locator(f'{FIGURE} caption').all_inner_texts():
                     self.assertIn('3.00 s', caption)
 
-    def test_resets_hide_and_restore_a_rewound_answer(self) -> None:
+    def test_a_rewound_answer_depends_on_matching_the_example_settings(self) -> None:
         page = self.editable_page()
         set_scrubber_step(page, LAST_SAMPLE)
         set_scrubber_step(page, MIDDLE_SAMPLE)
@@ -1400,7 +1547,7 @@ class TestExamples(MotionLabPageCase):
         for kind in figures.CommandKind:
             with self.subTest(command=kind):
                 page = self.editable_page()
-                page.click(f'{FIGURE} [data-command="{kind.value}"]')
+                page.click(f'{FIGURE} button[data-drive="{kind.value}"]')
                 page.click(RESET_ROBOT)
                 set_scrubber_step(page, LAST_SAMPLE)
                 self.assertTrue(page.is_visible(SUMMARY))
@@ -1482,7 +1629,7 @@ class TestPlayback(MotionLabPageCase):
         page = self.open_live_figure(reduced_motion='reduce').page
         one_fifth = LAST_SAMPLE // 5
         for kind in (example.command, ARC):
-            page.click(f'{FIGURE} [data-command="{kind.value}"]')
+            page.click(f'{FIGURE} button[data-drive="{kind.value}"]')
             self.assertEqual(page.inner_text(PLAY), 'Show the end')
             set_scrubber_step(page, one_fifth)
             page.click(PLAY)
@@ -1536,7 +1683,7 @@ class TestPlayback(MotionLabPageCase):
         self.assert_markers_at(page, halfway, 'halfway')
         self.assertFalse(page.is_visible(ANSWER))
 
-    def test_pause_holds_the_time_and_play_goes_on_from_there(self) -> None:
+    def test_playback_resumes_from_the_paused_sample(self) -> None:
         page = self.open_live_figure().page
         pause_clock(page)
         page.click(PLAY)
@@ -1741,7 +1888,7 @@ class TestValues(MotionLabPageCase):
         }""", [RADIUS_INPUT, LONG_HOLD_MS, LEFT_PX])
         self.assertEqual(page.input_value(RADIUS_INPUT), str(RADIUS.lowest))
 
-    def test_drags_presses_that_come_back_and_distant_taps_reset_no_slider(self) -> None:
+    def test_gestures_outside_the_double_tap_limits_leave_the_slider_alone(self) -> None:
         page = self.editable_page(**PHONE)
         set_slider(page, RADIUS, RADIUS.lowest)
         # Dispatch touch presses in quick succession. A press is the x positions (px from the
@@ -1778,7 +1925,7 @@ class TestValues(MotionLabPageCase):
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-changes'))
         set_slider(page, RADIUS, smaller_radius)
         for command in figures.CommandKind:
-            page.click(f'{FIGURE} [data-command="{command.value}"]')
+            page.click(f'{FIGURE} button[data-drive="{command.value}"]')
             self.assertIn(f'Configured wheel radius is {smaller_radius} %'
                           f' ({PRESET_RADIUS} % in the example)',
                           page.inner_text(CUSTOM))
@@ -1862,7 +2009,7 @@ class TestLayout(MotionLabPageCase):
                         summary.evaluate('node => node.classList.remove("focus-visible")')
                         self.assert_summary_outline(summary, blue)
 
-    def test_disabled_buttons_keep_their_width_and_have_a_solid_border(self) -> None:
+    def test_disabled_buttons_keep_a_solid_border_at_the_enabled_width(self) -> None:
         page = self.editable_page()
         enabling_actions = {f'{FIGURE} .ix-previous': f'{FIGURE} .ix-next',
                             RESET_EXAMPLE: RESET_ROBOT}
@@ -2026,14 +2173,14 @@ class TestLayout(MotionLabPageCase):
             self.assertEqual(first['left'], second['left'])
             self.assertLessEqual(first['bottom'], second['top'])
 
-    def test_settings_share_a_row_on_desktop_and_stack_on_a_phone_or_enlarged(self) -> None:
+    def test_the_settings_share_a_row_only_on_the_full_desktop_page(self) -> None:
         page = self.editable_page(**DESKTOP)
         self.assert_settings_columns(page, adjacent=True)
         page.click(ENLARGE)
         self.assert_settings_columns(page, adjacent=False)
         self.assert_settings_columns(self.editable_page(**PHONE), adjacent=False)
 
-    def test_drawing_and_controls_stay_put_as_results_appear_and_disappear(self) -> None:
+    def test_changing_results_preserves_the_figure_layout(self) -> None:
         for size in (SMALL_PHONE, PHONE, DESKTOP):
             page = self.editable_page(**size)
             for enlarged in ([False, True] if size == DESKTOP else [False]):
@@ -2232,8 +2379,8 @@ class TestLayout(MotionLabPageCase):
         page = self.open_live_figure().page
         drawing = document_top_px(page, PLOT)
         for part in ('.ix-stepper', '.ix-current .ix-question', '[data-robot-key]',
-                     '[data-command="turn"]',
-                     f'[data-command="{ARC.value}"]'):
+                     'button[data-drive="turn"]',
+                     f'button[data-drive="{ARC.value}"]'):
             self.assertTrue(page.is_visible(f'{FIGURE} {part}'), part)
             bottom = page.eval_on_selector(
                 f'{FIGURE} {part}',
@@ -2252,10 +2399,10 @@ class TestLayout(MotionLabPageCase):
             self.assertEqual(document_top_px(page, PLOT), first, example.key)
             # The other drives' questions share the place
             for other in figures.example_drive_kinds(example)[1:]:
-                page.click(f'{FIGURE} [data-command="{other.value}"]')
+                page.click(f'{FIGURE} button[data-drive="{other.value}"]')
                 self.assertEqual(document_top_px(page, PLOT), first,
                                  f'{example.key}, {other.value}')
-            page.click(f'{FIGURE} [data-command="{example.command.value}"]')
+            page.click(f'{FIGURE} button[data-drive="{example.command.value}"]')
 
     def test_the_initial_page_has_no_sideways_scrolling_on_a_320_px_screen(self) -> None:
         page = self.open_live_figure(**SMALL_PHONE).page
@@ -2274,7 +2421,7 @@ class TestLayout(MotionLabPageCase):
         }})()""")
         self.assertEqual(outside, [])
 
-    def test_the_change_list_fits_and_never_moves_the_speed_slider(self) -> None:
+    def test_the_space_below_the_speed_slider_fits_every_change_list(self) -> None:
         tracking = slider_for('tracking_percent')
         selector = f'#{tracking.element_id}'
         changes = f'{FIGURE} .ix-changes'
@@ -2306,9 +2453,7 @@ class TestEnlargedView(MotionLabPageCase):
         page.click(ENLARGE)
         self.assertEqual(following.evaluate_all(gaps), on_page)
 
-    def test_enlarged_figure_shows_question_drawing_results_and_values_in_one_window(
-        self,
-    ) -> None:
+    def test_the_enlarged_drive_fits_in_one_window(self) -> None:
         page = self.open_live_figure(reduced_motion='reduce', **FULL_HD).page
         page.click(PLAY)
         page.click(ENLARGE)
@@ -2339,7 +2484,7 @@ class TestEnlargedView(MotionLabPageCase):
         self.assertTrue(page.eval_on_selector(f'{FIGURE} .ix-check-rows tr:last-child',
                                               VISIBLE_BOX))
 
-    def test_back_restores_focus_and_open_settings(self) -> None:
+    def test_closing_the_dialog_restores_the_page_state(self) -> None:
         page = self.open_live_figure(**DESKTOP).page
         page.press(DISCLOSURE, 'Enter')
         page.press(robot_button('diffbot'), 'Enter')
@@ -2448,7 +2593,20 @@ class TestEnlargedView(MotionLabPageCase):
 class TestKeyboardAndAccessibleText(MotionLabPageCase):
     """Keyboard and accessible text in the interactive figure."""
 
-    def test_keyboard_seeking_reveals_and_keeps_results_at_the_last_sample(self) -> None:
+    def test_only_the_displayed_example_is_in_the_accessible_list(self) -> None:
+        page = self.editable_page()
+        items = page.locator(f'{FIGURE} .ix-examples').get_by_role('listitem')
+        for example in figures.EXAMPLES[:2]:
+            if example != figures.EXAMPLES[0]:
+                page.click(f'{FIGURE} .ix-next')
+            self.assertEqual(items.count(), 1)
+            self.assertEqual(items.get_attribute('data-example-item'), example.key)
+        page.click(RESET_ROBOT)
+        self.assertEqual(items.count(), 0)
+        page.emulate_media(media=PRINT)
+        self.assertEqual(items.count(), len(figures.EXAMPLES))
+
+    def test_keyboard_seeking_keeps_results_once_it_reaches_the_end(self) -> None:
         page = self.open_live_figure().page
         example = figures.EXAMPLES[0]
         drive = figures.example_drive(REMO, example)
@@ -2476,7 +2634,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page = self.open_live_figure().page
         for kind in figures.example_drive_kinds(example):
             drive = figures.example_drive(REMO, example, kind)
-            page.click(f'{FIGURE} [data-command="{kind.value}"]')
+            page.click(f'{FIGURE} button[data-drive="{kind.value}"]')
             for sample in (FIRST_SAMPLE, MIDDLE_SAMPLE, LAST_SAMPLE):
                 with self.subTest(drive=kind.value, sample=sample):
                     set_scrubber_step(page, sample)
@@ -2514,7 +2672,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         expected = f'Example 2 on Remo, turn at 3.00 s. {prompt.answer}'
         self.assertEqual(live_region_text(page), expected)
 
-    def test_the_live_region_gets_one_result_and_no_intermediate_samples(self) -> None:
+    def test_playback_announces_only_the_final_result(self) -> None:
         page = self.editable_page()
         page.click(RESET_ROBOT)
         self.assertEqual(page.locator(f'{FIGURE} output:not([aria-hidden="true"])').count(), 0)
@@ -2568,90 +2726,170 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page.press(SCRUB, 'Home')
         self.assertTrue(page.is_visible(ANSWER))
 
-    def test_a_cancelled_edit_keeps_the_restored_finish_until_release_after_rewind(
-        self,
-    ) -> None:
-        page = self.editable_page()
-        separation = f'#{slider_for("separation_percent").element_id}'
-        radius_pointer, separation_pointer = {'pointerId': 1}, {'pointerId': 2}
+    def test_cancelling_a_touch_restores_the_radius_while_the_mouse_stays_down(self) -> None:
+        page = self.editable_page(**PHONE)
+        drag = RadiusDrag(page)
+        press_radius_thumb_with_mouse(page, drag.moving)
         observe_messages(page)
-        page.dispatch_event(RADIUS_INPUT, 'pointerdown', radius_pointer)
-        page.dispatch_event(separation, 'pointerdown', separation_pointer)
-        page.eval_on_selector(RADIUS_INPUT, 'input => input.value = input.min')
-        page.dispatch_event(RADIUS_INPUT, 'input')
-        set_scrubber_step(page, LAST_SAMPLE)
-        page.dispatch_event(RADIUS_INPUT, 'pointercancel', radius_pointer)
+        drag.start(SMALL_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+        move_time_keeping_focus(page, LAST_SAMPLE)
+        drag.send('touchCancel')
         self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
-        set_scrubber_step(page, MIDDLE_SAMPLE)
+        move_time_keeping_focus(page, MIDDLE_SAMPLE)
         self.assertFalse(page.is_visible(ANSWER))
         self.assertEqual(page.evaluate('window.messages'), [])
-        page.dispatch_event(separation, 'pointerup', separation_pointer)
+        page.mouse.up()
         self.assertIn('0.545 m', page.inner_text(ANSWER))
-        self.assertEqual(page.evaluate('window.messages'), [page.text_content(ANSWER)])
+        self.assert_one_result(page, answered=True)
 
-    def hold_radius_preview(self, page: Page, *, from_example: bool) -> Locator:
-        """Press the same slider again at the first touch's uncommitted value."""
-        if from_example:
-            preview = CUSTOM_RADIUS
-        else:
-            page.click(RESET_ROBOT)
-            set_scrubber_step(page, LAST_SAMPLE)
-            preview = PRESET_RADIUS
-        observe_messages(page)
-        radius = page.locator(RADIUS_INPUT)
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
-        preview_radius(radius, preview)
-        if from_example:
-            set_scrubber_step(page, LAST_SAMPLE)
-        radius.dispatch_event('pointerdown', SECOND_TOUCH)
-        return radius
-
-    def test_cancelling_a_drag_restores_its_start_despite_a_second_touch(self) -> None:
-        for start in (PRESET_RADIUS, figures.DEFAULT_SETTINGS.radius_percent):
-            from_example = start == PRESET_RADIUS
-            for end in ('pointerup', 'pointercancel'):
-                with self.subTest(start=start, second_touch=end):
-                    page = self.editable_page()
-                    radius = self.hold_radius_preview(page, from_example=from_example)
-                    radius.dispatch_event(end, SECOND_TOUCH)
-                    self.assertEqual(page.evaluate('window.messages'), [])
-                    radius.dispatch_event('pointercancel', FIRST_TOUCH)
-                    self.assertEqual(radius.input_value(), str(start))
-                    self.assertEqual(page.is_visible(ANSWER), from_example)
-                    result = ANSWER if from_example else SUMMARY
-                    distance = '0.545 m' if from_example else '0.600 m'
-                    verdict = '6 of 7 checks pass.' if from_example else '7 of 7 checks pass.'
-                    self.assertIn(distance, page.inner_text(result))
-                    self.assertIn(verdict, page.inner_text(SUMMARY))
-                    self.assertEqual(page.evaluate('window.messages'), [page.text_content(result)])
-                    set_scrubber_step(page, MIDDLE_SAMPLE)
-                    set_slider(page, RADIUS, PRESET_RADIUS)
-                    self.assertEqual(page.is_visible(ANSWER), from_example)
-
-    def test_a_second_touch_cannot_save_a_preset_crossed_during_a_drag(self) -> None:
-        for drag_ends_first in (False, True):
-            with self.subTest(drag_ends_first=drag_ends_first):
-                page = self.editable_page()
-                radius = self.hold_radius_preview(page, from_example=False)
-                if not drag_ends_first:
-                    radius.dispatch_event('pointerup', SECOND_TOUCH)
-                self.assert_pending_straight_preset_at_end(page)
-                preview_radius(radius, CUSTOM_RADIUS)
-                radius.dispatch_event('pointerup', FIRST_TOUCH)
-                self.assertEqual(page.evaluate('window.messages'), [])
-                radius.dispatch_event('change')
-                if drag_ends_first:
-                    self.assertEqual(page.evaluate('window.messages'), [])
-                    radius.dispatch_event('pointerup', SECOND_TOUCH)
-                self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+    def test_cancelling_a_track_press_restores_the_radius_while_the_mouse_stays_down(self) -> None:
+        for cancel_touch in (True, False):
+            with self.subTest(cancel_touch=cancel_touch):
+                page = self.editable_page(**PHONE)
+                drag = RadiusDrag(page)
+                press_radius_thumb_with_mouse(page, drag.moving)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+                observe_messages(page)
+                observe_radius_events(page)
+                track_point = drag.moving._replace(x=drag.position(SMALL_RADIUS))
+                drag.send('touchStart', track_point)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+                move_time_keeping_focus(page, LAST_SAMPLE)
                 self.assertFalse(page.is_visible(ANSWER))
-                self.assertIn('0.571 m', page.inner_text(SUMMARY))
-                self.assertEqual(page.evaluate('window.messages'), [page.text_content(SUMMARY)])
-                set_scrubber_step(page, MIDDLE_SAMPLE)
-                set_slider(page, RADIUS, PRESET_RADIUS)
-                self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
-                for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, f'{FIGURE} .ix-checks'):
-                    self.assertFalse(page.is_visible(part), part)
+
+                if cancel_touch:
+                    drag.send('touchCancel')
+                    expected_radius = PRESET_RADIUS
+                    ending = ['pointercancel']
+                    self.assert_pending_straight_preset_at_end(page)
+                else:
+                    drag.send('touchEnd', track_point)
+                    expected_radius = SMALL_RADIUS
+                    ending = ['pointerup', 'change']
+                    self.assertFalse(page.is_visible(ANSWER))
+                    self.assertEqual(live_region_text(page), '')
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                events = page.evaluate('window.radiusEvents.splice(0).map(([type]) => type)')
+                self.assertEqual(events, ['pointerdown', 'input', *ending])
+                self.assertEqual(page.evaluate('window.messages'), [])
+
+                page.mouse.up()
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                self.assertEqual(page.evaluate('window.radiusEvents.map(([type]) => type)'),
+                                 ['pointerup'])
+                self.assertFalse(page.is_visible(HINT))
+                self.assertIn('0.545 m' if cancel_touch else '0.632 m', live_region_text(page))
+                self.assert_one_result(page, answered=cancel_touch)
+
+    def test_page_return_shows_the_confirmed_result_after_both_mouse_and_touch_move(self) -> None:
+        movement_px = 1
+        for cancel_before_hide in (False, True):
+            with self.subTest(cancel_before_hide=cancel_before_hide):
+                page = self.editable_page(**PHONE)
+                drag = RadiusDrag(page)
+                mouse_x = press_radius_thumb_with_mouse(page, drag.moving)
+                page.mouse.move(mouse_x + movement_px, drag.moving.y)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+                observe_messages(page)
+                drag.start(SMALL_RADIUS)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+                observe_radius_events(page)
+                move_time_keeping_focus(page, LAST_SAMPLE)
+                if cancel_before_hide:
+                    drag.send('touchCancel')
+                events = page.evaluate('window.radiusEvents.map(([type]) => type)')
+                self.assertEqual(events, ['pointercancel', 'change'] if cancel_before_hide else [])
+                self.assertFalse(page.is_visible(ANSWER))
+                self.assertEqual(page.evaluate('window.messages'), [])
+
+                simulate_page_return(page)
+                expected_radius = SMALL_RADIUS if cancel_before_hide else PRESET_RADIUS
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                self.assert_sample_time(page, figures.CommandKind.FORWARD, LAST_SAMPLE)
+                self.assertFalse(page.is_visible(HINT))
+                expected_distance = '0.632 m' if cancel_before_hide else '0.545 m'
+                self.assertIn(expected_distance, live_region_text(page))
+                self.assert_one_result(page, answered=not cancel_before_hide)
+                if not cancel_before_hide:
+                    drag.send('touchCancel')
+                page.mouse.up()
+                self.assert_one_result(page, answered=not cancel_before_hide)
+
+    def assert_commit_on_second_lift(self, page: Page, drag: RadiusDrag, target: int) -> None:
+        """Check that the second finger's release confirms the drag while the first stays down."""
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(target))
+        observe_radius_events(page)
+        stationary = drag.add_stationary_finger()
+        drag.send('touchEnd', stationary)
+        self.assertEqual(page.evaluate('window.radiusEvents.splice(0)'), [
+            ['pointerdown', 'second', target], ['pointerup', 'second', target],
+            ['change', '', target],
+        ])
+        self.assertEqual(page.evaluate('window.messages'), [])
+
+    def test_the_first_fingers_release_reveals_the_preset_committed_by_the_second(self) -> None:
+        page = self.editable_page(**PHONE)
+        set_slider(page, RADIUS, SMALL_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        observe_messages(page)
+        drag = start_radius_drag(page, PRESET_RADIUS)
+        self.assert_commit_on_second_lift(page, drag, PRESET_RADIUS)
+        self.assert_pending_straight_preset_at_end(page)
+        drag.move(figures.DEFAULT_SETTINGS.radius_percent)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+        self.assert_pending_straight_preset_at_end(page)
+        drag.send('touchEnd', drag.moving)
+        self.assertEqual(page.evaluate('window.radiusEvents'),
+                         [['pointerup', 'first', PRESET_RADIUS]])
+        self.assertIn('0.545 m', live_region_text(page))
+        self.assert_one_result(page, answered=True)
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        self.assertTrue(page.is_visible(ANSWER))
+
+    def test_cancelling_the_first_finger_keeps_the_radius_committed_by_the_second(self) -> None:
+        page = self.editable_page(**PHONE)
+        set_scrubber_step(page, LAST_SAMPLE)
+        observe_messages(page)
+        drag = start_radius_drag(page, SMALL_RADIUS)
+        self.assert_commit_on_second_lift(page, drag, SMALL_RADIUS)
+        self.assertFalse(page.is_visible(ANSWER))
+        self.assertEqual(live_region_text(page), '')
+        drag.send('touchCancel')
+        self.assertEqual(page.evaluate('window.radiusEvents'),
+                         [['pointercancel', 'first', SMALL_RADIUS]])
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+        self.assertIn(f'{SMALL_RADIUS} %', page.inner_text(f'output[for="{RADIUS.element_id}"]'))
+        spoken = page.get_attribute(RADIUS_INPUT, 'aria-valuetext') or ''
+        self.assertTrue(spoken.startswith(f'{SMALL_RADIUS} percent,'))
+        settings = figures.Settings(radius_percent=SMALL_RADIUS)
+        kind = figures.CommandKind.FORWARD
+        drive = figures.simulate(REMO, figures.COMMANDS[kind], settings)
+        inputs = figures.model_inputs(REMO, settings)
+        self.assert_markers_at(page, expected_marker_centers(page, drive, inputs, LAST_SAMPLE),
+                               'after cancellation')
+        self.assertIn('0.632 m', page.inner_text(READINGS))
+        self.assertIn('0.632 m', live_region_text(page))
+        self.assert_one_result(page, answered=False)
+
+    def test_cancelling_both_fingers_before_change_discards_the_preview(self) -> None:
+        page = self.editable_page(**PHONE)
+        set_slider(page, RADIUS, SMALL_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        observe_messages(page)
+        drag = start_radius_drag(page, PRESET_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+        observe_radius_events(page)
+        drag.add_stationary_finger()
+        self.assert_pending_straight_preset_at_end(page)
+        drag.send('touchCancel')
+        events = page.evaluate('window.radiusEvents.map(([type]) => type)')
+        self.assertEqual(events, ['pointerdown', 'pointercancel', 'pointercancel'])
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+        self.assert_one_result(page, answered=False)
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        page.click(RESET_EXAMPLE)
+        self.assertFalse(page.is_visible(ANSWER))
 
     def assert_one_result(self, page: Page, *, answered: bool) -> None:
         """Check that the live region received only the visible answer or custom summary."""
@@ -2664,14 +2902,14 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page = self.editable_page()
         radius = page.locator(RADIUS_INPUT)
         observe_messages(page)
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.dispatch_event('pointerdown', SINGLE_TOUCH)
         radius.press('ArrowLeft')
         committed = str(PRESET_RADIUS - RADIUS.step)
         self.assertEqual(radius.input_value(), committed)
         preview_radius(radius, PREVIEW_RADIUS)
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertEqual(page.evaluate('window.messages'), [])
-        radius.dispatch_event('pointercancel', FIRST_TOUCH)
+        radius.dispatch_event('pointercancel', SINGLE_TOUCH)
         self.assertEqual(radius.input_value(), committed)
         self.assertIn('0.550 m', live_region_text(page))
         self.assert_one_result(page, answered=False)
@@ -2684,13 +2922,12 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page = self.editable_page()
         radius = page.locator(RADIUS_INPUT)
         observe_messages(page)
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.dispatch_event('pointerdown', SINGLE_TOUCH)
         radius.press('ArrowLeft')
         preview_radius(radius, PRESET_RADIUS)
         set_scrubber_step(page, LAST_SAMPLE)
-        radius.dispatch_event('pointerdown', SECOND_TOUCH)
-        radius.dispatch_event('pointerup', FIRST_TOUCH)
-        radius.dispatch_event('pointercancel', SECOND_TOUCH)
+        # Replay pointerup before change so the test can inspect the pending result.
+        radius.dispatch_event('pointerup', SINGLE_TOUCH)
         self.assert_pending_straight_preset_at_end(page)
         self.assertEqual(page.evaluate('window.messages'), [])
         radius.dispatch_event('change')
@@ -2711,7 +2948,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                     set_slider(page, RADIUS, CUSTOM_RADIUS)
                 radius = page.locator(RADIUS_INPUT)
                 observe_messages(page)
-                radius.dispatch_event('pointerdown', FIRST_TOUCH)
+                radius.dispatch_event('pointerdown', SINGLE_TOUCH)
                 if control == RADIUS_INPUT:
                     radius.dispatch_event('dblclick')
                 else:
@@ -2719,7 +2956,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                 preview_radius(radius, PREVIEW_RADIUS)
                 set_scrubber_step(page, LAST_SAMPLE)
                 self.assertEqual(page.evaluate('window.messages'), [])
-                radius.dispatch_event('pointercancel', FIRST_TOUCH)
+                radius.dispatch_event('pointercancel', SINGLE_TOUCH)
                 self.assertEqual(shown_settings(page), expected)
                 answered = control in (next_button, RESET_EXAMPLE)
                 self.assert_one_result(page, answered=answered)
@@ -2728,133 +2965,34 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                 set_scrubber_step(page, MIDDLE_SAMPLE)
                 self.assertEqual(page.is_visible(ANSWER), answered)
 
-    def preview_after_two_presses(self, page: Page, *movers: Dict[str, Any]) -> Locator:
-        """Preview a drag or, without movement, a second press farther along the track."""
-        radius = page.locator(RADIUS_INPUT)
+    def test_cancelling_a_new_drag_restores_the_last_completed_drag(self) -> None:
+        page = self.editable_page(**PHONE)
+        set_scrubber_step(page, LAST_SAMPLE)
+        first = RadiusDrag(page)
+        first.start(CUSTOM_RADIUS)
+        first.send('touchEnd', first.moving)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(CUSTOM_RADIUS))
         observe_messages(page)
-        radius.dispatch_event('pointerdown', {**FIRST_TOUCH, 'clientX': RIGHT_PX})
-        second_position = RIGHT_PX if movers else MIDDLE_PX
-        radius.dispatch_event('pointerdown', {**SECOND_TOUCH, 'clientX': second_position})
-        for touch in movers:
-            radius.dispatch_event('pointermove', {**touch, 'clientX': MIDDLE_PX})
-        preview_radius(radius, CUSTOM_RADIUS)
-        set_scrubber_step(page, LAST_SAMPLE)
-        return radius
-
-    def test_cancelling_the_stationary_touch_keeps_the_drag_pending_until_change(self) -> None:
-        for mover in (FIRST_TOUCH, SECOND_TOUCH):
-            stationary = SECOND_TOUCH if mover == FIRST_TOUCH else FIRST_TOUCH
-            with self.subTest(mover=mover):
-                page = self.editable_page()
-                radius = self.preview_after_two_presses(page, mover)
-                radius.dispatch_event('pointercancel', stationary)
-                self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
-                self.assertEqual(page.evaluate('window.messages'), [])
-                radius.dispatch_event('pointerup', mover)
-                self.assertFalse(page.is_visible(ANSWER))
-                self.assertEqual(page.evaluate('window.messages'), [])
-                radius.dispatch_event('change')
-                self.assertIn('0.571 m', live_region_text(page))
-                self.assert_one_result(page, answered=False)
-                set_scrubber_step(page, MIDDLE_SAMPLE)
-                set_slider(page, RADIUS, PRESET_RADIUS)
-                self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
-                self.assertFalse(page.is_visible(ANSWER))
-
-    def test_cancelling_the_editing_touch_restores_the_radius_in_either_end_order(self) -> None:
-        for mover in (FIRST_TOUCH, SECOND_TOUCH, None):
-            editor = mover or SECOND_TOUCH
-            stationary = SECOND_TOUCH if editor == FIRST_TOUCH else FIRST_TOUCH
-            for cancel_first in (True, False):
-                with self.subTest(mover=mover, cancel_first=cancel_first):
-                    page = self.editable_page()
-                    movers = [mover] if mover else []
-                    radius = self.preview_after_two_presses(page, *movers)
-                    if not cancel_first:
-                        radius.dispatch_event('pointerup', stationary)
-                        self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
-                    self.assertEqual(page.evaluate('window.messages'), [])
-                    radius.dispatch_event('pointercancel', editor)
-                    self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
-                    if cancel_first:
-                        self.assertEqual(page.evaluate('window.messages'), [])
-                        radius.dispatch_event('pointerup', stationary)
-                    self.assertIn('0.545 m', live_region_text(page))
-                    self.assert_one_result(page, answered=True)
-                    set_scrubber_step(page, MIDDLE_SAMPLE)
-                    self.assertTrue(page.is_visible(ANSWER))
-
-    def test_an_uncommitted_drag_with_two_movers_saves_no_answer(self) -> None:
-        page = self.editable_page()
-        radius = self.preview_after_two_presses(page, FIRST_TOUCH, SECOND_TOUCH)
-        radius.dispatch_event('pointerup', FIRST_TOUCH)
-        self.assertEqual(page.evaluate('window.messages'), [])
-        radius.dispatch_event('pointercancel', SECOND_TOUCH)
-        self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
-        self.assertIn('0.545 m', live_region_text(page))
-        self.assert_one_result(page, answered=False)
-        set_scrubber_step(page, MIDDLE_SAMPLE)
-        self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
-        self.assertFalse(page.is_visible(ANSWER))
-        set_scrubber_step(page, LAST_SAMPLE)
-        self.assertTrue(page.is_visible(ANSWER))
-
-    def test_the_remaining_touch_can_cancel_or_return_to_the_last_committed_value(self) -> None:
-        for first_end in ('pointerup', 'pointercancel'):
-            for second_end in ('pointerup', 'pointercancel'):
-                with self.subTest(first=first_end, second=second_end):
-                    page = self.editable_page()
-                    radius = self.hold_radius_preview(page, from_example=True)
-                    radius.dispatch_event(first_end, FIRST_TOUCH)
-                    if first_end == 'pointerup':
-                        radius.dispatch_event('change')
-                    saved = first_end == 'pointercancel'
-                    settled = PRESET_RADIUS if saved else CUSTOM_RADIUS
-                    preview_radius(radius, PREVIEW_RADIUS)
-                    if second_end == 'pointerup':
-                        preview_radius(radius, settled)
-                    self.assertEqual(page.evaluate('window.messages'), [])
-                    radius.dispatch_event(second_end, SECOND_TOUCH)
-                    self.assertEqual(radius.input_value(), str(settled))
-                    self.assert_one_result(page, answered=saved)
-                    set_scrubber_step(page, MIDDLE_SAMPLE)
-                    set_slider(page, RADIUS, PRESET_RADIUS)
-                    self.assertEqual(page.is_visible(ANSWER), saved)
-
-    def test_a_new_press_before_change_can_cancel_its_own_preview(self) -> None:
-        page = self.editable_page()
-        radius = page.locator(RADIUS_INPUT)
-        observe_messages(page)
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
-        preview_radius(radius, CUSTOM_RADIUS)
-        set_scrubber_step(page, LAST_SAMPLE)
-        radius.dispatch_event('pointerup', FIRST_TOUCH)
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
-        radius.dispatch_event('change')
-        preview_radius(radius, PREVIEW_RADIUS)
-        self.assertEqual(page.evaluate('window.messages'), [])
-        radius.dispatch_event('pointercancel', FIRST_TOUCH)
-        self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+        second = RadiusDrag(page)
+        second.start(SMALL_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+        second.send('touchCancel')
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(CUSTOM_RADIUS))
         self.assertIn('0.571 m', live_region_text(page))
         self.assert_one_result(page, answered=False)
 
     def test_returning_to_the_page_restores_the_answer_after_missing_releases(self) -> None:
-        page = self.editable_page()
+        page = self.editable_page(**PHONE)
         observe_messages(page)
-        page.dispatch_event(RADIUS_INPUT, 'pointerdown', FIRST_TOUCH)
-        preview_radius(page.locator(RADIUS_INPUT), PREVIEW_RADIUS)
-        page.dispatch_event(SCRUB, 'pointerdown', SECOND_TOUCH)
+        drag = start_radius_drag(page, SMALL_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+        drag.add_stationary_finger()
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertEqual(page.evaluate('window.messages'), [])
-        page.evaluate("""() => {
-            Object.defineProperty(document, 'hidden', {configurable: true, value: true});
-            document.dispatchEvent(new Event('visibilitychange'));
-            delete document.hidden;
-            document.dispatchEvent(new Event('visibilitychange'));
-        }""")
+        simulate_page_return(page)
         self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
         self.assert_one_result(page, answered=True)
-        page.dispatch_event(RADIUS_INPUT, 'pointercancel', FIRST_TOUCH)
+        drag.send('touchCancel')
         set_scrubber_step(page, MIDDLE_SAMPLE)
         self.assert_one_result(page, answered=True)
 
@@ -2862,17 +3000,23 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page = self.editable_page()
         radius = page.locator(RADIUS_INPUT)
         separation = page.locator(f'#{slider_for("separation_percent").element_id}')
-        radius.dispatch_event('pointerdown', FIRST_TOUCH)
-        preview_radius(radius, CUSTOM_RADIUS)
-        separation.dispatch_event('pointerdown', FIRST_TOUCH)
+        # Let the mouse release normally but keep the figure from seeing the end of the drag.
+        page.evaluate("""() => {
+            for (const type of ['pointerup', 'change']) {
+                window.addEventListener(type, event => event.stopPropagation(),
+                                        {capture: true, once: true});
+            }
+        }""")
+        radius.click()
+        self.assertNotEqual(radius.input_value(), str(PRESET_RADIUS))
+        separation.click()
         self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
-        separation.dispatch_event('pointerup', FIRST_TOUCH)
         observe_messages(page)
-        radius.dispatch_event('pointerdown', SECOND_TOUCH)
+        radius.dispatch_event('pointerdown', SINGLE_TOUCH)
         preview_radius(radius, PREVIEW_RADIUS)
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertEqual(page.evaluate('window.messages'), [])
-        radius.dispatch_event('pointercancel', SECOND_TOUCH)
+        radius.dispatch_event('pointercancel', SINGLE_TOUCH)
         self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
         self.assert_one_result(page, answered=True)
 
@@ -2900,11 +3044,11 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page.keyboard.press('Space')
         self.assertEqual(shown_settings(page), before)
 
-    def test_resets_dim_at_their_target_and_keep_focus_on_repeated_activation(self) -> None:
+    def test_a_disabled_reset_retains_focus_on_repeated_activation(self) -> None:
         page = self.editable_page()
         self.assertEqual(page.get_attribute(RESET_EXAMPLE, 'aria-disabled'), 'true')
         labels = {RESET_ROBOT: "Reset to the robot's values",
-                  RESET_EXAMPLE: 'Reset to the example'}
+                  RESET_EXAMPLE: "Reset to the example's values"}
         for button, label in labels.items():
             self.assertEqual(page.inner_text(button), label)
             self.assertEqual(page.get_attribute(button, 'aria-disabled'), 'false')
@@ -2940,7 +3084,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         self.assertFalse(page.is_visible(RADIUS_INPUT))
         self.assertFalse(page.is_visible(ANSWER))
 
-    def test_the_keyboard_opens_the_values_and_moves_a_slider(self) -> None:
+    def test_the_keyboard_adjusts_the_radius_from_the_closed_settings(self) -> None:
         page = self.open_live_figure().page
         page.focus(DISCLOSURE)
         page.keyboard.press('Enter')
@@ -2987,7 +3131,7 @@ class TestArcAndCommandChanges(MotionLabPageCase):
         kind = figures.CommandKind.TURN
         page = self.open_live_figure().page
         page.click(ARC_BUTTON)
-        page.click(f'{FIGURE} [data-command="{kind.value}"]')
+        page.click(f'{FIGURE} button[data-drive="{kind.value}"]')
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertFalse(page.is_visible(NO_CHECKS_HINT))
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-checks'))
@@ -3104,11 +3248,9 @@ class TestArcAndCommandChanges(MotionLabPageCase):
                         scale.to_pixels(pose.axle.position) for pose in drive.samples
                     ])
 
-    def test_the_keyboard_reaches_the_arc_button_after_the_turn_button_and_presses_it(
-        self,
-    ) -> None:
+    def test_the_keyboard_selects_the_arc_from_the_turn_button(self) -> None:
         page = self.open_live_figure().page
-        page.focus(f'{FIGURE} [data-command="{figures.CommandKind.TURN.value}"]')
+        page.focus(f'{FIGURE} button[data-drive="{figures.CommandKind.TURN.value}"]')
         page.keyboard.press('Tab')
         self.assertTrue(page.eval_on_selector(ARC_BUTTON, HAS_FOCUS))
         page.keyboard.press('Enter')
@@ -3136,7 +3278,7 @@ class TestArcAndCommandChanges(MotionLabPageCase):
         page = self.open_live_figure().page
         page.click(ARC_BUTTON)
         self.assertIn(figures.NO_CHECKS_HINT, live_region_text(page))
-        page.click(f'{FIGURE} [data-command="{other.value}"]')
+        page.click(f'{FIGURE} button[data-drive="{other.value}"]')
         self.assertEqual(live_region_text(page),
                          f'Example 1 of {len(figures.EXAMPLES)}. Example values on Remo.'
                          f' {question}')
@@ -3145,7 +3287,7 @@ class TestArcAndCommandChanges(MotionLabPageCase):
         page = self.editable_page(reduced_motion='reduce')
         open_example(page, 'contact')
         for command in ('turn', 'arc'):
-            page.click(f'{FIGURE} [data-command="{command}"]')
+            page.click(f'{FIGURE} button[data-drive="{command}"]')
             page.click(PLAY)
             for robot in ('DiffBot', 'Remo'):
                 angle = '1.270 rad' if robot == 'DiffBot' else '1.278 rad'
@@ -3162,16 +3304,14 @@ class TestArcAndCommandChanges(MotionLabPageCase):
                 else:
                     self.assertEqual(shown_check_rows(page)[-1].result, FAILS)
 
-    def test_paper_shows_the_static_drawing_and_nothing_of_the_arc_while_the_arc_shows(
-        self,
-    ) -> None:
+    def test_printing_the_arc_shows_only_the_static_figure(self) -> None:
         page = self.open_live_figure().page
         page.click(ARC_BUTTON)
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertTrue(page.is_visible(NO_CHECKS_HINT))
         page.emulate_media(media=PRINT)
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-static'))
-        for live_only in ('.ix-live-plot', '.ix-no-checks', f'[data-command="{ARC.value}"]',
+        for live_only in ('.ix-live-plot', '.ix-no-checks', f'button[data-drive="{ARC.value}"]',
                           '.ix-shown-answer', '.ix-summary'):
             self.assertFalse(page.is_visible(f'{FIGURE} {live_only}'), live_only)
         # Paper has each example's question and answer for the drive that the example opens with
@@ -3180,7 +3320,7 @@ class TestArcAndCommandChanges(MotionLabPageCase):
             self.assertEqual(page.eval_on_selector_all(f'{FIGURE} {part}', VISIBLE_DRIVES),
                              opening_drives, part)
 
-    def test_the_arc_at_its_end_keeps_the_page_and_the_hint_within_a_narrow_screen(self) -> None:
+    def test_the_completed_arc_fits_a_narrow_screen(self) -> None:
         for size in (SMALL_PHONE, PHONE):
             with self.subTest(width=size['width']):
                 page = self.open_live_figure(**size).page
@@ -3202,9 +3342,7 @@ class TestArcAndCommandChanges(MotionLabPageCase):
                 set_scrubber_step(page, LAST_SAMPLE)
                 self.assert_tables_cut_no_cell(page, ARC)
 
-    def test_enlarged_figure_shows_the_arcs_question_drawing_answer_and_hint_in_one_window(
-        self,
-    ) -> None:
+    def test_the_enlarged_arc_fits_in_one_window(self) -> None:
         page = self.open_live_figure(reduced_motion='reduce', **FULL_HD).page
         page.click(ARC_BUTTON)
         page.click(PLAY)

@@ -793,7 +793,7 @@ class TestInclude(unittest.TestCase):
                    if element.name == 'button']
         expected = {
             'data-robot-key': {'remo': 'true', 'diffbot': 'false'},
-            'data-command': {'forward': 'true', 'turn': 'false', 'arc': 'false'},
+            'data-drive': {'forward': 'true', 'turn': 'false', 'arc': 'false'},
         }
         for key, choices in expected.items():
             self.assertEqual({button[key]: button['aria-pressed'] for button in buttons

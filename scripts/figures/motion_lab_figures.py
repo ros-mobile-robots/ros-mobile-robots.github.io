@@ -785,6 +785,8 @@ EXAMPLES = (
         ),
     ),
 )
+OPENING_EXAMPLE_INDEX = 0
+OPENING_EXAMPLE_NUMBER = OPENING_EXAMPLE_INDEX + 1
 # Only the static examples belong in the search index.
 EXCLUDE = 'data-search-exclude="true"'
 LIVE = f'data-live hidden {EXCLUDE}'
@@ -1044,7 +1046,7 @@ def grid_step(scale: DrawingScale) -> float:
     )
 
 
-def grid_lines(scale: DrawingScale, step: float) -> str:
+def grid_lines_svg(scale: DrawingScale, step: float) -> str:
     """Return the grid as SVG: lines at the multiples of the step across the whole drawing."""
     half_width = scale.width_px / 2 / scale.pixels_per_metre
     half_height = scale.height_px / 2 / scale.pixels_per_metre
@@ -1075,7 +1077,7 @@ def path_polyline_svg(scale: DrawingScale, poses: Sequence[Pose], css_class: str
     return f'<polyline class="ix-path {css_class}" points="{points_attribute(points)}"/>'
 
 
-def line_element(start: PixelPoint, end: PixelPoint) -> str:
+def line_svg(start: PixelPoint, end: PixelPoint) -> str:
     """Return an SVG line between two points of the drawing."""
     return f'<line x1="{start.x:.1f}" y1="{start.y:.1f}" x2="{end.x:.1f}" y2="{end.y:.1f}"/>'
 
@@ -1088,7 +1090,7 @@ def robot_point_on_ground(pose: Pose, forward: float, left: float) -> GroundPoin
     )
 
 
-def robot_outline(
+def robot_outline_svg(
     scale: DrawingScale, pose: Pose, wheels: WheelGeometry, css_class: str, markers: str = ''
 ) -> str:
     """Return a robot from above as SVG: two wheels, the axle and an arrow to its front.
@@ -1109,11 +1111,11 @@ def robot_outline(
             robot_point_in_pixels(-wheels.radius, middle + wheels.width / 2),
         ]
         parts.append(f'<polygon class="ix-wheel" points="{points_attribute(corners)}"/>')
-    parts.append(line_element(
+    parts.append(line_svg(
         robot_point_in_pixels(0, wheels.separation / 2),
         robot_point_in_pixels(0, -wheels.separation / 2),
     ))
-    parts.append(line_element(robot_point_in_pixels(0, 0), robot_point_in_pixels(DRAWING.nose, 0)))
+    parts.append(line_svg(robot_point_in_pixels(0, 0), robot_point_in_pixels(DRAWING.nose, 0)))
     head = [
         robot_point_in_pixels(DRAWING.nose + DRAWING.head_length, 0),
         robot_point_in_pixels(DRAWING.nose, DRAWING.head_half_width),
@@ -1124,7 +1126,7 @@ def robot_outline(
     return ''.join(parts)
 
 
-def axle_diamond(center: PixelPoint) -> str:
+def axle_diamond_svg(center: PixelPoint) -> str:
     """Mark the axle midpoint with a diamond in the drawing and its key."""
     half = DRAWING.diamond_half_px
     points = [
@@ -1134,7 +1136,7 @@ def axle_diamond(center: PixelPoint) -> str:
     return f'<polygon class="ix-diamond" points="{points_attribute(points)}"/>'
 
 
-def true_pose_markers(scale: DrawingScale, axle: Pose, frame_offset: float) -> str:
+def true_pose_markers_svg(scale: DrawingScale, axle: Pose, frame_offset: float) -> str:
     """Return the model's markers: a dot at base_footprint, and with an offset the axle's midpoint.
 
     With an offset, a thin line joins base_footprint to the axle's midpoint.
@@ -1147,7 +1149,7 @@ def true_pose_markers(scale: DrawingScale, axle: Pose, frame_offset: float) -> s
             f'<line class="ix-link" x1="{middle.x:.1f}" y1="{middle.y:.1f}" x2="{frame.x:.1f}"'
             f' y2="{frame.y:.1f}"/>'
         )
-        markers.append(axle_diamond(middle))
+        markers.append(axle_diamond_svg(middle))
     markers.append(
         f'<circle class="ix-dot" cx="{frame.x:.1f}" cy="{frame.y:.1f}"'
         f' r="{DRAWING.dot_radius_px:g}"/>'
@@ -1155,7 +1157,7 @@ def true_pose_markers(scale: DrawingScale, axle: Pose, frame_offset: float) -> s
     return ''.join(markers)
 
 
-def odometry_marker(scale: DrawingScale, pose: Pose) -> str:
+def odometry_marker_svg(scale: DrawingScale, pose: Pose) -> str:
     """Return the odometry's marker: a ring at its base_footprint."""
     ring = scale.to_pixels(pose.position)
     return (
@@ -1164,7 +1166,7 @@ def odometry_marker(scale: DrawingScale, pose: Pose) -> str:
     )
 
 
-def command_marker(scale: DrawingScale, pose: Pose) -> str:
+def command_marker_svg(scale: DrawingScale, pose: Pose) -> str:
     """Return the command's end as SVG: a cross where the command alone puts the robot.
 
     A line from the cross shows the command's heading.
@@ -1184,7 +1186,7 @@ def static_drive_svg(drive: Drive, inputs: ModelInputs, scale: DrawingScale, ste
     """Return a drive at its end as SVG: the grid, the views' paths, the robots and the markers."""
     start, end = drive.samples[0], drive.samples[-1]
     elements = [
-        grid_lines(scale, step),
+        grid_lines_svg(scale, step),
         path_polyline_svg(scale, [sample.frame for sample in drive.samples], 'ix-model'),
         path_polyline_svg(scale, [sample.odometry for sample in drive.samples], 'ix-odometry'),
         path_polyline_svg(scale, [sample.command for sample in drive.samples], 'ix-command'),
@@ -1194,16 +1196,16 @@ def static_drive_svg(drive: Drive, inputs: ModelInputs, scale: DrawingScale, ste
             path_polyline_svg(scale, [sample.axle for sample in drive.samples], 'ix-axle')
         )
     elements += [
-        robot_outline(scale, start.axle, inputs.wheels, 'ix-start'),
-        robot_outline(
+        robot_outline_svg(scale, start.axle, inputs.wheels, 'ix-start'),
+        robot_outline_svg(
             scale, end.axle, inputs.wheels, 'ix-model',
-            true_pose_markers(scale, end.axle, inputs.frame_offset),
+            true_pose_markers_svg(scale, end.axle, inputs.frame_offset),
         ),
-        robot_outline(
+        robot_outline_svg(
             scale, end.odometry, inputs.configured, 'ix-odometry',
-            odometry_marker(scale, end.odometry),
+            odometry_marker_svg(scale, end.odometry),
         ),
-        command_marker(scale, end.command),
+        command_marker_svg(scale, end.command),
     ]
     return svg_element(
         'motion-lab', 'ix-static', (scale.width_px, scale.height_px), DRAWING_TITLE, elements
@@ -1212,7 +1214,7 @@ def static_drive_svg(drive: Drive, inputs: ModelInputs, scale: DrawingScale, ste
 
 def static_drawing() -> StaticDrawing:
     """Return the first example at the end of its drive for print and the static page."""
-    example = EXAMPLES[0]
+    example = EXAMPLES[OPENING_EXAMPLE_INDEX]
     robot = ROBOTS[EXAMPLE_ROBOT]
     inputs = model_inputs(robot, example.settings)
     drive = example_drive(robot, example)
@@ -1230,7 +1232,8 @@ def static_drawing() -> StaticDrawing:
         static_drive_svg(drive, inputs, scale, step),
         grid_note=f'Grid: {round(step * 100)} cm',
         time_note=f't = {COMMANDS[example.command].duration:.2f} s, the end',
-        example_note=f'Example 1 at the end of the drive · {robot.name} · {changes}',
+        example_note=(f'Example {OPENING_EXAMPLE_NUMBER} at the end of the drive'
+                      f' · {robot.name} · {changes}'),
         views=frozenset(views),
     )
 
@@ -1282,7 +1285,7 @@ LEGEND = (
         DrawingView.AXLE,
         "axle's midpoint",
         '<line class="ix-path ix-axle" x1="2" y1="6" x2="18" y2="6"/>'
-        + axle_diamond(PixelPoint(23, 6)),
+        + axle_diamond_svg(PixelPoint(23, 6)),
         starts_hidden=True,
     ),
 )
@@ -1525,6 +1528,7 @@ def button_label_html(text: str) -> str:
 
 def stepper_html() -> str:
     """Return the example navigation, reset and enlarged view controls."""
+    reset_label = button_label_html("Reset to the example's values")
     # Material stops excluding a div at the first closing div inside it.
     return (
         f'<div class="ix-stepper" {LIVE}><span class="ix-navigation">'
@@ -1534,8 +1538,7 @@ def stepper_html() -> str:
         f'<button type="button" class="ix-next">{button_label_html("Next")}'
         f'{icon_svg(Icon.NEXT)}</button></span>'
         f'<button type="button" class="ix-reset">{icon_svg(Icon.RESET)}'
-        f'{button_label_html("Reset to the example")}'
-        '</button><button type="button" class="ix-enlarge">'
+        f'{reset_label}</button><button type="button" class="ix-enlarge">'
         f'{icon_svg(Icon.ENLARGE)}{icon_svg(Icon.BACK)}<span>Enlarge</span></button></div>'
     )
 
@@ -1549,7 +1552,8 @@ def steps_html() -> str:
     return ''.join([
         '<div class="ix-steps">',
         f'<p class="ix-static-only" {EXCLUDE}>The drawing shows {robot} at the end of example'
-        ' 1. Compare the ring and dot with the distances in the first answer. All'
+        f' {OPENING_EXAMPLE_NUMBER}. Compare the ring and dot with the distances in the'
+        ' first answer. All'
         f' {len(EXAMPLES)} examples assume the wheels roll without slipping.</p>',
         f'<p {LIVE}>Each example changes one setting. <b>Previous</b> and <b>Next</b> load the'
         ' example’s settings and command and keep the selected robot. Printing shows the'
@@ -1578,9 +1582,9 @@ def robot_switch_html() -> str:
 
 def drive_switch_html() -> str:
     """Offer the three drives with the opening command selected."""
-    first = EXAMPLES[0].command
+    first = EXAMPLES[OPENING_EXAMPLE_INDEX].command
     buttons = ''.join(
-        f'<button type="button" data-command="{kind.value}"'
+        f'<button type="button" data-drive="{kind.value}"'
         f' aria-pressed="{"true" if kind is first else "false"}">'
         f'{icon_svg(Icon[kind.name])}{command_button_text(kind)}</button>'
         for kind in CommandKind
@@ -1613,7 +1617,7 @@ def range_html(control: str, origin_percent: Optional[float] = None) -> str:
 def playbar_html() -> str:
     """Return the playback button, time slider and elapsed and total times."""
     scrubber = range_html(
-        '<input type="range" class="ix-scrub" min="0"'
+        '<input type="range" autocomplete="off" class="ix-scrub" min="0"'
         f' max="{DRAWING.intervals}" value="0" aria-label="Time in the drive">'
     )
     return (
@@ -1685,7 +1689,7 @@ def slider_html(slider: Slider) -> str:
     values = {'lowest': slider.lowest, 'highest': slider.highest, 'default': default}
     origin = 100 * (default - slider.lowest) / (slider.highest - slider.lowest)
     control = range_html(
-        f'<input type="range" id="{slider.element_id}"'
+        f'<input type="range" autocomplete="off" id="{slider.element_id}"'
         f' data-setting="{slider.setting.value}" data-unit="{slider.unit}" min="{slider.lowest}"'
         f' max="{slider.highest}"'
         f' step="{slider.step}" value="{default}" aria-describedby="{slider.element_id}-help">',

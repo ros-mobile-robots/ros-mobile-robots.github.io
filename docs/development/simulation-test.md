@@ -133,9 +133,9 @@ A wrong separation $b_\text{cfg}$ can cancel in the same way. The controller use
 
 If the controls are available, compare both robots at the same instant.
 
-1. **Compare distances:** In example 1, select **Remo** under **Robot** and choose **0.6 m straight** under **Drive**. If you changed the settings, choose **Reset to the example**. The configured wheel radius $r_\text{cfg}$ is 110 % of the robot's wheel radius $r_\text{model}$. Move the time slider to $t = 1.50$ s. The cross and ring coincide at $s_\text{odom} = 0.300$ m. The dot trails at $s_\text{true} = 0.273$ m.
+1. **Compare distances:** In example 1, select **Remo** under **Robot** and choose **0.6 m straight** under **Drive**. If you changed the settings, choose **Reset to the example's values**. The configured wheel radius $r_\text{cfg}$ is 110 % of the robot's wheel radius $r_\text{model}$. Move the time slider to $t = 1.50$ s. The cross and ring coincide at $s_\text{odom} = 0.300$ m. The dot trails at $s_\text{true} = 0.273$ m.
 
-    Under **Robot**, choose **DiffBot**, then switch back to **Remo**. The gap stays the same. Open **Change the values yourself** and choose **Reset to the robot's values** below the sliders. The dot catches the ring. Above the drawing, choose **Reset to the example**. The gap returns at the same time, $t = 1.50$ s.
+    Under **Robot**, choose **DiffBot**, then switch back to **Remo**. The gap stays the same. Open **Change the values yourself** and choose **Reset to the robot's values** below the sliders. The dot catches the ring. Above the drawing, choose **Reset to the example's values**. The gap returns at the same time, $t = 1.50$ s.
 
 2. **Compare turns:** Select **Remo**. Under **Change the values yourself**, choose **Reset to the robot's values**. Under **Drive**, choose **1.5 rad turn**. Set **Where the wheels push on the ground** to 40 %. Move the time slider to the end, $t = 3.00$ s. The three positions coincide because the robot turns in place. Compare the arrow directions, then read the angles below the drawing.
 
