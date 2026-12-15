@@ -264,8 +264,7 @@ function bindSliderResets(inputs, resetSlider) {
  * reader's reach meanwhile. The button, Esc, printing or a window that gets too narrow bring the
  * figure back to its place on the page.
  */
-function bindEnlargedView(root) {
-  const find = (selector) => root.querySelector(selector);
+function bindEnlargedView({ root, find }) {
   const enlarge = find('.ix-enlarge'), settings = find('.ix-settings'), caption = find('figcaption');
   const stage = find('.ix-stage'), side = find('.ix-side'), results = find('.ix-results');
   const wideEnough = matchMedia(`(min-width: ${WIDE_MIN_EM}em)`);
@@ -360,14 +359,16 @@ function motionFromStart(start, end) {
 function computeDrive(inputs, kind, data) {
   const { command } = inputs, sizes = data.drawing;
   const { posesAt } = computeDriveViews({
-    v: command.linearVelocity, w: command.angularVelocity,
+    linearVelocity: command.linearVelocity, angularVelocity: command.angularVelocity,
     radius: inputs.wheels.radius, separation: inputs.wheels.separation,
     configuredRadius: inputs.configured.radius, configuredSeparation: inputs.configured.separation,
     contactSeparation: inputs.contactSeparation, frameOffset: inputs.frameOffset, tracking: inputs.tracking,
     straightAngularVelocity: data.modelLimits.straightAngularVelocity,
   });
   const samples = [];
-  for (let index = 0; index <= sizes.intervals; index++) samples.push(posesAt(command.duration * index / sizes.intervals));
+  for (let sampleIndex = 0; sampleIndex <= sizes.intervals; sampleIndex++) {
+    samples.push(posesAt(command.duration * sampleIndex / sizes.intervals));
+  }
   const motion = motionFromStart(samples[0], samples[sizes.intervals]);
   const checks = predictChecks(data.checks[kind], motion.odometry, motion.model,
     data.modelLimits.roundingAllowance);
@@ -382,9 +383,7 @@ function renderRange(input) {
   slider.style.setProperty('--ix-position', `${position * 100}%`);
 }
 
-function createDisplay(root, data) {
-  const find = (selector) => root.querySelector(selector);
-  const findAll = (selector) => [...root.querySelectorAll(selector)];
+function createDisplay({ find, findAll }, data) {
   const plot = find('.ix-plot'), sizes = data.drawing;
   const svg = svgElement('svg', {
     class: 'ix-live-plot', role: 'img', 'aria-label': find('.ix-static title').textContent,
@@ -409,7 +408,7 @@ function createDisplay(root, data) {
     const motion = atEnd ? drive.motion : motionFromStart(drive.samples[0], sample);
     const formatSampleValue = (view, quantity) => atEnd ? formatEndValue(view, quantity)
       : formatDecimal(motionQuantityValue(quantity, motion[view]));
-    const elapsed = sample.t.toFixed(2), duration = drive.inputs.command.duration.toFixed(2);
+    const elapsed = sample.time.toFixed(2), duration = drive.inputs.command.duration.toFixed(2);
     renderReadings(formatSampleValue);
     renderTime(elapsed, duration);
     find('.ix-now').textContent = describeSample(motion, formatSampleValue, `At ${elapsed} s of ${duration} s, `);
@@ -556,13 +555,13 @@ function createDisplay(root, data) {
     find('.ix-gridnote').textContent = `Grid: ${Math.round(spacing * 100)} cm`;
   }
 
-  function renderSample(index) {
+  function renderSample(sampleIndex) {
     const width = Math.max(sizes.minimumWidthPx, Math.round(plot.clientWidth));
-    if (scale?.width === width && index === drawnIndex) return;
+    if (scale?.width === width && sampleIndex === drawnIndex) return;
     if (scale?.width !== width) resizeDrawing(width);
-    drawnIndex = index;
-    drawSample(svg, grid, scale, drive, index, sizes);
-    renderSampleText(drive.samples[index], index === sizes.intervals);
+    drawnIndex = sampleIndex;
+    drawSample(svg, grid, scale, drive, sampleIndex, sizes);
+    renderSampleText(drive.samples[sampleIndex], sampleIndex === sizes.intervals);
   }
 
   function renderDrive(prediction, sliders) {
@@ -637,21 +636,20 @@ function bindPlayback(root, data, command, seek) {
 
 // --- One session per figure -------------------------------------------------------------------
 
-function createSession(root, data) {
-  const find = (selector) => root.querySelector(selector);
-  const findAll = (selector) => [...root.querySelectorAll(selector)];
+function createSession(figure, data) {
+  const { root, find, findAll } = figure;
   const robots = findAll('[data-robot-key]'), scrub = find('.ix-scrub');
   let robotKey = data.defaultRobot;
   const previous = find('.ix-previous'), next = find('.ix-next');
   const exampleReset = find('.ix-stepper .ix-reset'), robotReset = find('.ix-settings .ix-reset');
   const disclosure = find('.ix-settings'), hint = find('.ix-hint');
-  const playHint = hint.textContent, releaseHint = 'Release the slider to finish with these values.';
+  const playHint = hint.textContent, releaseHint = 'Release the slider to see the answer.';
   const savedHint = 'Release the slider to show the saved results.';
   const sliders = Object.fromEntries(findAll('input[data-setting]').map(input => [input.dataset.setting, input]));
   const names = Object.keys(sliders);
   const nominal = Object.fromEntries(names.map(name => [name, Number(sliders[name].defaultValue)]));
   const readSettings = () => Object.fromEntries(names.map(name => [name, Number(sliders[name].value)]));
-  const display = createDisplay(root, data);
+  const display = createDisplay(figure, data);
   const completed = new Set();
   const ranges = [scrub, ...Object.values(sliders)].map(input => ({
     input, presses: new Map(), trackPress: null, committed: input.value, preview: null,
@@ -660,10 +658,10 @@ function createSession(root, data) {
   const pressedRange = pointerId => ranges.find(range => range.presses.has(pointerId));
   const hasPreview = () => ranges.some(range => range.preview);
   const last = data.drawing.intervals;
-  let index = 0, kind, changes, shownAnswerKey;
+  let exampleIndex = 0, kind, changes, shownAnswerKey;
   // Restoring an uncertain edit at the end shows the numbers without earning an answer.
   let discardedFinish = false;
-  const example = () => data.examples[index];
+  const example = () => data.examples[exampleIndex];
   const command = () => data.commands[kind];
   const completionKey = () => `${robotKey}:${example().key}:${kind}`;
   const atEnd = () => Number(scrub.value) === last;
@@ -720,7 +718,7 @@ function createSession(root, data) {
     if (changes.length === 1) return changes[0];
     const cue = disclosure.open ? 'Compare the values below the sliders'
       : `Open ‘${disclosure.querySelector('summary').textContent}’ to compare`;
-    return `${changes.length} changes from example ${index + 1}. ${cue}`;
+    return `${changes.length} changes from example ${exampleIndex + 1}. ${cue}`;
   }
 
   function renderQuestion() {
@@ -749,7 +747,7 @@ function createSession(root, data) {
   function answerHtml() {
     const selector = `.ix-current .ix-answer[data-drive="${kind}"]`;
     const source = find(`${selector}[data-robot="${robotKey}"]`) || find(selector);
-    const context = `Example ${index + 1} on ${data.robots[robotKey].name}, ${driveName()}`;
+    const context = `Example ${exampleIndex + 1} on ${data.robots[robotKey].name}, ${driveName()}`;
     return `<b>${context} at ${command().duration.toFixed(2)} s.</b> ${source.innerHTML}`;
   }
 
@@ -817,8 +815,8 @@ function createSession(root, data) {
   function openCommand(selected) {
     discardedFinish = false;
     kind = selected;
-    for (const button of findAll('[data-command]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.command === kind));
+    for (const button of findAll('button[data-drive]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.drive === kind));
     }
     // Only opening a command or example moves to a remembered endpoint.
     const settings = readSettings();
@@ -829,10 +827,10 @@ function createSession(root, data) {
   }
 
   function openExample(position) {
-    index = position;
-    previous.disabled = index === 0;
-    next.disabled = index === data.examples.length - 1;
-    find('.ix-step-count').textContent = `Example ${index + 1} of ${data.examples.length}`;
+    exampleIndex = position;
+    previous.disabled = exampleIndex === 0;
+    next.disabled = exampleIndex === data.examples.length - 1;
+    find('.ix-step-count').textContent = `Example ${exampleIndex + 1} of ${data.examples.length}`;
     applySettings(example().settings);
     openCommand(example().command);
   }
@@ -851,23 +849,23 @@ function createSession(root, data) {
     for (const button of robots) {
       button.addEventListener('click', () => selectRobot(button.dataset.robotKey));
     }
-    for (const button of findAll('[data-command]')) {
+    for (const button of findAll('button[data-drive]')) {
       button.addEventListener('click', () => {
-        if (button.dataset.command !== kind) openCommand(button.dataset.command);
+        if (button.dataset.drive !== kind) openCommand(button.dataset.drive);
       });
     }
     previous.addEventListener('click', () => {
-      openExample(index - 1);
+      openExample(exampleIndex - 1);
       if (previous.disabled) next.focus();
     });
     next.addEventListener('click', () => {
-      openExample(index + 1);
+      openExample(exampleIndex + 1);
       if (next.disabled) previous.focus();
     });
   }
 
   // Range input has no pointer ID. Use the sole mover, or a fresh press elsewhere on the track.
-  function startPreview(range) {
+  function previewSource(range) {
     const held = [...range.presses.keys()];
     if (held.length < 2) return { owner: held[0] ?? null };
     const movers = held.filter(id => range.presses.get(id).moved);
@@ -877,7 +875,7 @@ function createSession(root, data) {
   }
 
   function previewSetting(range) {
-    range.preview ??= startPreview(range);
+    range.preview ??= previewSource(range);
     refreshDrive();
   }
 
@@ -907,15 +905,15 @@ function createSession(root, data) {
   }
 
   function startPress(event) {
-    const previous = pressedRange(event.pointerId);
-    if (previous) endPress(previous, event.pointerId, true);
+    const previousRange = pressedRange(event.pointerId);
+    if (previousRange) endPress(previousRange, event.pointerId, true);
     const range = rangeFor(event.target);
     if (range) {
       const samePosition = [...range.presses.values()].some(press => press.x === event.clientX);
       range.trackPress = samePosition ? null : event.pointerId;
       range.presses.set(event.pointerId, { x: event.clientX, moved: false });
     }
-    if (previous) refreshDrive();
+    if (previousRange) refreshDrive();
   }
 
   function movePress(event) {
@@ -962,6 +960,7 @@ function createSession(root, data) {
       const range = rangeFor(input);
       input.addEventListener('input', () => previewSetting(range));
       input.addEventListener('change', () => {
+        // Chromium can commit on a second finger's release while the first is still down.
         if (!range.preview && input.value === range.committed) return;
         commitSetting(input);
         refreshDrive();
@@ -990,10 +989,15 @@ function createSession(root, data) {
 
 function mountMotionLab(root) {
   if (!getComputedStyle(root).getPropertyValue('--ix-ready')) return;
-  const session = createSession(root, JSON.parse(root.querySelector('.ix-data').textContent));
+  const figure = {
+    root,
+    find: selector => root.querySelector(selector),
+    findAll: selector => [...root.querySelectorAll(selector)],
+  };
+  const session = createSession(figure, JSON.parse(figure.find('.ix-data').textContent));
   session.bindNavigation();
   session.bindSettings();
-  bindEnlargedView(root);
+  bindEnlargedView(figure);
   for (const element of root.querySelectorAll('[data-live]')) element.hidden = false;
   session.start();
   root.classList.add('ix-is-live');
