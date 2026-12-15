@@ -2050,6 +2050,11 @@ class TestUrdfExplorerPage(unittest.TestCase):
             const boxes = selector => [...drawing.querySelectorAll(selector)]
                 .map(button => button.getBoundingClientRect());
             const frame = drawing.getBoundingClientRect(), canvas = box('.ix-canvas');
+            const inFrame = rect => rect.left >= frame.left && rect.right <= frame.right &&
+                rect.top >= frame.top && rect.bottom <= frame.bottom;
+            const help = document.createRange();
+            help.selectNodeContents(drawing.querySelector('.ix-gestures'));
+            const lines = [...help.getClientRects()];
             const views = boxes('[data-view]'), turns = boxes('[data-turn]');
             const zoom = boxes('.ix-zoom button'), toggle = box('.ix-enlarge');
             const top = views[0].top;
@@ -2059,9 +2064,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
             const style = getComputedStyle(drawing);
             return {
                 frame: style.backgroundColor.startsWith('rgb(') && style.boxShadow !== 'none',
-                inside: [...views, ...turns, ...zoom].every(button =>
-                    button.left >= frame.left && button.right <= frame.right &&
-                    button.top >= frame.top && button.bottom <= frame.bottom),
+                inside: [...views, ...turns, ...zoom].every(inFrame),
+                helpInside: lines.length > 0 && lines.every(inFrame),
                 fits: bounds.scrollWidth <= bounds.clientWidth &&
                     (!dialog.open || dialog.scrollHeight <= dialog.clientHeight),
                 top: above([...views, ...turns, toggle]) && row(turns) &&
@@ -2077,6 +2081,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
             };
         }""")
         self.assertTrue(layout['frame'] and layout['inside'], layout)
+        self.assertTrue(layout['helpInside'], layout)
         self.assertTrue(layout['fits'] and layout['top'], layout)
         if wide:
             self.assertTrue(layout['wide'], layout)
@@ -2102,7 +2107,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                              .locator('[data-turn]').count(), 4)
             self.assertEqual(bar.locator('[data-zoom]').count(), 2)
             self.assertTrue(bar.get_by_role('button', name='Whole robot').is_visible())
-            for size in [*WINDOWS, small]:
+            for size in [*WINDOWS, small, LARGE_WINDOW]:
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
                 for enlarged in (False, True):
                     with self.subTest(theme=theme, size=size, enlarged=enlarged):

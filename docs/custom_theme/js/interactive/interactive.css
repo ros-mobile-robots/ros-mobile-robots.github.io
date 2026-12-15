@@ -506,14 +506,12 @@
   }
   .ix-urdf dialog .ix-drawing { display: flex; flex-direction: column; }
   .ix-urdf dialog .ix-view3d { flex: 1; min-height: 0; }
-  /* Use the space above the lesson for the end of the hint and the fixed Close button. */
+  /* Keep Close above the lesson. */
   .ix-urdf dialog .ix-enlarge { position: absolute; grid-area: auto; top: 5px; right: calc(-1 * (var(--ix-lesson-width) + .7rem)); }
   .ix-urdf dialog .ix-explorer { margin-top: max(54px, 3rem); }
-  @container (min-width: 540px) and (min-width: 27rem) {
+  /* On narrower drawings the hint takes fewer lines below the buttons. */
+  @container (min-width: 720px) and (min-width: 36rem) {
     .ix-urdf dialog .ix-camera { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; min-height: 3rem; }
-    .md-typeset .ix-urdf dialog .ix-view-hint {
-      margin-right: calc(3rem - var(--ix-lesson-width)); background: var(--md-default-bg-color);
-    }
   }
 }
 
