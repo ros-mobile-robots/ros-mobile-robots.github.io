@@ -190,7 +190,9 @@
   .md-typeset .ix-urdf .ix-view-hint { min-height: 2.7em; }
 }
 .ix-urdf :is(.ix-canvas, .ix-explorer, summary):focus-visible { outline: 2px solid var(--ix-odometry); outline-offset: -3px; }
-.ix-urdf > .ix-stage :where(:focus-visible, .ix-drawing) { scroll-margin-top: 3.6rem; }
+/* Every control that can take focus, also focus that a script returns after a mouse click: the
+   sticky header must not cover it. A rule on :focus or :focus-visible came too late in Chrome. */
+.ix-urdf > .ix-stage :where(button, input, summary, [tabindex], .ix-drawing) { scroll-margin-top: 3.6rem; }
 .ix-urdf .ix-settings .ix-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .4em; padding: .3em 0; }
 .ix-urdf .ix-settings .ix-layers { flex: 1 1 16em; gap: .2em .75em; }
 .ix.ix-urdf .ix-control { margin: .6em 0; font-size: .8rem; }
