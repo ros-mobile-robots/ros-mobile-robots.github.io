@@ -209,6 +209,7 @@ class CameraLayout(TypedDict):
     turns: list[Bounds]
     zoom: list[Bounds]
     toggle: Bounds
+    frame_buttons: list[Bounds]
     lines: list[Bounds]
     framed: bool
     fits: bool
@@ -2079,7 +2080,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 const minimum = camera ? cameraMinimumPx : lessonMinimumPx;
                 return box.width && (box.width < minimum || box.height < minimum);
             });
-            const blocked = [...drawing.querySelectorAll('.ix-camera button')].filter(button => {
+            const frameButtons = [...stage.querySelectorAll('.ix-camera button')];
+            const blocked = frameButtons.filter(button => {
                 const box = boxes.get(button);
                 const hit = document.elementFromPoint(
                     box.x + box.width / 2, box.y + box.height / 2);
@@ -2096,6 +2098,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 views: buttons('[data-view]'), turns: buttons('[data-turn]'),
                 zoom: buttons('.ix-zoom button'),
                 toggle: boxes.get(drawing.querySelector('.ix-enlarge')).toJSON(),
+                frame_buttons: frameButtons.map(button => boxes.get(button).toJSON()),
                 lines: [...help.getClientRects()].map(line => line.toJSON()),
                 framed: style.backgroundColor.startsWith('rgb(') && style.boxShadow !== 'none',
                 fits: bounds.scrollWidth <= bounds.clientWidth &&
@@ -2245,7 +2248,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         layout = self.camera_layout(page)
         self.assert_camera_targets(layout)
         canvas = layout['canvas']
-        for button in [*layout['views'], *layout['turns'], *layout['zoom'], layout['toggle']]:
+        for button in layout['frame_buttons']:
             self.assertGreaterEqual(button['left'], canvas['left'])
             self.assertLessEqual(button['right'], canvas['right'])
             self.assertLessEqual(button['bottom'], canvas['top'])
