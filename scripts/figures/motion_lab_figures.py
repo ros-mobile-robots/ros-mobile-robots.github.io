@@ -219,12 +219,12 @@ def command_text(kind: CommandKind) -> str:
 
 
 def command_button_text(kind: CommandKind) -> str:
-    """Return a command's button text: "Drive 0.6 m"."""
+    """Return the drive label with the distance or angle for a test command."""
     command = COMMANDS[kind]
     texts = {
-        CommandKind.FORWARD: f'Drive {format_number(command.distance)} m',
-        CommandKind.TURN: f'Turn {format_number(command.angle)} rad',
-        CommandKind.ARC: 'Drive an arc',
+        CommandKind.FORWARD: f'{format_number(command.distance)} m straight',
+        CommandKind.TURN: f'{format_number(command.angle)} rad turn',
+        CommandKind.ARC: 'arc',
     }
     return texts[kind]
 
@@ -1493,6 +1493,45 @@ def example_item_html(example: Example, prompts: Dict[CommandKind, CommandPrompt
     return ''.join(parts) + '</li>'
 
 
+class Icon(Enum):
+    """Paths for the controls in a 24 by 24 view box."""
+
+    PREVIOUS = 'M15 5l-7 7 7 7'
+    NEXT = 'M9 5l7 7-7 7'
+    RESET = 'M4 10a8 8 0 1 1 2 8M4 4v6h6'
+    ENLARGE = 'M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6'
+    BACK = 'M10 4v6H4m16 0h-6V4m0 16v-6h6M4 14h6v6'
+    FORWARD = 'M3 12h17m-6-6 6 6-6 6'
+    TURN = 'M6 17a8 8 0 1 0 0-10L4 10m0-6v6h6'
+    ARC = 'M4 20A15 15 0 0 1 19 5m-5-3 5 3-3 5'
+    PLAY = 'M7 4l13 8-13 8Z'
+    PAUSE = 'M6 5h4v14H6zM14 5h4v14h-4z'
+    DISCLOSE = 'M5 9l7 7 7-7'
+
+
+def icon_svg(icon: Icon) -> str:
+    """Return a decorative symbol that takes its color from the control."""
+    return (
+        f'<svg class="ix-icon ix-icon-{icon.name.lower()}" viewBox="0 0 24 24"'
+        ' width="18" height="18" aria-hidden="true" focusable="false">'
+        f'<path d="{icon.value}"/></svg>'
+    )
+
+
+def stepper_html() -> str:
+    """Return the example navigation, reset and enlarged view controls."""
+    # Material stops excluding a div at the first closing div inside it.
+    return (
+        f'<div class="ix-stepper" {LIVE}><span class="ix-navigation">'
+        f'<button type="button" class="ix-previous">{icon_svg(Icon.PREVIOUS)}Previous</button>'
+        '<span class="ix-step-count"></span>'
+        f'<button type="button" class="ix-next">Next{icon_svg(Icon.NEXT)}</button></span>'
+        f'<button type="button" class="ix-reset">{icon_svg(Icon.RESET)}Reset to the example'
+        '</button><button type="button" class="ix-enlarge">'
+        f'{icon_svg(Icon.ENLARGE)}{icon_svg(Icon.BACK)}<span>Enlarge</span></button></div>'
+    )
+
+
 def steps_html() -> str:
     """Return the introduction, the stepper and the examples' questions and answers."""
     robot = ROBOTS[EXAMPLE_ROBOT].name
@@ -1507,10 +1546,7 @@ def steps_html() -> str:
         f'<p {LIVE}>Each example changes one setting. <b>Previous</b> and <b>Next</b> load the'
         ' example’s settings and command and keep the selected robot. Printing shows the'
         f' {len(EXAMPLES)} {robot} examples.</p>',
-        f'<div class="ix-stepper" {LIVE}><button type="button" class="ix-previous">Previous'
-        '</button><span class="ix-step-count"></span><button type="button" class="ix-next">'
-        'Next</button><button type="button" class="ix-reset">Reset to the example</button>'
-        '<button type="button" class="ix-enlarge">Enlarge</button></div>',
+        stepper_html(),
         f'<b class="ix-setup" {LIVE}></b>',
         f'<div class="ix-prompts"><ol class="ix-examples">{examples}</ol>'
         f'<p class="ix-custom" {LIVE}></p></div>',
@@ -1518,18 +1554,62 @@ def steps_html() -> str:
     ])
 
 
-def toolbar_html(drawing: StaticDrawing) -> str:
-    """Return the row above the drawing: the command's buttons and the legend."""
+def robot_switch_html() -> str:
+    """Offer both robots outside the settings disclosure."""
+    buttons = ''.join(
+        f'<button type="button" data-robot-key="{key}"'
+        f' aria-pressed="{"true" if key == EXAMPLE_ROBOT else "false"}">{robot.name}</button>'
+        for key, robot in ROBOTS.items()
+    )
+    return (
+        '<span class="ix-choice" role="group" aria-label="Robot"><span>Robot</span>'
+        f'<span class="ix-segments">{buttons}</span></span>'
+    )
+
+
+def drive_switch_html() -> str:
+    """Offer the three drives with the opening command selected."""
     first = EXAMPLES[0].command
     buttons = ''.join(
         f'<button type="button" data-command="{kind.value}"'
-        f' aria-pressed="{"true" if kind is first else "false"}">{command_button_text(kind)}'
-        '</button>'
+        f' aria-pressed="{"true" if kind is first else "false"}">'
+        f'{icon_svg(Icon[kind.name])}{command_button_text(kind)}</button>'
         for kind in CommandKind
     )
     return (
-        '<div class="ix-toolbar"><div class="ix-choice" role="group" aria-label="Command"'
-        f' {LIVE}><span>Command</span>{buttons}</div>{legend_html(drawing)}</div>'
+        '<span class="ix-choice" role="group" aria-label="Drive"><span>Drive</span>'
+        f'<span class="ix-segments">{buttons}</span></span>'
+    )
+
+
+def toolbar_html(drawing: StaticDrawing) -> str:
+    """Return the two switches and the legend above the drawing."""
+    return (
+        f'<div class="ix-toolbar"><div class="ix-switches" {LIVE}>'
+        f'{robot_switch_html()}{drive_switch_html()}</div>{legend_html(drawing)}</div>'
+    )
+
+
+def range_html(control: str, origin_percent: Optional[float] = None) -> str:
+    """Put the track behind a native range, with a tick for a setting's nominal value."""
+    origin = '' if origin_percent is None else f' style="--ix-origin:{origin_percent:g}%"'
+    tick = '' if origin_percent is None else '<span class="ix-tick"></span>'
+    return (
+        f'<span class="ix-slider"><span class="ix-rail" aria-hidden="true"{origin}>'
+        f'<span class="ix-fill"></span>{tick}</span>{control}</span>'
+    )
+
+
+def playbar_html() -> str:
+    """Return the playback button, time slider and elapsed and total times."""
+    scrubber = range_html(
+        '<input type="range" class="ix-scrub" min="0"'
+        f' max="{DRAWING.intervals}" value="0" aria-label="Time in the drive">'
+    )
+    return (
+        f'<div class="ix-playbar" {LIVE}><button type="button" class="ix-play"'
+        f' aria-label="Play">{icon_svg(Icon.PLAY)}{icon_svg(Icon.PAUSE)}<span></span></button>'
+        f'{scrubber}<span class="ix-time"></span></div>'
     )
 
 
@@ -1541,18 +1621,18 @@ def plot_html(drawing: StaticDrawing) -> str:
     screen readers: what the drawing shows at the play bar's time.
     """
     return '\n'.join([
-        f'<div class="ix-plot" {EXCLUDE} style="aspect-ratio: 1 / {DRAWING.aspect}">'
-        f'{drawing.svg}</div>',
+        f'<div class="ix-player" {EXCLUDE}>',
+        f'<div class="ix-plot" style="aspect-ratio: 1 / {DRAWING.aspect}">{drawing.svg}</div>',
+        playbar_html(),
+        '</div>',
         f'<p class="ix-now ix-sr" id="motion-lab-now" {LIVE}></p>',
         f'<p class="ix-plotnote" {EXCLUDE}>'
         f'<span class="ix-static-only">{drawing.grid_note}</span> '
         f'<span class="ix-static-only">{drawing.example_note}</span> '
-        f'<span class="ix-static-only">{drawing.time_note}</span>'
-        f'<span class="ix-gridnote" {LIVE}></span><span class="ix-time" {LIVE}></span></p>',
-        f'<p class="ix-readings" {LIVE}><b></b><span></span><span></span></p>',
-        f'<div class="ix-playbar" {LIVE}><button type="button"'
-        ' class="ix-play">Play</button><input type="range" class="ix-scrub" min="0"'
-        f' max="{DRAWING.intervals}" value="0" aria-label="Time in the drive"></div>',
+        f'<span class="ix-static-only">{drawing.time_note}</span></p>',
+        f'<div class="ix-measurements" {LIVE}>'
+        '<p class="ix-readings"><b></b><span></span><span></span></p>'
+        '<span class="ix-gridnote"></span></div>',
     ])
 
 
@@ -1591,14 +1671,18 @@ def slider_html(slider: Slider) -> str:
     """Return one labelled slider with its value and help text."""
     default = getattr(DEFAULT_SETTINGS, slider.setting)
     values = {'lowest': slider.lowest, 'highest': slider.highest, 'default': default}
-    # The short help repeats the help text: screen readers hear the help text only
-    return (
-        f'<div class="ix-control"><label for="{slider.element_id}">{slider.label}</label><output'
-        f' for="{slider.element_id}" aria-hidden="true"></output>'
+    origin = 100 * (default - slider.lowest) / (slider.highest - slider.lowest)
+    control = range_html(
         f'<input type="range" id="{slider.element_id}"'
         f' data-setting="{slider.setting.value}" data-unit="{slider.unit}" min="{slider.lowest}"'
         f' max="{slider.highest}"'
-        f' step="{slider.step}" value="{default}" aria-describedby="{slider.element_id}-help">'
+        f' step="{slider.step}" value="{default}" aria-describedby="{slider.element_id}-help">',
+        origin,
+    )
+    # The short help repeats the help text: screen readers hear the help text only
+    return (
+        f'<div class="ix-control"><label for="{slider.element_id}">{slider.label}</label><output'
+        f' for="{slider.element_id}" aria-hidden="true"></output>{control}'
         f'<small id="{slider.element_id}-help">{slider.help_text.format(**values)}</small>'
         f'<small class="ix-key" aria-hidden="true">{slider.short_help_html.format(**values)}'
         '</small></div>'
@@ -1606,21 +1690,18 @@ def slider_html(slider: Slider) -> str:
 
 
 def settings_html() -> str:
-    """Return the closed block with the robot's choice and the sliders."""
-    robots = ''.join(
-        f'<option value="{key}">{robot.name}</option>' for key, robot in ROBOTS.items()
-    )
+    """Return the folded settings with two groups of sliders and a common reset."""
     return '\n'.join([
         f'<details class="ix-settings" {LIVE}><summary>Change the values'
-        ' yourself</summary>',
+        f' yourself{icon_svg(Icon.DISCLOSE)}</summary>',
         '<div class="ix-controls">',
-        '<div class="ix-control ix-choice"><label for="motion-lab-robot">Robot</label><select'
-        f' id="motion-lab-robot" class="ix-robot-select">{robots}</select></div>',
-        '<p class="ix-group">The controller\'s configuration</p>',
+        '<div class="ix-settings-group"><p class="ix-group">The controller\'s configuration</p>',
         *(slider_html(slider) for slider in CONFIGURATION_SLIDERS),
-        '<p class="ix-group">What if</p>',
+        '</div><div class="ix-settings-group"><p class="ix-group">What if</p>',
         *(slider_html(slider) for slider in WHAT_IF_SLIDERS),
-        '<div><button type="button" class="ix-reset">Reset to the robot\'s values</button>'
+        '</div>',
+        f'<div class="ix-actions"><button type="button" class="ix-reset">{icon_svg(Icon.RESET)}'
+        "Reset to the robot's values</button>"
         " <small>Double-click or double-tap a slider to reset only that value to the robot's"
         ' setting.</small></div>',
         '<p class="ix-changes" hidden></p>',

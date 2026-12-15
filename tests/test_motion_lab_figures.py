@@ -16,7 +16,10 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
+sys.path.insert(0, str(ROOT / 'tests'))
 
+from figure_styles import elements_in  # noqa: E402
+from figure_styles import elements_with_class  # noqa: E402
 import motion_lab_figures as figures  # noqa: E402
 
 # The model's results are exact up to floating-point rounding
@@ -784,6 +787,39 @@ class TestInclude(unittest.TestCase):
                     self.assertAlmostEqual(row['expected'], check.expected, places=PLACES)
                     self.assertEqual(row['tolerance'], check.tolerance)
                     self.assertEqual(row['unit'], check.unit)
+
+    def test_the_switches_select_the_opening_robot_and_drive(self) -> None:
+        buttons = [element.attributes for element in elements_in(self.include)
+                   if element.name == 'button']
+        expected = {
+            'data-robot-key': {'remo': 'true', 'diffbot': 'false'},
+            'data-command': {'forward': 'true', 'turn': 'false', 'arc': 'false'},
+        }
+        for key, choices in expected.items():
+            self.assertEqual({button[key]: button['aria-pressed'] for button in buttons
+                              if key in button}, choices)
+
+    def test_control_icons_are_inline_paths_hidden_from_screen_readers(self) -> None:
+        icons = elements_with_class(self.include, 'svg', 'ix-icon')
+        self.assertTrue(icons)
+        for icon in icons:
+            self.assertEqual(icon.attributes['aria-hidden'], 'true')
+            self.assertEqual(icon.attributes['focusable'], 'false')
+        paths = [element.attributes['d'] for element in elements_in(self.include)
+                 if element.name == 'path' and 'ix-icon' in element.enclosing[-1].classes]
+        self.assertEqual(len(paths), len(icons))
+        self.assertTrue(all(paths))
+
+    def test_the_ticks_mark_the_robots_values_within_each_range(self) -> None:
+        # Radius and separation span 80 to 120 %. Wheel speed spans 70 to 110 %.
+        # Offset and contact both start at zero.
+        rails = elements_with_class(self.include, 'span', 'ix-rail')
+        self.assertEqual([rail.attributes.get('style') for rail in rails], [
+            None, '--ix-origin:50%', '--ix-origin:50%', '--ix-origin:0%', '--ix-origin:0%',
+            '--ix-origin:75%',
+        ])
+        self.assertEqual(len(elements_with_class(self.include, 'span', 'ix-tick')),
+                         len(figures.Settings._fields))
 
     def test_each_preset_carries_one_value_per_slider(self) -> None:
         sliders = figures.CONFIGURATION_SLIDERS + figures.WHAT_IF_SLIDERS

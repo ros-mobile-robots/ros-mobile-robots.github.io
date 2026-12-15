@@ -280,7 +280,7 @@ function bindEnlargedView(root) {
     dialog.append(root);
     root.classList.add('ix-wide');
     document.documentElement.classList.add('ix-wide-open');
-    enlarge.textContent = 'Back to the page';
+    enlarge.querySelector('span').textContent = 'Back to the page';
     dialog.showModal();
     enlarge.focus();
   }
@@ -298,7 +298,7 @@ function bindEnlargedView(root) {
     settings.open = settingsWereOpen;
     root.classList.remove('ix-wide');
     document.documentElement.classList.remove('ix-wide-open');
-    enlarge.textContent = 'Enlarge';
+    enlarge.querySelector('span').textContent = 'Enlarge';
     restoreFocus(focused);
   }
 
@@ -368,6 +368,12 @@ function computeDrive(inputs, kind, data) {
 
 // --- Display one drive and its current sample ------------------------------------------------
 
+function renderRange(input) {
+  const position = (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min));
+  const slider = input.closest('.ix-slider');
+  slider.style.setProperty('--ix-position', `${position * 100}%`);
+}
+
 function createDisplay(root, data) {
   const find = (selector) => root.querySelector(selector);
   const findAll = (selector) => [...root.querySelectorAll(selector)];
@@ -397,7 +403,7 @@ function createDisplay(root, data) {
       : formatDecimal(motionQuantityValue(quantity, motion[view]));
     const elapsed = sample.t.toFixed(2), duration = drive.inputs.command.duration.toFixed(2);
     renderReadings(formatSampleValue);
-    renderTime(elapsed, duration, atEnd);
+    renderTime(elapsed, duration);
     find('.ix-now').textContent = describeSample(motion, formatSampleValue, `At ${elapsed} s of ${duration} s, `);
   }
 
@@ -411,10 +417,12 @@ function createDisplay(root, data) {
     trueValue.textContent = ` · True pose ${formatSampleValue('model', quantity)} ${unit}`;
   }
 
-  function renderTime(elapsed, duration, atEnd) {
-    find('.ix-time').textContent = atEnd ? `t = ${duration} s, the end` : `t = ${elapsed} s of ${duration} s`;
+  function renderTime(elapsed, duration) {
+    const scrubber = find('.ix-scrub');
+    renderRange(scrubber);
+    find('.ix-time').textContent = `${elapsed} s of ${duration} s`;
     const readings = find('.ix-readings').textContent;
-    find('.ix-scrub').setAttribute('aria-valuetext', `${elapsed} of ${duration} seconds. ${readings}`);
+    scrubber.setAttribute('aria-valuetext', `${elapsed} of ${duration} seconds. ${readings}`);
   }
 
   function describeSample({ command, odometry, model }, formatSampleValue, timePrefix) {
@@ -509,8 +517,11 @@ function createDisplay(root, data) {
   function renderSliderOutputs(inputs, sliders) {
     const sliderValueText = (name) => sliders[name].value;
     const setSliderOutput = (name, shown, spoken) => {
-      sliders[name].closest('.ix-control').querySelector('output').textContent = shown;
-      sliders[name].setAttribute('aria-valuetext', spoken);
+      const input = sliders[name], output = input.closest('.ix-control').querySelector('output');
+      renderRange(input);
+      output.textContent = shown;
+      output.classList.toggle('ix-changed', input.value !== input.defaultValue);
+      input.setAttribute('aria-valuetext', spoken);
     };
     const formatMillimetres = (metres, digits) => (metres * 1000).toFixed(digits);
     const radius = formatMillimetres(inputs.configured.radius, 1), separation = formatMillimetres(inputs.configured.separation, 1);
@@ -573,10 +584,20 @@ function bindPlayback(root, data, command, seek) {
   const last = data.drawing.intervals;
   let animationRequest = null;
 
+  function renderButton(playing) {
+    const jump = Number(scrub.value) === last ? 'Show the start' : 'Show the end';
+    const action = reduced.matches ? jump : playing ? 'Pause' : 'Play';
+    button.setAttribute('aria-label', action);
+    button.title = action;
+    button.classList.toggle('ix-playing', playing);
+    button.classList.toggle('ix-jump', reduced.matches);
+    button.querySelector('span').textContent = reduced.matches ? jump : '';
+  }
+
   function stop() {
     if (animationRequest !== null) cancelAnimationFrame(animationRequest);
     animationRequest = null;
-    button.textContent = reduced.matches ? (Number(scrub.value) === last ? 'Show the start' : 'Show the end') : 'Play';
+    renderButton(false);
   }
 
   function play() {
@@ -592,7 +613,7 @@ function bindPlayback(root, data, command, seek) {
       if (next === last) stop();
       else animationRequest = requestAnimationFrame(advance);
     }
-    button.textContent = 'Pause';
+    renderButton(true);
     animationRequest = requestAnimationFrame(advance);
   }
 
@@ -614,7 +635,8 @@ function bindPlayback(root, data, command, seek) {
 function createSession(root, data) {
   const find = (selector) => root.querySelector(selector);
   const findAll = (selector) => [...root.querySelectorAll(selector)];
-  const robot = find('.ix-robot-select'), scrub = find('.ix-scrub');
+  const robots = findAll('[data-robot-key]'), scrub = find('.ix-scrub');
+  let robotKey = data.defaultRobot;
   const previous = find('.ix-previous'), next = find('.ix-next');
   const exampleReset = find('.ix-stepper .ix-reset'), robotReset = find('.ix-settings .ix-reset');
   const disclosure = find('.ix-settings'), hint = find('.ix-hint');
@@ -630,7 +652,7 @@ function createSession(root, data) {
   let index = 0, kind, changes;
   const example = () => data.examples[index];
   const command = () => data.commands[kind];
-  const completionKey = () => `${robot.value}:${example().key}:${kind}`;
+  const completionKey = () => `${robotKey}:${example().key}:${kind}`;
   const atEnd = () => Number(scrub.value) === last;
   const driveName = () => ({ forward: 'straight drive', turn: 'turn', arc: 'arc' })[kind];
   const answered = (differences = changes) => !pending.size && !differences.length && completed.has(completionKey());
@@ -672,7 +694,7 @@ function createSession(root, data) {
 
   function renderQuestion() {
     const custom = changes.length > 0;
-    find('.ix-setup').textContent = `${custom ? 'Your values' : 'Example values'} on ${data.robots[robot.value].name}`;
+    find('.ix-setup').textContent = `${custom ? 'Your values' : 'Example values'} on ${data.robots[robotKey].name}`;
     const question = find('.ix-custom');
     question.hidden = !custom;
     question.textContent = custom ? `${comparisonText()}. How do the three views compare on this ${driveName()}?` : '';
@@ -695,8 +717,8 @@ function createSession(root, data) {
 
   function answerHtml() {
     const selector = `.ix-current .ix-answer[data-drive="${kind}"]`;
-    const source = find(`${selector}[data-robot="${robot.value}"]`) || find(selector);
-    const context = `Example ${index + 1} on ${data.robots[robot.value].name}, ${driveName()}`;
+    const source = find(`${selector}[data-robot="${robotKey}"]`) || find(selector);
+    const context = `Example ${index + 1} on ${data.robots[robotKey].name}, ${driveName()}`;
     return `<b>${context} at ${command().duration.toFixed(2)} s.</b> ${source.innerHTML}`;
   }
 
@@ -749,7 +771,7 @@ function createSession(root, data) {
     renderResets(settings);
     renderChangeList();
     renderQuestion();
-    const inputs = modelInputs(data.robots[robot.value], command(), settings);
+    const inputs = modelInputs(data.robots[robotKey], command(), settings);
     display.renderDrive(computeDrive(inputs, kind, data), sliders);
     display.renderSample(Number(scrub.value));
     updateOutcome();
@@ -777,7 +799,19 @@ function createSession(root, data) {
     openCommand(example().command);
   }
 
+  function selectRobot(key) {
+    if (robotKey === key) return;
+    robotKey = key;
+    for (const button of robots) {
+      button.setAttribute('aria-pressed', String(button.dataset.robotKey === key));
+    }
+    refreshDrive();
+  }
+
   function bindNavigation() {
+    for (const button of robots) {
+      button.addEventListener('click', () => selectRobot(button.dataset.robotKey));
+    }
     for (const button of findAll('[data-command]')) {
       button.addEventListener('click', () => {
         if (button.dataset.command !== kind) openCommand(button.dataset.command);
@@ -822,7 +856,6 @@ function createSession(root, data) {
       input.value = input.defaultValue;
       refreshDrive();
     });
-    robot.addEventListener('change', () => refreshDrive());
     for (const button of [exampleReset, robotReset]) {
       button.addEventListener('click', () => {
         if (button.getAttribute('aria-disabled') === 'true') return;
@@ -833,7 +866,6 @@ function createSession(root, data) {
   }
 
   function start() {
-    robot.value = data.defaultRobot;
     openExample(0);
     new ResizeObserver(() => display.renderSample(Number(scrub.value))).observe(find('.ix-plot'));
   }
