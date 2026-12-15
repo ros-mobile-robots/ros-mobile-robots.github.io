@@ -16,6 +16,7 @@ import time
 from typing import Any
 from typing import Iterator
 from typing import NamedTuple
+from typing import TypedDict
 import unittest
 from unittest import mock
 from urllib.parse import urlparse
@@ -53,6 +54,8 @@ WINDOWS = [
     {'width': PHONE_WIDTH, 'height': PHONE_HEIGHT},
 ]
 LARGE_WINDOW = {'width': 2000, 'height': 1050}
+THEMES = {'light': 'default', 'dark': 'slate'}
+CANVAS_EDGE = 1  # Maximum absolute x or y in normalized device coordinates.
 WHEEL_STATE = f"""() => {{
     const root = document.querySelector('{FIGURE}');
     return {{
@@ -175,6 +178,44 @@ FRAMING = """async (root, clockPaused) => {
         visual: selectedPart('visual'), collision: selectedPart('collision'),
     };
 }"""
+
+
+class CameraWindow(NamedTuple):
+    """The page and display settings for a camera check."""
+
+    page: Page
+    theme: str
+    width: int
+    enlarged: bool
+
+
+class Bounds(TypedDict):
+    """The edges and size of a browser rectangle in CSS pixels."""
+
+    left: float
+    right: float
+    top: float
+    bottom: float
+    width: float
+    height: float
+
+
+class CameraLayout(TypedDict):
+    """One measurement of the drawing, controls, help lines and projected robot."""
+
+    frame: Bounds
+    canvas: Bounds
+    views: list[Bounds]
+    turns: list[Bounds]
+    zoom: list[Bounds]
+    toggle: Bounds
+    lines: list[Bounds]
+    framed: bool
+    fits: bool
+    enlarged: bool
+    small: list[str]
+    blocked: list[str]
+    robot: float
 
 
 class Preset(NamedTuple):
@@ -1781,7 +1822,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 self.assert_phone_clearance(page)
 
     def assert_wheel_and_slider_visible(self, page: Page, *, enlarged: bool) -> None:
-        """Check the selected name, projected hub and full slider together on screen."""
+        """Check the selected wheel's projected bounds, hub, name and slider together."""
         figure = page.locator(FIGURE)
         if enlarged:
             figure.locator('.ix-enlarge').click()
@@ -1817,6 +1858,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(shown, {
             'wheel': LEFT_WHEEL, 'drawn': True, 'hub': True, 'label': True, 'slider': True,
         })
+        self.assertLess(figure.evaluate(FRAMING)['visual'], CANVAS_EDGE)
 
     def test_the_selected_wheel_and_slider_share_a_phone_screen_inline_and_enlarged(
         self,
@@ -2014,138 +2056,199 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.keyboard.press('Escape')
                 self.assertFalse(figure.locator('.ix-settings').evaluate('node => node.open'))
 
-    def assert_camera_targets(self, page: Page) -> None:
-        """Check target sizes, clipping and which element receives each camera press."""
-        sizes = page.locator(f'{FIGURE} .ix-stage').evaluate("""stage => {
-            const targets = stage.querySelectorAll(
-                'button, summary, .ix-layers label, .ix-wheels');
-            const camera = [...stage.querySelectorAll('.ix-camera button')];
-            const small = [...targets].filter(target => {
-                const box = target.getBoundingClientRect();
-                const isCamera = camera.includes(target) || target.matches('.ix-focus');
-                const minimum = isCamera ? 44 : 24;
-                return box.width && (box.width < minimum || box.height < minimum);
-            });
-            const blocked = camera.filter(button => {
-                const box = button.getBoundingClientRect();
-                const hit = document.elementFromPoint(
-                    box.x + box.width / 2, box.y + box.height / 2);
-                return hit !== button || button.scrollWidth > button.clientWidth ||
-                    button.scrollHeight > button.clientHeight;
-            });
-            return [...small, ...blocked].map(target => target.outerHTML);
-        }""")
-        self.assertEqual(sizes, [])
-
-    def assert_camera_layout(self, page: Page, *, wide: bool, smallest: bool) -> None:
-        """Check the rows and right edge of the frame against the actual canvas."""
-        figure = page.locator(FIGURE)
-        layout = figure.evaluate("""async root => {
+    def camera_layout(self, page: Page) -> CameraLayout:
+        """Measure the drawing and each target once after the fonts and camera settle."""
+        return page.locator(FIGURE).evaluate("""async root => {
+            const framing = """ + FRAMING + """;
             await document.fonts.ready;
             const drawing = root.querySelector('.ix-drawing');
             const dialog = root.querySelector('dialog');
             if (!dialog.open) drawing.scrollIntoView({block: 'center', behavior: 'instant'});
             await new Promise(requestAnimationFrame);
-            const box = selector => drawing.querySelector(selector).getBoundingClientRect();
-            const boxes = selector => [...drawing.querySelectorAll(selector)]
-                .map(button => button.getBoundingClientRect());
-            const frame = drawing.getBoundingClientRect(), canvas = box('.ix-canvas');
-            const inFrame = rect => rect.left >= frame.left && rect.right <= frame.right &&
-                rect.top >= frame.top && rect.bottom <= frame.bottom;
+            const {robot} = await framing(root);
+            const stage = root.querySelector('.ix-stage');
+            const targets = [...stage.querySelectorAll(
+                'button, summary, .ix-layers label, .ix-wheels')];
+            const boxes = new Map(targets.map(target => [target, target.getBoundingClientRect()]));
+            const buttons = selector => [...drawing.querySelectorAll(selector)]
+                .map(button => boxes.get(button).toJSON());
+            const cameraMinimumPx = 44, lessonMinimumPx = 24;
+            const small = targets.filter(target => {
+                const box = boxes.get(target);
+                const camera = target.matches('.ix-camera button, .ix-focus');
+                const minimum = camera ? cameraMinimumPx : lessonMinimumPx;
+                return box.width && (box.width < minimum || box.height < minimum);
+            });
+            const blocked = [...drawing.querySelectorAll('.ix-camera button')].filter(button => {
+                const box = boxes.get(button);
+                const hit = document.elementFromPoint(
+                    box.x + box.width / 2, box.y + box.height / 2);
+                return hit !== button || button.scrollWidth > button.clientWidth ||
+                    button.scrollHeight > button.clientHeight;
+            });
             const help = document.createRange();
             help.selectNodeContents(drawing.querySelector('.ix-gestures'));
-            const lines = [...help.getClientRects()];
-            const views = boxes('[data-view]'), turns = boxes('[data-turn]');
-            const zoom = boxes('.ix-zoom button'), toggle = box('.ix-enlarge');
-            const top = views[0].top;
-            const above = buttons => buttons.every(button => button.bottom <= canvas.top);
-            const row = buttons => buttons.every(button => button.top === buttons[0].top);
             const bounds = dialog.open ? dialog : document.documentElement;
             const style = getComputedStyle(drawing);
             return {
-                frame: style.backgroundColor.startsWith('rgb(') && style.boxShadow !== 'none',
-                inside: [...views, ...turns, ...zoom].every(inFrame),
-                helpInside: lines.length > 0 && lines.every(inFrame),
+                frame: drawing.getBoundingClientRect().toJSON(),
+                canvas: drawing.querySelector('.ix-canvas').getBoundingClientRect().toJSON(),
+                views: buttons('[data-view]'), turns: buttons('[data-turn]'),
+                zoom: buttons('.ix-zoom button'),
+                toggle: boxes.get(drawing.querySelector('.ix-enlarge')).toJSON(),
+                lines: [...help.getClientRects()].map(line => line.toJSON()),
+                framed: style.backgroundColor.startsWith('rgb(') && style.boxShadow !== 'none',
                 fits: bounds.scrollWidth <= bounds.clientWidth &&
                     (!dialog.open || dialog.scrollHeight <= dialog.clientHeight),
-                top: above([...views, ...turns, toggle]) && row(turns) &&
-                    toggle.top <= top + 4 && toggle.right >= frame.right - 6,
-                rows: new Set([...views, ...turns, ...zoom].map(button => button.top)).size,
-                wide: row([...views, ...turns]) && zoom.every((button, index) =>
-                    button.left >= canvas.right && button.top >= canvas.top &&
-                    button.bottom <= canvas.bottom &&
-                    (!index || button.top >= zoom[index - 1].bottom)),
-                narrow: above(zoom) && row(zoom) && turns[0].top >= views[0].bottom &&
-                    zoom[0].top >= turns[0].top,
-                height: canvas.height, width: frame.width,
+                enlarged: dialog.open, robot,
+                small: small.map(target => target.outerHTML),
+                blocked: blocked.map(button => button.outerHTML),
             };
         }""")
-        self.assertTrue(layout['frame'] and layout['inside'], layout)
-        self.assertTrue(layout['helpInside'], layout)
-        self.assertTrue(layout['fits'] and layout['top'], layout)
-        if wide:
-            self.assertTrue(layout['wide'], layout)
-        else:
-            self.assertTrue(layout['narrow'], layout)
-            self.assertEqual(layout['rows'], 3 if smallest else 2, layout)
-        if not figure.locator('dialog').is_visible():
-            border_px = 2
-            self.assertAlmostEqual(layout['height'], layout['width'] * 2 / 3 - border_px, delta=1)
-        self.assertLess(figure.evaluate(FRAMING)['robot'], 1)
-        self.assert_camera_targets(page)
 
-    def test_camera_buttons_frame_the_drawing_inline_and_enlarged_in_both_themes(self) -> None:
-        """Check the groups, mouse help, opening view and control positions in both layouts."""
+    def assert_camera_targets(self, layout: CameraLayout) -> None:
+        """Check target sizes, clipping and which element is at each frame button's center."""
+        self.assertEqual(layout['small'], [])
+        self.assertEqual(layout['blocked'], [])
+
+    def assert_inside_frame(self, box: Bounds, frame: Bounds) -> None:
+        """Check all four edges of a button or help line against the drawing."""
+        self.assertGreaterEqual(box['left'], frame['left'])
+        self.assertLessEqual(box['right'], frame['right'])
+        self.assertGreaterEqual(box['top'], frame['top'])
+        self.assertLessEqual(box['bottom'], frame['bottom'])
+
+    def assert_camera_placement(self, layout: CameraLayout, *, wide: bool, smallest: bool) -> None:
+        """Check the top rows and the position of the zoom controls beside or above the canvas."""
+        max_toggle_drop_px = 4
+        max_right_inset_px = 6
+        frame, canvas, toggle = layout['frame'], layout['canvas'], layout['toggle']
+        views, turns, zoom = layout['views'], layout['turns'], layout['zoom']
+        self.assertTrue(layout['framed'])
+        self.assertTrue(layout['fits'])
+        for button in views + turns + zoom:
+            self.assert_inside_frame(button, frame)
+        for button in [*views, *turns, toggle]:
+            self.assertLessEqual(button['bottom'], canvas['top'])
+        self.assertLessEqual(toggle['top'] - views[0]['top'], max_toggle_drop_px)
+        self.assertLessEqual(frame['right'] - toggle['right'], max_right_inset_px)
+        self.assertEqual({button['top'] for button in turns}, {turns[0]['top']})
+        if wide:
+            self.assertEqual({button['top'] for button in views}, {turns[0]['top']})
+            previous_bottom = canvas['top']
+            for button in zoom:
+                self.assertGreaterEqual(button['left'], canvas['right'])
+                self.assertGreaterEqual(button['top'], previous_bottom)
+                self.assertLessEqual(button['bottom'], canvas['bottom'])
+                previous_bottom = button['bottom']
+        else:
+            expected_rows = 3 if smallest else 2
+            self.assertGreaterEqual(turns[0]['top'], views[0]['bottom'])
+            self.assertGreaterEqual(zoom[0]['top'], turns[0]['top'])
+            self.assertEqual({button['top'] for button in zoom}, {zoom[0]['top']})
+            for button in zoom:
+                self.assertLessEqual(button['bottom'], canvas['top'])
+            rows = {button['top'] for button in views + turns + zoom}
+            self.assertEqual(len(rows), expected_rows)
+
+    def assert_camera_help_bounds(self, layout: CameraLayout) -> None:
+        """Check that the mouse instructions have lines and each line fits in the frame."""
+        self.assertTrue(layout['lines'])
+        for line in layout['lines']:
+            self.assert_inside_frame(line, layout['frame'])
+
+    def assert_opening_framing(self, layout: CameraLayout) -> None:
+        """Check the inline poster height and the whole robot's projected bounds."""
+        if not layout['enlarged']:
+            poster_aspect_ratio = 3 / 2
+            vertical_borders_px = 2
+            rounding_px = 1
+            height_px = layout['frame']['width'] / poster_aspect_ratio - vertical_borders_px
+            self.assertAlmostEqual(layout['canvas']['height'], height_px, delta=rounding_px)
+        self.assertLess(layout['robot'], CANVAS_EDGE)
+
+    def assert_camera_layout(self, page: Page, *, wide: bool, smallest: bool) -> None:
+        """Run the layout checks independently on the same measurement."""
+        layout = self.camera_layout(page)
+        with self.subTest(check='placement'):
+            self.assert_camera_placement(layout, wide=wide, smallest=smallest)
+        with self.subTest(check='help bounds'):
+            self.assert_camera_help_bounds(layout)
+        with self.subTest(check='opening framing'):
+            self.assert_opening_framing(layout)
+        with self.subTest(check='targets'):
+            self.assert_camera_targets(layout)
+
+    def test_the_camera_group_contains_the_view_turn_zoom_and_fit_buttons(self) -> None:
+        """Check the controls in the Camera and Turn the view groups in both themes."""
+        from build import VIEWS
+
+        expected_turns = 4
+        expected_zoom_buttons = 2
+        for theme, scheme in THEMES.items():
+            with self.subTest(theme=theme):
+                page = self.open_view(color_scheme=theme).page
+                page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
+                bar = page.locator(FIGURE).get_by_role('group', name='Camera', exact=True)
+                turns = bar.get_by_role('group', name='Turn the view', exact=True)
+                self.assertEqual(bar.locator('[data-view]').count(), len(VIEWS))
+                self.assertEqual(turns.locator('[data-turn]').count(), expected_turns)
+                self.assertEqual(bar.locator('[data-zoom]').count(), expected_zoom_buttons)
+                self.assertTrue(bar.get_by_role('button', name='Whole robot').is_visible())
+
+    def camera_windows(self) -> Iterator[CameraWindow]:
+        """Show each theme inline and enlarged at five widths, then in a short landscape dialog."""
         small = {'width': SMALL_PHONE_WIDTH, 'height': PHONE_HEIGHT}
-        for theme, scheme in [('light', 'default'), ('dark', 'slate')]:
+        for theme, scheme in THEMES.items():
             page = self.open_view(color_scheme=theme).page
             page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
-            figure = page.locator(FIGURE)
-            bar = figure.get_by_role('group', name='Camera', exact=True)
-            self.assertEqual(bar.locator('[data-view]').count(), 5)
-            self.assertEqual(bar.get_by_role('group', name='Turn the view')
-                             .locator('[data-turn]').count(), 4)
-            self.assertEqual(bar.locator('[data-zoom]').count(), 2)
-            self.assertTrue(bar.get_by_role('button', name='Whole robot').is_visible())
+            toggle = page.locator(f'{FIGURE} .ix-enlarge')
             for size in [*WINDOWS, small, LARGE_WINDOW]:
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
-                for enlarged in (False, True):
-                    with self.subTest(theme=theme, size=size, enlarged=enlarged):
-                        if enlarged:
-                            figure.locator('.ix-enlarge').click()
-                        self.assert_camera_layout(page, wide=size['width'] > PHONE_WIDTH,
-                                                  smallest=size == small)
-                        hint = figure.locator('.ix-view-hint').inner_text()
-                        self.assertIn('Right-drag or middle-drag to pan', hint)
-                        self.assertIn('Shift+middle-drag to turn', hint)
-                        self.assertIn('Double-click a part to zoom in', hint)
-                        self.assertIn('scroll to zoom', hint.lower())
-                        self.assertEqual('Ctrl' in hint, not enlarged)
-                    if enlarged:
-                        figure.locator('.ix-enlarge').click()
+                yield CameraWindow(page, theme, size['width'], enlarged=False)
+                toggle.click()
+                yield CameraWindow(page, theme, size['width'], enlarged=True)
+                toggle.click()
             page.set_viewport_size({'width': PHONE_HEIGHT, 'height': PHONE_WIDTH})
-            figure.locator('.ix-enlarge').click()
-            self.assert_camera_layout(page, wide=True, smallest=False)
+            toggle.click()
+            yield CameraWindow(page, theme, PHONE_HEIGHT, enlarged=True)
+
+    def test_the_mouse_help_explains_panning_turning_and_zooming_in_both_layouts(self) -> None:
+        """Check drag and double-click instructions and require Ctrl for inline zoom only."""
+        for case in self.camera_windows():
+            with self.subTest(theme=case.theme, width=case.width, enlarged=case.enlarged):
+                hint = case.page.locator(f'{FIGURE} .ix-view-hint').inner_text()
+                self.assertIn('Right-drag or middle-drag to pan', hint)
+                self.assertIn('Shift+middle-drag to turn', hint)
+                self.assertIn('Double-click a part to zoom in', hint)
+                self.assertIn('scroll to zoom', hint.lower())
+                self.assertEqual('Ctrl' in hint, not case.enlarged)
+
+    def test_camera_buttons_frame_the_drawing_inline_and_enlarged_in_both_themes(self) -> None:
+        """Check the camera frame at five window widths and in a short landscape dialog."""
+        for case in self.camera_windows():
+            with self.subTest(theme=case.theme, width=case.width, enlarged=case.enlarged):
+                self.assert_camera_layout(case.page, wide=case.width > PHONE_WIDTH,
+                                          smallest=case.width == SMALL_PHONE_WIDTH)
 
     def test_a_narrow_drawing_on_a_desktop_keeps_all_camera_buttons_above_the_canvas(
         self,
     ) -> None:
         """Narrow just the drawing and check that larger text may use another row."""
         page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT).page
+        drawing_width_px = 358
+        text_size_percent = 150
         drawing = page.locator(f'{FIGURE} .ix-drawing')
-        drawing.evaluate("node => node.style.width = '358px'")
+        drawing.evaluate(f"node => node.style.width = '{drawing_width_px}px'")
         self.assert_camera_layout(page, wide=False, smallest=False)
-        page.evaluate("document.documentElement.style.fontSize = '150%'")
-        drawing.evaluate("node => node.scrollIntoView({block: 'center', behavior: 'instant'})")
-        self.assert_camera_targets(page)
-        self.assertTrue(drawing.evaluate("""node => {
-            const canvas = node.querySelector('canvas').getBoundingClientRect();
-            return [...node.querySelectorAll('.ix-camera button')].every(button => {
-                const box = button.getBoundingClientRect();
-                return box.left >= canvas.left && box.right <= canvas.right &&
-                    box.bottom <= canvas.top;
-            });
-        }"""))
+        page.evaluate(f"document.documentElement.style.fontSize = '{text_size_percent}%'")
+        layout = self.camera_layout(page)
+        self.assert_camera_targets(layout)
+        canvas = layout['canvas']
+        for button in [*layout['views'], *layout['turns'], *layout['zoom'], layout['toggle']]:
+            self.assertGreaterEqual(button['left'], canvas['left'])
+            self.assertLessEqual(button['right'], canvas['right'])
+            self.assertLessEqual(button['bottom'], canvas['top'])
 
     def test_tabbing_back_from_the_canvas_outlines_each_camera_button_in_order(self) -> None:
         """Check focus and the ring on Close or Enlarge, zoom, arrows and named views."""
@@ -2176,7 +2279,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
                               reduced_motion='reduce').page
         figure = page.locator(FIGURE)
         figure.locator('[data-step="frames"]').click()
-        figure.locator('.ix-wheels').fill('90')
+        quarter_turn_degrees = 90
+        figure.locator('.ix-wheels').fill(str(quarter_turn_degrees))
         events = figure.locator('.ix-canvas').evaluate_handle("""canvas => {
             const received = [];
             for (const type of ['pointerdown', 'pointerup', 'click']) {
@@ -2191,7 +2295,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 start = figure.evaluate(FRAMING)
                 self.assert_preset(page, FRAMES)
                 wheels = page.evaluate(WHEELS)
-                self.assertEqual(wheels['slider'], '90')
+                self.assertEqual(wheels['slider'], str(quarter_turn_degrees))
                 figure.locator('[data-view="side"]').click()
                 side = figure.evaluate(FRAMING)
                 self.assertNotEqual(side['direction'], start['direction'])
@@ -2200,7 +2304,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 figure.locator('.ix-whole').click()
                 whole = figure.evaluate(FRAMING)
                 self.assert_vector(whole['direction'], side['direction'])
-                self.assertLess(whole['robot'], 1)
+                self.assertLess(whole['robot'], CANVAS_EDGE)
                 self.assert_preset(page, FRAMES)
                 self.assertEqual(page.evaluate(WHEELS), wheels)
                 figure.locator('[data-view="3d"]').click()
@@ -2211,6 +2315,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
     def test_each_named_view_or_fit_updates_the_camera_status_once(self) -> None:
         """Count live region changes through each camera move, including a keyboard fit."""
+        from build import VIEWS
+
         page = self.open_timed_view()
         figure = page.locator(FIGURE)
         figure.locator(f'[data-link="{LEFT_WHEEL}"]').click()
@@ -2222,15 +2328,18 @@ class TestUrdfExplorerPage(unittest.TestCase):
             observer.observe(region, {childList: true, subtree: true, characterData: true});
             return log;
         }""")
-        for button in ('Top', 'Whole robot', 'Zoom to link'):
-            figure.get_by_role('button', name=button, exact=True).click()
-            page.clock.run_for(AFTER_MOVE_MS)
+        whole_robot = 'Fitting the whole robot.'
+        commands = {view.label: f'{view.label} view.' for view in [*VIEWS[1:], VIEWS[0]]}
+        commands['Whole robot'] = whole_robot
+        commands['Zoom to link'] = f'Zoom to {LEFT_WHEEL}.'
+        for button, expected in commands.items():
+            with self.subTest(button=button):
+                figure.get_by_role('button', name=button, exact=True).click()
+                page.clock.run_for(AFTER_MOVE_MS)
+                self.assertEqual(messages.evaluate('log => log.splice(0)'), [expected])
         figure.locator('.ix-canvas').press('0')
         page.clock.run_for(AFTER_MOVE_MS)
-        self.assertEqual(messages.json_value(), [
-            'Top view.', 'Fitting the whole robot.', f'Zoom to {LEFT_WHEEL}.',
-            'Fitting the whole robot.',
-        ])
+        self.assertEqual(messages.json_value(), [whole_robot])
 
     def test_page_shortcuts_leave_the_dialog_url_and_focus_unchanged(self) -> None:
         """Try the theme's navigation and search keys, then use search inline."""

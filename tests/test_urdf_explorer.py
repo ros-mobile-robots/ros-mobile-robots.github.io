@@ -727,7 +727,7 @@ class TestInclude(unittest.TestCase):
         )
 
     def test_one_set_of_camera_buttons_precedes_the_canvas_and_starts_hidden(self) -> None:
-        """Check the live group, spoken names and tab order in the generated include."""
+        """Check the live group, ARIA labels and tab order in the generated include."""
         elements = elements_in(build.INCLUDE.read_text(encoding='utf-8'))
         camera, = [item for item in elements if item.attributes.get('class') == 'ix-camera']
         self.assertIn('hidden', camera.attributes)
@@ -738,13 +738,17 @@ class TestInclude(unittest.TestCase):
                   if item.attributes.get('role') == 'group']
         self.assertEqual(groups, ['Camera', 'Turn the view'])
         buttons = [item for item in controls if item.name == 'button']
-        self.assertEqual(len(buttons), 13)
-        spoken = [item.attributes['aria-label'] for item in buttons
+        expected_labels = [
+            'Turn left', 'Tilt up', 'Tilt down', 'Turn right', 'Zoom in', 'Zoom out',
+        ]
+        final_classes = ['ix-whole', 'ix-enlarge']
+        expected_count = len(build.VIEWS) + len(expected_labels) + len(final_classes)
+        self.assertEqual(len(buttons), expected_count)
+        labels = [item.attributes['aria-label'] for item in buttons
                   if 'aria-label' in item.attributes]
-        self.assertEqual(spoken, ['Turn left', 'Tilt up', 'Tilt down', 'Turn right',
-                                  'Zoom in', 'Zoom out'])
-        self.assertEqual(buttons[-2].attributes['class'], 'ix-whole')
-        self.assertEqual(buttons[-1].attributes['class'], 'ix-enlarge')
+        self.assertEqual(labels, expected_labels)
+        final_buttons = buttons[-len(final_classes):]
+        self.assertEqual([item.attributes['class'] for item in final_buttons], final_classes)
         render, = [item for item in elements if item.attributes.get('class') == 'ix-render']
         self.assertLess(elements.index(buttons[-1]), elements.index(render))
 
