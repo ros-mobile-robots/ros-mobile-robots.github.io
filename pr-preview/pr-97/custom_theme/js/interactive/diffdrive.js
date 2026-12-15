@@ -3,14 +3,12 @@
 // scripts/figures/motion_lab_figures.py has the same model in Python, for the static version and
 // the examples' answers. The browser tests compare the page's numbers with the script's.
 //
-// Symbols: v (m/s) and w (rad/s) are the robot's linear and angular velocity, r the wheel radius
-// (m), L the wheel separation (m, between the wheels' center planes). The wheels' angular
-// velocities are in rad/s.
+// Linear velocity is in m/s, angular velocity and wheel speeds in rad/s, time in s and distances in m.
 //
 // The model's two limits come with the include's data (modelLimits), from the script's constants,
 // so both languages compute with the same values:
 // - straightAngularVelocity (rad/s): approximate the path as straight near zero angular
-//   velocity. This also avoids dividing by zero in the circle radius v / w.
+//   velocity. This also avoids dividing by zero in the circle radius.
 // - roundingAllowance: a value on a tolerance's boundary can miss it by floating-point rounding,
 //   as 1.5 - 1.2 gives 0.30000000000000004. This small allowance keeps such a value inside its
 //   range. It is a choice of the figures only. The ROS test compares without it.
@@ -24,24 +22,29 @@ export function wrap(angle) {
  * The wheel speeds that diff_drive_controller commands for a velocity command, with the
  * wheel radius and separation of its configuration (geometry.yaml).
  */
-export function wheelSpeedsForCommand(v, w, radius, separation) {
-  return { left: (v - w * separation / 2) / radius, right: (v + w * separation / 2) / radius };
+export function wheelSpeedsForCommand(linearVelocity, angularVelocity, radius, separation) {
+  return {
+    left: (linearVelocity - angularVelocity * separation / 2) / radius,
+    right: (linearVelocity + angularVelocity * separation / 2) / radius,
+  };
 }
 
 /** The robot's velocity that follows from two wheel speeds, for a wheel radius and separation. */
 export function velocityFromWheelSpeeds(left, right, radius, separation) {
-  return { v: radius * (right + left) / 2, w: radius * (right - left) / separation };
+  return {
+    linearVelocity: radius * (right + left) / 2,
+    angularVelocity: radius * (right - left) / separation,
+  };
 }
 
 /**
- * The pose after driving with a constant velocity for the time t, starting at x = 0, y = 0 with
- * the heading 0. With |w| below straightAngularVelocity the robot drives straight. Otherwise it
- * drives on a circle of radius v / w. The heading isn't wrapped, so a path can be drawn through
- * more than half a turn.
+ * The pose after driving with a constant velocity for the given time, starting at x = 0, y = 0 with
+ * the heading 0. Below the angular speed limit the robot drives straight. Otherwise it drives
+ * on a circle. The heading isn't wrapped, so a path can be drawn through more than half a turn.
  */
-export function poseAfter(v, w, t, straightAngularVelocity) {
-  if (Math.abs(w) < straightAngularVelocity) return { x: v * t, y: 0, theta: 0 };
-  const theta = w * t, circleRadius = v / w;
+export function poseAfter(linearVelocity, angularVelocity, time, straightAngularVelocity) {
+  if (Math.abs(angularVelocity) < straightAngularVelocity) return { x: linearVelocity * time, y: 0, theta: 0 };
+  const theta = angularVelocity * time, circleRadius = linearVelocity / angularVelocity;
   return { x: circleRadius * Math.sin(theta), y: circleRadius * (1 - Math.cos(theta)), theta };
 }
 
@@ -56,7 +59,7 @@ export function relativeMotion(start, end) {
 }
 
 /**
- * One drive, seen three ways. The command (v, w) is held for the whole drive.
+ * One drive, seen three ways. The velocity command is held for the whole drive.
  *
  * - command: the pose that the command alone gives.
  * - odometry: the wheels turn at `tracking` times their commanded speeds, and the controller
@@ -67,16 +70,17 @@ export function relativeMotion(start, end) {
  *
  * straightAngularVelocity is the model's limit below which a drive counts as straight.
  *
- * Returns the reached wheel speeds, the three velocities and posesAt(t), the poses at a time.
+ * Returns the reached wheel speeds, the three velocities and posesAt(time), the poses at a time.
  */
-export function computeDriveViews({ v, w, radius, separation, configuredRadius, configuredSeparation,
-  contactSeparation = separation, frameOffset = 0, tracking = 1, straightAngularVelocity }) {
-  const commanded = wheelSpeedsForCommand(v, w, configuredRadius, configuredSeparation);
+export function computeDriveViews({ linearVelocity, angularVelocity, radius, separation,
+  configuredRadius, configuredSeparation, contactSeparation = separation, frameOffset = 0,
+  tracking = 1, straightAngularVelocity }) {
+  const commanded = wheelSpeedsForCommand(linearVelocity, angularVelocity, configuredRadius, configuredSeparation);
   const left = tracking * commanded.left, right = tracking * commanded.right;
   const odometry = velocityFromWheelSpeeds(left, right, configuredRadius, configuredSeparation);
   const model = velocityFromWheelSpeeds(left, right, radius, contactSeparation);
-  const posesAt = (t) => {
-    const axle = poseAfter(model.v, model.w, t, straightAngularVelocity);
+  const posesAt = (time) => {
+    const axle = poseAfter(model.linearVelocity, model.angularVelocity, time, straightAngularVelocity);
     axle.x += frameOffset;  // The reported frame starts at 0, 0, so the axle starts ahead of it
     const frame = {
       x: axle.x - frameOffset * Math.cos(axle.theta),
@@ -84,14 +88,15 @@ export function computeDriveViews({ v, w, radius, separation, configuredRadius, 
       theta: axle.theta,
     };
     return {
-      t,
-      command: poseAfter(v, w, t, straightAngularVelocity),
-      odometry: poseAfter(odometry.v, odometry.w, t, straightAngularVelocity),
+      time,
+      command: poseAfter(linearVelocity, angularVelocity, time, straightAngularVelocity),
+      odometry: poseAfter(odometry.linearVelocity, odometry.angularVelocity, time, straightAngularVelocity),
       axle,
       frame,
     };
   };
-  return { reachedWheelSpeeds: { left, right }, velocities: { command: { v, w }, odometry, model }, posesAt };
+  const velocities = { command: { linearVelocity, angularVelocity }, odometry, model };
+  return { reachedWheelSpeeds: { left, right }, velocities, posesAt };
 }
 
 /**
