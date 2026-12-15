@@ -203,7 +203,7 @@ function drawSample(svg, grid, scale, drive, shownIndex, sizes) {
  * belongs to these sliders, so each figure has its own.
  */
 function bindSliderResets(inputs, resetSlider) {
-  let press = null, lastTap = null, lastTouchResetTime = -Infinity;
+  let press = null, lastTap = null;
   const isPrimaryTouch = (event) => event.pointerType === 'touch' && event.isPrimary;
 
   /** The tap that a release on a slider completes, or null if the press was no tap. */
@@ -231,11 +231,13 @@ function bindSliderResets(inputs, resetSlider) {
   }, true);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancelTap(); });
   for (const input of inputs) {
-    // A browser that sends a double click after a double tap too resets the slider once
+    // Ignore only a duplicate double click on this slider after a double tap.
+    let lastTouchResetTime = -Infinity;
     input.addEventListener('dblclick', (event) => {
       if (event.timeStamp - lastTouchResetTime > DOUBLE_TAP_MS) resetSlider(input);
     });
     input.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' || event.pointerType === 'pen') lastTouchResetTime = -Infinity;
       press = isPrimaryTouch(event)
         ? { input, id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, moved: false } : null;
       if (!press) lastTap = null;
@@ -652,13 +654,15 @@ function createSession(root, data) {
   const display = createDisplay(root, data);
   const completed = new Set();
   const ranges = [scrub, ...Object.values(sliders)].map(input => ({
-    input, presses: new Set(), committed: input.value, preview: null,
+    input, presses: new Map(), trackPress: null, committed: input.value, preview: null,
   }));
   const rangeFor = input => ranges.find(range => range.input === input);
   const pressedRange = pointerId => ranges.find(range => range.presses.has(pointerId));
   const hasPreview = () => ranges.some(range => range.preview);
   const last = data.drawing.intervals;
   let index = 0, kind, changes, shownAnswerKey;
+  // Restoring an uncertain edit at the end shows the numbers without earning an answer.
+  let discardedFinish = false;
   const example = () => data.examples[index];
   const command = () => data.commands[kind];
   const completionKey = () => `${robotKey}:${example().key}:${kind}`;
@@ -668,11 +672,18 @@ function createSession(root, data) {
   const answered = (differences = changes) => matchesExample(differences) && completed.has(completionKey());
   const stop = bindPlayback(root, data, command, seek);
 
+  function clearPreview(range) {
+    range.preview = null;
+    range.trackPress = null;
+    for (const press of range.presses.values()) press.moved = false;
+  }
+
   function commitSetting(input, value) {
     const range = rangeFor(input);
     if (value !== undefined) input.value = value;
     range.committed = input.value;
-    range.preview = null;
+    clearPreview(range);
+    discardedFinish = false;
   }
 
   function applySettings(settings) {
@@ -732,7 +743,7 @@ function createSession(root, data) {
   }
 
   function recordCompletion() {
-    if (matchesExample() && atEnd()) completed.add(completionKey());
+    if (!discardedFinish && matchesExample() && atEnd()) completed.add(completionKey());
   }
 
   function answerHtml() {
@@ -744,7 +755,7 @@ function createSession(root, data) {
 
   function renderOutcome(show, waiting) {
     const heldAtEnd = waiting && atEnd();
-    const results = show || heldAtEnd || (changes.length > 0 && atEnd());
+    const results = show || atEnd();
     const answer = find('.ix-shown-answer');
     shownAnswerKey = show ? completionKey() : null;
     answer.hidden = !show;
@@ -786,6 +797,7 @@ function createSession(root, data) {
   }
 
   function seek(sample) {
+    discardedFinish = false;
     scrub.value = sample;
     display.renderSample(sample);
     if (sample === last || hasPreview() || (!shownAnswerKey && !find('.ix-summary').hidden)) updateOutcome();
@@ -803,6 +815,7 @@ function createSession(root, data) {
   }
 
   function openCommand(selected) {
+    discardedFinish = false;
     kind = selected;
     for (const button of findAll('[data-command]')) {
       button.setAttribute('aria-pressed', String(button.dataset.command === kind));
@@ -826,6 +839,7 @@ function createSession(root, data) {
 
   function selectRobot(key) {
     if (robotKey === key) return;
+    discardedFinish = false;
     robotKey = key;
     for (const button of robots) {
       button.setAttribute('aria-pressed', String(button.dataset.robotKey === key));
@@ -852,35 +866,69 @@ function createSession(root, data) {
     });
   }
 
+  // Range input has no pointer ID. Use the sole mover, or a fresh press elsewhere on the track.
+  function startPreview(range) {
+    const held = [...range.presses.keys()];
+    if (held.length < 2) return { owner: held[0] ?? null };
+    const movers = held.filter(id => range.presses.get(id).moved);
+    if (movers.length === 1) return { owner: movers[0] };
+    if (!movers.length && range.trackPress !== null) return { owner: range.trackPress };
+    return { candidates: new Set(movers.length ? movers : held) };
+  }
+
   function previewSetting(range) {
-    // Input events carry no pointer ID. The oldest press still down owns a fresh preview.
-    const [owner = null] = range.presses;
-    range.preview ??= { owner };
+    range.preview ??= startPreview(range);
     refreshDrive();
   }
 
+  /** End one press and report whether the drive needs recalculating after a rollback. */
   function endPress(range, pointerId, cancelled) {
     range.presses.delete(pointerId);
-    if (range.preview?.owner !== pointerId) return;
-    if (cancelled) range.input.value = range.committed;
-    // A different value still needs change, even if the pointer ID is reused.
-    if (range.input.value === range.committed) range.preview = null;
-    else range.preview.owner = null;
+    if (range.trackPress === pointerId) range.trackPress = null;
+    const preview = range.preview;
+    if (!preview) return false;
+    const changed = range.input.value !== range.committed;
+    if (preview.candidates) {
+      // Without a clear owner, discard an uncommitted edit when the last candidate ends.
+      preview.candidates.delete(pointerId);
+      if (preview.candidates.size) return false;
+      discardedFinish = atEnd();
+    } else {
+      if (preview.owner !== pointerId) return false;
+      // A different value still needs change, even if the pointer ID is reused.
+      if (!cancelled && changed) {
+        preview.owner = null;
+        return false;
+      }
+    }
+    if (changed) range.input.value = range.committed;
+    clearPreview(range);
+    return changed;
   }
 
   function startPress(event) {
     const previous = pressedRange(event.pointerId);
     if (previous) endPress(previous, event.pointerId, true);
-    rangeFor(event.target)?.presses.add(event.pointerId);
+    const range = rangeFor(event.target);
+    if (range) {
+      const samePosition = [...range.presses.values()].some(press => press.x === event.clientX);
+      range.trackPress = samePosition ? null : event.pointerId;
+      range.presses.set(event.pointerId, { x: event.clientX, moved: false });
+    }
     if (previous) refreshDrive();
+  }
+
+  function movePress(event) {
+    const press = pressedRange(event.pointerId)?.presses.get(event.pointerId);
+    if (!press || press.x === event.clientX) return;
+    press.x = event.clientX;
+    press.moved = true;
   }
 
   function finishPress(event) {
     const range = pressedRange(event.pointerId);
     if (!range) return;
-    const cancelled = event.type === 'pointercancel';
-    endPress(range, event.pointerId, cancelled);
-    if (cancelled) refreshDrive();
+    if (endPress(range, event.pointerId, event.type === 'pointercancel')) refreshDrive();
     else updateOutcome();
   }
 
@@ -889,13 +937,14 @@ function createSession(root, data) {
     stop();
     if (!ranges.some(range => range.presses.size)) return;
     for (const range of ranges) {
-      for (const pointerId of range.presses) endPress(range, pointerId, true);
+      for (const pointerId of range.presses.keys()) endPress(range, pointerId, true);
     }
     refreshDrive();
   }
 
   function bindRangePointers() {
     document.addEventListener('pointerdown', startPress);
+    document.addEventListener('pointermove', movePress);
     // A drag can finish outside the input. Let the input's tap handler run first.
     document.addEventListener('pointerup', finishPress);
     document.addEventListener('pointercancel', finishPress);
@@ -913,6 +962,7 @@ function createSession(root, data) {
       const range = rangeFor(input);
       input.addEventListener('input', () => previewSetting(range));
       input.addEventListener('change', () => {
+        if (!range.preview && input.value === range.committed) return;
         commitSetting(input);
         refreshDrive();
       });

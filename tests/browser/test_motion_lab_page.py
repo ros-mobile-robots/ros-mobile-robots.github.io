@@ -1687,6 +1687,40 @@ class TestValues(MotionLabPageCase):
         self.assertNotEqual(first, str(default))
         self.assertEqual(shown_settings(page), expected)
 
+    def test_a_double_tap_filters_only_a_duplicate_double_click_on_that_slider(self) -> None:
+        separation = slider_for('separation_percent')
+        defaults = figures.DEFAULT_SETTINGS
+        for device in ('mouse', 'pen'):
+            with self.subTest(device=device):
+                page = self.editable_page()
+                set_all_sliders(page, OTHER_SETTINGS)
+                # Create the events together so the duplicate falls inside the tap interval.
+                values = page.locator(RADIUS_INPUT).evaluate("""(radius, args) => {
+                    const separation = document.getElementById(args.other);
+                    const press = pointerType => ['pointerdown', 'pointerup'].map(type =>
+                        new PointerEvent(type, {bubbles: true, isPrimary: true, pointerType}));
+                    const tap = press('touch'), click = press(args.device);
+                    const dblclick = new MouseEvent('dblclick', {bubbles: true});
+                    const send = event => radius.dispatchEvent(event);
+                    tap.forEach(send);
+                    tap.forEach(send);
+                    const reset = radius.value;
+                    radius.value = args.custom;
+                    send(new Event('change'));
+                    separation.dispatchEvent(dblclick);
+                    send(dblclick);
+                    const afterDuplicate = radius.value;
+                    click.forEach(send);
+                    click.forEach(send);
+                    send(dblclick);
+                    return {reset, afterDuplicate};
+                }""", {'other': separation.element_id, 'custom': CUSTOM_RADIUS, 'device': device})
+                self.assertEqual(values['reset'], str(defaults.radius_percent))
+                self.assertEqual(values['afterDuplicate'], str(CUSTOM_RADIUS))
+                self.assertEqual(shown_settings(page), OTHER_SETTINGS._replace(
+                    radius_percent=defaults.radius_percent,
+                    separation_percent=defaults.separation_percent))
+
     def test_a_long_hold_then_a_tap_resets_no_slider(self) -> None:
         page = self.editable_page(**PHONE)
         set_slider(page, RADIUS, RADIUS.lowest)
@@ -2693,6 +2727,77 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                     self.assertIn('Example 2 on Remo, turn at 3.00 s.', live_region_text(page))
                 set_scrubber_step(page, MIDDLE_SAMPLE)
                 self.assertEqual(page.is_visible(ANSWER), answered)
+
+    def preview_after_two_presses(self, page: Page, *movers: Dict[str, Any]) -> Locator:
+        """Preview a drag or, without movement, a second press farther along the track."""
+        radius = page.locator(RADIUS_INPUT)
+        observe_messages(page)
+        radius.dispatch_event('pointerdown', {**FIRST_TOUCH, 'clientX': RIGHT_PX})
+        second_position = RIGHT_PX if movers else MIDDLE_PX
+        radius.dispatch_event('pointerdown', {**SECOND_TOUCH, 'clientX': second_position})
+        for touch in movers:
+            radius.dispatch_event('pointermove', {**touch, 'clientX': MIDDLE_PX})
+        preview_radius(radius, CUSTOM_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        return radius
+
+    def test_cancelling_the_stationary_touch_keeps_the_drag_pending_until_change(self) -> None:
+        for mover in (FIRST_TOUCH, SECOND_TOUCH):
+            stationary = SECOND_TOUCH if mover == FIRST_TOUCH else FIRST_TOUCH
+            with self.subTest(mover=mover):
+                page = self.editable_page()
+                radius = self.preview_after_two_presses(page, mover)
+                radius.dispatch_event('pointercancel', stationary)
+                self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+                self.assertEqual(page.evaluate('window.messages'), [])
+                radius.dispatch_event('pointerup', mover)
+                self.assertFalse(page.is_visible(ANSWER))
+                self.assertEqual(page.evaluate('window.messages'), [])
+                radius.dispatch_event('change')
+                self.assertIn('0.571 m', live_region_text(page))
+                self.assert_one_result(page, answered=False)
+                set_scrubber_step(page, MIDDLE_SAMPLE)
+                set_slider(page, RADIUS, PRESET_RADIUS)
+                self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
+                self.assertFalse(page.is_visible(ANSWER))
+
+    def test_cancelling_the_editing_touch_restores_the_radius_in_either_end_order(self) -> None:
+        for mover in (FIRST_TOUCH, SECOND_TOUCH, None):
+            editor = mover or SECOND_TOUCH
+            stationary = SECOND_TOUCH if editor == FIRST_TOUCH else FIRST_TOUCH
+            for cancel_first in (True, False):
+                with self.subTest(mover=mover, cancel_first=cancel_first):
+                    page = self.editable_page()
+                    movers = [mover] if mover else []
+                    radius = self.preview_after_two_presses(page, *movers)
+                    if not cancel_first:
+                        radius.dispatch_event('pointerup', stationary)
+                        self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+                    self.assertEqual(page.evaluate('window.messages'), [])
+                    radius.dispatch_event('pointercancel', editor)
+                    self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
+                    if cancel_first:
+                        self.assertEqual(page.evaluate('window.messages'), [])
+                        radius.dispatch_event('pointerup', stationary)
+                    self.assertIn('0.545 m', live_region_text(page))
+                    self.assert_one_result(page, answered=True)
+                    set_scrubber_step(page, MIDDLE_SAMPLE)
+                    self.assertTrue(page.is_visible(ANSWER))
+
+    def test_an_uncommitted_drag_with_two_movers_saves_no_answer(self) -> None:
+        page = self.editable_page()
+        radius = self.preview_after_two_presses(page, FIRST_TOUCH, SECOND_TOUCH)
+        radius.dispatch_event('pointerup', FIRST_TOUCH)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        radius.dispatch_event('pointercancel', SECOND_TOUCH)
+        self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
+        self.assertIn('0.545 m', live_region_text(page))
+        self.assert_one_result(page, answered=False)
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
+        self.assertFalse(page.is_visible(ANSWER))
+        set_scrubber_step(page, LAST_SAMPLE)
+        self.assertTrue(page.is_visible(ANSWER))
 
     def test_the_remaining_touch_can_cancel_or_return_to_the_last_committed_value(self) -> None:
         for first_end in ('pointerup', 'pointercancel'):
