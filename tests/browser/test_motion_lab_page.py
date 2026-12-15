@@ -641,6 +641,17 @@ def set_scrubber_step(page: Page, steps: int) -> None:
     page.fill(SCRUB, str(steps))
 
 
+def move_time_keeping_focus(page: Page, steps: int) -> None:
+    """Move the time slider as playback does, without taking the focus from a held slider.
+
+    Focusing the time slider would blur the held slider. Chromium confirms a changed range on blur.
+    """
+    page.locator(SCRUB).evaluate("""(input, steps) => {
+        input.value = steps;
+        input.dispatchEvent(new Event('input', {bubbles: true}));
+    }""", steps)
+
+
 def set_all_sliders(page: Page, settings: figures.Settings) -> None:
     """Set every configuration slider to its value of the settings."""
     for setting, value in settings._asdict().items():
@@ -2685,10 +2696,10 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         observe_messages(page)
         drag.start(SMALL_RADIUS)
         self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
-        set_scrubber_step(page, LAST_SAMPLE)
+        move_time_keeping_focus(page, LAST_SAMPLE)
         drag.send('touchCancel')
         self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
-        set_scrubber_step(page, MIDDLE_SAMPLE)
+        move_time_keeping_focus(page, MIDDLE_SAMPLE)
         self.assertFalse(page.is_visible(ANSWER))
         self.assertEqual(page.evaluate('window.messages'), [])
         page.mouse.up()
