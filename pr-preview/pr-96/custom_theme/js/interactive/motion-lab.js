@@ -659,8 +659,6 @@ function createSession(figure, data) {
   const hasPreview = () => ranges.some(range => range.preview);
   const last = data.drawing.intervals;
   let exampleIndex = 0, kind, changes, shownAnswerKey;
-  // Restoring an uncertain edit at the end shows the numbers without earning an answer.
-  let discardedFinish = false;
   const example = () => data.examples[exampleIndex];
   const command = () => data.commands[kind];
   const completionKey = () => `${robotKey}:${example().key}:${kind}`;
@@ -681,7 +679,6 @@ function createSession(figure, data) {
     if (value !== undefined) input.value = value;
     range.committed = input.value;
     clearPreview(range);
-    discardedFinish = false;
   }
 
   function applySettings(settings) {
@@ -741,7 +738,7 @@ function createSession(figure, data) {
   }
 
   function recordCompletion() {
-    if (!discardedFinish && matchesExample() && atEnd()) completed.add(completionKey());
+    if (matchesExample() && atEnd()) completed.add(completionKey());
   }
 
   function answerHtml() {
@@ -795,7 +792,6 @@ function createSession(figure, data) {
   }
 
   function seek(sample) {
-    discardedFinish = false;
     scrub.value = sample;
     display.renderSample(sample);
     if (sample === last || hasPreview() || (!shownAnswerKey && !find('.ix-summary').hidden)) updateOutcome();
@@ -813,7 +809,6 @@ function createSession(figure, data) {
   }
 
   function openCommand(selected) {
-    discardedFinish = false;
     kind = selected;
     for (const button of findAll('button[data-drive]')) {
       button.setAttribute('aria-pressed', String(button.dataset.drive === kind));
@@ -837,7 +832,6 @@ function createSession(figure, data) {
 
   function selectRobot(key) {
     if (robotKey === key) return;
-    discardedFinish = false;
     robotKey = key;
     for (const button of robots) {
       button.setAttribute('aria-pressed', String(button.dataset.robotKey === key));
@@ -864,14 +858,13 @@ function createSession(figure, data) {
     });
   }
 
-  // Range input has no pointer ID. Use the sole mover, or a fresh press elsewhere on the track.
+  // With no pointer ID on input, prefer the first held press that moved, then a fresh press
+  // elsewhere on the track, then the first held press.
   function previewSource(range) {
     const held = [...range.presses.keys()];
-    if (held.length < 2) return { owner: held[0] ?? null };
-    const movers = held.filter(id => range.presses.get(id).moved);
-    if (movers.length === 1) return { owner: movers[0] };
-    if (!movers.length && range.trackPress !== null) return { owner: range.trackPress };
-    return { candidates: new Set(movers.length ? movers : held) };
+    const owner = held.find(id => range.presses.get(id).moved)
+      ?? range.trackPress ?? held[0] ?? null;
+    return { owner };
   }
 
   function previewSetting(range) {
@@ -884,20 +877,12 @@ function createSession(figure, data) {
     range.presses.delete(pointerId);
     if (range.trackPress === pointerId) range.trackPress = null;
     const preview = range.preview;
-    if (!preview) return false;
+    if (preview?.owner !== pointerId) return false;
     const changed = range.input.value !== range.committed;
-    if (preview.candidates) {
-      // Without a clear owner, discard an uncommitted edit when the last candidate ends.
-      preview.candidates.delete(pointerId);
-      if (preview.candidates.size) return false;
-      discardedFinish = atEnd();
-    } else {
-      if (preview.owner !== pointerId) return false;
-      // A different value still needs change, even if the pointer ID is reused.
-      if (!cancelled && changed) {
-        preview.owner = null;
-        return false;
-      }
+    // A different value still needs change, even if the pointer ID is reused.
+    if (!cancelled && changed) {
+      preview.owner = null;
+      return false;
     }
     if (changed) range.input.value = range.committed;
     clearPreview(range);
