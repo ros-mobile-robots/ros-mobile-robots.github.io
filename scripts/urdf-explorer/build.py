@@ -215,15 +215,24 @@ class CameraView(NamedTuple):
 
 
 CAMERA_TARGET = Vector(-0.02, 0, 0.065)
+FRONT = CameraView('Front', 'front', Vector(0.46, 0, 0.09))
+TOP = CameraView('Top', 'top', Vector(CAMERA_TARGET.x - 0.0001, CAMERA_TARGET.y, 0.52))
+BELOW = CameraView('Below', 'below', Vector(CAMERA_TARGET.x + 0.0001, CAMERA_TARGET.y, -0.48))
 # The first view opens with the poster's front-left perspective. Side looks from the right.
 # Top sits just behind the target so forward points up and left stays left on screen.
 VIEWS = [
     CameraView('3D', '3d', Vector(0.26, 0.28, 0.21)),
-    CameraView('Front', 'front', Vector(0.46, 0, 0.09)),
+    FRONT,
     CameraView('Side', 'side', Vector(0, -0.46, 0.09)),
-    CameraView('Top', 'top', Vector(CAMERA_TARGET.x - 0.0001, CAMERA_TARGET.y, 0.52)),
-    CameraView('Below', 'below', Vector(CAMERA_TARGET.x + 0.0001, CAMERA_TARGET.y, -0.48)),
+    TOP,
+    BELOW,
 ]
+# The cube faces point along the footprint axes, even for slightly oblique camera views.
+CUBE_NORMALS = {
+    FRONT.label: Vector(1, 0, 0), 'Back': Vector(-1, 0, 0),
+    'Left': Vector(0, 1, 0), 'Right': Vector(0, -1, 0),
+    TOP.label: Vector(0, 0, 1), BELOW.label: Vector(0, 0, -1),
+}
 
 
 class Link(NamedTuple):
@@ -639,6 +648,7 @@ def explorer_figure(prepared: PreparedRobot, size: int) -> str:
         'casterLinks': CASTER_LINKS,
         'links': link_data(prepared.links),
         'cameraTarget': CAMERA_TARGET,
+        'cubeNormals': CUBE_NORMALS,
         'views': [
             {'id': view.view_id, 'label': view.label, 'position': view.position}
             for view in VIEWS

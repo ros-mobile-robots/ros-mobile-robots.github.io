@@ -28,6 +28,8 @@ from local_site import served_site
 from local_site import SITE_DIR
 from local_site import SITE_HOSTS
 from playwright.sync_api import Browser
+from playwright.sync_api import JSHandle
+from playwright.sync_api import Locator
 from playwright.sync_api import Page
 from playwright.sync_api import Request
 
@@ -55,7 +57,18 @@ WINDOWS = [
 ]
 LARGE_WINDOW = {'width': 2000, 'height': 1050}
 THEMES = {'light': 'default', 'dark': 'slate'}
-CANVAS_EDGE = 1  # Maximum absolute x or y in normalized device coordinates.
+CANVAS_EDGE = 1  # Maximum absolute x, y or depth in normalized device coordinates.
+CUBE = f'{FIGURE} .ix-view-cube'
+CUBE_HELP = 'Click a cube face to look from that side. Drag the cube to turn.'
+PAST_THRESHOLD_PX = 6  # One pixel beyond the picking tolerance.
+# Both cap presets offset x by 0.1 mm at a distance of at least 455 mm.
+CAP_HEADING_TOLERANCE = 0.00023
+# FRAMING measures the camera's gaze from the eye toward the target.
+CUBE_DIRECTIONS: dict[str, list[float]] = {
+    'Front': [-1, 0, 0], 'Back': [1, 0, 0],
+    'Left': [0, -1, 0], 'Right': [0, 1, 0],
+    'Top': [0, 0, -1], 'Below': [0, 0, 1],
+}
 WHEEL_STATE = f"""() => {{
     const root = document.querySelector('{FIGURE}');
     return {{
@@ -180,6 +193,74 @@ FRAMING = """async (root, clockPaused) => {
 }"""
 
 
+class ScreenPoint(NamedTuple):
+    """A mouse position in CSS pixels from the viewport's top left."""
+
+    x: float
+    y: float
+
+
+def screen_center(element: Locator) -> ScreenPoint:
+    """Return the center of the element's screen rectangle, also for a skewed square."""
+    box = element.bounding_box()
+    if box is None:
+        raise ValueError(f'No screen rectangle for {element}')
+    return ScreenPoint(round(box['x'] + box['width'] / 2), round(box['y'] + box['height'] / 2))
+
+
+def cube_face(page: Page, name: str) -> Locator:
+    """Find the square by the name drawn beside the square in its SVG group."""
+    return page.locator(f'{CUBE} g').filter(has_text=name).locator('rect')
+
+
+def cube_capture(page: Page) -> JSHandle:
+    """Track capture of the next mouse press on the cube by its actual pointer ID."""
+    return page.locator(CUBE).evaluate_handle("""svg => {
+        let pointerId;
+        svg.addEventListener('pointerdown', event => {
+            pointerId = event.pointerId;
+        }, {once: true});
+        return {
+            active: () => svg.hasPointerCapture(pointerId),
+            cancel: () => svg.dispatchEvent(new PointerEvent('pointercancel', {pointerId})),
+            release: () => svg.releasePointerCapture(pointerId),
+        };
+    }""")
+
+
+def camera_messages(page: Page) -> JSHandle:
+    """Record each change to the camera's live region, including repeated messages."""
+    return page.locator(f'{FIGURE} .ix-camera [role="status"]').evaluate_handle("""region => {
+        const log = [];
+        const observer = new MutationObserver(records => {
+            for (const record of records) log.push(record.target.textContent);
+        });
+        observer.observe(region, {childList: true, subtree: true, characterData: true});
+        return log;
+    }""")
+
+
+def canvas_events(page: Page) -> JSHandle:
+    """Record each mouse press, release and click received by the canvas."""
+    return page.locator(f'{FIGURE} .ix-canvas').evaluate_handle("""canvas => {
+        const received = [];
+        for (const type of ['pointerdown', 'pointerup', 'click']) {
+            canvas.addEventListener(type, () => received.push(type));
+        }
+        return received;
+    }""")
+
+
+def scene_draws(page: Page) -> JSHandle:
+    """Count completed renders of the robot's scene."""
+    return page.locator(FIGURE).evaluate_handle("""root => {
+        const scene = root.ixView.debug().model.parent;
+        let count = 0;
+        scene.onAfterRender = () => count++;
+        return () => count;
+    }""")
+
+
 class CameraWindow(NamedTuple):
     """The page and display settings for a camera check."""
 
@@ -198,6 +279,40 @@ class Bounds(TypedDict):
     bottom: float
     width: float
     height: float
+
+
+class WheelProjection(NamedTuple):
+    """The wheel frame and drawing edges in viewport coordinates."""
+
+    canvas: Bounds
+    cube: Bounds
+    origin: ScreenPoint
+    tips: dict[str, ScreenPoint]
+
+
+def project_wheel_frame(page: Page) -> WheelProjection:
+    """Read both rectangles and project the actual axis segments after the next draw."""
+    frame = page.locator(FIGURE).evaluate("""async (root, name) => {
+        await new Promise(requestAnimationFrame);
+        const {model, camera, content} = root.ixView.debug();
+        const axes = content.frames.find(frame => frame.parent === model.links[name]);
+        const segments = axes.geometry.getAttribute('position');
+        const canvas = root.querySelector('.ix-canvas').getBoundingClientRect();
+        const cube = root.querySelector('.ix-view-cube').getBoundingClientRect();
+        const project = index => {
+            const point = axes.position.clone().fromBufferAttribute(segments, index);
+            axes.localToWorld(point).project(camera);
+            return {x: canvas.left + (1 + point.x) * canvas.width / 2,
+                y: canvas.top + (1 - point.y) * canvas.height / 2};
+        };
+        // Each segment starts at the origin and ends at its tip.
+        return {canvas: canvas.toJSON(), cube: cube.toJSON(), origin: project(0),
+            tips: {x: project(1), y: project(3), z: project(5)}};
+    }""", LEFT_WHEEL)
+    return WheelProjection(
+        frame['canvas'], frame['cube'], ScreenPoint(**frame['origin']),
+        {name: ScreenPoint(**tip) for name, tip in frame['tips'].items()},
+    )
 
 
 class CameraLayout(TypedDict):
@@ -609,6 +724,725 @@ class TestUrdfExplorerPage(unittest.TestCase):
         page.clock.install(time=0)
         page.clock.pause_at(clock_start_ms)
         return page
+
+    def open_cube(self) -> Page:
+        """Show the wide drawing in the dialog with instant camera moves."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT,
+                              reduced_motion='reduce').page
+        page.click(f'{FIGURE} .ix-enlarge')
+        return page
+
+    def show_cube_faces(self, page: Page, start: str) -> None:
+        """Expose the front left, right side or rear right of the robot."""
+        figure = page.locator(FIGURE)
+        view = 'side' if start == 'side' else '3d'
+        figure.locator(f'[data-view="{view}"]').click()
+        if start == 'rear':
+            half_turn_steps = 8
+            downward_steps = 2
+            canvas = figure.locator('.ix-canvas')
+            for _ in range(half_turn_steps):
+                canvas.press('ArrowRight')
+            for _ in range(downward_steps):
+                canvas.press('ArrowDown')
+        page.evaluate('() => new Promise(requestAnimationFrame)')
+
+    def assert_visible_faces(self, page: Page, names: list[str]) -> None:
+        """Check which faces are painted and which names belong to those faces."""
+        labels = page.locator(f'{CUBE} rect:visible').evaluate_all("""squares =>
+            squares.map(square => square.parentNode.querySelector('text').textContent)""")
+        self.assertCountEqual(labels, names)
+
+    def assert_cube_direction(self, page: Page, name: str) -> None:
+        """Compare the camera's gaze with the named axis after the next draw."""
+        direction = page.locator(FIGURE).evaluate(FRAMING)['direction']
+        if name in ('Top', 'Below'):
+            self.assertLess(math.dist(direction, CUBE_DIRECTIONS[name]), CAP_HEADING_TOLERANCE)
+        else:
+            self.assert_vector(direction, CUBE_DIRECTIONS[name])
+
+    def assert_upright_cube_label(self, page: Page, name: str) -> None:
+        """Check that the named face has visible, horizontal text in screen coordinates."""
+        label = page.locator(f'{CUBE} g').filter(has_text=name).locator('text:visible')
+        self.assertEqual(label.all_text_contents(), [name])
+        self.assertTrue(label.evaluate("""text => {
+            const matrix = text.getScreenCTM();
+            const axisTolerance = 1e-6;
+            return matrix.a > 0 && matrix.d > 0 &&
+                Math.abs(matrix.b) < axisTolerance && Math.abs(matrix.c) < axisTolerance;
+        }"""))
+
+    def assert_label_fits_face(self, page: Page, name: str) -> None:
+        """Check all four corners of the visible word against the painted face."""
+        self.assertTrue(cube_face(page, name).evaluate("""square => {
+            const box = square.parentNode.querySelector('text').getBoundingClientRect();
+            const toFace = square.getScreenCTM().inverse();
+            return [box.left, box.right].every(horizontal =>
+                [box.top, box.bottom].every(vertical =>
+                    square.isPointInFill(new DOMPoint(horizontal, vertical)
+                        .matrixTransform(toFace))));
+        }"""), name)
+
+    def test_cube_cap_names_read_horizontally_before_a_click(self) -> None:
+        """Read both caps at an angle and after turning sideways from the opening view."""
+        page = self.open_cube()
+        canvas = page.locator(f'{FIGURE} .ix-canvas')
+        sideways_steps = 2
+        for start, name in {'3d': 'Top', 'rear': 'Below'}.items():
+            with self.subTest(start=start):
+                if start == 'rear':
+                    self.show_cube_faces(page, start)
+                self.assert_upright_cube_label(page, name)
+                self.assert_label_fits_face(page, name)
+                for _ in range(sideways_steps):
+                    canvas.press('ArrowRight')
+                page.evaluate('() => new Promise(requestAnimationFrame)')
+                self.assert_upright_cube_label(page, name)
+                self.assert_label_fits_face(page, name)
+
+    def test_a_thin_below_face_keeps_its_title_without_cramped_text(self) -> None:
+        """Tilt up one step from the rear view until only a sliver of Below remains."""
+        page = self.open_cube()
+        self.show_cube_faces(page, 'rear')
+        page.locator(f'{FIGURE} .ix-canvas').press('ArrowUp')
+        page.evaluate('() => new Promise(requestAnimationFrame)')
+        face = page.locator(f'{CUBE} g').filter(has_text='Below')
+        self.assertTrue(face.locator('rect').is_visible())
+        self.assertFalse(face.locator('text').is_visible())
+        self.assertEqual(face.locator('title').text_content(), 'Below')
+
+    def test_each_visible_cube_face_turns_the_camera_to_its_named_axis(self) -> None:
+        """Click every exposed square, including the thin faces in the Side preset."""
+        page = self.open_cube()
+        views = {
+            '3d': ['Front', 'Left', 'Top'],
+            'side': ['Front', 'Right', 'Top'],
+            'rear': ['Back', 'Right', 'Below'],
+        }
+        for start, names in views.items():
+            for name in names:
+                with self.subTest(start=start, face=name):
+                    self.show_cube_faces(page, start)
+                    self.assert_visible_faces(page, names)
+                    page.mouse.click(*screen_center(cube_face(page, name)))
+                    self.assert_cube_direction(page, name)
+                    self.assert_visible_faces(page, [name])
+                    self.assertEqual(page.locator(f'{CUBE} text:visible').count(), 1)
+                    self.assert_upright_cube_label(page, name)
+
+    def assert_same_orbit(self, actual: dict[str, Any], expected: dict[str, Any]) -> None:
+        """Compare the orbit center and radius independently of the direction."""
+        self.assert_vector(actual['target'], expected['target'])
+        self.assertAlmostEqual(actual['radius'], expected['radius'])
+
+    def assert_cap_heading(self, page: Page, name: str) -> None:
+        """Check forward and left in the drawn footprint frame."""
+        axes = page.evaluate(POLE_DIRECTIONS)
+        self.assertGreater(axes['forwardY'], 0)
+        if name == 'Top':
+            self.assertLess(axes['leftX'], 0)
+        else:
+            self.assertGreater(axes['leftX'], 0)
+
+    def test_both_cube_caps_keep_forward_up_after_a_pan(self) -> None:
+        """Project the robot's forward and left axes from each side of the ground plane."""
+        page = self.open_cube()
+        figure = page.locator(FIGURE)
+        for name, start in {'Top': '3d', 'Below': 'rear'}.items():
+            with self.subTest(face=name):
+                self.show_cube_faces(page, start)
+                original = figure.evaluate(FRAMING)
+                self.middle_drag(page, shift=False)
+                panned = figure.evaluate(FRAMING)
+                self.assertNotEqual(panned['target'], original['target'])
+                page.mouse.click(*screen_center(cube_face(page, name)))
+                self.assert_cube_direction(page, name)
+                self.assert_same_orbit(figure.evaluate(FRAMING), panned)
+                self.assert_cap_heading(page, name)
+
+    def assert_frames_lesson(self, page: Page, wheels: dict[str, Any]) -> None:
+        """Check the Frames selection, layers and wheel settings after a camera command."""
+        self.assert_preset(page, FRAMES)
+        self.assertEqual(page.evaluate(WHEELS), wheels)
+
+    def test_a_cube_click_keeps_the_wheel_lesson_without_picking_the_canvas(self) -> None:
+        """Press a face in Frames with the wheel turned and compare all lesson controls."""
+        page = self.open_cube()
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="frames"]').click()
+        quarter_turn_degrees = 90
+        figure.locator('.ix-wheels').fill(str(quarter_turn_degrees))
+        self.assert_preset(page, FRAMES)
+        wheels = page.evaluate(WHEELS)
+        events = canvas_events(page)
+        page.mouse.click(*screen_center(cube_face(page, 'Left')))
+        self.assert_cube_direction(page, 'Left')
+        self.assertEqual(events.json_value(), [])
+        self.assert_frames_lesson(page, wheels)
+
+    def test_a_cube_click_at_the_five_pixel_threshold_announces_the_chosen_face_once(self) -> None:
+        """Release at the picking threshold and count status changes through the turn."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        messages = camera_messages(page)
+        start = screen_center(cube_face(page, 'Left'))
+        tolerance_px = 5
+        page.mouse.move(*start)
+        page.mouse.down()
+        page.mouse.move(start.x + tolerance_px, start.y)
+        page.mouse.up()
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assertEqual(messages.json_value(), ['Left view.'])
+        self.assertEqual(figure.locator('[data-view][aria-pressed="true"]').count(), 0)
+        self.assert_vector(figure.evaluate(FRAMING, True)['direction'], CUBE_DIRECTIONS['Left'])
+
+    def settle_on_caster(self, page: Page) -> dict[str, Any]:
+        """Return the settled visual-only close-up before turning the cube."""
+        self.start_caster_close_up(page)
+        page.clock.run_for(AFTER_MOVE_MS)
+        return page.locator(FIGURE).evaluate(FRAMING, True)
+
+    def turn_caster_to_front(self, page: Page) -> dict[str, Any]:
+        """Click the thin Front face in Side and wait for the turn to finish."""
+        page.mouse.click(*screen_center(cube_face(page, 'Front')))
+        page.clock.run_for(AFTER_MOVE_MS)
+        return page.locator(FIGURE).evaluate(FRAMING, True)
+
+    def assert_front_clearance(self, page: Page, framing: dict[str, Any]) -> None:
+        """Allow the camera's near distance beyond the front of the URDF collision box."""
+        # diffbot.urdf places chassis_joint behind the axle and centers the box on it.
+        chassis_center_x_m = -0.0185
+        chassis_length_m = 0.195
+        front_edge_m = chassis_center_x_m + chassis_length_m / 2
+        near_m = 0.010
+        self.assertEqual(page.locator(FIGURE).evaluate('root => root.ixView.debug().camera.near'),
+                         near_m)
+        mesh_rounding_m = 1e-8  # Three.js stores the box vertices as 32-bit floats.
+        self.assertGreaterEqual(framing['eye'][0] + mesh_rounding_m, front_edge_m + near_m)
+
+    def test_a_cube_turn_around_the_caster_ends_clear_of_the_front_of_the_robot(self) -> None:
+        """Measure the corrected eye position at the end of the turn to Front."""
+        page = self.open_timed_view()
+        close = self.settle_on_caster(page)
+        front = self.turn_caster_to_front(page)
+        self.assert_vector(front['direction'], CUBE_DIRECTIONS['Front'])
+        self.assert_vector(front['target'], close['target'])
+        self.assertGreater(front['radius'], close['radius'])
+        self.assert_front_clearance(page, front)
+
+    def assert_caster_collision_added(self, page: Page) -> None:
+        """Enable the collision layer and verify the selected caster has a visible cylinder."""
+        figure = page.locator(FIGURE)
+        self.assertNotIn('collision', figure.evaluate(LAYER_STATE)['checked'])
+        figure.locator('[data-layer="collision"]').check()
+        page.clock.run_for(AFTER_MOVE_MS)
+        shown = figure.evaluate(LAYER_STATE)
+        self.assertIn('collision', shown['checked'])
+        self.assertEqual(shown['selected'], CASTER_WHEEL)
+        self.assertIsNotNone(figure.evaluate(FRAMING, True)['collision'])
+
+    def assert_focused_caster_refits(self, page: Page, front: dict[str, Any]) -> None:
+        """Restore link focus at the same heading and verify the layer can move the target."""
+        figure = page.locator(FIGURE)
+        figure.locator('[data-layer="collision"]').uncheck()
+        figure.locator('.ix-focus').click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        focused = self.assert_camera_view(page, front, [])
+        self.assert_same_orbit(focused, front)
+        self.assert_caster_collision_added(page)
+        refit = figure.evaluate(FRAMING, True)
+        self.assertGreater(refit['target'][0], focused['target'][0])
+        self.assertLess(refit['radius'], focused['radius'])
+
+    def test_adding_collision_keeps_the_caster_orbit_after_a_cube_turn(self) -> None:
+        """Compare the orbit before and after the toggle, then repeat with link focus."""
+        page = self.open_timed_view()
+        self.settle_on_caster(page)
+        front = self.turn_caster_to_front(page)
+        self.assert_vector(front['direction'], CUBE_DIRECTIONS['Front'])
+        self.assert_caster_collision_added(page)
+        after = self.assert_camera_view(page, front, [])
+        self.assert_same_orbit(after, front)
+        self.assert_focused_caster_refits(page, front)
+
+    def assert_turn_in_progress(self, page: Page, initial: dict[str, Any], name: str) -> None:
+        """Check that the gaze has approached the chosen face without reaching it."""
+        during = page.locator(FIGURE).evaluate(FRAMING, True)
+        heading = CUBE_DIRECTIONS[name]
+        remaining = math.dist(during['direction'], heading)
+        self.assertGreater(remaining, CAP_HEADING_TOLERANCE)
+        self.assertLess(remaining, math.dist(initial['direction'], heading))
+
+    def test_a_cube_click_interrupts_side_at_the_displayed_distance(self) -> None:
+        """Check that the new turn starts at the displayed pose and takes time to finish."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        figure.locator('[data-view="side"]').click()
+        page.clock.run_for(MID_MOVE_MS)
+        middle = figure.evaluate(FRAMING, True)
+        page.mouse.click(*screen_center(cube_face(page, 'Front')))
+        self.assert_camera_view(page, middle, [])
+        page.clock.run_for(MID_MOVE_MS)
+        self.assert_turn_in_progress(page, middle, 'Front')
+        page.clock.run_for(AFTER_MOVE_MS)
+        final = figure.evaluate(FRAMING, True)
+        self.assert_vector(final['direction'], CUBE_DIRECTIONS['Front'])
+        self.assert_same_orbit(final, middle)
+
+    def test_a_new_view_wins_during_a_cube_press_or_turn(self) -> None:
+        """Activate Side by keyboard before releasing the face or midway through the turn."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        side = figure.locator('[data-view="side"]')
+        side.click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        expected = figure.evaluate(FRAMING, True)
+        for held in (True, False):
+            with self.subTest(held=held):
+                figure.locator('[data-view="3d"]').click()
+                page.clock.run_for(AFTER_MOVE_MS)
+                initial = figure.evaluate(FRAMING, True)
+                capture = cube_capture(page)
+                page.mouse.move(*screen_center(cube_face(page, 'Top')))
+                page.mouse.down()
+                if held:
+                    self.assertTrue(capture.evaluate('press => press.active()'))
+                else:
+                    page.mouse.up()
+                    page.clock.run_for(MID_MOVE_MS)
+                    self.assert_turn_in_progress(page, initial, 'Top')
+                side.press('Enter')
+                if held:
+                    page.mouse.up()
+                page.clock.run_for(AFTER_MOVE_MS)
+                self.assert_camera_view(page, expected, ['Side'])
+
+    def test_reduced_motion_finishes_a_cube_turn_before_the_next_frame(self) -> None:
+        """Read the camera on the paused clock immediately after the click."""
+        page = self.open_timed_view()
+        page.emulate_media(reduced_motion='reduce')
+        page.mouse.click(*screen_center(cube_face(page, 'Left')))
+        pose = page.locator(FIGURE).evaluate(FRAMING, True)
+        self.assert_vector(pose['direction'], CUBE_DIRECTIONS['Left'])
+
+    def canvas_drag_view(self, page: Page, travel: ScreenPoint) -> dict[str, Any]:
+        """Record the reference orbit after dragging the canvas from its center."""
+        figure = page.locator(FIGURE)
+        center = screen_center(figure.locator('.ix-canvas'))
+        page.mouse.move(*center)
+        page.mouse.down()
+        page.mouse.move(center.x + travel.x, center.y + travel.y)
+        page.mouse.up()
+        page.clock.run_for(AFTER_MOVE_MS)
+        return figure.evaluate(FRAMING, True)
+
+    def assert_cube_drag_started(self, page: Page, initial: dict[str, Any]) -> ScreenPoint:
+        """Drag past the picking threshold and check the gaze before the next movement."""
+        face = screen_center(cube_face(page, 'Left'))
+        page.mouse.move(*face)
+        page.mouse.down()
+        page.mouse.move(face.x - PAST_THRESHOLD_PX, face.y)
+        first = page.locator(FIGURE).evaluate(FRAMING, True)
+        self.assertNotEqual(first['direction'], initial['direction'])
+        return face
+
+    def assert_drag_outside_cube(
+        self, page: Page, release: ScreenPoint, expected: dict[str, Any],
+    ) -> None:
+        """Move left of the SVG and compare the camera with the reference before release."""
+        page.mouse.move(*release)
+        left = page.locator(CUBE).evaluate('svg => svg.getBoundingClientRect().left')
+        self.assertLess(release.x, left)
+        self.assert_camera_view(page, expected, [])
+
+    def test_a_cube_drag_turns_like_a_canvas_drag_through_release_outside_the_cube(
+        self,
+    ) -> None:
+        """Compare a two-part cube drag with the same displacement on the canvas."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        travel = ScreenPoint(-120, 64)
+        expected = self.canvas_drag_view(page, travel)
+        figure.locator('[data-view="3d"]').click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        initial = figure.evaluate(FRAMING, True)
+        messages = camera_messages(page)
+        face = self.assert_cube_drag_started(page, initial)
+        release = ScreenPoint(face.x + travel.x, face.y + travel.y)
+        self.assert_drag_outside_cube(page, release, expected)
+        page.mouse.up()
+        page.clock.run_for(AFTER_MOVE_MS)
+        after = self.assert_camera_view(page, expected, [])
+        self.assert_same_orbit(after, initial)
+        self.assertEqual(messages.json_value(), [])
+
+    def test_a_vertical_cube_drag_stops_at_each_pole(self) -> None:
+        """Drag down past Top and back up past Below without releasing the pointer."""
+        page = self.open_cube()
+        figure = page.locator(FIGURE)
+        travel = figure.locator('.ix-canvas').evaluate('node => node.clientHeight / 2')
+        start = screen_center(cube_face(page, 'Front'))
+        page.mouse.move(*start)
+        page.mouse.down()
+        pole_tolerance = 0.00001
+        for name, height in {'Top': start.y + travel, 'Below': start.y}.items():
+            with self.subTest(pole=name):
+                page.mouse.move(start.x, height)
+                direction = figure.evaluate(FRAMING)['direction']
+                self.assertLess(math.dist(direction, CUBE_DIRECTIONS[name]), pole_tolerance)
+        before_release = figure.evaluate(FRAMING)
+        page.mouse.up()
+        self.assert_vector(figure.evaluate(FRAMING)['direction'], before_release['direction'])
+
+    def test_cancelling_a_cube_press_prevents_a_snap_on_release(self) -> None:
+        """Cancel the actual mouse pointer, release capture or hide the drawing mid-press."""
+        page = self.open_cube()
+        figure = page.locator(FIGURE)
+        drawing = figure.locator('.ix-drawing')
+        before = figure.evaluate(FRAMING)
+        messages = camera_messages(page)
+        for reason in ('pointercancel', 'lostpointercapture', 'hidden'):
+            with self.subTest(reason=reason):
+                capture = cube_capture(page)
+                face = screen_center(cube_face(page, 'Front'))
+                page.mouse.move(*face)
+                page.mouse.down()
+                within_tolerance_px = 1
+                page.mouse.move(face.x + within_tolerance_px, face.y)
+                self.assertTrue(capture.evaluate('press => press.active()'))
+                if reason == 'pointercancel':
+                    capture.evaluate('press => press.cancel()')
+                elif reason == 'lostpointercapture':
+                    capture.evaluate('press => press.release()')
+                else:
+                    drawing.evaluate(f"node => node.style.width = '{PHONE_WIDTH}px'")
+                    self.assert_cube_visibility(page, visible=False)
+                    drawing.evaluate("node => node.style.removeProperty('width')")
+                    self.assert_cube_visibility(page, visible=True)
+                self.assertFalse(capture.evaluate('press => press.active()'))
+                page.mouse.move(*face)
+                page.mouse.up()
+                self.assert_camera_view(page, before, [])
+                self.assertEqual(messages.json_value(), [])
+
+    def assert_drag_capture_lost(self, page: Page, capture: JSHandle) -> None:
+        """Release the active drag and check capture and hover after the next event."""
+        self.assertTrue(capture.evaluate('press => press.active()'))
+        capture.evaluate('press => press.release()')
+        # A new pointer event delivers lostpointercapture before the next hit test.
+        page.mouse.move(*screen_center(page.locator(f'{FIGURE} .ix-canvas')))
+        self.assertFalse(capture.evaluate('press => press.active()'))
+        self.assertEqual(page.locator(f'{CUBE} .ix-hover').count(), 0)
+
+    def assert_drag_ignored(self, page: Page, dragged: dict[str, Any], messages: JSHandle) -> None:
+        """Move back over the cube and release without turning or choosing a face."""
+        front = screen_center(cube_face(page, 'Front'))
+        page.mouse.move(*front)
+        self.assert_camera_view(page, dragged, [])
+        page.mouse.up()
+        page.clock.run_for(AFTER_MOVE_MS)
+        after = self.assert_camera_view(page, dragged, [])
+        self.assert_same_orbit(after, dragged)
+        self.assertEqual(messages.json_value(), [])
+
+    def test_losing_capture_during_a_cube_drag_ends_only_that_gesture(self) -> None:
+        """Release capture mid-drag, cross a face again and try a fresh click."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        hover = page.locator(f'{CUBE} .ix-hover')
+        messages = camera_messages(page)
+        initial = figure.evaluate(FRAMING, True)
+        capture = cube_capture(page)
+        page.mouse.move(*screen_center(cube_face(page, 'Left')))
+        self.assertEqual(hover.count(), 1)
+        self.assert_cube_drag_started(page, initial)
+        self.assertEqual(hover.count(), 0)
+        page.clock.run_for(AFTER_MOVE_MS)
+        dragged = figure.evaluate(FRAMING, True)
+        self.assert_drag_capture_lost(page, capture)
+        self.assert_drag_ignored(page, dragged, messages)
+        page.mouse.click(*screen_center(cube_face(page, 'Front')))
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assert_vector(figure.evaluate(FRAMING, True)['direction'], CUBE_DIRECTIONS['Front'])
+        self.assertEqual(messages.json_value(), ['Front view.'])
+
+    def assert_front_left_gap(self, page: Page, point: ScreenPoint) -> None:
+        """Locate the canvas between the opening view's adjacent Front and Left faces."""
+        neighbors = page.locator(FIGURE).evaluate("""(root, point) => {
+            const besidePx = 2;
+            const hit = offset => document.elementFromPoint(point.x + offset, point.y);
+            const face = offset => hit(offset).parentNode.querySelector('title')?.textContent;
+            return {left: face(-besidePx), right: face(besidePx),
+                canvas: hit(0) === root.querySelector('.ix-canvas')};
+        }""", point._asdict())
+        self.assertEqual(neighbors, {'left': 'Front', 'right': 'Left', 'canvas': True})
+
+    def test_clicking_the_gap_between_front_and_left_leaves_the_view_unchanged(self) -> None:
+        """Click the shared edge and check that the camera neither snaps nor posts a status."""
+        page = self.open_cube()
+        before = page.locator(FIGURE).evaluate(FRAMING)
+        messages = camera_messages(page)
+        edge = screen_center(page.locator(CUBE))
+        self.assert_front_left_gap(page, edge)
+        page.mouse.click(*edge)
+        after = page.locator(FIGURE).evaluate(FRAMING)
+        self.assert_vector(after['direction'], before['direction'])
+        self.assert_same_orbit(after, before)
+        self.assertEqual(messages.json_value(), [])
+
+    def test_the_canvas_still_orbits_after_a_cube_click_and_a_miss(self) -> None:
+        """Miss just above the square in Front, then drag from the center of the canvas."""
+        page = self.open_cube()
+        figure = page.locator(FIGURE)
+        page.mouse.click(*screen_center(cube_face(page, 'Front')))
+        self.assert_cube_direction(page, 'Front')
+        cube = page.locator(CUBE)
+        above_face = cube.evaluate("""svg => {
+            const box = svg.getBoundingClientRect();
+            const insetPx = 4;
+            return {x: box.left + box.width / 2, y: box.top + insetPx};
+        }""")
+        events = canvas_events(page)
+        page.mouse.click(**above_face)
+        self.assertEqual(events.json_value(), ['pointerdown', 'pointerup', 'click'])
+        before = figure.evaluate(FRAMING)
+        start = screen_center(figure.locator('.ix-canvas'))
+        travel_px = 40
+        page.mouse.move(*start)
+        page.mouse.down()
+        page.mouse.move(start.x + travel_px, start.y)
+        page.mouse.up()
+        after = figure.evaluate(FRAMING)
+        self.assertNotAlmostEqual(after['direction'][1], before['direction'][1])
+
+    def test_hover_marks_a_cube_face_without_redrawing_the_idle_scene(self) -> None:
+        """Check the painted outline on entry, exit and re-entry with the clock paused."""
+        page = self.open_timed_view()
+        draws = scene_draws(page)
+        page.mouse.click(*screen_center(cube_face(page, 'Front')))
+        page.clock.run_for(AFTER_MOVE_MS)
+        count = draws.evaluate('read => read()')
+        self.assertGreater(count, 0)
+        face = cube_face(page, 'Front')
+        canvas = page.locator(f'{FIGURE} .ix-canvas')
+        stroke_width = 'square => parseFloat(getComputedStyle(square).strokeWidth)'
+        page.mouse.move(*screen_center(canvas))
+        ordinary = face.evaluate(stroke_width)
+        for visit in ('first', 'repeat'):
+            with self.subTest(visit=visit):
+                page.mouse.move(*screen_center(face))
+                self.assertGreater(face.evaluate(stroke_width), ordinary)
+                page.mouse.move(*screen_center(canvas))
+                self.assertEqual(face.evaluate(stroke_width), ordinary)
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assertEqual(draws.evaluate('read => read()'), count)
+
+    def test_the_cube_follows_the_page_theme_while_the_view_is_open(self) -> None:
+        """Compare the face, outline, lettering and hover stroke across a palette change."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT,
+                              color_scheme='light').page
+        face = cube_face(page, 'Front')
+        colors = {}
+        for theme, scheme in THEMES.items():
+            if theme == 'dark':
+                page.locator('[data-md-component="palette"] label:visible').click()
+            page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
+            page.locator(CUBE).evaluate("""svg =>
+                svg.scrollIntoView({block: 'center', behavior: 'instant'})""")
+            page.mouse.move(*screen_center(page.locator(f'{FIGURE} .ix-canvas')))
+            colors[theme] = face.evaluate("""square => {
+                const text = square.parentNode.querySelector('text');
+                const style = getComputedStyle(square);
+                return {face: style.fill, outline: style.stroke,
+                    text: getComputedStyle(text).fill};
+            }""")
+            page.mouse.move(*screen_center(face))
+            colors[theme]['hover'] = face.evaluate('square => getComputedStyle(square).stroke')
+            self.assertNotEqual(colors[theme]['hover'], colors[theme]['outline'])
+        for part, light in colors['light'].items():
+            self.assertNotEqual(colors['dark'][part], light, part)
+
+    def assert_cube_visibility(self, page: Page, *, visible: bool) -> None:
+        """Check the cube and its mouse instructions together after resizing."""
+        page.evaluate('() => new Promise(done => requestAnimationFrame(() => '
+                      'requestAnimationFrame(done)))')
+        cube = page.locator(CUBE)
+        self.assertEqual(cube.count(), 1)
+        self.assertEqual(cube.is_visible(), visible)
+        hint = page.locator(f'{FIGURE} .ix-gestures')
+        self.assertEqual(CUBE_HELP in hint.inner_text() and hint.is_visible(), visible)
+
+    def assert_cube_position(self, page: Page) -> None:
+        """Keep the cube inside the top right of the canvas."""
+        figure = page.locator(FIGURE)
+        bounds = 'node => node.getBoundingClientRect().toJSON()'
+        cube = page.locator(CUBE).evaluate(bounds)
+        canvas = figure.locator('.ix-canvas').evaluate(bounds)
+        self.assert_inside_frame(cube, canvas)
+        maximum_inset_px = 8
+        self.assertLess(cube['top'] - canvas['top'], maximum_inset_px)
+        self.assertLess(canvas['right'] - cube['right'], maximum_inset_px)
+
+    def assert_cube_clears_labels(self, page: Page) -> None:
+        """Compare the cube's edges with the visible axis labels and selected link's name."""
+        bounds = 'node => node.getBoundingClientRect().toJSON()'
+        cube = page.locator(CUBE).evaluate(bounds)
+        figure = page.locator(FIGURE)
+        labels = figure.locator('.ix-axis-label:visible, .ix-frame-label:visible')
+        self.assertCountEqual(labels.all_text_contents(), ['x', 'y', 'z', LEFT_WHEEL])
+        for label in labels.all():
+            box = label.evaluate(bounds)
+            self.assertTrue(box['right'] < cube['left'] or box['top'] > cube['bottom'], box)
+
+    def open_wheel_below(self) -> Page:
+        """Set up a wide inline drawing with the unturned left wheel in Frames."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT,
+                              reduced_motion='reduce').page
+        figure = page.locator(FIGURE)
+        drawing_width_px = 688
+        figure.locator('.ix-drawing').evaluate(
+            '(node, width) => node.style.width = width + "px"', drawing_width_px)
+        figure.locator('[data-step="frames"]').click()
+        figure.locator('[data-view="below"]').click()
+        return page
+
+    def zoom_in(self, page: Page, presses: int) -> None:
+        """Press Zoom in and let each reduced-motion view draw before the next press."""
+        button = page.locator(FIGURE).get_by_role('button', name='Zoom in', exact=True)
+        for _ in range(presses):
+            button.click()
+            page.evaluate('() => new Promise(requestAnimationFrame)')
+
+    def assert_wheel_tips_straddle_cube(self, frame: WheelProjection) -> None:
+        """Require x inside the cube, y off the canvas and z directly below the cube."""
+        self.assert_inside_frame(frame.cube, frame.canvas)
+        for name in ('x', 'z'):
+            self.assertGreater(frame.tips[name].x, frame.cube['left'])
+            self.assertLess(frame.tips[name].x, frame.cube['right'])
+        self.assertGreater(frame.tips['x'].y, frame.cube['top'])
+        self.assertLess(frame.tips['x'].y, frame.cube['bottom'])
+        self.assertGreater(frame.tips['y'].x, frame.canvas['right'])
+        self.assertGreater(frame.tips['z'].y, frame.cube['bottom'])
+        self.assertLess(frame.tips['z'].y, frame.canvas['bottom'])
+
+    def assert_only_z_beside_tip(self, page: Page, frame: WheelProjection) -> None:
+        """Compare the one remaining letter with the independently projected z tip."""
+        letter = page.locator(f'{FIGURE} .ix-axis-label:visible')
+        self.assertEqual(letter.all_text_contents(), ['z'])
+        box = letter.evaluate('node => node.getBoundingClientRect().toJSON()')
+        self.assert_inside_frame(box, frame.canvas)
+        self.assertGreater(box['top'], frame.cube['bottom'])
+        center = ScreenPoint(box['left'] + box['width'] / 2, box['top'] + box['height'] / 2)
+        radius = max(box['width'], box['height']) / 2
+        rounding_px = 1  # The camera uses the canvas size rounded to whole CSS pixels.
+        self.assertAlmostEqual(math.dist(center, frame.tips['z']), radius, delta=rounding_px)
+
+    def test_axis_letters_stay_by_visible_tips_when_zooming_below_the_wheel(self) -> None:
+        """Keep z below the cube, then take all three tips past the right edge."""
+        page = self.open_wheel_below()
+        self.assert_preset(page, FRAMES)
+        self.assertEqual(page.evaluate(WHEELS)['joints'], [0, 0])
+        self.assert_cube_visibility(page, visible=True)
+        self.zoom_in(page, presses=4)
+        frame = project_wheel_frame(page)
+        self.assert_wheel_tips_straddle_cube(frame)
+        self.assert_only_z_beside_tip(page, frame)
+        self.zoom_in(page, presses=2)
+        frame = project_wheel_frame(page)
+        for name, tip in frame.tips.items():
+            self.assertGreater(tip.x, frame.canvas['right'], name)
+        self.assertEqual(page.locator(f'{FIGURE} .ix-axis-label:visible').count(), 0)
+
+    def assert_name_beside_cube(self, page: Page, frame: WheelProjection) -> None:
+        """Check that the clamped wheel name fits to the left at the projected height."""
+        label = page.locator(f'{FIGURE} .ix-frame-label:visible')
+        self.assertEqual(label.text_content(), LEFT_WHEEL)
+        box = label.evaluate('node => node.getBoundingClientRect().toJSON()')
+        self.assert_inside_frame(box, frame.canvas)
+        self.assertGreater(box['top'], frame.cube['top'])
+        self.assertLess(box['bottom'], frame.cube['bottom'])
+        self.assertLess(box['right'], frame.cube['left'])
+        max_gap_px = 8
+        self.assertLess(frame.cube['left'] - box['right'], max_gap_px)
+        self.assertLess(abs(box['bottom'] - frame.origin.y), max_gap_px)
+
+    def test_the_wheel_name_clears_the_cube_with_frames_off(self) -> None:
+        """Move the selected link beyond the right edge at the height of the cube."""
+        page = self.open_wheel_below()
+        figure = page.locator(FIGURE)
+        figure.locator('.ix-settings summary').click()
+        figure.locator('[data-layer="frames"]').uncheck()
+        self.assertNotIn('frames', figure.evaluate(LAYER_STATE)['checked'])
+        self.zoom_in(page, presses=6)
+        frame = project_wheel_frame(page)
+        self.assertGreater(frame.origin.x, frame.canvas['right'])
+        self.assertGreater(frame.origin.y, frame.cube['top'])
+        self.assertLess(frame.origin.y, frame.cube['bottom'])
+        self.assert_name_beside_cube(page, frame)
+
+    def assert_cube_resizes(self, page: Page) -> None:
+        """Narrow the drawing and restore its normal width without changing the window."""
+        drawing = page.locator(f'{FIGURE} .ix-drawing')
+        self.assert_cube_visibility(page, visible=True)
+        drawing.evaluate(f"node => node.style.width = '{PHONE_WIDTH}px'")
+        self.assert_cube_visibility(page, visible=False)
+        drawing.evaluate("node => node.style.removeProperty('width')")
+        self.assert_cube_visibility(page, visible=True)
+
+    def assert_left_face_hit(self, page: Page) -> None:
+        """Check that the visible Left face still receives a click at its new position."""
+        page.mouse.click(*screen_center(cube_face(page, 'Left')))
+        self.assert_cube_direction(page, 'Left')
+
+    def test_the_cube_tracks_the_drawing_through_resize_enlarge_and_close(self) -> None:
+        """Narrow a desktop drawing, then hit a face after scrolling in each wide layout."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT,
+                              reduced_motion='reduce').page
+        figure = page.locator(FIGURE)
+        drawing = figure.locator('.ix-drawing')
+        self.assert_cube_resizes(page)
+        figure.locator('[data-step="frames"]').click()
+        for layout in ('inline', 'enlarged', 'short', 'closed'):
+            with self.subTest(layout=layout):
+                if layout == 'short':
+                    page.set_viewport_size({'width': PHONE_HEIGHT, 'height': PHONE_WIDTH})
+                elif layout in ('enlarged', 'closed'):
+                    page.set_viewport_size({'width': DESKTOP_WIDTH, 'height': DESKTOP_HEIGHT})
+                    figure.locator('.ix-enlarge').click()
+                figure.locator('[data-view="3d"]').click()
+                if layout in ('inline', 'closed'):
+                    drawing.evaluate("""node =>
+                        node.scrollIntoView({block: 'center', behavior: 'instant'})""")
+                self.assert_cube_visibility(page, visible=True)
+                self.assert_cube_position(page)
+                self.assert_cube_clears_labels(page)
+                self.assert_left_face_hit(page)
+
+    def test_the_cube_is_hidden_on_phones_touch_only_screens_and_in_print(self) -> None:
+        """Check narrow and wide touch layouts and a desktop with print media enabled."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT).page
+        page.set_viewport_size({'width': PHONE_WIDTH, 'height': PHONE_HEIGHT})
+        self.assert_cube_visibility(page, visible=False)
+        page.set_viewport_size({'width': DESKTOP_WIDTH, 'height': DESKTOP_HEIGHT})
+        self.assert_cube_visibility(page, visible=True)
+        page.emulate_media(media='print')
+        self.assert_cube_visibility(page, visible=False)
+        touch = self.open_view(width=PHONE_WIDTH, height=PHONE_HEIGHT, is_mobile=True,
+                               has_touch=True).page
+        self.assert_cube_visibility(touch, visible=False)
+        touch.set_viewport_size({'width': DESKTOP_WIDTH, 'height': DESKTOP_HEIGHT})
+        self.assert_cube_visibility(touch, visible=False)
+        touch.locator(f'{FIGURE} .ix-enlarge').tap()
+        self.assert_cube_visibility(touch, visible=False)
+
+    def test_tab_moves_from_the_canvas_to_the_first_lesson_step_past_the_cube(self) -> None:
+        """Check the next focus target with a wide inline drawing."""
+        page = self.open_view(width=DESKTOP_WIDTH, height=DESKTOP_HEIGHT).page
+        figure = page.locator(FIGURE)
+        self.assertTrue(page.locator(CUBE).is_visible())
+        figure.locator('.ix-canvas').focus()
+        page.keyboard.press('Tab')
+        self.assertTrue(figure.locator('[data-step="visual"]:focus-visible').is_visible())
 
     def assert_top_directions(self, page: Page) -> None:
         """Click Top and check the projected directions of the robot's forward and left axes."""
@@ -1303,40 +2137,53 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 figure.locator('[data-view="3d"]').click()
                 self.assert_vector(figure.evaluate(direction), initial_direction)
 
+    def assert_chassis_origin_in_view(self, page: Page) -> None:
+        """Check that the chassis origin projects inside the canvas and between the clip planes."""
+        origin = page.locator(FIGURE).evaluate("""root => {
+            const {camera, model} = root.ixView.debug();
+            const chassis = model.links.chassis_link;
+            const point = chassis.getWorldPosition(chassis.position.clone()).project(camera);
+            return {x: point.x, y: point.y, depth: point.z};
+        }""")
+        for coordinate in ('x', 'y', 'depth'):
+            self.assertLessEqual(abs(origin[coordinate]), CANVAS_EDGE, coordinate)
+
+    def assert_zoom_extent(self, extent: float, *, zoomed_in: bool) -> None:
+        """Require a cropped close-up or a whole robot large enough to see."""
+        minimum_extent = 0.05
+        if zoomed_in:
+            self.assertGreater(extent, CANVAS_EDGE)
+        else:
+            self.assertGreater(extent, minimum_extent)
+            self.assertLess(extent, CANVAS_EDGE)
+
     def test_repeated_zoom_stops_outside_the_robot_and_keeps_it_in_sight(self) -> None:
-        """Zoom to both limits and compare the eye with the robot's bounds in metres."""
+        """Check the framing at both zoom limits and compare the orbit after one more press."""
         page = self.open_view(reduced_motion='reduce').page
         figure = page.locator(FIGURE)
         figure.locator('.ix-enlarge').click()
+        press_count = 30
         for size in WINDOWS:
             page.set_viewport_size({'width': size['width'], 'height': size['height']})
             for zoom in ('Zoom in', 'Zoom out'):
                 with self.subTest(size=size, zoom=zoom):
                     figure.locator('[data-view="front"]').click()
                     button = figure.get_by_role('button', name=zoom, exact=True)
-                    button.evaluate("""node => {
-                        for (let count = 0; count < 30; count++) node.click();
-                    }""")
+                    button.evaluate("""(node, presses) => {
+                        for (let count = 0; count < presses; count++) node.click();
+                    }""", press_count)
                     framing = figure.evaluate(FRAMING)
-                    eye_x_m = figure.evaluate('root => root.ixView.debug().camera.position.x')
-                    front_edge_m = 0.075
-                    self.assertGreater(eye_x_m, front_edge_m)
-                    if zoom == 'Zoom in':
-                        self.assertGreater(framing['robot'], 1)
-                    else:
-                        self.assertGreater(framing['robot'], 0.05)
-                        self.assertLess(framing['robot'], 1)
+                    self.assert_front_clearance(page, framing)
+                    self.assert_chassis_origin_in_view(page)
+                    self.assert_zoom_extent(framing['robot'], zoomed_in=zoom == 'Zoom in')
+                    button.evaluate('node => node.click()')
+                    self.assert_same_orbit(figure.evaluate(FRAMING), framing)
 
     def test_drawing_stops_at_the_zoom_limit_and_resumes_on_wheel_input(self) -> None:
         """Count completed scene draws at the caster, then scroll away from the limit."""
         page = self.open_timed_view()
         figure = page.locator(FIGURE)
-        draws = figure.evaluate_handle("""root => {
-            const scene = root.ixView.debug().model.parent;
-            let count = 0;
-            scene.onAfterRender = () => count++;
-            return () => count;
-        }""")
+        draws = scene_draws(page)
         for control in ('[data-view="below"]', f'[data-link="{CASTER_WHEEL}"]',
                         '.ix-focus', '[data-zoom="1"]', '[data-zoom="1"]'):
             figure.locator(control).click()
@@ -2284,13 +3131,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         figure.locator('[data-step="frames"]').click()
         quarter_turn_degrees = 90
         figure.locator('.ix-wheels').fill(str(quarter_turn_degrees))
-        events = figure.locator('.ix-canvas').evaluate_handle("""canvas => {
-            const received = [];
-            for (const type of ['pointerdown', 'pointerup', 'click']) {
-                canvas.addEventListener(type, () => received.push(type));
-            }
-            return received;
-        }""")
+        events = canvas_events(page)
         for enlarged in (False, True):
             with self.subTest(enlarged=enlarged):
                 if enlarged:
@@ -2308,13 +3149,11 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 whole = figure.evaluate(FRAMING)
                 self.assert_vector(whole['direction'], side['direction'])
                 self.assertLess(whole['robot'], CANVAS_EDGE)
-                self.assert_preset(page, FRAMES)
-                self.assertEqual(page.evaluate(WHEELS), wheels)
+                self.assert_frames_lesson(page, wheels)
                 figure.locator('[data-view="3d"]').click()
                 self.assert_camera_view(page, start, ['3D'])
                 self.assertEqual(events.json_value(), [])
-                self.assert_preset(page, FRAMES)
-                self.assertEqual(page.evaluate(WHEELS), wheels)
+                self.assert_frames_lesson(page, wheels)
 
     def test_each_named_view_or_fit_updates_the_camera_status_once(self) -> None:
         """Count live region changes through each camera move, including a keyboard fit."""
@@ -2323,14 +3162,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         page = self.open_timed_view()
         figure = page.locator(FIGURE)
         figure.locator(f'[data-link="{LEFT_WHEEL}"]').click()
-        messages = figure.locator('.ix-camera [role="status"]').evaluate_handle("""region => {
-            const log = [];
-            const observer = new MutationObserver(records => {
-                for (const record of records) log.push(record.target.textContent);
-            });
-            observer.observe(region, {childList: true, subtree: true, characterData: true});
-            return log;
-        }""")
+        messages = camera_messages(page)
         whole_robot = 'Fitting the whole robot.'
         commands = {view.label: f'{view.label} view.' for view in [*VIEWS[1:], VIEWS[0]]}
         commands['Whole robot'] = whole_robot
@@ -2465,6 +3297,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-open'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-camera'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-view-hint'))
+        self.assertEqual(page.locator(CUBE).count(), 0)
         table = page.locator(f'{FIGURE} .ix-link-table table')
         self.assertEqual(table.count(), 1)
         self.assertFalse(table.is_visible())
@@ -2481,6 +3314,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-poster'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-camera'))
         self.assertFalse(page.is_visible(f'{FIGURE} .ix-explorer'))
+        self.assertEqual(page.locator(CUBE).count(), 0)
         self.assertTrue(page.is_visible(f'{FIGURE} .ix-status'))
         self.assertEqual(
             page.inner_text(f'{FIGURE} .ix-status'),

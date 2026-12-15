@@ -37,7 +37,9 @@ Open the 3D view and select the left drive wheel. Follow the four steps to compa
 
 In **What you see**, choose **Top** and look through the clear plate at the caster's four spacers. Choose **Side**, then **What collides**. Compare the pale caster wheel with the orange cylinder ahead of it.
 
-Choose **3D** to return to the opening view. Choose **Whole robot** to fit all of DiffBot on screen without changing the viewing direction. Both keep your step, wheel angle and selected link.
+On a wide drawing with a mouse, look for the cube in the top right corner. Click a face to look from that side or drag the cube to turn freely. When only one face is visible, drag the cube to reveal another. The camera turns around the current target, the point at the center of the view.
+
+If parts move out of sight, choose **Whole robot** to fit all of DiffBot back on screen without changing the viewing direction. Choose **3D** to return to the opening view. Both keep your step, wheel angle and selected link.
 
 The explorer uses [DiffBot's URDF at `f5f282e`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/diffbot.urdf.xacro#L66-L70). This URDF has no [`imu_link`](packages/imu/simulation/position-and-axes.md#the-two-frames-and-their-fixed-joint) for the simulated inertial measurement unit. [DiffBot's URDF at `1e8955f`](https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10) gives that frame a provisional position.
 

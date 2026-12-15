@@ -48,6 +48,7 @@ class IncludeData(TypedDict):
     links: dict[str, LinkData]
     visualOffsets: dict[str, float]
     cameraTarget: list[float]
+    cubeNormals: dict[str, list[int]]
     views: list[dict[str, object]]
 
 
@@ -751,6 +752,15 @@ class TestInclude(unittest.TestCase):
         self.assertEqual([item.attributes['class'] for item in final_buttons], final_classes)
         render, = [item for item in elements if item.attributes.get('class') == 'ix-render']
         self.assertLess(elements.index(buttons[-1]), elements.index(render))
+
+    def test_the_include_pairs_each_cube_face_with_its_outward_footprint_axis(self) -> None:
+        """Check the six names and signs independently of the camera positions."""
+        expected = {
+            'Front': [1, 0, 0], 'Back': [-1, 0, 0],
+            'Left': [0, 1, 0], 'Right': [0, -1, 0],
+            'Top': [0, 0, 1], 'Below': [0, 0, -1],
+        }
+        self.assertEqual(include_data()['cubeNormals'], expected)
 
     def test_reordering_the_views_keeps_the_first_camera_button_pressed(self) -> None:
         """Match every button to the camera data after reversing the views."""

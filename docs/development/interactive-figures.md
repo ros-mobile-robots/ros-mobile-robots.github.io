@@ -103,7 +103,7 @@ At the end of the drive, one finger drags the radius slider to the example's val
 
 ### URDF explorer
 
-Of the 129 tests, 53 are unit tests and 76 are browser tests.
+Of the 154 tests, 54 are unit tests and 100 are browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
@@ -116,7 +116,7 @@ The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distri
 <tr><td>Inertia</td><td>A known box gives back its three sides in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>6</td></tr>
 <tr><td>Meshes</td><td>The component files and notices match the pinned commit. Each of the seven mesh addresses maps to the expected part.</td><td>5</td></tr>
 <tr><td>Build inputs</td><td>Unmapped visual meshes, unused parts, missing selections, blank lines and template markers stop the build. The axle midpoint must lie directly above the footprint origin.</td><td>6</td></tr>
-<tr><td>Include</td><td>The tests compare the whole include with a fresh render and the link table with expected rows. They check the sources and the dimensions in the notes about the caster, motors and tires. They also check lesson instructions, axle and base heights, camera button order and ARIA labels, slider and caption placement, markup and compression. The size estimate allows ±0.07 MB.</td><td>15</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and the link table with expected rows. They check the sources and the dimensions in the notes about the caster, motors and tires. They check which direction each cube face points in DiffBot's footprint frame. They also check lesson instructions, axle and base heights, camera button order and ARIA labels, slider and caption placement, markup and compression. The size estimate allows ±0.07 MB.</td><td>16</td></tr>
 </tbody>
 </table>
 </div>
@@ -128,7 +128,7 @@ The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
-<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting parts, five camera views, zoom, reset, mouse and touch gestures and keyboard focus. They check which buttons belong to the <strong>Camera</strong> and <strong>Turn the view</strong> groups and how the mouse instructions change in the dialog. They check the enlarged layout, the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>74</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting parts, five camera buttons for named views, the six cube faces, zoom, reset, mouse and touch gestures and keyboard focus. They check which buttons belong to the <strong>Camera</strong> and <strong>Turn the view</strong> groups and how the mouse instructions change in the dialog. They check the enlarged layout, the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>98</td></tr>
 <tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright setup raises, the test checks that unittest exits the mocked site context once.</td><td>1</td></tr>
 </tbody>
 </table>
@@ -150,7 +150,17 @@ The camera turns around a point called the target. A middle-button drag must pan
 
 At 1440 × 900 px, a test clicks **Side**, **Zoom in**, **Whole robot** and **3D** on the page and in the dialog. The canvas receives no pointer presses, releases or clicks. The test starts in **Frames** at +90° and compares the wheel angle, layers and selection before and after the clicks. Another test follows the focus outline back through the buttons. The camera's status message must update once for each of the five named views, **Whole robot**, **Zoom to link** and the 0 key.
 
-The camera tests project the corners of the parts' bounding boxes onto the canvas. They check that the opening view shows the whole robot and that **Below** looks up at all the parts. A double-click, a double-tap or **Zoom to link** must frame the caster wheel. Adding the collision layer during or after the zoom must keep both the tire and its cylinder in view. In **Top**, a test scrolls the page with a swipe over the drawing before adding the layer. Both shapes must fit and **Top** must stay selected.
+The cube tests click every visible face from **3D**, **Side** and a view from below and behind DiffBot. Each click must turn the camera to the named side. Before a click, the names **Top** and **Below** must read horizontally and fit on their faces. A thin **Below** face keeps its title when the word would not fit. After a pan, the **Top** and **Below** faces must keep the target and distance and show DiffBot's front pointing up.
+
+In a close-up of the caster wheel, a test checks the camera position at the end of a turn to the **Front** face. The camera must finish at least 10 mm beyond the front of the chassis collision box. Adding **Collision shapes** after the turn must keep the target and distance. The test repeats the layer change after **Zoom to link** and checks that the target moves and the distance decreases.
+
+A release 5 px from the press must update the camera status text once and leave no view button pressed. A click in the gap between **Front** and **Left** must leave the camera in place. The tests compare a longer drag with the same movement on the canvas, then check that releasing outside the cube leaves the camera in place. If the cube loses pointer capture during a drag, further movement must stop turning the view and the next click must still work. The tests also check cancellation, interrupted turns, reduced motion and a canvas drag after a miss.
+
+The tests check the cube and its mouse instructions after resizing, enlarging and closing the view. Both must stay hidden on narrow drawings, on touch-only screens and in print. The tests check the colors after a theme switch and count scene draws while the pointer moves over a face. The outline must thicken without another draw.
+
+In **Frames**, a test zooms in from below the left drive wheel. When the cube covers the x tip, the z label must stay beside its own tip. When all three tips leave the drawing, their letters must disappear. With **Frames** off, the selected wheel's name must stay clear of the cube.
+
+The camera tests project the corners of the parts' bounding boxes onto the canvas. They check that the opening view shows the whole robot and that the **Below** button shows all the parts from underneath. A double-click, a double-tap or **Zoom to link** must frame the caster wheel. Adding the collision layer during or after the zoom must keep both the tire and its cylinder in view. In **Top**, a test scrolls the page with a swipe over the drawing before adding the layer. Both shapes must fit and **Top** must stay selected.
 
 **Whole robot** keeps the direction, layers and selection. If the reader chooses **What collides** during a move to **Side** or **Whole robot**, the camera must finish the move. Choosing **Where the mass is** must bring the left drive wheel into view if needed. A test switches from **What collides** to **Where the mass is** during a zoom on that wheel. The zoom must stop while the tire still fits.
 
