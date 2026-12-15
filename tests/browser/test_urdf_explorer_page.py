@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 import time
 from typing import Any
+from typing import Iterator
 from typing import NamedTuple
 import unittest
 from unittest import mock
@@ -45,8 +46,9 @@ SMALL_PHONE_WIDTH = 320
 PHONE_WIDTH = 390
 PHONE_HEIGHT = 844
 DESKTOP_WIDTH = 1440
+DESKTOP_HEIGHT = 900
 WINDOWS = [
-    {'width': DESKTOP_WIDTH, 'height': 900},
+    {'width': DESKTOP_WIDTH, 'height': DESKTOP_HEIGHT},
     {'width': 1024, 'height': 768},
     {'width': PHONE_WIDTH, 'height': PHONE_HEIGHT},
 ]
@@ -550,9 +552,13 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 self.assertNotEqual(final['eye'], middle['eye'])
                 self.assertEqual(pressed.count(), 0)
 
-    def open_timed_view(self, *, enlarged: bool = True) -> Page:
+    def open_timed_view(self, *, enlarged: bool = True, phone: bool = False) -> Page:
         """Open the drawing and pause its clock before the first timed move."""
-        page = self.open_view(width=DESKTOP_WIDTH, reduced_motion='no-preference').page
+        page = self.open_view(
+            width=PHONE_WIDTH if phone else DESKTOP_WIDTH,
+            height=PHONE_HEIGHT if phone else DESKTOP_HEIGHT,
+            is_mobile=phone, has_touch=phone, reduced_motion='no-preference',
+        ).page
         if enlarged:
             page.click(f'{FIGURE} .ix-enlarge')
         clock_start_ms = 60000
@@ -759,11 +765,11 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 figure.get_by_role('button', name='Zoom to link').click()
                 self.assert_link_fills_view(page)
 
-    def start_caster_close_up(self, page: Page) -> None:
-        """Start a visual-only close-up in Side on the paused clock."""
+    def start_caster_close_up(self, page: Page, view: str = 'side') -> None:
+        """Start a visual-only caster close-up in the chosen view on the paused clock."""
         figure = page.locator(FIGURE)
         figure.locator('[data-step="visual"]').click()
-        figure.locator('[data-view="side"]').click()
+        figure.locator(f'[data-view="{view}"]').click()
         page.clock.run_for(AFTER_MOVE_MS)
         figure.locator(f'[data-link="{CASTER_WHEEL}"]').click()
         figure.locator('.ix-focus').click()
@@ -789,15 +795,22 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertLess(close['collision'], 1)
         self.assertGreater(close['robot'], 1)
 
-    def assert_drive_wheel_view(self, page: Page, expected: dict[str, Any], view: str) -> None:
-        """Check the camera pose, pressed button and projected drive wheel."""
+    def assert_camera_view(
+        self, page: Page, expected: dict[str, Any], pressed_views: list[str],
+    ) -> dict[str, Any]:
+        """Check the pose and pressed buttons and return the projections from that view."""
         figure = page.locator(FIGURE)
         final = figure.evaluate(FRAMING, True)
         self.assert_vector(final['eye'], expected['eye'])
         self.assert_vector(final['direction'], expected['direction'])
         pressed = figure.locator('[data-view][aria-pressed="true"]')
-        self.assertEqual(pressed.all_text_contents(), [view])
-        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
+        self.assertEqual(pressed.all_text_contents(), pressed_views)
+        return final
+
+    def assert_drive_wheel_view(self, page: Page, expected: dict[str, Any], view: str) -> None:
+        """Check the camera pose, pressed button and projected drive wheel."""
+        final = self.assert_camera_view(page, expected, [view])
+        self.assertEqual(page.locator(FIGURE).evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
         self.assertLess(final['visual'], 1)
         self.assertLess(final['selected'], 1)
 
@@ -995,6 +1008,110 @@ class TestUrdfExplorerPage(unittest.TestCase):
         pressed = figure.locator('[data-view][aria-pressed="true"]')
         self.assertEqual(pressed.all_text_contents(), ['Top'])
         self.assert_caster_shapes_fit(page, clock_paused=False)
+
+    @contextlib.contextmanager
+    def inline_swipe(self, page: Page, *, cancel_delay_ms: int) -> Iterator[None]:
+        """Hold a finger on the drawing, move it up and cancel the touch on the paused clock."""
+        canvas = page.locator(f'{FIGURE} .ix-canvas')
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        if box is None:
+            self.fail('Missing canvas')
+        finger = {'x': box['x'] + box['width'] / 2, 'y': box['y'] + box['height'] / 2}
+        travel_px = 6
+        session = page.context.new_cdp_session(page)
+        session.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [finger]})
+        try:
+            yield
+            finger['y'] -= travel_px
+            session.send('Input.dispatchTouchEvent', {
+                'type': 'touchMove', 'touchPoints': [finger],
+            })
+            page.clock.run_for(cancel_delay_ms)
+        finally:
+            session.send('Input.dispatchTouchEvent', {'type': 'touchCancel', 'touchPoints': []})
+            session.detach()
+
+    def test_a_cancelled_swipe_lets_the_mass_lesson_finish_on_time(self) -> None:
+        """Compare the drive tire and camera with an uninterrupted move from the caster."""
+        page = self.open_timed_view(enlarged=False, phone=True)
+        figure = page.locator(FIGURE)
+        pressed = figure.locator('[data-view][aria-pressed="true"]')
+
+        def start_lesson() -> None:
+            """Choose the mass lesson after the Side close-up settles."""
+            self.start_caster_close_up(page)
+            page.clock.run_for(AFTER_MOVE_MS)
+            figure.locator('[data-step="inertia"]').click()
+
+        start_lesson()
+        page.clock.run_for(AFTER_MOVE_MS)
+        expected = figure.evaluate(FRAMING, True)
+        self.assertEqual(pressed.all_text_contents(), ['Side'])
+        start_lesson()
+        page.clock.run_for(MID_MOVE_MS)
+        cancel_delay_ms = 32
+        with self.inline_swipe(page, cancel_delay_ms=cancel_delay_ms):
+            self.assertEqual(pressed.count(), 0)
+        page.clock.run_for(MID_MOVE_MS)
+        self.assert_drive_wheel_view(page, expected, 'Side')
+        self.assertAlmostEqual(figure.evaluate(FRAMING, True)['visual'], expected['visual'])
+
+    def test_cancelling_a_swipe_preserves_a_newer_camera_command(self) -> None:
+        """Check the new view before and after adding collision shapes in both motion modes."""
+        page = self.open_timed_view(enlarged=False, phone=True)
+        page.locator(f'{FIGURE} .ix-settings summary').click()
+        pressed_views = {'ArrowRight': [], 'Side': ['Side'], 'Whole robot': ['Top']}
+        for reduced in (False, True):
+            page.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
+            for command, pressed in pressed_views.items():
+                with self.subTest(reduced_motion=reduced, command=command):
+                    self.assert_command_survives_swipe(page, command, pressed)
+
+    def assert_command_survives_swipe(
+        self, page: Page, command: str, pressed: list[str],
+    ) -> None:
+        """Compare a command during a touch with the same command on its own."""
+        figure = page.locator(FIGURE)
+        arrow = command == 'ArrowRight'
+        view = 'side' if arrow else 'top'
+
+        def issue_command() -> None:
+            """Use the canvas key or activate the button without another pointer."""
+            if arrow:
+                figure.locator('.ix-canvas').press(command)
+            else:
+                figure.get_by_role('button', name=command, exact=True).dispatch_event('click')
+
+        self.start_caster_close_up(page, view)
+        page.clock.run_for(AFTER_MOVE_MS)
+        issue_command()
+        page.clock.run_for(AFTER_MOVE_MS)
+        expected = figure.evaluate(FRAMING, True)
+        during_move_ms = 64
+        cancel_delay_ms = 16
+        for delay in (during_move_ms, AFTER_MOVE_MS):
+            with self.subTest(delay_ms=delay):
+                self.start_caster_close_up(page, view)
+                page.clock.run_for(AFTER_MOVE_MS)
+                with self.inline_swipe(page, cancel_delay_ms=cancel_delay_ms):
+                    self.assertEqual(figure.locator('[data-view][aria-pressed="true"]').count(), 0)
+                    issue_command()
+                    page.clock.run_for(delay)
+                page.clock.run_for(AFTER_MOVE_MS)
+                self.assert_camera_view(page, expected, pressed)
+                self.assert_collision_keeps_view(page, expected, pressed)
+
+    def assert_collision_keeps_view(
+        self, page: Page, expected: dict[str, Any], pressed: list[str],
+    ) -> None:
+        """Check that adding the caster cylinder does not pull the camera back to the link."""
+        figure = page.locator(FIGURE)
+        figure.locator('[data-layer="collision"]').check()
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], CASTER_WHEEL)
+        final = self.assert_camera_view(page, expected, pressed)
+        self.assertIsNotNone(final['collision'])
 
     def touch_drag(self, page: Page, *, spread: bool) -> None:
         """Drag up with one finger or spread two fingers while moving their midpoint."""

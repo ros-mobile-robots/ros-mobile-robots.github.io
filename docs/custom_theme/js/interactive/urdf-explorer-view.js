@@ -357,6 +357,14 @@ function cameraMotion(camera, controls, model, requestRender) {
   function stop() {
     motion = null;
   }
+  function pause() {
+    const pending = motion;
+    stop();
+    return function resume() {
+      motion = pending;
+      requestRender();
+    };
+  }
   controls.addEventListener('start', stop);
   // OrbitControls can emit change on every clamp at the zoom limit.
   controls.addEventListener('change', () => {
@@ -394,7 +402,7 @@ function cameraMotion(camera, controls, model, requestRender) {
     move(sphere.center, angles, { framesRobot: box === bounds });
   }
   return {
-    update, preset, adjust, fit, stop,
+    update, preset, adjust, fit, stop, pause,
     get framesRobot() { return motion?.framesRobot; },
     get turning() { return motion?.turning; },
   };
@@ -475,6 +483,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
 
   function showStep(step) {
+    cancelInlineTouch();
     showExplanation(step);
     state.layers = new Set(step.layers);
     changeSubject(step.select);
@@ -498,6 +507,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     if (focusedLink) motion.stop();
     focusedLink = null;
     state.selected = name;
+    cancelInlineTouch();
   }
 
   function updateSelection() {
@@ -649,6 +659,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }
   }
   function setView(preset = data.views[0], immediate = false) {
+    cancelInlineTouch();
     focusedLink = null;
     motion.preset(preset.position, data.cameraTarget, immediate);
     markView(preset.id);
@@ -668,6 +679,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     return min.x >= -1 && min.y >= -1 && min.z >= -1 && max.x <= 1 && max.y <= 1 && max.z <= 1;
   }
   function fitView(box) {
+    cancelInlineTouch();
     // A fit keeps the present direction, even halfway to a named view.
     if (motion.turning) markView(null);
     focusedLink = box ? state.selected : null;
@@ -679,6 +691,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function cameraKey(key) {
     if (key === '0') fitView();
     else {
+      cancelInlineTouch();
       focusedLink = null;
       if (key.startsWith('Arrow')) markView(null);
       motion.adjust(key);
@@ -730,6 +743,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }
     for (const box of findAll('[data-layer]')) {
       box.addEventListener('change', () => {
+        cancelInlineTouch();
         showExplanation(null);
         if (box.checked) state.layers.add(box.dataset.layer); else state.layers.delete(box.dataset.layer);
         applyLayers();
@@ -783,16 +797,22 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       controls.saveState();
       const preset = find('[data-view][aria-pressed="true"]');
       beforeTouch = {
-        selected: state.selected, focusedLink,
-        view: motion.turning ? null : preset?.dataset.view,
+        selected: state.selected, focusedLink, view: preset?.dataset.view, resume: motion.pause(),
       };
     }
 
-    function restoreInlineView() {
-      if (beforeTouch?.selected !== state.selected) return;
+    // End the tentative drag before a new command reads the camera or the page takes the swipe.
+    function cancelInlineTouch() {
+      if (!beforeTouch) return;
+      const saved = beforeTouch;
+      beforeTouch = null;
+      pressed = previousTap = null;
+      // OrbitControls.reset also ends rotation, so later moves of this finger cannot tilt the view.
       controls.reset();
-      focusedLink = beforeTouch.focusedLink;
-      markView(beforeTouch.view);
+      if (saved.selected !== state.selected) return;
+      focusedLink = saved.focusedLink;
+      markView(saved.view);
+      saved.resume();
     }
 
     // Capture the view before OrbitControls starts a possible drag.
@@ -804,7 +824,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }, { capture: true });
     canvas.addEventListener('pointercancel', (event) => {
       // The finger can move the camera a little before the page takes over scrolling.
-      if (inlineTouch(event)) restoreInlineView();
+      if (inlineTouch(event)) cancelInlineTouch();
       if (event.isPrimary) beforeTouch = null;
       pressed = previousTap = null;
     });
@@ -823,6 +843,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       if (repeat) focusLink();
       previousTap = repeat ? null : event;
     });
+    return cancelInlineTouch;
   }
 
   function pickShape(ray) {
@@ -928,7 +949,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   connectCameraButtons();
   connectLayerControls();
   connectWheelControls();
-  connectPicking();
+  const cancelInlineTouch = connectPicking();
   find('.ix-camera').hidden = false;
   explorer.hidden = false;
   find('.ix-view3d-start').hidden = true;
