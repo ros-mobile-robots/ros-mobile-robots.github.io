@@ -88,7 +88,7 @@ The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) u
 
 ### URDF explorer
 
-The figure has 107 tests across both suites. There are 52 unit tests and 55 browser tests.
+The figure has 116 tests across both suites. There are 52 unit tests and 64 browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 
@@ -113,7 +113,7 @@ The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
 <tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
-<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting parts, five camera views, zoom, reset, touch gestures and keyboard focus. They check the enlarged layout, the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>53</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The tests check downloads and retries, the four steps, both shaft positions, selecting parts, five camera views, zoom, reset, touch gestures and keyboard focus. They check the enlarged layout, the caption and the return to Frames after emulated printing. The viewer sets metalness to zero so the lights show each part's own color. The tests check the heights and opacities of the outlines and opening rings on the plate and brackets. The surfaces and lines fade with each overlay and return to their original opacity on reset. The picture and link table remain available without JavaScript or WebGL.</td><td>62</td></tr>
 <tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright setup raises, the test checks that unittest exits the mocked site context once.</td><td>1</td></tr>
 </tbody>
 </table>
@@ -127,8 +127,12 @@ The page tests compare the origins of the two base frames, the chassis and both 
 
 For each caster link, the tests compare the visual origin with its frame, collision shape, inertia box and center of mass along the robot's length. In **Side**, the wheel's name follows the displayed hub. In **Frames**, the axes start at the hub in the URDF. In the enlarged view, the tests check when the note explaining the different positions appears.
 
-At 390 × 844, 1024 × 768 and 1440 × 900 px, the tests check that the camera controls stay with the drawing while the steps and links scroll. They check where focus returns and whether the layers stay open or closed on the page. At 1440 × 900 and 2000 × 1050 px, the heading **Selected link** must fit in the initial enlarged view.
+At 390 × 844, 1024 × 768 and 1440 × 900 px, the tests check that the camera controls stay with the drawing while the steps and links scroll. After the dialog closes, the focused control must be visible below the page header. The layer menu must return to its previous state. At 1440 × 900 and 2000 × 1050 px, the row with the **Selected link** heading and **Zoom to link** button must fit in the initial enlarged view.
 
-The camera tests project the parts onto the canvas. They check that **Below** looks up at the whole robot and that a double-click, a double-tap or **Zoom to link** frames the caster wheel. **Whole robot** keeps the direction, layers and selection. The tests also check the arrow buttons, keyboard controls, zoom limits, one-finger scrolling and turning, and two-finger zooming and panning. A drag interrupts a camera move. With reduced motion the camera goes straight to the chosen view.
+The camera tests project the corners of the parts' bounding boxes onto the canvas. They check that **Below** looks up at the whole robot and that a double-click, a double-tap or **Zoom to link** frames the caster wheel. Adding the collision layer during or after the zoom must keep both the tire and its cylinder in view. Choosing **Where the mass is** must bring the left drive wheel into view if needed. **Whole robot** keeps the direction, layers and selection.
+
+The tests track the projected forward and left axes through repeated tilts in **Top** and **Below**. They check that holding the left or right arrow key keeps turning the camera in the same direction. Choosing **Whole robot** or **Zoom to link** halfway to **Top** must keep the current direction and release the **Top** button. At the zoom limit the tests count rendered frames. The count must stop increasing and rise again when the reader scrolls over the drawing.
+
+The tests also check the arrow buttons, keyboard controls, zoom limits, one-finger scrolling and turning, and two-finger zooming and panning. A drag interrupts a camera move. With reduced motion the camera goes straight to the chosen view. In the enlarged view, the page's navigation and search shortcuts must leave the address and keyboard focus unchanged.
 
 At 390 px the tests check that the wheel and its slider fit on one screen and that the page header clears the link name when the browser scrolls to the figure, the Frames button or the slider. The tests measure all three gaps between axis labels in Top at 45° and in Front at +90° after six and eight clicks on **Zoom out**. The tests scroll the link table to the last column at 390 and 1440 px in both themes.

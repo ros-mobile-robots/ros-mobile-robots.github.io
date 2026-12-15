@@ -39,6 +39,8 @@ LOAD_TIMEOUT_MS = 120000
 FAILURE_TIMEOUT_MS = 60000
 BEFORE_OPEN_MS = 500
 WHEEL_DELTA = 120
+MID_MOVE_MS = 128
+AFTER_MOVE_MS = 400
 SMALL_PHONE_WIDTH = 320
 PHONE_WIDTH = 390
 PHONE_HEIGHT = 844
@@ -84,17 +86,17 @@ X_AXIS = f"""(name) => {{
     return axis.map((value) => Math.round(value * 1e3) / 1e3);
 }}"""
 # In normalized device coordinates, positive y points up and negative x points left.
-TOP_DIRECTIONS = f"""async () => {{
-    await new Promise(requestAnimationFrame);
+POLE_DIRECTIONS = f"""() => {{
     const {{ camera, model }} = document.querySelector('{FIGURE}').ixView.debug();
     const base = model.links.base_link;
     const project = (x, y) =>
         base.localToWorld(base.position.clone().set(x, y, 0)).project(camera);
     const origin = project(0, 0);
     const distance = 0.05;  // 50 mm along each axis of base_link
+    const forward = project(distance, 0).sub(origin);
+    const left = project(0, distance).sub(origin);
     return {{
-        forwardY: project(distance, 0).y - origin.y,
-        leftX: project(0, distance).x - origin.x,
+        forwardX: forward.x, forwardY: forward.y, leftX: left.x, leftY: left.y,
     }};
 }}"""
 # The slider, its output and accessible text, and the two wheel joint angles in degrees
@@ -147,20 +149,27 @@ CASTER_TIRE_M = [CASTER_HUB_M[0], 0, 0.005]
 CASTER_CENTER_M = [-0.0185 - 0.076, 0, 0.0503 + 0.0045 - 0.020]
 
 # Project the eight corners of each bounding box. The canvas edges are at −1 and +1.
-FRAMING = """async root => {
-    await new Promise(requestAnimationFrame);
-    const {camera, content, selectionBox} = root.ixView.debug();
+FRAMING = """async (root, clockPaused) => {
+    if (!clockPaused) await new Promise(requestAnimationFrame);
+    const {camera, content, selectionBox, state} = root.ixView.debug();
     const project = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
     const extent = box => {
         const {min, max} = box.applyMatrix4(project);
         return Math.max(Math.abs(min.x), Math.abs(min.y), Math.abs(max.x), Math.abs(max.y));
     };
-    const parts = content.visual.map(part => selectionBox.box.clone().setFromObject(part));
+    const bounds = part => selectionBox.box.clone().setFromObject(part);
+    const selectedPart = layer => {
+        const part = content[layer].find(item =>
+            item.visible && item.parent.name === state.selected);
+        return part ? extent(bounds(part)) : null;
+    };
     const direction = camera.getWorldDirection(camera.position.clone());
     return {
         direction: direction.toArray(),
-        robot: Math.max(...parts.map(extent)),
+        eye: camera.position.toArray(),
+        robot: Math.max(...content.visual.map(part => extent(bounds(part)))),
         selected: selectionBox.visible ? extent(selectionBox.box.clone()) : null,
+        visual: selectedPart('visual'), collision: selectedPart('collision'),
     };
 }"""
 
@@ -515,10 +524,47 @@ class TestUrdfExplorerPage(unittest.TestCase):
         self.assertEqual(pressed.all_text_contents(), [first.label])
         self.assert_vector(figure.evaluate(position), list(first.position))
 
+    def test_a_fit_interrupting_top_keeps_the_direction_and_releases_the_button(self) -> None:
+        """Stop between 3D and Top with either fit button or the whole-view key."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        figure.locator(f'[data-link="{CASTER_WHEEL}"]').click()
+        pressed = figure.locator('[data-view][aria-pressed="true"]')
+        for control in ('.ix-whole', '.ix-focus', '0'):
+            with self.subTest(control=control):
+                figure.locator('[data-view="3d"]').click()
+                page.clock.run_for(AFTER_MOVE_MS)
+                figure.locator('[data-view="top"]').click()
+                page.clock.run_for(MID_MOVE_MS)
+                middle = figure.evaluate(FRAMING, True)
+                self.assertEqual(pressed.all_text_contents(), ['Top'])
+                self.assertGreater(middle['direction'][2], -0.999)
+                self.assertLess(middle['direction'][2], -0.5)
+                if control == '0':
+                    figure.locator('.ix-canvas').press(control)
+                else:
+                    figure.locator(control).click()
+                page.clock.run_for(AFTER_MOVE_MS)
+                final = figure.evaluate(FRAMING, True)
+                self.assert_vector(final['direction'], middle['direction'])
+                self.assertNotEqual(final['eye'], middle['eye'])
+                self.assertEqual(pressed.count(), 0)
+
+    def open_timed_view(self, *, enlarged: bool = True) -> Page:
+        """Open the drawing and pause its clock before the first timed move."""
+        page = self.open_view(width=DESKTOP_WIDTH, reduced_motion='no-preference').page
+        if enlarged:
+            page.click(f'{FIGURE} .ix-enlarge')
+        clock_start_ms = 60000
+        page.clock.install(time=0)
+        page.clock.pause_at(clock_start_ms)
+        return page
+
     def assert_top_directions(self, page: Page) -> None:
         """Click Top and check the projected directions of the robot's forward and left axes."""
         page.click(f'{FIGURE} [data-view="top"]')
-        directions = page.evaluate(TOP_DIRECTIONS)
+        page.evaluate('() => new Promise(requestAnimationFrame)')
+        directions = page.evaluate(POLE_DIRECTIONS)
         self.assertGreater(directions['forwardY'], 0)
         self.assertLess(directions['leftX'], 0)
 
@@ -555,6 +601,29 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 framing = figure.evaluate(FRAMING)
                 self.assertGreater(framing['direction'][2], 0.999)
                 self.assertLess(framing['robot'], 1)
+
+    def test_tilting_past_top_or_below_preserves_both_projected_axes(self) -> None:
+        """Compare forward and left during and after three outward tilts at each pole."""
+        page = self.open_timed_view(enlarged=False)
+        figure = page.locator(FIGURE)
+        tilts = 3
+        projection_tolerance = 0.001  # One thousandth of a canvas half-width or half-height.
+        for reduced in (True, False):
+            page.emulate_media(reduced_motion='reduce' if reduced else 'no-preference')
+            for view, key in [('top', 'ArrowUp'), ('below', 'ArrowDown')]:
+                with self.subTest(view=view, reduced_motion=reduced):
+                    figure.locator(f'[data-view="{view}"]').click()
+                    page.clock.run_for(AFTER_MOVE_MS)
+                    initial = page.evaluate(POLE_DIRECTIONS)
+                    figure.locator('.ix-canvas').focus()
+                    for _ in range(tilts):
+                        page.keyboard.press(key)
+                        for elapsed in (MID_MOVE_MS, AFTER_MOVE_MS - MID_MOVE_MS):
+                            page.clock.run_for(elapsed)
+                            axes = page.evaluate(POLE_DIRECTIONS)
+                            for axis, value in initial.items():
+                                self.assertAlmostEqual(axes[axis], value,
+                                                       delta=projection_tolerance, msg=axis)
 
     def assert_camera_turns(self, page: Page, *, keyboard: bool) -> None:
         """Check the viewing direction after each turn and its inverse from the 3D view."""
@@ -627,14 +696,47 @@ class TestUrdfExplorerPage(unittest.TestCase):
                     if enlarged:
                         page.keyboard.press('Escape')
 
+    def test_a_held_arrow_turns_one_way_until_the_camera_settles_on_release(self) -> None:
+        """Check the sign of the horizontal cross product through repeats and release."""
+        page = self.open_timed_view(enlarged=False)
+        figure = page.locator(FIGURE)
+        repeat_ms = 32
+        repeats = 12
+        for key, sign in [('ArrowRight', 1), ('ArrowLeft', -1)]:
+            with self.subTest(key=key):
+                # Take over from a turn in the opposite direction.
+                preset = 'side' if sign > 0 else '3d'
+                figure.locator(f'[data-view="{preset}"]').click()
+                page.clock.run_for(MID_MOVE_MS)
+                previous = figure.evaluate(FRAMING, True)['direction']
+                figure.locator('.ix-canvas').focus()
+                for interval in [AFTER_MOVE_MS] + [repeat_ms] * repeats:
+                    page.keyboard.down(key)
+                    page.clock.run_for(interval)
+                    current = figure.evaluate(FRAMING, True)['direction']
+                    turn = previous[0] * current[1] - previous[1] * current[0]
+                    self.assertGreater(sign * turn, 0)
+                    previous = current
+                page.keyboard.up(key)
+                page.clock.run_for(AFTER_MOVE_MS)
+                settled = figure.evaluate(FRAMING, True)['direction']
+                turn = previous[0] * settled[1] - previous[1] * settled[0]
+                self.assertGreaterEqual(sign * turn, 0)
+                page.clock.run_for(AFTER_MOVE_MS)
+                self.assert_vector(figure.evaluate(FRAMING, True)['direction'], settled)
+
     def assert_link_fills_view(self, page: Page) -> None:
         """Check that the caster fills much of the view and Whole robot retains the lesson."""
         figure = page.locator(FIGURE)
         close = figure.evaluate(FRAMING)
-        self.assertGreater(close['selected'], 0.35)
-        self.assertLess(close['selected'], 1)
-        self.assertGreater(close['robot'], 1)
         selected = figure.evaluate(LAYER_STATE)
+        minimum_extent = 0.35
+        self.assertGreater(close['selected'], minimum_extent)
+        self.assertLess(close['selected'], 1)
+        self.assertLess(close['visual'], 1)
+        if 'collision' in selected['checked']:
+            self.assertLess(close['collision'], 1)
+        self.assertGreater(close['robot'], 1)
         self.assertEqual(selected['selected'], CASTER_WHEEL)
         figure.get_by_role('button', name='Whole robot').click()
         whole = figure.evaluate(FRAMING)
@@ -656,6 +758,60 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
                 figure.get_by_role('button', name='Zoom to link').click()
                 self.assert_link_fills_view(page)
+
+    def start_caster_close_up(self, page: Page) -> None:
+        """Start a visual-only close-up in Side on the paused clock."""
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="visual"]').click()
+        figure.locator('[data-view="side"]').click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        figure.locator(f'[data-link="{CASTER_WHEEL}"]').click()
+        figure.locator('.ix-focus').click()
+
+    def test_adding_collision_during_or_after_zoom_fits_both_caster_shapes(self) -> None:
+        """Project the tire and the offset cylinder independently of the selection box."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        for delay in (MID_MOVE_MS, AFTER_MOVE_MS):
+            with self.subTest(delay_ms=delay):
+                self.start_caster_close_up(page)
+                page.clock.run_for(delay)
+                figure.locator('[data-layer="collision"]').check()
+                page.clock.run_for(AFTER_MOVE_MS)
+                close = figure.evaluate(FRAMING, True)
+                self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], CASTER_WHEEL)
+                self.assertLess(close['visual'], 1)
+                self.assertLess(close['collision'], 1)
+                self.assertGreater(close['robot'], 1)
+
+    def test_the_mass_lesson_shows_the_drive_wheel_during_or_after_caster_zoom(self) -> None:
+        """Replace the caster as the subject and project the actual drive tire."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        for delay, zoom in [(MID_MOVE_MS, False), (AFTER_MOVE_MS, False), (MID_MOVE_MS, True)]:
+            with self.subTest(delay_ms=delay, zoom=zoom):
+                self.start_caster_close_up(page)
+                page.clock.run_for(delay)
+                if zoom:
+                    figure.locator('.ix-canvas').press('+')
+                figure.locator('[data-step="inertia"]').click()
+                page.clock.run_for(AFTER_MOVE_MS)
+                self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
+                self.assertLess(figure.evaluate(FRAMING, True)['visual'], 1)
+
+    def test_the_mass_lesson_keeps_a_manual_view_that_shows_the_drive_wheel(self) -> None:
+        """Compare the eye and viewing direction before and after the step change."""
+        page = self.open_view(reduced_motion='reduce').page
+        figure = page.locator(FIGURE)
+        figure.locator('[data-view="side"]').click()
+        figure.locator('[data-turn="ArrowRight"]').click()
+        before = figure.evaluate(FRAMING)
+        figure.locator('[data-step="inertia"]').click()
+        after = figure.evaluate(FRAMING)
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
+        self.assertLess(after['visual'], 1)
+        self.assert_vector(after['eye'], before['eye'])
+        self.assert_vector(after['direction'], before['direction'])
 
     def test_double_click_or_tap_frames_the_tire_without_scrolling_the_lesson(self) -> None:
         """Pick the exposed tire in Side with each device and check the scrolled panel."""
@@ -692,14 +848,38 @@ class TestUrdfExplorerPage(unittest.TestCase):
         finger = {'x': box['x'] + position['x'], 'y': box['y'] + position['y']}
         session = page.context.new_cdp_session(page)
         first_tap = time.time()
-        for tap_start in (first_tap, first_tap + 0.15):
+        tap_interval_s = 0.15
+        tap_duration_s = 0.05
+        for tap_start in (first_tap, first_tap + tap_interval_s):
             session.send('Input.dispatchTouchEvent', {
                 'type': 'touchStart', 'touchPoints': [finger], 'timestamp': tap_start,
             })
             session.send('Input.dispatchTouchEvent', {
-                'type': 'touchEnd', 'touchPoints': [], 'timestamp': tap_start + 0.05,
+                'type': 'touchEnd', 'touchPoints': [], 'timestamp': tap_start + tap_duration_s,
             })
         session.detach()
+
+    def test_tapping_the_caster_after_keyboard_zoom_selects_it_on_a_phone(self) -> None:
+        """Switch from the keyboard hint to touch and tap the intended link in both themes."""
+        for theme in ('light', 'dark'):
+            with self.subTest(theme=theme):
+                page = self.open_view(width=PHONE_WIDTH, height=PHONE_HEIGHT, is_mobile=True,
+                                      has_touch=True, color_scheme=theme,
+                                      reduced_motion='reduce').page
+                figure = page.locator(FIGURE)
+                canvas = figure.locator('.ix-canvas')
+                figure.locator('.ix-enlarge').tap()
+                self.assertIn('Choose a link under Links', figure.evaluate(LAYER_STATE)['canvas'])
+                figure.locator('[data-link="right_motor"]').tap()
+                canvas.focus()
+                for key in ('ArrowLeft', 'ArrowLeft', 'ArrowUp', '+', '+', '0'):
+                    page.keyboard.press(key)
+                self.assertIn('Arrows', figure.locator('.ix-view-hint').inner_text())
+                figure.locator(f'[data-link="{CASTER_WHEEL}"]').tap()
+                figure.locator('.ix-focus').tap()
+                shown = figure.evaluate(LAYER_STATE)
+                self.assertEqual(shown['selected'], CASTER_WHEEL)
+                self.assertIn('under Selected link', shown['canvas'])
 
     def test_vertical_swipes_scroll_the_page_and_tilt_only_when_enlarged(self) -> None:
         """Send a one-finger drag through Chromium's native touch handling."""
@@ -711,11 +891,15 @@ class TestUrdfExplorerPage(unittest.TestCase):
             with self.subTest(size=size):
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
                 canvas.scroll_into_view_if_needed()
-                self.assertIn('Swipe sideways', figure.locator('.ix-view-hint').inner_text())
+                hint = figure.locator('.ix-view-hint').inner_text()
+                self.assertIn('Swipe sideways', hint)
+                self.assertIn('Swipe vertically to scroll', hint)
                 self.assertEqual(canvas.evaluate(touch_action), 'pan-y')
+                inline = figure.evaluate(FRAMING)
                 before = page.evaluate(WHEEL_STATE)['page']
                 self.touch_drag(page, spread=False)
                 page.wait_for_function('previous => scrollY > previous', arg=before)
+                self.assert_vector(figure.evaluate(FRAMING)['direction'], inline['direction'])
                 figure.locator('.ix-enlarge').click()
                 self.assertIn('two fingers', figure.locator('.ix-view-hint').inner_text())
                 # Chromium also tilts with pan-y here, because nothing around the drawing scrolls.
@@ -778,14 +962,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
 
     def test_a_drag_takes_over_mid_turn_and_reduced_motion_skips_the_turn(self) -> None:
         """Pause halfway to Top, interrupt the move, then compare an immediate view change."""
-        page = self.open_view(reduced_motion='no-preference').page
+        page = self.open_timed_view()
         figure = page.locator(FIGURE)
-        figure.locator('.ix-enlarge').click()
-        clock_start_ms = 60000
-        halfway_ms = 128
-        after_move_ms = 400
-        page.clock.install(time=0)
-        page.clock.pause_at(clock_start_ms)
         direction = """root => {
             const {camera} = root.ixView.debug();
             return camera.getWorldDirection(camera.position.clone()).toArray();
@@ -796,7 +974,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
                 page.emulate_media(reduced_motion='no-preference')
                 figure.locator('[data-view="top"]').click()
-                page.clock.run_for(halfway_ms)
+                page.clock.run_for(MID_MOVE_MS)
                 middle = figure.evaluate(direction)
                 self.assertLess(middle[2], -0.5)
                 self.assertGreater(middle[2], -0.999)
@@ -811,10 +989,10 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.mouse.up()
                 dragged = figure.evaluate(direction)
                 self.assertNotAlmostEqual(dragged[0], middle[0])
-                page.clock.run_for(after_move_ms)
+                page.clock.run_for(AFTER_MOVE_MS)
                 self.assert_vector(figure.evaluate(direction), dragged)
                 figure.locator('[data-view="top"]').click()
-                page.clock.run_for(after_move_ms)
+                page.clock.run_for(AFTER_MOVE_MS)
                 self.assertLess(figure.evaluate(direction)[2], -0.999)
                 page.emulate_media(reduced_motion='reduce')
                 figure.locator('[data-view="3d"]').click()
@@ -843,6 +1021,32 @@ class TestUrdfExplorerPage(unittest.TestCase):
                     else:
                         self.assertGreater(framing['robot'], 0.05)
                         self.assertLess(framing['robot'], 1)
+
+    def test_drawing_stops_at_the_zoom_limit_and_resumes_on_wheel_input(self) -> None:
+        """Count completed scene draws at the caster, then scroll away from the limit."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        draws = figure.evaluate_handle("""root => {
+            const scene = root.ixView.debug().model.parent;
+            let count = 0;
+            scene.onAfterRender = () => count++;
+            return () => count;
+        }""")
+        for control in ('[data-view="below"]', f'[data-link="{CASTER_WHEEL}"]',
+                        '.ix-focus', '[data-zoom="1"]', '[data-zoom="1"]'):
+            figure.locator(control).click()
+            page.clock.run_for(AFTER_MOVE_MS)
+        eye = figure.evaluate(FRAMING, True)['eye']
+        minimum_distance_m = 0.06
+        self.assertAlmostEqual(math.dist(eye, CASTER_HUB_M), minimum_distance_m, places=4)
+        stopped = draws.evaluate('count => count()')
+        self.assertGreater(stopped, 0)
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assertEqual(draws.evaluate('count => count()'), stopped)
+        figure.locator('.ix-canvas').dispatch_event('wheel', {'deltaY': WHEEL_DELTA})
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assertGreater(draws.evaluate('count => count()'), stopped)
+        self.assertNotEqual(figure.evaluate(FRAMING, True)['eye'], eye)
 
     def assert_step_explanation(self, page: Page, preset: Preset) -> None:
         """Check the active button and the visible instruction and axle dimensions."""
@@ -1484,8 +1688,9 @@ class TestUrdfExplorerPage(unittest.TestCase):
             };
         }""")
         self.assertTrue(layout['fits'] and layout['close'], layout)
-        self.assertEqual(layout['side'], width > PHONE_WIDTH)
-        self.assertEqual(layout['above'], width == PHONE_WIDTH)
+        wide = page.evaluate("matchMedia('(min-width: 60em)').matches")
+        self.assertEqual(layout['side'], wide)
+        self.assertEqual(layout['above'], not wide)
         self.assertEqual(layout['sections'], [
             'ix-steps', 'ix-step-texts', 'ix-model-note', 'ix-settings', 'ix-control', 'ix-panels',
         ])
@@ -1498,7 +1703,8 @@ class TestUrdfExplorerPage(unittest.TestCase):
         page = self.open_view().page
         figure = page.locator(FIGURE)
         canvas = figure.locator('.ix-canvas')
-        for size in [*WINDOWS, LARGE_WINDOW]:
+        tablet = {'width': 768, 'height': 1024}
+        for size in [*WINDOWS, tablet, LARGE_WINDOW]:
             with self.subTest(size=size):
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
                 figure.locator('.ix-enlarge').click()
@@ -1530,7 +1736,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.keyboard.press('Escape')
                 self.assertFalse(figure.locator('.ix-settings').evaluate('node => node.open'))
 
-    def test_the_camera_bar_stays_with_the_drawing_at_both_sizes(self) -> None:
+    def test_the_camera_bar_stays_with_the_drawing_inline_and_enlarged(self) -> None:
         """Check the bar's placement, mouse instructions and target sizes on both layouts."""
         page = self.open_view().page
         figure = page.locator(FIGURE)
@@ -1566,8 +1772,48 @@ class TestUrdfExplorerPage(unittest.TestCase):
                     if enlarged:
                         figure.locator('.ix-enlarge').click()
 
+    def test_page_shortcuts_leave_the_dialog_url_and_focus_unchanged(self) -> None:
+        """Try the theme's navigation and search keys, then use search inline."""
+        page = self.open_view().page
+        figure = page.locator(FIGURE)
+        url = page.url
+        self.assertEqual(page.locator('link[rel=prev], link[rel=next]').count(), 2)
+        figure.locator('.ix-enlarge').click()
+        # A modal can block search focus even if the shortcut reaches the page.
+        received = page.evaluate_handle("""() => {
+            const keys = [];
+            document.addEventListener('keydown', event => keys.push(event.key));
+            return keys;
+        }""")
+        for selector in ('.ix-canvas', '.ix-enlarge', '.ix-explorer'):
+            target = figure.locator(selector)
+            target.focus()
+            for key in ('f', 's', '/', 'p', ',', 'n', '.'):
+                page.keyboard.press(key)
+                self.assertEqual(page.url, url, key)
+                self.assertTrue(target.evaluate('node => node === document.activeElement'), key)
+                self.assertEqual(received.json_value(), [], key)
+        figure.locator('.ix-canvas').press('Control+f')
+        figure.locator('.ix-wheels').press('s')
+        self.assertEqual(received.json_value(), ['Control', 'f', 's'])
+        page.keyboard.press('Escape')
+        self.assertIn('The table lists', figure.evaluate(LAYER_STATE)['canvas'])
+        figure.locator('.ix-canvas').press('/')
+        page.wait_for_selector('.md-search__input:focus')
+
+    def assert_returned_focus_visible(self, page: Page, selector: str) -> None:
+        """Check the focused control against the sticky header and viewport without scrolling."""
+        control = page.locator(f'{FIGURE} > .ix-stage {selector}:focus')
+        self.assertTrue(control.evaluate("""node => {
+            const box = node.getBoundingClientRect();
+            const header = document.querySelector('.md-header').getBoundingClientRect();
+            const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+            return box.top >= header.bottom && box.bottom <= innerHeight &&
+                box.left >= 0 && box.right <= innerWidth && node.contains(hit);
+        }"""))
+
     def test_escape_returns_focus_to_the_same_control_on_the_page(self) -> None:
-        """Check the slider and a layer hidden on return to the page."""
+        """Check the slider, a hidden layer's summary and the fallback for the lesson pane."""
         page = self.open_view().page
         figure = page.locator(FIGURE)
         enlarge = figure.locator('.ix-enlarge')
@@ -1578,12 +1824,16 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 self.assertTrue(enlarge.evaluate('button => document.activeElement === button'))
                 figure.locator('dialog[open] .ix-wheels').focus()
                 page.keyboard.press('Escape')
-                page.wait_for_selector(f'{FIGURE} > .ix-stage .ix-wheels:focus')
+                self.assert_returned_focus_visible(page, '.ix-wheels')
                 self.assertFalse(figure.locator('dialog').is_visible())
                 enlarge.click()
                 figure.locator('[data-layer="visual"]').focus()
                 page.keyboard.press('Escape')
-                self.assertTrue(figure.locator('.ix-settings summary:focus').is_visible())
+                self.assert_returned_focus_visible(page, '.ix-settings summary')
+                enlarge.click()
+                figure.locator('.ix-explorer').focus()
+                page.keyboard.press('Escape')
+                self.assert_returned_focus_visible(page, '.ix-enlarge')
 
     def test_close_returns_focus_to_enlarge_on_the_page(self) -> None:
         """Restore the open layer disclosure even after collapsing it in the dialog."""
@@ -1598,7 +1848,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 summary.click()
                 self.assertFalse(figure.locator('.ix-reset').is_visible())
                 figure.get_by_role('button', name='Close', exact=True).click()
-                self.assertEqual(figure.locator(':scope > .ix-stage .ix-enlarge:focus').count(), 1)
+                self.assert_returned_focus_visible(page, '.ix-enlarge')
                 self.assertEqual(figure.locator('.ix-enlarge').inner_text(), 'Enlarge')
                 self.assertTrue(figure.locator('.ix-reset').is_visible())
 
