@@ -529,6 +529,30 @@ def observe_messages(page: Page) -> None:
     }""")
 
 
+def observe_radius_events(page: Page) -> None:
+    """Record the radius slider's pointer and value events from this point on."""
+    page.locator(RADIUS_INPUT).evaluate("""input => {
+        window.radiusEvents = [];
+        for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'input', 'change']) {
+            input.addEventListener(type, event => {
+                const finger = event instanceof PointerEvent
+                    ? (event.isPrimary ? 'first' : 'second') : '';
+                window.radiusEvents.push([type, finger, input.valueAsNumber]);
+            });
+        }
+    }""")
+
+
+def simulate_page_return(page: Page) -> None:
+    """Simulate hiding and showing the page while a slider is held."""
+    page.evaluate("""() => {
+        Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+
+
 def expected_prompt(
     example: figures.Example, kind: figures.CommandKind, robot: figures.Robot = REMO
 ) -> ExpectedPrompt:
@@ -634,6 +658,22 @@ class RadiusDrag:
         stationary = self.moving._replace(finger=2, x=self.moving.x + offset_px)
         self.send('touchStart', self.moving, stationary)
         return stationary
+
+
+def start_radius_drag(page: Page, target: int) -> RadiusDrag:
+    """Drag the radius thumb to the target and leave the finger down."""
+    drag = RadiusDrag(page)
+    drag.start(target)
+    return drag
+
+
+def press_radius_thumb_with_mouse(page: Page, thumb: TouchPoint) -> float:
+    """Hold the mouse beside the touch point on the thumb and return its x coordinate."""
+    offset_px = 2
+    mouse_x = thumb.x + offset_px
+    page.mouse.move(mouse_x, thumb.y)
+    page.mouse.down()
+    return mouse_x
 
 
 def set_scrubber_step(page: Page, steps: int) -> None:
@@ -2689,10 +2729,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
     def test_cancelling_a_touch_restores_the_radius_while_the_mouse_stays_down(self) -> None:
         page = self.editable_page(**PHONE)
         drag = RadiusDrag(page)
-        # Keep a mouse press on the same thumb, slightly to one side of the touch point.
-        offset_px = 2
-        page.mouse.move(drag.moving.x + offset_px, drag.moving.y)
-        page.mouse.down()
+        press_radius_thumb_with_mouse(page, drag.moving)
         observe_messages(page)
         drag.start(SMALL_RADIUS)
         self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
@@ -2706,28 +2743,44 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         self.assertIn('0.545 m', page.inner_text(ANSWER))
         self.assert_one_result(page, answered=True)
 
-    def assert_radius_drag(self, page: Page, target: int) -> RadiusDrag:
-        """Drag with the first finger and watch native events from the second press on."""
-        observe_messages(page)
-        drag = RadiusDrag(page)
-        drag.start(target)
-        radius = page.locator(RADIUS_INPUT)
-        self.assertEqual(radius.input_value(), str(target))
-        radius.evaluate("""input => {
-            window.radiusEvents = [];
-            for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'input', 'change']) {
-                input.addEventListener(type, event => {
-                    const finger = event instanceof PointerEvent
-                        ? (event.isPrimary ? 'first' : 'second') : '';
-                    window.radiusEvents.push([type, finger, input.valueAsNumber]);
-                });
-            }
-        }""")
-        return drag
+    def test_page_return_shows_the_confirmed_result_after_both_mouse_and_touch_move(self) -> None:
+        movement_px = 1
+        for cancel_before_hide in (False, True):
+            with self.subTest(cancel_before_hide=cancel_before_hide):
+                page = self.editable_page(**PHONE)
+                drag = RadiusDrag(page)
+                mouse_x = press_radius_thumb_with_mouse(page, drag.moving)
+                page.mouse.move(mouse_x + movement_px, drag.moving.y)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+                observe_messages(page)
+                drag.start(SMALL_RADIUS)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+                observe_radius_events(page)
+                move_time_keeping_focus(page, LAST_SAMPLE)
+                if cancel_before_hide:
+                    drag.send('touchCancel')
+                events = page.evaluate('window.radiusEvents.map(([type]) => type)')
+                self.assertEqual(events, ['pointercancel', 'change'] if cancel_before_hide else [])
+                self.assertFalse(page.is_visible(ANSWER))
+                self.assertEqual(page.evaluate('window.messages'), [])
 
-    def assert_commit_on_second_lift(self, page: Page, target: int) -> RadiusDrag:
-        """Lift the second finger while the first stays on the dragged thumb."""
-        drag = self.assert_radius_drag(page, target)
+                simulate_page_return(page)
+                expected_radius = SMALL_RADIUS if cancel_before_hide else PRESET_RADIUS
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                self.assert_sample_time(page, figures.CommandKind.FORWARD, LAST_SAMPLE)
+                self.assertFalse(page.is_visible(HINT))
+                expected_distance = '0.632 m' if cancel_before_hide else '0.545 m'
+                self.assertIn(expected_distance, live_region_text(page))
+                self.assert_one_result(page, answered=not cancel_before_hide)
+                if not cancel_before_hide:
+                    drag.send('touchCancel')
+                page.mouse.up()
+                self.assert_one_result(page, answered=not cancel_before_hide)
+
+    def assert_commit_on_second_lift(self, page: Page, drag: RadiusDrag, target: int) -> None:
+        """Check that the second finger's release confirms the drag while the first stays down."""
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(target))
+        observe_radius_events(page)
         stationary = drag.add_stationary_finger()
         drag.send('touchEnd', stationary)
         self.assertEqual(page.evaluate('window.radiusEvents.splice(0)'), [
@@ -2735,13 +2788,14 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
             ['change', '', target],
         ])
         self.assertEqual(page.evaluate('window.messages'), [])
-        return drag
 
     def test_the_first_fingers_release_reveals_the_preset_committed_by_the_second(self) -> None:
         page = self.editable_page(**PHONE)
         set_slider(page, RADIUS, SMALL_RADIUS)
         set_scrubber_step(page, LAST_SAMPLE)
-        drag = self.assert_commit_on_second_lift(page, PRESET_RADIUS)
+        observe_messages(page)
+        drag = start_radius_drag(page, PRESET_RADIUS)
+        self.assert_commit_on_second_lift(page, drag, PRESET_RADIUS)
         self.assert_pending_straight_preset_at_end(page)
         drag.move(figures.DEFAULT_SETTINGS.radius_percent)
         self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
@@ -2757,7 +2811,9 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
     def test_cancelling_the_first_finger_keeps_the_radius_committed_by_the_second(self) -> None:
         page = self.editable_page(**PHONE)
         set_scrubber_step(page, LAST_SAMPLE)
-        drag = self.assert_commit_on_second_lift(page, SMALL_RADIUS)
+        observe_messages(page)
+        drag = start_radius_drag(page, SMALL_RADIUS)
+        self.assert_commit_on_second_lift(page, drag, SMALL_RADIUS)
         self.assertFalse(page.is_visible(ANSWER))
         self.assertEqual(live_region_text(page), '')
         drag.send('touchCancel')
@@ -2781,7 +2837,10 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page = self.editable_page(**PHONE)
         set_slider(page, RADIUS, SMALL_RADIUS)
         set_scrubber_step(page, LAST_SAMPLE)
-        drag = self.assert_radius_drag(page, PRESET_RADIUS)
+        observe_messages(page)
+        drag = start_radius_drag(page, PRESET_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+        observe_radius_events(page)
         drag.add_stationary_finger()
         self.assert_pending_straight_preset_at_end(page)
         drag.send('touchCancel')
@@ -2885,17 +2944,13 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
 
     def test_returning_to_the_page_restores_the_answer_after_missing_releases(self) -> None:
         page = self.editable_page(**PHONE)
-        drag = self.assert_radius_drag(page, SMALL_RADIUS)
+        observe_messages(page)
+        drag = start_radius_drag(page, SMALL_RADIUS)
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
         drag.add_stationary_finger()
         set_scrubber_step(page, LAST_SAMPLE)
         self.assertEqual(page.evaluate('window.messages'), [])
-        # Simulate the tab hiding before either release reaches the document.
-        page.evaluate("""() => {
-            Object.defineProperty(document, 'hidden', {configurable: true, value: true});
-            document.dispatchEvent(new Event('visibilitychange'));
-            delete document.hidden;
-            document.dispatchEvent(new Event('visibilitychange'));
-        }""")
+        simulate_page_return(page)
         self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
         self.assert_one_result(page, answered=True)
         drag.send('touchCancel')
