@@ -67,10 +67,10 @@
   color: var(--ix-on-blue); background: var(--ix-active); border-color: var(--ix-active);
 }
 .ix button:is(:disabled, [aria-disabled="true"]) {
-  color: var(--ix-muted); opacity: .9; cursor: default; border-style: dashed;
+  color: var(--ix-muted); opacity: .9; cursor: default; font-weight: 400;
 }
-.md-typeset .ix :is(button, input, summary):focus-visible {
-  outline: 2px solid var(--ix-blue); outline-offset: 2px; position: relative; z-index: 1;
+.ix :where(button, input, summary):focus-visible {
+  outline: 2px solid var(--ix-blue); outline-offset: 2px;
 }
 .ix .ix-icon {
   flex: none; width: 1.2em; height: 1.2em; fill: none; stroke: currentColor;
@@ -80,6 +80,7 @@
 .ix .ix-choice > span { font-weight: 700; }
 .ix .ix-segments { display: flex; }
 .ix .ix-segments button { flex: 1 0 auto; border-radius: 0; white-space: nowrap; }
+.ix .ix-segments button:focus-visible { z-index: 1; }
 .ix .ix-segments button + button { margin-left: -1px; }
 .ix .ix-segments button:first-child { border-radius: var(--ix-radius) 0 0 var(--ix-radius); }
 .ix .ix-segments button:last-child { border-radius: 0 var(--ix-radius) var(--ix-radius) 0; }
@@ -106,9 +107,9 @@
   top: -1px; bottom: -1px; border-radius: inherit; background: var(--ix-blue);
 }
 .ix .ix-tick {
-  /* Keep the end of the mark visible even when the thumb is at the robot's value. */
+  /* Reach the bottom of the hit area, beyond even the pressed thumb's halo. */
   position: absolute; left: var(--ix-origin); top: 50%; transform: translateX(-50%);
-  height: calc(var(--ix-thumb) / 2 + var(--ix-space)); width: 2px;
+  height: calc(var(--ix-height) / 2); width: 2px;
   background: var(--ix-ink); border-radius: var(--ix-radius);
 }
 .ix .ix-slider input::-webkit-slider-runnable-track { background: transparent; }
@@ -124,8 +125,8 @@
   border-radius: 50%; border: 2px solid var(--md-default-bg-color);
   background: var(--ix-knob, var(--ix-blue)); box-shadow: 0 0 0 1px var(--ix-blue), var(--ix-halo, 0 0 transparent);
 }
-.ix .ix-slider input:is(:hover, :focus-visible) { --ix-halo: 0 0 0 5px var(--ix-tint); }
-.ix .ix-slider input:active { --ix-knob: var(--ix-active); --ix-halo: 0 0 0 6px var(--ix-tint); }
+.ix .ix-slider input:is(:hover, :focus-visible) { --ix-halo: 0 0 0 .25rem var(--ix-tint); }
+.ix .ix-slider input:active { --ix-knob: var(--ix-active); --ix-halo: 0 0 0 .3rem var(--ix-tint); }
 
 /* Motion Lab switches and static legend */
 .ix-motion .ix-toolbar { margin: var(--ix-pad) 0 var(--ix-space); }
@@ -192,14 +193,15 @@
 @container (max-width: 24rem) {
   .ix-motion .ix-playbar { gap: var(--ix-gap); padding: var(--ix-space) var(--ix-gap); }
   .ix-motion .ix-time, .ix-motion .ix-play.ix-jump { font-size: .64rem; }
-  .md-typeset .ix .ix-readings { display: grid; grid-template-columns: auto 1fr; }
-  .ix .ix-readings b { grid-row: span 2; margin-right: var(--ix-space); }
+  .md-typeset .ix-motion .ix-readings { display: grid; grid-template-columns: auto 1fr; }
+  .ix-motion .ix-readings b { grid-row: span 2; margin-right: var(--ix-space); }
+  .ix-motion .ix-separator { display: none; }
 }
 
 /* Guided examples: a numbered list in the static version. Once the script runs, one example at a
    time: the questions share one grid cell, so the place above the drawing is as high as the
    longest question at any width */
-.md-typeset .ix .ix-steps > p { margin: 0 0 .2em; }
+.md-typeset .ix-motion .ix-steps > p { margin: 0 0 .2em; }
 .md-typeset .ix .ix-examples { margin: 0 0 0 1.2em; padding: 0; }
 .md-typeset .ix .ix-examples li { margin: .5em 0; }
 @media screen {
@@ -221,6 +223,10 @@
   display: flex; align-items: center; gap: var(--ix-gap);
 }
 .ix-motion .ix-stepper { flex-wrap: wrap; margin-top: var(--ix-gap); }
+/* Reserve the enabled label's width when a button takes the lighter disabled weight. */
+.ix-motion button [data-label]::before {
+  content: attr(data-label); display: block; height: 0; visibility: hidden; font-weight: 600;
+}
 .ix-motion .ix-stepper .ix-reset { margin-left: auto; }
 .ix-motion .ix-step-count { font-size: .7rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ix-motion:not(.ix-wide) .ix-icon-back, .ix-motion.ix-wide .ix-icon-enlarge { display: none; }
@@ -274,11 +280,11 @@
   .md-typeset .ix .ix-checks tbody th { grid-column: 1 / -1; font-weight: 700; }
   .md-typeset .ix .ix-checks td:last-child { grid-column: 1 / -1; }
   .ix .ix-checks td[data-label]::before { content: attr(data-label); display: block; font-size: .6rem; color: var(--md-default-fg-color--light); }
-  .md-typeset .ix .ix-table:not(.ix-checks) th, .md-typeset .ix .ix-table:not(.ix-checks) td { padding: .35em .25em; }
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) th, .md-typeset .ix-motion .ix-table:not(.ix-checks) td { padding: .35em .25em; }
   /* The glyph sits above the view name. Give the freed space to the three measurements. */
-  .md-typeset .ix .ix-table:not(.ix-checks) thead th:first-child { width: 28%; }
-  .md-typeset .ix .ix-table:not(.ix-checks) td { white-space: normal; }
-  .ix .ix-table:not(.ix-checks) .ix-glyph { display: block; margin: 0 0 .1em; }
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) thead th:first-child { width: 28%; }
+  .md-typeset .ix-motion .ix-table:not(.ix-checks) td { white-space: normal; }
+  .ix-motion .ix-table:not(.ix-checks) .ix-glyph { display: block; margin: 0 0 .1em; }
 }
 
 /* The native settings disclosure and its controls */
@@ -297,10 +303,10 @@
 .md-typeset .ix .ix-settings > summary:has(.ix-icon)::after { display: none; }
 .ix .ix-settings[open] .ix-icon-disclose { transform: rotate(180deg); }
 .md-typeset .ix .ix-controls {
-  display: grid; gap: var(--ix-pad); padding: var(--ix-pad); margin: 0;
-  color: var(--ix-ink); font-size: .7rem; line-height: 1.4;
+  margin: 0; color: var(--ix-ink); font-size: .7rem; line-height: 1.4;
 }
-.ix .ix-settings-group {
+.md-typeset .ix-motion .ix-controls { display: grid; gap: var(--ix-pad); padding: var(--ix-pad); }
+.ix-motion .ix-settings-group {
   display: grid; align-content: start; gap: var(--ix-gap); min-width: 0;
   container-type: inline-size;
 }
@@ -316,12 +322,12 @@
 .ix .ix-control output {
   min-width: 9.5em; padding: .1em var(--ix-space); font-size: .64rem; text-align: right;
   font-variant-numeric: tabular-nums; white-space: nowrap; border-radius: var(--ix-radius);
-  background: var(--md-default-bg-color); color: var(--ix-muted);
+  background: transparent; color: var(--ix-muted);
 }
 .ix .ix-control output.ix-changed { font-weight: 700; color: var(--ix-blue); background: var(--ix-tint); }
 .ix .ix-control :is(input, .ix-slider, small) { grid-column: 1 / -1; }
-.md-typeset .ix .ix-controls small { opacity: 1; font-size: .64rem; line-height: 1.35; color: var(--ix-muted); }
-.md-typeset .ix .ix-controls small code { color: inherit; }
+.md-typeset .ix :is(.ix-control, .ix-controls) small { opacity: 1; font-size: .64rem; line-height: 1.35; color: var(--ix-muted); }
+.md-typeset .ix :is(.ix-control, .ix-controls) small code { color: inherit; }
 .ix .ix-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ix-gap); }
 .ix .ix-actions small { flex: 1 1 16em; }
 .ix .ix-control .ix-key { display: none; }
@@ -338,6 +344,8 @@
 }
 @media (any-pointer: coarse) {
   .ix button { min-width: 44px; }
+  .ix-motion .ix-playbar .ix-slider { min-width: 44px; }
+  .ix-motion .ix-play.ix-jump { flex-shrink: 1; }
   .md-typeset .ix summary { min-height: var(--ix-height); }
 }
 @media (forced-colors: active) {
@@ -347,7 +355,10 @@
     --md-default-bg-color: Canvas;
   }
   .ix :is(.ix-slider, button[aria-pressed="true"], button.ix-play) { forced-color-adjust: none; }
-  .ix .ix-slider input { --ix-halo: 0 0 transparent; }
+  .ix button:is(:disabled, [aria-disabled="true"]) {
+    forced-color-adjust: none; color: GrayText; border-color: GrayText;
+  }
+  .ix .ix-slider input:is(:hover, :focus-visible, :active) { --ix-halo: 0 0 transparent; }
   .ix .ix-slider input:focus-visible { outline-color: Highlight; }
   .ix .ix-control output.ix-changed { text-decoration: underline; }
 }
@@ -360,14 +371,13 @@
    motion-lab.js shows the button from its WIDE_MIN_EM on */
 @media screen {
   html.ix-wide-open { overflow: hidden; }
-  .ix-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--md-typeset-color); background: var(--md-default-bg-color); }
-  .ix-dialog::backdrop { background: var(--md-default-bg-color); }
+  body > dialog.ix-dialog { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: var(--md-typeset-color); background: var(--md-default-bg-color); }
+  body > dialog.ix-dialog::backdrop { background: var(--md-default-bg-color); }
   .md-typeset figure.ix.ix-wide { display: grid; height: 100%; grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr); gap: 0 1.6rem; margin: 0; padding: .8rem 1.2rem; }
   .ix.ix-wide .ix-stage, .ix.ix-wide .ix-side { min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
   .md-typeset .ix.ix-wide .ix-steps > p, .ix.ix-wide details.ix-settings > summary { display: none; }
   .md-typeset .ix.ix-wide details.ix-settings { margin: 0; }
   .md-typeset .ix.ix-wide .ix-controls { gap: var(--ix-gap); padding: var(--ix-gap); }
-  .ix.ix-wide .ix-settings-group { gap: var(--ix-space); }
   .md-typeset .ix.ix-wide .ix-results { font-size: .7rem; }
   /* The sliders' help texts stay on the page: enlarged, their short form gives the tables room */
   .ix.ix-wide .ix-control small { display: none; }

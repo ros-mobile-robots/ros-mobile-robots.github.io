@@ -703,7 +703,7 @@ EXAMPLES = (
                 'No. The axle midpoint starts {offset_cm} cm ahead of the cross and follows a'
                 ' copy of the commanded arc from there. The dot turns about the same center as'
                 ' the midpoint, on a slightly larger circle. The dot ends {gap_position_cm} cm'
-                ' from the ring. Both views show a turn of {model_turned} rad.'
+                ' from the ring. Odometry and true pose both show a turn of {model_turned} rad.'
             ),
         ),
     ),
@@ -1332,13 +1332,13 @@ CONFIGURATION_SLIDERS = (
     Slider(
         Setting.RADIUS, SliderUnit.PERCENT, 80, 120, 1, 'Configured wheel radius',
         "At {default} %, <code>wheel_radius</code> matches the robot's wheel radius.",
-        "{default} %: the robot's own radius",
+        "{default} %: the robot's wheel radius",
     ),
     Slider(
         Setting.SEPARATION, SliderUnit.PERCENT, 80, 120, 1, 'Configured wheel separation',
         'At {default} %, <code>wheel_separation</code> matches the distance between the'
         ' wheel centers.',
-        "{default} %: the robot's own separation",
+        '{default} %: distance between wheel centers',
     ),
 )
 WHAT_IF_SLIDERS = (
@@ -1518,15 +1518,23 @@ def icon_svg(icon: Icon) -> str:
     )
 
 
+def button_label_html(text: str) -> str:
+    """Give the label a copy for measuring its width at the enabled weight."""
+    return f'<span data-label="{text}">{text}</span>'
+
+
 def stepper_html() -> str:
     """Return the example navigation, reset and enlarged view controls."""
     # Material stops excluding a div at the first closing div inside it.
     return (
         f'<div class="ix-stepper" {LIVE}><span class="ix-navigation">'
-        f'<button type="button" class="ix-previous">{icon_svg(Icon.PREVIOUS)}Previous</button>'
+        f'<button type="button" class="ix-previous">{icon_svg(Icon.PREVIOUS)}'
+        f'{button_label_html("Previous")}</button>'
         '<span class="ix-step-count"></span>'
-        f'<button type="button" class="ix-next">Next{icon_svg(Icon.NEXT)}</button></span>'
-        f'<button type="button" class="ix-reset">{icon_svg(Icon.RESET)}Reset to the example'
+        f'<button type="button" class="ix-next">{button_label_html("Next")}'
+        f'{icon_svg(Icon.NEXT)}</button></span>'
+        f'<button type="button" class="ix-reset">{icon_svg(Icon.RESET)}'
+        f'{button_label_html("Reset to the example")}'
         '</button><button type="button" class="ix-enlarge">'
         f'{icon_svg(Icon.ENLARGE)}{icon_svg(Icon.BACK)}<span>Enlarge</span></button></div>'
     )
@@ -1562,7 +1570,8 @@ def robot_switch_html() -> str:
         for key, robot in ROBOTS.items()
     )
     return (
-        '<span class="ix-choice" role="group" aria-label="Robot"><span>Robot</span>'
+        '<span class="ix-choice" role="group" aria-labelledby="motion-lab-robot">'
+        '<span id="motion-lab-robot">Robot</span>'
         f'<span class="ix-segments">{buttons}</span></span>'
     )
 
@@ -1577,7 +1586,8 @@ def drive_switch_html() -> str:
         for kind in CommandKind
     )
     return (
-        '<span class="ix-choice" role="group" aria-label="Drive"><span>Drive</span>'
+        '<span class="ix-choice" role="group" aria-labelledby="motion-lab-drive">'
+        '<span id="motion-lab-drive">Drive</span>'
         f'<span class="ix-segments">{buttons}</span></span>'
     )
 
@@ -1631,7 +1641,9 @@ def plot_html(drawing: StaticDrawing) -> str:
         f'<span class="ix-static-only">{drawing.example_note}</span> '
         f'<span class="ix-static-only">{drawing.time_note}</span></p>',
         f'<div class="ix-measurements" {LIVE}>'
-        '<p class="ix-readings"><b></b><span></span><span></span></p>'
+        '<p class="ix-readings"><b></b>'
+        '<span class="ix-separator"> · </span><span class="ix-odometry"></span>'
+        '<span class="ix-separator"> · </span><span class="ix-model"></span></p>'
         '<span class="ix-gridnote"></span></div>',
     ])
 
@@ -1691,6 +1703,7 @@ def slider_html(slider: Slider) -> str:
 
 def settings_html() -> str:
     """Return the folded settings with two groups of sliders and a common reset."""
+    reset_label = button_label_html("Reset to the robot's values")
     return '\n'.join([
         f'<details class="ix-settings" {LIVE}><summary>Change the values'
         f' yourself{icon_svg(Icon.DISCLOSE)}</summary>',
@@ -1701,8 +1714,9 @@ def settings_html() -> str:
         *(slider_html(slider) for slider in WHAT_IF_SLIDERS),
         '</div>',
         f'<div class="ix-actions"><button type="button" class="ix-reset">{icon_svg(Icon.RESET)}'
-        "Reset to the robot's values</button>"
-        " <small>Double-click or double-tap a slider to reset only that value to the robot's"
+        f'{reset_label}</button>'
+        " <small>Each mark shows the robot's value. The list shows changes from the example."
+        " Double-click or double-tap a setting's slider to reset only that value to the robot's"
         ' setting.</small></div>',
         '<p class="ix-changes" hidden></p>',
         '</div>',

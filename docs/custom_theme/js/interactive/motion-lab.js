@@ -410,11 +410,9 @@ function createDisplay(root, data) {
   function renderReadings(formatSampleValue) {
     const straight = drive.kind === 'forward';
     const quantity = straight ? 'forward' : 'turned', unit = straight ? 'm' : 'rad';
-    const readings = find('.ix-readings');
-    const [label, odometryValue, trueValue] = readings.children;
-    label.textContent = straight ? 'Forward' : 'Turned';
-    odometryValue.textContent = ` · Odometry ${formatSampleValue('odometry', quantity)} ${unit}`;
-    trueValue.textContent = ` · True pose ${formatSampleValue('model', quantity)} ${unit}`;
+    find('.ix-readings b').textContent = straight ? 'Forward' : 'Turned';
+    find('.ix-readings .ix-odometry').textContent = `Odometry ${formatSampleValue('odometry', quantity)} ${unit}`;
+    find('.ix-readings .ix-model').textContent = `True pose ${formatSampleValue('model', quantity)} ${unit}`;
   }
 
   function renderTime(elapsed, duration) {
@@ -648,8 +646,11 @@ function createSession(root, data) {
   const readSettings = () => Object.fromEntries(names.map(name => [name, Number(sliders[name].value)]));
   const display = createDisplay(root, data);
   const completed = new Set(), pending = new Set();
+  // A press need not edit a value. A changed value can still await change after pointerup.
+  const held = new Map();
+  const holdingSetting = () => [...held.values()].some(press => press.input !== scrub);
   const last = data.drawing.intervals;
-  let index = 0, kind, changes;
+  let index = 0, kind, changes, shownAnswerKey;
   const example = () => data.examples[index];
   const command = () => data.commands[kind];
   const completionKey = () => `${robotKey}:${example().key}:${kind}`;
@@ -665,8 +666,12 @@ function createSession(root, data) {
 
   function describeChange(name, value) {
     const input = sliders[name], unit = input.dataset.unit;
-    const label = input.closest('.ix-control').querySelector('label').textContent;
-    return `${label} ${value} ${unit} (${example().settings[name]} ${unit} in the example)`;
+    const description = {
+      offset_mm: 'The offset behind the axle is',
+      contact_percent: 'Ground contact is at',
+      tracking_percent: 'Wheel speed is',
+    }[name] ?? `${input.closest('.ix-control').querySelector('label').textContent} is`;
+    return `${description} ${value} ${unit} (${example().settings[name]} ${unit} in the example)`;
   }
 
   function compareSettings(settings) {
@@ -723,14 +728,17 @@ function createSession(root, data) {
   }
 
   function renderOutcome() {
-    const show = answered(), heldAtEnd = pending.size > 0 && atEnd();
-    // While a slider is held at the end, the numbers follow it. Only the answer waits for the release.
+    // A stationary press leaves the drive committed. Defer only a new answer, even on rewind.
+    const waiting = pending.size > 0 || holdingSetting();
+    const show = answered() && (!waiting || shownAnswerKey === completionKey());
+    const heldAtEnd = waiting && atEnd();
     const results = show || heldAtEnd || (changes.length > 0 && atEnd());
     const answer = find('.ix-shown-answer');
+    shownAnswerKey = show ? completionKey() : null;
     answer.hidden = !show;
     answer.innerHTML = show ? answerHtml() : '';
     hint.hidden = show || changes.length > 0;
-    const returning = pending.size && !heldAtEnd && completed.has(completionKey());
+    const returning = waiting && !heldAtEnd && completed.has(completionKey());
     hint.dataset.alternate = heldAtEnd || returning ? playHint : releaseHint;
     hint.dataset.other = returning ? releaseHint : savedHint;
     hint.firstElementChild.textContent = heldAtEnd ? releaseHint : returning ? savedHint : playHint;
@@ -757,13 +765,14 @@ function createSession(root, data) {
 
   function updateAnnouncement() {
     const region = find('.ix-announce'), message = announcement();
-    if (message !== region.textContent) region.textContent = message;
+    // Clear stale text during a hold, but publish only the final message after all releases.
+    if (message !== region.textContent) region.textContent = held.size ? '' : message;
   }
 
   function seek(sample) {
     scrub.value = sample;
     display.renderSample(sample);
-    if (sample === last || pending.size || (changes.length && !find('.ix-summary').hidden)) updateOutcome();
+    if (sample === last || pending.size || (!shownAnswerKey && !find('.ix-summary').hidden)) updateOutcome();
   }
 
   function refreshDrive(settings = readSettings(), differences = compareSettings(settings)) {
@@ -827,28 +836,44 @@ function createSession(root, data) {
     });
   }
 
+  function finishPress(event) {
+    const press = held.get(event.pointerId);
+    if (!press) return;
+    held.delete(event.pointerId);
+    const { input, beforeDrag } = press;
+    if (event.type === 'pointercancel' && pending.delete(input)) {
+      input.value = beforeDrag;
+      refreshDrive();
+      return;
+    }
+    // Returning to the starting value can end a drag without a change event.
+    if (input.value === beforeDrag) pending.delete(input);
+    updateOutcome();
+  }
+
+  function bindRangePointers() {
+    for (const input of [scrub, ...Object.values(sliders)]) {
+      input.addEventListener('pointerdown', event => {
+        held.set(event.pointerId, { input, beforeDrag: input.value });
+      });
+    }
+    // A drag can finish outside the input. Let the input's tap handler run first.
+    document.addEventListener('pointerup', finishPress);
+    document.addEventListener('pointercancel', finishPress);
+  }
+
   function bindSettings() {
+    bindRangePointers();
     disclosure.addEventListener('toggle', () => {
       if (changes.length < 2) return;
       renderQuestion();
       updateAnnouncement();
     });
     for (const input of Object.values(sliders)) {
-      let beforeDrag;
-      input.addEventListener('pointerdown', () => { beforeDrag = input.value; });
       input.addEventListener('input', () => { pending.add(input); refreshDrive(); });
       input.addEventListener('change', () => {
         if (pending.delete(input)) updateOutcome();
         else refreshDrive();
-      });
-      // Returning to the starting value can end a drag without a change event.
-      input.addEventListener('pointerup', () => {
-        if (input.value === beforeDrag && pending.delete(input)) updateOutcome();
-      });
-      input.addEventListener('pointercancel', () => {
-        if (!pending.delete(input)) return;
-        input.value = beforeDrag;
-        refreshDrive();
       });
     }
     bindSliderResets(Object.values(sliders), input => {

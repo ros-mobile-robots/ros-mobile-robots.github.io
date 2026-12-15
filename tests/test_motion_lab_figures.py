@@ -444,7 +444,7 @@ class TestArcAnswerTexts(unittest.TestCase):
                       ' ahead of the cross and follows a copy of the commanded arc', answer)
         self.assertIn('the same center as the midpoint, on a slightly larger circle.', answer)
         self.assertIn(f'The dot ends {gap * 100:.1f} cm from the ring.', answer)
-        self.assertIn(f'Both views show a turn of {ARC_ANGLE:.3f} rad.', answer)
+        self.assertIn(f'Odometry and true pose both show a turn of {ARC_ANGLE:.3f} rad.', answer)
 
     def test_the_contact_answer_states_both_separations_the_angle_and_the_gap(self) -> None:
         example = example_with_key('contact')
@@ -849,12 +849,25 @@ class TestInclude(unittest.TestCase):
         })
         self.assertEqual(data['checks']['arc'], [])
 
+    def test_each_example_lists_its_opening_drive_then_the_other_test_drive_then_the_arc(
+        self,
+    ) -> None:
+        drives: dict[str, list[str]] = {}
+        for element in elements_in(self.include):
+            if 'data-example-item' in element.attributes:
+                current = element.attributes['data-example-item']
+                drives[current] = []
+            elif 'ix-question' in element.attributes.get('class', '').split():
+                drives[current].append(element.attributes['data-drive'])
+        for example in figures.EXAMPLES:
+            opening = example.command.value
+            other = 'turn' if opening == 'forward' else 'forward'
+            self.assertEqual(drives[example.key], [opening, other, 'arc'], example.key)
+
     def test_only_the_contact_turn_and_arc_need_different_answers(self) -> None:
         different: dict[figures.ExampleKey, set[figures.CommandKind]] = {}
         for example in figures.EXAMPLES:
-            prompts = figures.ordered_prompts(example)
-            self.assertEqual(list(prompts), list(figures.example_drive_kinds(example)))
-            for kind, prompt in prompts.items():
+            for kind, prompt in figures.ordered_prompts(example).items():
                 if prompt.alternatives:
                     different.setdefault(example.key, set()).add(kind)
         self.assertEqual(different, {

@@ -137,7 +137,7 @@ If the controls are available, compare both robots at the same instant.
 
     Under **Robot**, choose **DiffBot**, then switch back to **Remo**. The gap stays the same. Open **Change the values yourself** and choose **Reset to the robot's values** below the sliders. The dot catches the ring. Above the drawing, choose **Reset to the example**. The gap returns at the same time, $t = 1.50$ s.
 
-2. **Compare turns:** Choose **Reset to the robot's values**, then **1.5 rad turn**. Set **Where the wheels push on the ground** to 40 %. Move the time slider to the end, $t = 3.00$ s. The three positions coincide because the robot turns in place. Compare the arrow directions, then read the angles below the drawing.
+2. **Compare turns:** Select **Remo**. Under **Change the values yourself**, choose **Reset to the robot's values**. Under **Drive**, choose **1.5 rad turn**. Set **Where the wheels push on the ground** to 40 %. Move the time slider to the end, $t = 3.00$ s. The three positions coincide because the robot turns in place. Compare the arrow directions, then read the angles below the drawing.
 
     Remo turns $\theta_\text{true} = 1.403$ rad and passes 5 of 5 checks. Change only **Robot** to **DiffBot**. DiffBot turns $\theta_\text{true} = 1.399$ rad and passes 4 of 5. On both robots odometry gives $\theta_\text{odom} = 1.500$ rad. The gap between odometry and true pose is 0.097 rad on Remo and 0.101 rad on DiffBot. Only DiffBot exceeds the [0.1 rad limit]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L218-L223).
 
@@ -153,7 +153,7 @@ The figure follows [diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/t
 
     **Configured wheel radius** and **Configured wheel separation** express $r_\text{cfg}$ and $b_\text{cfg}$ as percentages of the values in [Remo's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L14-L15) or [DiffBot's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/diffbot/geometry.yaml#L14-L15).
 
-    Each wheel is 25 mm wide ([Remo's `front_wheel.yaml`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/config/remo/front_wheel.yaml#L3), [DiffBot's `front_wheel.yaml`]({{ motion_lab_src_url }}/diffbot_description/config/diffbot/front_wheel.yaml#L3)). At 40 % [contact](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground), each point moves outward by 5 mm, or 40 % of half a wheel width. The wheels stay put. The extra 10 mm matters more on DiffBot because its wheels are closer together.
+    Each wheel is 25 mm wide ([Remo's `front_wheel.yaml`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/config/remo/front_wheel.yaml#L3), [DiffBot's `front_wheel.yaml`]({{ motion_lab_src_url }}/diffbot_description/config/diffbot/front_wheel.yaml#L3)). At 40 % on **Where the wheels push on the ground**, each [contact point](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground) moves 5 mm outward. That's 40 % of half a wheel width. The wheels stay put. The extra 10 mm matters more on DiffBot because its wheels are closer together.
 
     The figure evaluates every check and shows more digits when rounding would hide a failure. In the [simulation test]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L186-L223), a failed assertion can stop the current test method before the remaining checks run.
 
@@ -335,7 +335,7 @@ The matrix is the transpose of the rotation matrix $R(\theta_0)$, which turns a 
 | `turned` | 0 ± 0.2 rad | 0.005 rad or less | Its heading changes, for example because one wheel turns slower |
 | Odometry and true `forward` | Within 0.03 m | At most 0.002 m apart | The distances differ by more than 0.03 m. In separate Gazebo runs, setting $r_\text{cfg}$ 10 % too large or too small gave gaps of [about 0.053 m or 0.063 m]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L199-L201) |
 
-With the [figure's controls](#try-the-three-views) available, start in **Change the values yourself**. Choose **Reset to the robot's values**, then **0.6 m straight**. Set **Configured wheel radius** to 120 % and move the time slider to the end.
+If the [figure's controls](#try-the-three-views) are available, open **Change the values yourself** and choose **Reset to the robot's values**. Under **Drive**, choose **0.6 m straight**. Set **Configured wheel radius** to 120 % and move the time slider to the end.
 
 At 120 % radius, the ideal drive reaches $s_\text{true} = 0.500$ m, exactly the lower limit for `forward`. Odometry gives $s_\text{odom} = 0.600$ m. Only the comparison of the two distances fails. In a [recorded Gazebo run at 120 %](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/commit/05901c2eb01dbe0af9086e9cc33309abde1fa48f), the robot reached only $s_\text{true} = 0.48$ m. That falls below the forward distance limit.
 
