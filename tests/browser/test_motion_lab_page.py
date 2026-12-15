@@ -250,6 +250,9 @@ RADIUS = next(slider for slider in figures.CONFIGURATION_SLIDERS
               if slider.setting == figures.Setting.RADIUS)
 RADIUS_INPUT = f'#{RADIUS.element_id}'
 PRESET_RADIUS = figures.EXAMPLES[0].settings.radius_percent
+CUSTOM_RADIUS = 105
+FIRST_TOUCH = {'pointerId': 1, 'pointerType': 'touch', 'isPrimary': True}
+SECOND_TOUCH = {'pointerId': 2, 'pointerType': 'touch', 'isPrimary': False}
 NEAR_LIMIT = figures.Settings(radius_percent=95, tracking_percent=96)
 # A value for every slider that is neither the robot's own nor an example's
 OTHER_SETTINGS = figures.Settings(
@@ -266,6 +269,7 @@ DEFAULT_FONT_PX = 16
 LARGER_FONT_PX = 20
 WINDOW_HEIGHT_PX = 900
 DESKTOP = {'width': 1440, 'height': WINDOW_HEIGHT_PX}
+COLOR_SCHEMES = {'light': 'default', 'dark': 'slate'}
 SHORT_DIALOG = {'width': DESKTOP['width'], 'height': 360}
 # The media that emulate_media takes: the screen and paper
 Media = Literal['screen', 'print']
@@ -516,7 +520,7 @@ def observe_messages(page: Page) -> None:
     page.eval_on_selector(f'{FIGURE} .ix-announce', """region => {
         window.messages = [];
         new MutationObserver(records => records.forEach(record => {
-            if (record.addedNodes.length) window.messages.push(region.textContent);
+            for (const node of record.addedNodes) window.messages.push(node.textContent);
         })).observe(region, {childList: true});
     }""")
 
@@ -1338,8 +1342,7 @@ class TestExamples(MotionLabPageCase):
 
     def preview_return_to_preset(self, radius: Locator) -> None:
         """Move away from the starting value and back, without a change event."""
-        intermediate_percent = 105
-        for value in (intermediate_percent, PRESET_RADIUS):
+        for value in (CUSTOM_RADIUS, PRESET_RADIUS):
             radius.evaluate('(input, value) => input.value = value', value)
             radius.dispatch_event('input')
 
@@ -1773,7 +1776,10 @@ class TestLayout(MotionLabPageCase):
             const style = getComputedStyle(button);
             return {position: style.position, order: style.zIndex};
         }"""
+        level = 'button => Number(getComputedStyle(button).zIndex) || 0'
         enlarge = page.locator(ENLARGE)
+        segment = page.locator(robot_button('remo'))
+        neighbor = page.locator(robot_button('diffbot'))
         before = enlarge.evaluate(layout)
         page.focus(RESET_EXAMPLE)
         for key in ('Tab', 'Shift+Tab'):
@@ -1782,25 +1788,58 @@ class TestLayout(MotionLabPageCase):
             self.assertEqual(enlarge.evaluate(layout), before)
             page.keyboard.press('Tab')
             self.assertEqual(enlarge.evaluate(layout), before)
-            segment = page.locator(robot_button('remo'))
             self.assertTrue(segment.evaluate(HAS_FOCUS))
-            self.assertNotEqual(segment.evaluate(layout)['order'], 'auto')
+            self.assertGreater(segment.evaluate(level), neighbor.evaluate(level))
+
+    def assert_summary_outline(self, summary: Locator, blue: str) -> None:
+        """Check the keyboard outline and its clearance below the sticky header."""
+        outline = summary.evaluate("""summary => {
+            const style = getComputedStyle(summary);
+            const edge = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+            const box = summary.getBoundingClientRect();
+            const header = document.querySelector('.md-header').getBoundingClientRect();
+            return {color: style.outlineColor, style: style.outlineStyle,
+                    width: style.outlineWidth, offset: style.outlineOffset,
+                    visible: summary.matches(':focus-visible') && summary.checkVisibility()
+                        && box.top - edge >= header.bottom && box.bottom + edge <= innerHeight};
+        }""")
+        self.assertEqual(outline, {'color': blue, 'style': 'solid', 'width': '2px',
+                                   'offset': '2px', 'visible': True})
+
+    def test_both_summaries_keep_the_blue_keyboard_outline_in_both_themes(self) -> None:
+        for size in (PHONE, DESKTOP):
+            for theme, scheme in COLOR_SCHEMES.items():
+                page = self.open_live_figure(color_scheme=theme, **size).page
+                page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
+                blue = page.eval_on_selector(
+                    PLAY, 'button => getComputedStyle(button).backgroundColor')
+                page.focus(SCRUB)
+                for selector in (DISCLOSURE, f'{FIGURE} figcaption summary'):
+                    with self.subTest(size=size, theme=theme, summary=selector):
+                        page.keyboard.press('Tab')
+                        summary = page.locator(selector)
+                        self.assertTrue(summary.evaluate('node => node.matches(".focus-visible")'))
+                        self.assert_summary_outline(summary, blue)
+                        summary.evaluate('node => node.classList.remove("focus-visible")')
+                        self.assert_summary_outline(summary, blue)
 
     def test_disabled_buttons_keep_their_width_and_have_a_solid_border(self) -> None:
         page = self.editable_page()
-        for selector, enable in ((f'{FIGURE} .ix-previous', f'{FIGURE} .ix-next'),
-                                 (RESET_EXAMPLE, RESET_ROBOT)):
+        enabling_actions = {f'{FIGURE} .ix-previous': f'{FIGURE} .ix-next',
+                            RESET_EXAMPLE: RESET_ROBOT}
+        border = 'button => getComputedStyle(button).borderTopStyle'
+        width = 'button => button.offsetWidth'
+        weight = 'button => +getComputedStyle(button).fontWeight'
+        for selector, enable in enabling_actions.items():
             button = page.locator(selector)
             self.assertTrue(button.is_disabled())
-            border = 'button => getComputedStyle(button).borderTopStyle'
             self.assertEqual(button.evaluate(border), 'solid')
-            disabled_width = button.evaluate('button => button.offsetWidth')
-            disabled_weight = button.evaluate('button => +getComputedStyle(button).fontWeight')
+            disabled_width = button.evaluate(width)
+            disabled_weight = button.evaluate(weight)
             page.click(enable)
             self.assertTrue(button.is_enabled())
-            self.assertEqual(button.evaluate('button => button.offsetWidth'), disabled_width)
-            self.assertGreater(button.evaluate('button => +getComputedStyle(button).fontWeight'),
-                               disabled_weight)
+            self.assertEqual(button.evaluate(width), disabled_width)
+            self.assertGreater(button.evaluate(weight), disabled_weight)
 
     def test_only_values_that_differ_from_the_robot_have_a_tint(self) -> None:
         page = self.editable_page()
@@ -1922,15 +1961,15 @@ class TestLayout(MotionLabPageCase):
         for target in sizes:
             self.assertGreaterEqual(min(target['height'], target['width']), minimum_px,
                                     target['name'])
-        self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
 
     def test_coarse_pointer_targets_are_at_least_44_pixels_in_both_dimensions(self) -> None:
         touch_desktop = {**DESKTOP, 'has_touch': True}
         for size in (SMALL_PHONE, PHONE, touch_desktop):
             for motion in ('no-preference', 'reduce'):
                 with self.subTest(size=size, motion=motion):
-                    self.assert_coarse_pointer_targets(
-                        self.editable_page(reduced_motion=motion, **size))
+                    page = self.editable_page(reduced_motion=motion, **size)
+                    self.assert_coarse_pointer_targets(page)
+                    self.assertEqual(page.evaluate(SIDEWAYS_SCROLL), 0)
 
     def assert_settings_columns(self, page: Page, adjacent: bool) -> None:
         """Check the locations of the two groups of sliders on the rendered page."""
@@ -2111,8 +2150,7 @@ class TestLayout(MotionLabPageCase):
                                 minimum_contrast)
 
     def test_controls_meet_contrast_limits_in_both_themes_and_the_dialog(self) -> None:
-        schemes = {'light': 'default', 'dark': 'slate'}
-        for theme, scheme in schemes.items():
+        for theme, scheme in COLOR_SCHEMES.items():
             page = self.editable_page(width=DESKTOP['width'], color_scheme=theme)
             page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
             for enlarged in (False, True):
@@ -2455,12 +2493,11 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         self.assertNotIn('checks pass', live_region_text(page))
 
     def test_a_stationary_press_across_the_finish_delays_one_result_until_release(self) -> None:
-        custom_radius = 105
         hold_before_end_ms = 160
-        for percent in (PRESET_RADIUS, custom_radius):
+        for percent in (PRESET_RADIUS, CUSTOM_RADIUS):
             with self.subTest(radius=percent):
                 page = self.editable_page()
-                if percent == custom_radius:
+                if percent == CUSTOM_RADIUS:
                     set_slider(page, RADIUS, percent)
                 observe_messages(page)
                 pause_clock(page)
@@ -2512,6 +2549,72 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         page.dispatch_event(separation, 'pointerup', separation_pointer)
         self.assertIn('0.545 m', page.inner_text(ANSWER))
         self.assertEqual(page.evaluate('window.messages'), [page.text_content(ANSWER)])
+
+    def hold_radius_preview(self, page: Page, *, from_example: bool) -> Locator:
+        """Press the same slider again at the first touch's uncommitted value."""
+        if from_example:
+            preview = CUSTOM_RADIUS
+        else:
+            page.click(RESET_ROBOT)
+            set_scrubber_step(page, LAST_SAMPLE)
+            preview = PRESET_RADIUS
+        observe_messages(page)
+        radius = page.locator(RADIUS_INPUT)
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.evaluate('(input, value) => input.value = value', preview)
+        radius.dispatch_event('input')
+        if from_example:
+            set_scrubber_step(page, LAST_SAMPLE)
+        radius.dispatch_event('pointerdown', SECOND_TOUCH)
+        return radius
+
+    def test_cancelling_a_drag_restores_its_start_despite_a_second_touch(self) -> None:
+        for start in (PRESET_RADIUS, figures.DEFAULT_SETTINGS.radius_percent):
+            from_example = start == PRESET_RADIUS
+            for end in ('pointerup', 'pointercancel'):
+                with self.subTest(start=start, second_touch=end):
+                    page = self.editable_page()
+                    radius = self.hold_radius_preview(page, from_example=from_example)
+                    radius.dispatch_event(end, SECOND_TOUCH)
+                    self.assertEqual(page.evaluate('window.messages'), [])
+                    radius.dispatch_event('pointercancel', FIRST_TOUCH)
+                    self.assertEqual(radius.input_value(), str(start))
+                    self.assertEqual(page.is_visible(ANSWER), from_example)
+                    result = ANSWER if from_example else SUMMARY
+                    distance = '0.545 m' if from_example else '0.600 m'
+                    verdict = '6 of 7 checks pass.' if from_example else '7 of 7 checks pass.'
+                    self.assertIn(distance, page.inner_text(result))
+                    self.assertIn(verdict, page.inner_text(SUMMARY))
+                    self.assertEqual(page.evaluate('window.messages'), [page.text_content(result)])
+                    set_scrubber_step(page, MIDDLE_SAMPLE)
+                    set_slider(page, RADIUS, PRESET_RADIUS)
+                    self.assertEqual(page.is_visible(ANSWER), from_example)
+
+    def test_a_second_touch_cannot_save_a_preset_crossed_during_a_drag(self) -> None:
+        for drag_ends_first in (False, True):
+            with self.subTest(drag_ends_first=drag_ends_first):
+                page = self.editable_page()
+                radius = self.hold_radius_preview(page, from_example=False)
+                if not drag_ends_first:
+                    radius.dispatch_event('pointerup', SECOND_TOUCH)
+                self.assert_pending_straight_preset_at_end(page)
+                radius.evaluate('(input, value) => input.value = value', CUSTOM_RADIUS)
+                radius.dispatch_event('input')
+                radius.dispatch_event('pointerup', FIRST_TOUCH)
+                self.assertEqual(page.evaluate('window.messages'), [])
+                radius.dispatch_event('change')
+                if drag_ends_first:
+                    self.assertEqual(page.evaluate('window.messages'), [])
+                    radius.dispatch_event('pointerup', SECOND_TOUCH)
+                self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+                self.assertFalse(page.is_visible(ANSWER))
+                self.assertIn('0.571 m', page.inner_text(SUMMARY))
+                self.assertEqual(page.evaluate('window.messages'), [page.text_content(SUMMARY)])
+                set_scrubber_step(page, MIDDLE_SAMPLE)
+                set_slider(page, RADIUS, PRESET_RADIUS)
+                self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
+                for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, f'{FIGURE} .ix-checks'):
+                    self.assertFalse(page.is_visible(part), part)
 
     def test_a_reset_replaces_an_immediate_or_settled_custom_summary_with_the_answer(self) -> None:
         page = self.editable_page(reduced_motion='reduce')

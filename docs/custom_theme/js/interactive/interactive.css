@@ -69,6 +69,7 @@
 .ix button:is(:disabled, [aria-disabled="true"]) {
   color: var(--ix-muted); opacity: .9; cursor: default; font-weight: 400;
 }
+.md-typeset .ix-motion summary:focus-visible,
 .ix :where(button, input, summary):focus-visible {
   outline: 2px solid var(--ix-blue); outline-offset: 2px;
 }

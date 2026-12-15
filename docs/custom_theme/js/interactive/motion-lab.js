@@ -647,8 +647,8 @@ function createSession(root, data) {
   const display = createDisplay(root, data);
   const completed = new Set(), pending = new Set();
   // A press need not edit a value. A changed value can still await change after pointerup.
-  const held = new Map();
-  const holdingSetting = () => [...held.values()].some(press => press.input !== scrub);
+  const held = new Map(), editing = new Map();
+  const holdingSetting = () => [...held.values()].some(input => input !== scrub);
   const last = data.drawing.intervals;
   let index = 0, kind, changes, shownAnswerKey;
   const example = () => data.examples[index];
@@ -837,24 +837,31 @@ function createSession(root, data) {
   }
 
   function finishPress(event) {
-    const press = held.get(event.pointerId);
-    if (!press) return;
+    const input = held.get(event.pointerId);
+    if (!input) return;
     held.delete(event.pointerId);
-    const { input, beforeDrag } = press;
-    if (event.type === 'pointercancel' && pending.delete(input)) {
-      input.value = beforeDrag;
-      refreshDrive();
-      return;
+    const edit = editing.get(input);
+    if (edit?.pointerId === event.pointerId) {
+      editing.delete(input);
+      if (event.type === 'pointercancel' && pending.delete(input)) {
+        input.value = edit.beforeDrag;
+        refreshDrive();
+        return;
+      }
+      // Returning to the starting value can end a drag without a change event.
+      if (input.value === edit.beforeDrag) pending.delete(input);
     }
-    // Returning to the starting value can end a drag without a change event.
-    if (input.value === beforeDrag) pending.delete(input);
     updateOutcome();
   }
 
   function bindRangePointers() {
     for (const input of [scrub, ...Object.values(sliders)]) {
       input.addEventListener('pointerdown', event => {
-        held.set(event.pointerId, { input, beforeDrag: input.value });
+        held.set(event.pointerId, input);
+        // The input event has no pointer ID. Only the first press owns the starting value.
+        if (input !== scrub && !editing.has(input) && !pending.has(input)) {
+          editing.set(input, { pointerId: event.pointerId, beforeDrag: input.value });
+        }
       });
     }
     // A drag can finish outside the input. Let the input's tap handler run first.
