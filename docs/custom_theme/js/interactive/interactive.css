@@ -99,10 +99,11 @@
 .ix .ix-setup { display: block; margin-top: .5em; }
 .ix .ix-answer, .ix .ix-shown-answer { display: block; margin-top: .25em; padding-left: .6em; border-left: 3px solid var(--ix-line); }
 .md-typeset .ix .ix-hint, .md-typeset .ix .ix-changes { font-size: .7rem; color: var(--md-default-fg-color); }
-/* Both instructions occupy the same space when a drag reaches the end. */
+/* Reserve room for the play, finish and saved-results instructions. */
 .ix .ix-hint { display: grid; }
-.ix .ix-hint span, .ix .ix-hint::before { grid-area: 1 / 1; }
+.ix .ix-hint span, .ix .ix-hint::before, .ix .ix-hint::after { grid-area: 1 / 1; }
 .ix .ix-hint::before { content: attr(data-alternate); visibility: hidden; }
+.ix .ix-hint::after { content: attr(data-other); visibility: hidden; }
 .md-typeset .ix .ix-changes { margin: .2em 0 0; }
 .ix .ix-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .8em; margin: .5em 0 0; }
 .ix .ix-stepper .ix-reset { margin-left: auto; }

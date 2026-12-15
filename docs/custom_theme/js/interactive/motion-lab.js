@@ -619,6 +619,7 @@ function createSession(root, data) {
   const exampleReset = find('.ix-stepper .ix-reset'), robotReset = find('.ix-settings .ix-reset');
   const disclosure = find('.ix-settings'), hint = find('.ix-hint');
   const playHint = hint.textContent, releaseHint = 'Release the slider to finish with these values.';
+  const savedHint = 'Release the slider to show the saved results.';
   const sliders = Object.fromEntries(findAll('input[data-setting]').map(input => [input.dataset.setting, input]));
   const names = Object.keys(sliders);
   const nominal = Object.fromEntries(names.map(name => [name, Number(sliders[name].defaultValue)]));
@@ -665,7 +666,7 @@ function createSession(root, data) {
   function comparisonText() {
     if (changes.length === 1) return changes[0];
     const cue = disclosure.open ? 'Compare the values below the sliders'
-      : `Open ${disclosure.querySelector('summary').textContent} to compare`;
+      : `Open ‘${disclosure.querySelector('summary').textContent}’ to compare`;
     return `${changes.length} changes from example ${index + 1}. ${cue}`;
   }
 
@@ -707,8 +708,10 @@ function createSession(root, data) {
     answer.hidden = !show;
     answer.innerHTML = show ? answerHtml() : '';
     hint.hidden = show || changes.length > 0;
-    hint.dataset.alternate = heldAtEnd ? playHint : releaseHint;
-    hint.firstElementChild.textContent = heldAtEnd ? releaseHint : playHint;
+    const returning = pending.size && !heldAtEnd && completed.has(completionKey());
+    hint.dataset.alternate = heldAtEnd || returning ? playHint : releaseHint;
+    hint.dataset.other = returning ? releaseHint : savedHint;
+    hint.firstElementChild.textContent = heldAtEnd ? releaseHint : returning ? savedHint : playHint;
     find('.ix-summary').hidden = !results;
     for (const table of findAll('.ix-table')) {
       table.hidden = !results || (table.classList.contains('ix-checks') && !data.checks[kind].length);

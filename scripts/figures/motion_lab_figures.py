@@ -647,8 +647,8 @@ EXAMPLES = (
             ),
             answer=(
                 'All checks pass. Both wheels roll the same distance on this straight drive.'
-                ' Changing the separation leaves both the odometry and the predicted forward'
-                ' distance at {model_forward} m.'
+                ' Both odometry and the ideal drive still give a forward distance of'
+                ' {model_forward} m.'
             ),
         ),
         arc_prompt=Prompt(
@@ -702,8 +702,8 @@ EXAMPLES = (
             answer=(
                 'No. The axle midpoint starts {offset_cm} cm ahead of the cross and follows a'
                 ' copy of the commanded arc from there. The dot turns about the same center as'
-                ' the midpoint, on a slightly larger circle. It ends {gap_position_cm} cm from'
-                ' the ring. Both angles are {model_turned} rad.'
+                ' the midpoint, on a slightly larger circle. The dot ends {gap_position_cm} cm'
+                ' from the ring. Both views show a turn of {model_turned} rad.'
             ),
         ),
     ),
@@ -780,7 +780,7 @@ EXAMPLES = (
             answer=(
                 'Yes. The robot covers {tracking} % of the arc. It turns {model_turned} rad'
                 ' instead of {command_turned} rad. Odometry counts the wheel revolutions, so'
-                ' the ring follows the dot through the same {tracking} % of the commanded arc.'
+                ' the ring and dot travel together through {tracking} % of the commanded arc.'
             ),
         ),
     ),
@@ -1473,11 +1473,15 @@ def legend_html(drawing: StaticDrawing) -> str:
     return f'<ul class="ix-legend" {EXCLUDE}>{entries}</ul>'
 
 
-def example_item_html(example: Example) -> str:
+def ordered_prompts(example: Example) -> Dict[CommandKind, CommandPrompt]:
+    """Prepare both robots' prompts in display order, opening drive first."""
+    return {kind: command_prompt(example, kind) for kind in example_drive_kinds(example)}
+
+
+def example_item_html(example: Example, prompts: Dict[CommandKind, CommandPrompt]) -> str:
     """Show the opening question and answer on paper and keep the other texts for the controls."""
     parts = [f'<li data-example-item="{example.key.value}">']
-    for kind in example_drive_kinds(example):
-        prompt = command_prompt(example, kind)
+    for kind, prompt in prompts.items():
         live = '' if kind is example.command else f' {LIVE}'
         parts.append(f'<span class="ix-question" data-drive="{kind.value}"{live}>'
                      f'{prompt.question}</span> ')
@@ -1492,7 +1496,9 @@ def example_item_html(example: Example) -> str:
 def steps_html() -> str:
     """Return the introduction, the stepper and the examples' questions and answers."""
     robot = ROBOTS[EXAMPLE_ROBOT].name
-    examples = ''.join(example_item_html(example) for example in EXAMPLES)
+    examples = ''.join(
+        example_item_html(example, ordered_prompts(example)) for example in EXAMPLES
+    )
     return ''.join([
         '<div class="ix-steps">',
         f'<p class="ix-static-only" {EXCLUDE}>The drawing shows {robot} at the end of example'
@@ -1631,8 +1637,8 @@ def caption_html() -> str:
         ' reference frame.</p>'
         f'<p {LIVE}>When the dot is behind the axle, the diamond marks the axle midpoint.</p>'
         "<p>The dashed outline uses the controller's wheel settings. The solid one uses the"
-        " robot's dimensions. At the faint starting outline, forward points right and left"
-        ' points up.</p>'
+        " robot's dimensions. At the faint starting outline, the robot faces right. Its left"
+        ' side points up.</p>'
         f'<p {LIVE}>For turns, compare the arrows.</p>'
         '<details><summary>Check limits</summary>'
         '<p class="ix-model-note">To allow for rounding in the calculation, the figure'

@@ -605,8 +605,8 @@ class MotionLabPageCase(SimulationTestPageCase):
         open_settings(page)
         return page
 
-    def assert_pending_at_end(self, page: Page) -> None:
-        """Check the release cue while an edit awaits a decision."""
+    def assert_pending_straight_preset_at_end(self, page: Page) -> None:
+        """Check the release cue and visible tables for a held straight-drive preset."""
         self.assertEqual(page.input_value(SCRUB), str(LAST_SAMPLE))
         self.assertTrue(page.is_visible(HINT))
         self.assertEqual(page.inner_text(HINT), 'Release the slider to finish with these values.')
@@ -818,32 +818,54 @@ class TestLoadingAndFallback(MotionLabPageCase):
         self.assertNotIn('Play the example', labels)
         self.assertNotIn('Show what happens', labels)
 
-    def assert_static_drawing(self, drawing: Locator) -> None:
-        """Check the grid, three markers, paths and dashed versus solid wheels."""
-        self.assertTrue(drawing.is_visible())
-        for part in ('.ix-grid line', '.ix-cross', '.ix-ring', '.ix-path.ix-command',
-                     '.ix-path.ix-model', '.ix-path.ix-odometry'):
+    def assert_static_grid(self, drawing: Locator) -> None:
+        """Check that the fallback grid has a visible line."""
+        self.assertTrue(drawing.locator('.ix-grid line').first.evaluate(VISIBLE_STROKE))
+
+    def assert_static_markers(self, drawing: Locator) -> None:
+        """Check the strokes of the cross and ring and the fill of the dot."""
+        for part in ('.ix-cross', '.ix-ring'):
             self.assertTrue(drawing.locator(part).first.evaluate(VISIBLE_STROKE), part)
         dot = drawing.locator('.ix-dot')
         self.assertTrue(dot.is_visible())
         self.assertNotEqual(dot.evaluate('dot => getComputedStyle(dot).fill'), 'none')
+
+    def assert_static_paths(self, drawing: Locator) -> None:
+        """Check the three paths and the distinct widths of their strokes."""
+        for part in ('.ix-path.ix-command', '.ix-path.ix-model', '.ix-path.ix-odometry'):
+            self.assertTrue(drawing.locator(part).first.evaluate(VISIBLE_STROKE), part)
+        widths = drawing.locator('.ix-path').evaluate_all(
+            'paths => paths.map(path => getComputedStyle(path).strokeWidth)')
+        self.assertEqual(len(set(widths)), len(MOTION_TABLE_VIEWS))
+
+    def assert_static_dashes(self, drawing: Locator) -> None:
+        """Distinguish the dashed command and odometry wheels from solid model wheels."""
         for part in ('.ix-odometry .ix-wheel', '.ix-model .ix-wheel', '.ix-path.ix-command'):
             line = drawing.locator(part).first
             self.assertTrue(line.evaluate(VISIBLE_STROKE), part)
             dashed = line.evaluate("line => getComputedStyle(line).strokeDasharray !== 'none'")
             self.assertEqual(dashed, 'ix-model' not in part, part)
-        widths = drawing.locator('.ix-path').evaluate_all(
-            'paths => paths.map(path => getComputedStyle(path).strokeWidth)')
-        self.assertEqual(len(set(widths)), len(MOTION_TABLE_VIEWS))
 
-    def assert_static_view(self, page: Page) -> None:
-        """Check the drawing and all opening prompts without live controls."""
-        self.assert_static_drawing(page.locator(f'{FIGURE} .ix-static'))
-        self.assertEqual(page.eval_on_selector_all(f'{FIGURE} [data-live]', VISIBLE_COUNT), 0)
+    def assert_static_drawing(self, drawing: Locator) -> None:
+        """Check the parts of the drawing that distinguish the three views."""
+        self.assertTrue(drawing.is_visible())
+        self.assert_static_grid(drawing)
+        self.assert_static_markers(drawing)
+        self.assert_static_paths(drawing)
+        self.assert_static_dashes(drawing)
+
+    def assert_static_prompts(self, page: Page) -> None:
+        """Check the five opening questions and answers and their introduction."""
         for part in ('.ix-question', '.ix-answer'):
             self.assertEqual(page.eval_on_selector_all(f'{FIGURE} {part}', VISIBLE_COUNT),
                              len(figures.EXAMPLES))
         self.assertIn('Compare the ring and dot', page.inner_text(f'{FIGURE} .ix-steps'))
+
+    def assert_static_view(self, page: Page) -> None:
+        """Check the drawing and all opening prompts without live controls."""
+        self.assert_static_drawing(page.locator(f'{FIGURE} .ix-static'))
+        self.assert_static_prompts(page)
+        self.assertEqual(page.eval_on_selector_all(f'{FIGURE} [data-live]', VISIBLE_COUNT), 0)
 
     def test_static_version_stays_without_javascript_also_on_paper(self) -> None:
         page = self.open_simulation_test_page(javascript=False).page
@@ -877,16 +899,24 @@ class TestLoadingAndFallback(MotionLabPageCase):
         entries = json.loads(index.read_text(encoding='utf-8'))['docs']
         location = f'{PAGE.lstrip("/")}#three-views-of-the-motion'
         text, = [entry['text'] for entry in entries if entry['location'] == location]
+        self.assert_opening_prompts_indexed(text)
+        self.assert_no_extra_figure_text(html_text(text))
+
+    def assert_opening_prompts_indexed(self, text: str) -> None:
+        """Match one indexed list against the five opening pairs in order."""
         expected = [expected_prompt(example, example.command) for example in figures.EXAMPLES]
         lists = re.findall(r'<ol>(.*?)</ol>', text, re.DOTALL)
         self.assertIn([f'{prompt.question} {prompt.answer}' for prompt in expected], [
             [html_text(item) for item in re.findall(r'<li>(.*?)</li>', items, re.DOTALL)]
             for items in lists])
+
+    def assert_no_extra_figure_text(self, text: str) -> None:
+        """Reject alternate prompts, controls, legend, notes and caption in search."""
         for leak in ('Previous and Next load', 'to reset only that value', "axle's midpoint",
                      'Does the robot leave the commanded circle?', 'The robot ends 6.5 cm',
                      'The drawing shows Remo', 'The cross marks the command',
                      'Grid:', 'Example 1 at the end of the drive', '3.00 s, the end'):
-            self.assertNotIn(leak, html_text(text))
+            self.assertNotIn(leak, text)
 
     def test_paper_shows_the_static_drawing_with_its_own_notes(self) -> None:
         # Printed after the reader moved on to an example whose drive draws the axle's midpoint
@@ -952,14 +982,27 @@ class TestNumbers(MotionLabPageCase):
                          f'Turned · Odometry 1.500 rad · True pose {angle}')
         self.assertEqual(shown_motion_rows(page)[-1].turned, angle)
 
-    def assert_turn_verdict(self, page: Page, passes: bool) -> None:
-        """Check all rows and both summaries for the single change in agreement."""
+    def assert_turn_summary(self, page: Page, passes: bool) -> None:
+        """Check the visible and announced counts for the turn."""
         verdict = '5 of 5' if passes else '4 of 5'
         self.assertIn(f'{verdict} checks pass.', page.inner_text(SUMMARY))
         self.assertIn(f'{verdict} checks pass.', live_region_text(page))
+
+    def assert_turn_verdict(self, page: Page, passes: bool) -> None:
+        """Check agreement after both views pass the angle and displacement checks."""
+        self.assert_turn_summary(page, passes)
+        per_view_checks = ['turned', 'distance from the start']
+        self.assert_check_results(page, per_view_checks, PASSES if passes else FAILS)
+
+    def assert_check_results(
+        self, page: Page, per_view_checks: List[str], agreement: str
+    ) -> None:
+        """Check that the named per-view rows pass and the agreement has its own verdict."""
         rows = shown_check_rows(page)
-        per_view = [PASSES] * 4
-        self.assertEqual([row.result for row in rows], per_view + [PASSES if passes else FAILS])
+        expected = [f'{check}, {view}' for view in ('odometry', 'true pose')
+                    for check in per_view_checks]
+        self.assertEqual([row.name for row in rows[:-1]], expected)
+        self.assertEqual([row.result for row in rows], [PASSES] * len(expected) + [agreement])
 
     def test_only_diffbot_fails_turn_agreement_at_forty_percent_contact(self) -> None:
         page = self.editable_page()
@@ -974,7 +1017,7 @@ class TestNumbers(MotionLabPageCase):
             self.assert_turn_readings(page, '1.403 rad' if key == 'remo' else '1.399 rad')
             self.assert_turn_verdict(page, key == 'remo')
 
-    def test_both_turns_at_the_lower_limit_pass_at_eighty_percent_speed(self) -> None:
+    def test_both_angles_at_the_lower_limit_pass_at_eighty_percent_speed(self) -> None:
         page = self.editable_page()
         page.click(f'{FIGURE} [data-command="turn"]')
         page.click(RESET_ROBOT)
@@ -990,12 +1033,14 @@ class TestNumbers(MotionLabPageCase):
         page.click(f'{FIGURE} [data-command="turn"]')
         set_slider(page, slider_for('contact_percent'), CONTACT_PERCENT)
         page.click(RESET_ROBOT)
+        self.assertEqual(shown_settings(page).contact_percent,
+                         figures.DEFAULT_SETTINGS.contact_percent)
         page.click(FORWARD_BUTTON)
         set_slider(page, RADIUS, BOUNDARY_RADIUS_PERCENT)
         set_scrubber_step(page, LAST_SAMPLE)
         rows = shown_check_rows(page)
         self.assertIn(ShownCheckRow('forward, true pose', '0.6 ± 0.1 m', '0.500 m', PASSES), rows)
-        self.assertEqual([row.result for row in rows], [PASSES] * 6 + [FAILS])
+        self.assert_check_results(page, ['forward', 'left', 'turned'], FAILS)
         self.assertIn('the robot drives 0.500 m.', page.inner_text(SUMMARY))
 
     def test_offset_turn_distance_shows_why_fourteen_mm_passes_and_fifteen_fails(self) -> None:
@@ -1083,11 +1128,12 @@ class TestDrawing(MotionLabPageCase):
             marker = page.locator(f'{FIGURE} {container} polygon.ix-diamond')
             self.assertTrue(marker.is_visible())
             self.assertTrue(marker.evaluate("""marker => {
+                const coordinateTolerance = 0.001;
                 const [top, right, bottom, left] = marker.points;
                 return marker.points.length === 4 && top.x === bottom.x && right.y === left.y
                     && top.y < left.y && left.x < top.x
-                    && Math.abs(top.x * 2 - left.x - right.x) < 0.001
-                    && Math.abs(left.y * 2 - top.y - bottom.y) < 0.001;
+                    && Math.abs(top.x * 2 - left.x - right.x) < coordinateTolerance
+                    && Math.abs(left.y * 2 - top.y - bottom.y) < coordinateTolerance;
             }"""))
 
     def assert_halfway_markers(self, page: Page, robot: figures.Robot, preset: bool) -> None:
@@ -1197,7 +1243,7 @@ class TestDrawing(MotionLabPageCase):
         drive = figures.simulate(REMO, figures.COMMANDS[kind], settings)
         inputs = figures.model_inputs(REMO, settings)
         page = self.editable_page()
-        page.click(f'{FIGURE} .ix-settings .ix-reset')
+        page.click(RESET_ROBOT)
         set_slider(page, separation, separation.highest)
         set_scrubber_step(page, LAST_SAMPLE)
         expected = expected_marker_centers(page, drive, inputs, LAST_SAMPLE)
@@ -1207,24 +1253,31 @@ class TestDrawing(MotionLabPageCase):
 class TestExamples(MotionLabPageCase):
     """Examples in the interactive figure."""
 
+    def assert_selected_prompt(self, shown: ShownDrive) -> None:
+        """Check the selected command, example, robot and visible question."""
+        page, kind = shown.page, shown.kind
+        number = figures.EXAMPLES.index(shown.example) + 1
+        self.assertEqual(page.inner_text(f'{FIGURE} .ix-step-count'),
+                         f'Example {number} of {len(figures.EXAMPLES)}')
+        self.assertEqual(page.inner_text(SETUP), f'Example values on {shown.robot.name}')
+        self.assertEqual(page.eval_on_selector_all(f'{FIGURE} .ix-question', VISIBLE_DRIVES),
+                         [kind.value])
+        question = expected_prompt(shown.example, kind, shown.robot).question
+        self.assertEqual(html_text(page.inner_text(f'{FIGURE} .ix-drive')), question)
+        self.assertEqual(page.eval_on_selector_all(COMMANDS, PRESSED_COMMANDS), [kind.value])
+
+    def assert_hidden_results(self, page: Page, kind: figures.CommandKind) -> None:
+        """Check that neither the answer nor the numerical results are visible."""
+        for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, check_table(kind).selector):
+            self.assertFalse(page.is_visible(part), part)
+
     def test_each_drive_opens_with_its_own_visible_question_and_no_results(self) -> None:
         for shown in self.example_commands():
-            page, kind = shown.page, shown.kind
             with self.subTest(drive=shown.name):
-                number = figures.EXAMPLES.index(shown.example) + 1
-                self.assertEqual(page.inner_text(f'{FIGURE} .ix-step-count'),
-                                 f'Example {number} of {len(figures.EXAMPLES)}')
-                self.assertEqual(page.inner_text(SETUP), f'Example values on {shown.robot.name}')
-                self.assertEqual(page.eval_on_selector_all(f'{FIGURE} .ix-question',
-                                                           VISIBLE_DRIVES), [kind.value])
-                question = expected_prompt(shown.example, kind, shown.robot).question
-                self.assertEqual(html_text(page.inner_text(f'{FIGURE} .ix-drive')), question)
-                self.assertEqual(page.input_value(SCRUB), '0')
-                pressed = page.eval_on_selector_all(COMMANDS, PRESSED_COMMANDS)
-                self.assertEqual(pressed, [kind.value])
-                for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, check_table(kind).selector):
-                    self.assertFalse(page.is_visible(part), part)
-                page.click(PLAY)
+                self.assert_selected_prompt(shown)
+                self.assertEqual(shown.page.input_value(SCRUB), str(FIRST_SAMPLE))
+                self.assert_hidden_results(shown.page, shown.kind)
+                shown.page.click(PLAY)
 
     def test_navigation_keeps_diffbot_and_the_disclosure_but_loads_each_preset(self) -> None:
         page = self.editable_page()
@@ -1260,13 +1313,34 @@ class TestExamples(MotionLabPageCase):
         for shown in ('.ix-summary', '.ix-motion-rows', '.ix-checks'):
             self.assertTrue(page.is_visible(f'{FIGURE} {shown}'), shown)
 
+    def preview_return_to_preset(self, radius: Locator) -> None:
+        """Move away from the starting value and back, without a change event."""
+        intermediate_percent = 105
+        for value in (intermediate_percent, PRESET_RADIUS):
+            radius.evaluate('(input, value) => input.value = value', value)
+            radius.dispatch_event('input')
+
+    def assert_rewound_preview(self, page: Page, saved: bool) -> None:
+        """Check the held hint, then release on the original radius without advancing time."""
+        radius = page.locator(RADIUS_INPUT)
+        radius.dispatch_event('pointerdown')
+        self.preview_return_to_preset(radius)
+        cue = 'Release the slider to show the saved results.' if saved else figures.HINT_TEXT
+        self.assertTrue(page.is_visible(HINT))
+        self.assertEqual(page.inner_text(HINT), cue)
+        self.assert_hidden_results(page, figures.CommandKind.FORWARD)
+        self.assertEqual(live_region_text(page), '')
+        radius.dispatch_event('pointerup')
+        self.assertEqual(page.input_value(SCRUB), str(MIDDLE_SAMPLE))
+        self.assertEqual(page.is_visible(ANSWER), saved)
+
     def test_rewinding_keeps_only_the_completed_robots_answer_and_timed_results(self) -> None:
         page = self.editable_page()
         set_scrubber_step(page, LAST_SAMPLE)
         set_scrubber_step(page, MIDDLE_SAMPLE)
         for robot in ('remo', 'diffbot', 'remo'):
             page.select_option(ROBOT, robot)
-            self.assertEqual(page.input_value(SCRUB), str(MIDDLE_SAMPLE))
+            self.assert_rewound_preview(page, saved=robot == 'remo')
             for part in (ANSWER, SUMMARY, MOTION_TABLE.selector):
                 self.assertEqual(page.is_visible(part), robot == 'remo', part)
             if robot == 'remo':
@@ -1339,7 +1413,7 @@ class TestExamples(MotionLabPageCase):
     def test_a_cancelled_drag_cannot_answer_the_example(self) -> None:
         page = self.editable_page()
         radius = self.preview_radius_at_end(page)
-        self.assert_pending_at_end(page)
+        self.assert_pending_straight_preset_at_end(page)
         radius.dispatch_event('pointercancel')
         self.assertEqual(radius.input_value(), str(figures.DEFAULT_SETTINGS.radius_percent))
         self.assertIn('7 of 7 checks pass.', live_region_text(page))
@@ -1351,15 +1425,20 @@ class TestExamples(MotionLabPageCase):
     def test_only_committed_slider_values_finish_an_example_at_the_end(self) -> None:
         page = self.editable_page()
         radius = self.preview_radius_at_end(page)
-        self.assert_pending_at_end(page)
+        self.assert_pending_straight_preset_at_end(page)
         radius.dispatch_event('pointerup')
-        self.assert_pending_at_end(page)
+        self.assert_pending_straight_preset_at_end(page)
         radius.dispatch_event('change')
         self.assertTrue(page.is_visible(ANSWER))
         self.assertFalse(page.is_visible(HINT))
         self.assertEqual(live_region_text(page), page.inner_text(ANSWER))
         radius.dispatch_event('pointerdown')
         self.assertTrue(page.is_visible(ANSWER))
+        self.preview_return_to_preset(radius)
+        self.assert_pending_straight_preset_at_end(page)
+        radius.dispatch_event('pointerup')
+        self.assertTrue(page.is_visible(ANSWER))
+        self.assertEqual(live_region_text(page), page.inner_text(ANSWER))
 
 
 class TestPlayback(MotionLabPageCase):
@@ -1575,41 +1654,40 @@ class TestValues(MotionLabPageCase):
         self.assertEqual(shown_settings(page), expected)
 
     def test_a_long_hold_then_a_tap_resets_no_slider(self) -> None:
-        slider = slider_for('radius_percent')
         page = self.editable_page(**PHONE)
-        set_slider(page, slider, slider.lowest)
+        set_slider(page, RADIUS, RADIUS.lowest)
         # A touch held still for LONG_HOLD_MS, then a tap at the same place
         page.evaluate("""async ([selector, holdMs, offsetPx]) => {
             const input = document.querySelector(selector);
             const box = input.getBoundingClientRect();
-            const x = box.left + offsetPx, y = box.top + box.height / 2;
+            const pointerId = 7;
+            const clientX = box.left + offsetPx, clientY = box.top + box.height / 2;
             const send = (type) => input.dispatchEvent(new PointerEvent(type,
-                {pointerType: 'touch', isPrimary: true, pointerId: 7, bubbles: true,
-                 clientX: x, clientY: y}));
+                {pointerType: 'touch', isPrimary: true, pointerId, bubbles: true,
+                 clientX, clientY}));
             send('pointerdown');
             await new Promise((resolve) => setTimeout(resolve, holdMs));
             send('pointerup');
             send('pointerdown');
             send('pointerup');
-        }""", [f'#{slider.element_id}', LONG_HOLD_MS, LEFT_PX])
-        self.assertEqual(page.input_value(f'#{slider.element_id}'), str(slider.lowest))
+        }""", [RADIUS_INPUT, LONG_HOLD_MS, LEFT_PX])
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(RADIUS.lowest))
 
     def test_drags_presses_that_come_back_and_distant_taps_reset_no_slider(self) -> None:
-        slider = slider_for('radius_percent')
         page = self.editable_page(**PHONE)
-        set_slider(page, slider, slider.lowest)
+        set_slider(page, RADIUS, RADIUS.lowest)
         # Dispatch touch presses in quick succession. A press is the x positions (px from the
         # slider's left) of its touch: down at the first, a move to each further one, up at the
         # last
         touches = """([selector, presses]) => {
             const input = document.querySelector(selector);
-            const box = input.getBoundingClientRect(), y = box.top + box.height / 2;
-            const send = (type, x) => input.dispatchEvent(new PointerEvent(type,
-                {pointerType: 'touch', isPrimary: true, bubbles: true, clientX: box.left + x,
-                 clientY: y}));
+            const box = input.getBoundingClientRect(), clientY = box.top + box.height / 2;
+            const send = (type, offsetX) => input.dispatchEvent(new PointerEvent(type,
+                {pointerType: 'touch', isPrimary: true, bubbles: true,
+                 clientX: box.left + offsetX, clientY}));
             for (const positions of presses) {
                 send('pointerdown', positions[0]);
-                for (const x of positions.slice(1)) send('pointermove', x);
+                for (const offsetX of positions.slice(1)) send('pointermove', offsetX);
                 send('pointerup', positions.at(-1));
             }
         }"""
@@ -1623,8 +1701,8 @@ class TestValues(MotionLabPageCase):
         }
         for name, presses in cases.items():
             with self.subTest(presses=name):
-                page.evaluate(touches, [f'#{slider.element_id}', presses])
-                self.assertEqual(page.input_value(f'#{slider.element_id}'), str(slider.lowest))
+                page.evaluate(touches, [RADIUS_INPUT, presses])
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(RADIUS.lowest))
 
     def test_one_change_replaces_the_example_question_on_every_command(self) -> None:
         page = self.editable_page(**SMALL_PHONE)
@@ -1654,7 +1732,7 @@ class TestValues(MotionLabPageCase):
             self.assertIn(f'{other} {slider.unit} ({own} {slider.unit} in the example)', text)
         page.press(DISCLOSURE, 'Enter')
         self.assertEqual(page.inner_text(SETUP), 'Your values on DiffBot')
-        cue = 'Open Change the values yourself to compare'
+        cue = 'Open ‘Change the values yourself’ to compare'
         page.locator(CUSTOM).filter(has_text=cue).wait_for()
         self.assertIn(cue, live_region_text(page))
 
@@ -1709,12 +1787,36 @@ class TestLayout(MotionLabPageCase):
                 self.assertEqual(page.input_value(SCRUB), '0')
                 self.assertFalse(page.is_visible(ANSWER))
 
+    def assert_held_distances(self, page: Page, forward: str, gap: str) -> None:
+        """Read both live tables and the summary before the slider is released."""
+        self.assertEqual(live_region_text(page), '')
+        self.assertFalse(page.is_visible(ANSWER))
+        self.assertIn(f'the robot drives {forward}.', page.inner_text(SUMMARY))
+        self.assertTrue(page.is_visible(MOTION_TABLE.selector))
+        true_pose = next(row for row in shown_motion_rows(page) if row.view == 'true pose (model)')
+        self.assertEqual(true_pose.forward, forward)
+        self.assertTrue(page.is_visible(f'{FIGURE} .ix-checks'))
+        self.assertEqual(shown_check_rows(page)[-1], ShownCheckRow(
+            'odometry and true pose, forward', 'at most 0.03 m apart', gap, FAILS))
+
+    def assert_custom_release(self, page: Page, summary: str) -> None:
+        """Check that the custom result survives release without an example answer."""
+        self.assertEqual(page.inner_text(SUMMARY), summary)
+        self.assertFalse(page.is_visible(ANSWER))
+        self.assertIn('the robot drives 0.500 m.', live_region_text(page))
+
     def assert_drag_keeps_position(self, page: Page, radius: Locator) -> None:
         """Compare viewport boxes from pointer down through the preset and release."""
         plot = page.locator(PLOT)
         track, drawing = radius.bounding_box(), plot.bounding_box()
         if track is None or drawing is None:
             self.fail('Missing radius slider or drawing')
+
+        def assert_viewport_positions() -> None:
+            """Compare the slider and drawing with their pre-drag rectangles."""
+            self.assertEqual(radius.bounding_box(), track)
+            self.assertEqual(plot.bounding_box(), drawing)
+
         middle = track['y'] + track['height'] / 2
         page.mouse.move(track['x'] + track['width'] / 2, middle)
         page.mouse.down()
@@ -1723,31 +1825,26 @@ class TestLayout(MotionLabPageCase):
         search_start, search_end = round(target * 100) - 10, round(target * 100) + 5
         for percent in range(search_start, search_end + 1):
             page.mouse.move(track['x'] + track['width'] * percent / 100, middle)
-            self.assertEqual(radius.bounding_box(), track)
-            self.assertEqual(plot.bounding_box(), drawing)
+            assert_viewport_positions()
             if int(radius.input_value()) == PRESET_RADIUS:
                 break
         self.assertEqual(int(radius.input_value()), PRESET_RADIUS)
         self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
         cue = page.locator(HINT).bounding_box()
         page.clock.run_for(FORWARD_DURATION_MS + FRAME_MARGIN_MS)
-        self.assert_pending_at_end(page)
+        self.assert_pending_straight_preset_at_end(page)
         self.assertEqual(page.locator(HINT).bounding_box(), cue)
-        self.assertEqual(radius.bounding_box(), track)
-        self.assertEqual(plot.bounding_box(), drawing)
+        self.assert_held_distances(page, forward='0.545 m', gap='0.055 m')
+        assert_viewport_positions()
         page.mouse.move(track['x'] + track['width'] - 1, middle)
-        self.assertEqual(int(radius.input_value()), RADIUS.highest)
+        self.assertEqual(int(radius.input_value()), BOUNDARY_RADIUS_PERCENT)
         self.assertFalse(page.is_visible(HINT))
+        self.assert_held_distances(page, forward='0.500 m', gap='0.100 m')
+        assert_viewport_positions()
         summary = page.inner_text(SUMMARY)
-        # 0.6 m / 1.2 = 0.500 m, shown before the release.
-        self.assertIn('the robot drives 0.500 m.', summary)
-        self.assertEqual(radius.bounding_box(), track)
-        self.assertEqual(plot.bounding_box(), drawing)
         page.mouse.up()
-        self.assertEqual(page.inner_text(SUMMARY), summary)
-        self.assertFalse(page.is_visible(ANSWER))
-        self.assertEqual(radius.bounding_box(), track)
-        self.assertEqual(plot.bounding_box(), drawing)
+        self.assert_custom_release(page, summary)
+        assert_viewport_positions()
 
     def test_table_cells_show_their_whole_text(self) -> None:
         for size in (DESKTOP, {'width': 1024, 'height': 800}, {'width': 768, 'height': 900},
@@ -1768,7 +1865,8 @@ class TestLayout(MotionLabPageCase):
 
     def test_slider_help_meets_text_contrast_in_both_themes_and_the_dialog(self) -> None:
         minimum_contrast = 4.5
-        for theme, scheme in (('light', 'default'), ('dark', 'slate')):
+        schemes = {'light': 'default', 'dark': 'slate'}
+        for theme, scheme in schemes.items():
             page = self.editable_page(width=DESKTOP['width'], color_scheme=theme)
             page.wait_for_selector(f'body[data-md-color-scheme="{scheme}"]')
             for enlarged in (False, True):
@@ -1921,7 +2019,7 @@ class TestEnlargedView(MotionLabPageCase):
 
     def test_enlarged_figure_cuts_no_table_cell(self) -> None:
         # Enlarged on a 1440 px screen, the tables sit in the narrower right-hand column
-        page = self.open_live_figure(reduced_motion='reduce', width=1440, height=900).page
+        page = self.open_live_figure(reduced_motion='reduce', **DESKTOP).page
         page.click(PLAY)
         page.click(ENLARGE)
         self.assert_tables_cut_no_cell(page, figures.EXAMPLES[0].command)
@@ -1934,8 +2032,7 @@ class TestEnlargedView(MotionLabPageCase):
         page.keyboard.press('Escape')
         self.assertFalse(page.eval_on_selector(FIGURE, IN_DIALOG))
         self.assertEqual(document_top_px(page, FIGURE), before)
-        self.assertTrue(page.eval_on_selector(
-            ENLARGE, 'button => document.activeElement === button'))
+        self.assertTrue(page.eval_on_selector(ENLARGE, HAS_FOCUS))
 
     def test_tabbing_in_the_dialog_never_focuses_a_background_page_control(self) -> None:
         page = self.open_live_figure(**FULL_HD).page
@@ -1949,11 +2046,11 @@ class TestEnlargedView(MotionLabPageCase):
                 self.assertTrue(inside, f'{key} {press + 1}')
 
     def test_a_narrower_window_brings_the_figure_back_with_its_values_closed(self) -> None:
-        slider = slider_for('radius_percent')
+        narrower_width_px = 800
         page = self.open_live_figure(**FULL_HD).page
         page.click(ENLARGE)
-        page.focus(f'#{slider.element_id}')
-        page.set_viewport_size({'width': 800, 'height': 900})
+        page.focus(RADIUS_INPUT)
+        page.set_viewport_size({'width': narrower_width_px, 'height': WINDOW_HEIGHT_PX})
         page.wait_for_function('figure => !document.querySelector(figure).closest("dialog")',
                                arg=FIGURE)
         self.assertFalse(
@@ -1972,9 +2069,13 @@ class TestEnlargedView(MotionLabPageCase):
         page = self.open_live_figure(**PHONE).page
         self.assertFalse(page.is_visible(ENLARGE))
 
+    def enlarge_visibility(self, font_px: int) -> Dict[int, bool]:
+        """Return the expected visibility just below and at the threshold."""
+        threshold_px = ENLARGE_MIN_EM * font_px
+        return {threshold_px - 1: False, threshold_px: True}
+
     def test_enlarge_shows_from_its_width_on(self) -> None:
-        threshold_px = ENLARGE_MIN_EM * DEFAULT_FONT_PX
-        for width_px, shown in ((threshold_px - 1, False), (threshold_px, True)):
+        for width_px, shown in self.enlarge_visibility(DEFAULT_FONT_PX).items():
             with self.subTest(width_px=width_px):
                 page = self.open_live_figure(width=width_px, height=WINDOW_HEIGHT_PX).page
                 self.assertEqual(page.is_visible(ENLARGE), shown)
@@ -1982,8 +2083,7 @@ class TestEnlargedView(MotionLabPageCase):
     def test_enlarge_follows_a_larger_default_font(self) -> None:
         # With a 20 px default font, the width is 1200 px. A width rule in CSS and one in
         # JavaScript could disagree here and show a button that can't open the dialog
-        threshold_px = ENLARGE_MIN_EM * LARGER_FONT_PX
-        for width_px, shown in ((threshold_px - 1, False), (threshold_px, True)):
+        for width_px, shown in self.enlarge_visibility(LARGER_FONT_PX).items():
             with self.subTest(width_px=width_px):
                 page = self.open_live_figure(width=width_px, height=WINDOW_HEIGHT_PX).page
                 # A reader's font setting applies from the page's load on, so the page loads again
@@ -2149,17 +2249,16 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
             f'{FIGURE} .ix-previous', 'button => document.activeElement === button'))
 
     def test_the_keyboard_opens_the_values_and_moves_a_slider(self) -> None:
-        slider = slider_for('radius_percent')
         page = self.open_live_figure().page
         page.focus(DISCLOSURE)
         page.keyboard.press('Enter')
         self.assertTrue(page.eval_on_selector(f'{FIGURE} .ix-settings', 'details => details.open'))
-        before = int(page.input_value(f'#{slider.element_id}'))
-        output = f'{FIGURE} output[for="{slider.element_id}"]'
+        before = int(page.input_value(RADIUS_INPUT))
+        output = f'{FIGURE} output[for="{RADIUS.element_id}"]'
         shown = page.inner_text(output)
-        page.focus(f'#{slider.element_id}')
+        page.focus(RADIUS_INPUT)
         page.keyboard.press('ArrowRight')
-        self.assertEqual(int(page.input_value(f'#{slider.element_id}')), before + slider.step)
+        self.assertEqual(int(page.input_value(RADIUS_INPUT)), before + RADIUS.step)
         self.assertNotEqual(page.inner_text(output), shown)
         self.assertTrue(page.evaluate(FOCUS_IN_FIGURE, FIGURE))
 
@@ -2343,6 +2442,8 @@ class TestArcAndCommandChanges(MotionLabPageCase):
         other = figures.OTHER_TEST_COMMAND[example.command]
         question = expected_prompt(example, other).question
         page = self.open_live_figure().page
+        page.click(ARC_BUTTON)
+        self.assertIn(figures.NO_CHECKS_HINT, live_region_text(page))
         page.click(f'{FIGURE} [data-command="{other.value}"]')
         self.assertEqual(live_region_text(page),
                          f'Example 1 of {len(figures.EXAMPLES)}. Example values on Remo.'

@@ -211,7 +211,8 @@ class TestOtherDrives(unittest.TestCase):
     def test_secondary_answers_give_the_result_of_the_other_command_on_both_robots(self) -> None:
         expected = {
             'radius': 'The robot turns 1.364 rad. The difference is 0.136 rad.',
-            'separation': 'both the odometry and the predicted forward distance at 0.600 m.',
+            'separation': 'Both odometry and the ideal drive still give a forward distance of'
+                          ' 0.600 m.',
             'offset': 'both move forward 0.600 m. All checks pass.',
             'contact': 'The robot travels 0.600 m.',
             'tracking': 'give 1.200 rad. That is the lower limit of 1.5 ± 0.3 rad.',
@@ -343,23 +344,26 @@ class TestArcExamples(ArcTestCase):
         return figures.example_drive(REMO, example_with_key(example_key), figures.CommandKind.ARC)
 
     def test_a_radius_too_big_shortens_the_arc_on_the_commanded_circle(self) -> None:
-        drive = self.arc_drive(figures.ExampleKey.RADIUS)
-        factor = example_with_key('radius').settings.radius_percent / 100
+        key = figures.ExampleKey.RADIUS
+        drive = self.arc_drive(key)
+        factor = example_with_key(key).settings.radius_percent / 100
         # Both wheels get 1 / factor of their turns: the same circle, 1 / factor of the angle
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS, ARC_ANGLE / factor)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_a_separation_too_small_widens_the_robots_circle(self) -> None:
-        drive = self.arc_drive(figures.ExampleKey.SEPARATION)
-        factor = example_with_key('separation').settings.separation_percent / 100
+        key = figures.ExampleKey.SEPARATION
+        drive = self.arc_drive(key)
+        factor = example_with_key(key).settings.separation_percent / 100
         # The wheel speeds differ by the factor of what the arc needs: the robot turns the factor
         # of the angle over the same 0.6 m, on a circle 1 / factor as big
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS / factor, ARC_ANGLE * factor)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_a_frame_behind_the_axle_turns_about_the_center_of_the_axles_circle(self) -> None:
-        drive = self.arc_drive(figures.ExampleKey.OFFSET)
-        offset = example_with_key('offset').settings.offset_mm / 1000
+        key = figures.ExampleKey.OFFSET
+        drive = self.arc_drive(key)
+        offset = example_with_key(key).settings.offset_mm / 1000
         # base_footprint starts at 0, 0, the axle's midpoint the offset ahead of it. The center of
         # the axle's circle lies the circle's radius to the left of the axle's midpoint
         center = figures.GroundPoint(offset, ARC_CIRCLE_RADIUS)
@@ -390,8 +394,9 @@ class TestArcExamples(ArcTestCase):
                 self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_slow_wheels_cover_part_of_the_commanded_circle_in_both_views(self) -> None:
-        drive = self.arc_drive(figures.ExampleKey.TRACKING)
-        share = example_with_key('tracking').settings.tracking_percent / 100
+        key = figures.ExampleKey.TRACKING
+        drive = self.arc_drive(key)
+        share = example_with_key(key).settings.tracking_percent / 100
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS, ARC_ANGLE * share)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE * share)
         self.assert_ends_on_arc(drive.command, ARC_CIRCLE_RADIUS, ARC_ANGLE)
@@ -435,8 +440,8 @@ class TestArcAnswerTexts(unittest.TestCase):
         self.assertIn(f'The axle midpoint starts {example.settings.offset_mm / 10:g} cm'
                       ' ahead of the cross and follows a copy of the commanded arc', answer)
         self.assertIn('the same center as the midpoint, on a slightly larger circle.', answer)
-        self.assertIn(f'{gap * 100:.1f} cm from the ring', answer)
-        self.assertIn(f'Both angles are {ARC_ANGLE:.3f} rad.', answer)
+        self.assertIn(f'The dot ends {gap * 100:.1f} cm from the ring.', answer)
+        self.assertIn(f'Both views show a turn of {ARC_ANGLE:.3f} rad.', answer)
 
     def test_the_contact_answer_states_both_separations_the_angle_and_the_gap(self) -> None:
         example = example_with_key('contact')
@@ -646,7 +651,7 @@ class TestDrawing(unittest.TestCase):
                                figures.DRAWING.command_heading + figures.DRAWING.margin,
                                places=PLACES)
 
-    def test_grid_step_selects_the_smallest_spacing_above_the_pixel_minimum(self) -> None:
+    def test_grid_step_selects_the_smallest_spacing_at_least_the_pixel_minimum(self) -> None:
         drive = figures.example_drive(REMO, figures.EXAMPLES[0])
         inputs = figures.model_inputs(REMO, figures.EXAMPLES[0].settings)
         scale = figures.drawing_scale(figures.DRAWING.static_width_px, drive.samples,
@@ -811,8 +816,10 @@ class TestInclude(unittest.TestCase):
     def test_only_the_contact_turn_and_arc_need_different_answers(self) -> None:
         different: dict[figures.ExampleKey, set[figures.CommandKind]] = {}
         for example in figures.EXAMPLES:
-            for kind in figures.CommandKind:
-                if figures.command_prompt(example, kind).alternatives:
+            prompts = figures.ordered_prompts(example)
+            self.assertEqual(list(prompts), list(figures.example_drive_kinds(example)))
+            for kind, prompt in prompts.items():
+                if prompt.alternatives:
                     different.setdefault(example.key, set()).add(kind)
         self.assertEqual(different, {
             figures.ExampleKey.CONTACT: {figures.CommandKind.TURN, figures.CommandKind.ARC},
