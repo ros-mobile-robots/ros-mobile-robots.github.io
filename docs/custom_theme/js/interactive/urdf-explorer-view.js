@@ -312,14 +312,17 @@ function cameraMotion(camera, controls, model, requestRender) {
     controls.target.copy(target);
     camera.position.setFromSpherical(angles).applyAxisAngle(xAxis, Math.PI / 2).add(target);
   }
-  function move(target, angles, immediate = false) {
+  function move(target, angles, { immediate, framesRobot, turning }) {
     const start = currentOrbit();
     const turn = angles.theta - start.theta;
     start.theta = angles.theta - Math.atan2(Math.sin(turn), Math.cos(turn));
     // At an exact pole the Cartesian offset loses the horizontal heading.
     angles.makeSafe();
     angles.radius = THREE.MathUtils.clamp(angles.radius, controls.minDistance, controls.maxDistance);
-    motion = { start, origin: controls.target.clone(), target, angles, time: performance.now() };
+    motion = {
+      start, origin: controls.target.clone(), target, angles, framesRobot, turning,
+      time: performance.now(),
+    };
     if (immediate || reducedMotion()) {
       advance(1);
       update();
@@ -363,7 +366,7 @@ function cameraMotion(camera, controls, model, requestRender) {
   function preset(position, target, immediate) {
     const center = new THREE.Vector3().fromArray(target);
     const angles = orbit(new THREE.Vector3().fromArray(position).sub(center));
-    move(center, angles, immediate);
+    move(center, angles, { immediate, framesRobot: true, turning: true });
   }
   function adjust(key) {
     const angles = motion ? motion.angles.clone() : currentOrbit();
@@ -379,16 +382,22 @@ function cameraMotion(camera, controls, model, requestRender) {
       case '+': case '=': angles.radius *= 0.8; break;
       case '-': angles.radius *= 1.25; break;
     }
-    move((motion?.target ?? controls.target).clone(), angles);
+    // A zoom during a turn inherits the destination heading.
+    const turning = key.startsWith('Arrow') || motion?.turning;
+    move((motion?.target ?? controls.target).clone(), angles, { turning });
   }
   function fit(box = bounds) {
     const sphere = box.getBoundingSphere(new THREE.Sphere());
     const halfAngle = Math.atan(halfHeightAtUnitDistance);
     const angles = currentOrbit();
     angles.radius = 1.08 * sphere.radius / Math.sin(halfAngle);
-    move(sphere.center, angles);
+    move(sphere.center, angles, { framesRobot: box === bounds });
   }
-  return { update, preset, adjust, fit, stop, get moving() { return motion !== null; } };
+  return {
+    update, preset, adjust, fit, stop,
+    get framesRobot() { return motion?.framesRobot; },
+    get turning() { return motion?.turning; },
+  };
 }
 
 export async function openExplorer(root, data, dataUrl, partCache) {
@@ -468,20 +477,25 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function showStep(step) {
     showExplanation(step);
     state.layers = new Set(step.layers);
-    changeSubject(step.select, true);
+    changeSubject(step.select);
     applyLayers();
-    if (state.selected && !focusedLink && !inView(linkBounds())) focusLink();
+    frameLesson();
     showInfo();
   }
 
+  function frameLesson() {
+    // A link fit already follows the layers. A whole-robot move will show the new subject.
+    if (!state.selected || focusedLink || motion.framesRobot) return;
+    // A zoom can still crop the same link after the lesson starts.
+    if (motion.turning) markView(null);
+    motion.stop();
+    if (!inView(linkBounds())) focusLink();
+  }
+
   // --- Selection -----------------------------------------------------------------------------
-  function changeSubject(name, fromLesson = false) {
+  function changeSubject(name) {
     if (name === state.selected) return;
-    // Stop an obsolete close-up. A pending manual zoom could also crop a new lesson's subject.
-    if (motion.moving && (focusedLink || (fromLesson && name))) {
-      motion.stop();
-      markView(null);
-    }
+    if (focusedLink) motion.stop();
     focusedLink = null;
     state.selected = name;
   }
@@ -655,7 +669,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
   function fitView(box) {
     // A fit keeps the present direction, even halfway to a named view.
-    if (motion.moving) markView(null);
+    if (motion.turning) markView(null);
     focusedLink = box ? state.selected : null;
     motion.fit(box);
   }
@@ -761,23 +775,44 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function connectPicking() {
     let pressed = null;
     let previousTap = null;
+    let beforeTouch = null;
     const distance = (first, last) => Math.hypot(first.clientX - last.clientX, first.clientY - last.clientY);
     const inlineTouch = (event) => !state.enlarged && event.isPrimary && event.pointerType === 'touch';
+
+    function saveInlineView() {
+      controls.saveState();
+      const preset = find('[data-view][aria-pressed="true"]');
+      beforeTouch = {
+        selected: state.selected, focusedLink,
+        view: motion.turning ? null : preset?.dataset.view,
+      };
+    }
+
+    function restoreInlineView() {
+      if (beforeTouch?.selected !== state.selected) return;
+      controls.reset();
+      focusedLink = beforeTouch.focusedLink;
+      markView(beforeTouch.view);
+    }
+
+    // Capture the view before OrbitControls starts a possible drag.
     canvas.addEventListener('pointerdown', (event) => {
-      if (inlineTouch(event)) controls.saveState();
+      if (inlineTouch(event)) saveInlineView();
       // A second finger cancels picking for the entire pinch or pan.
       pressed = event.isPrimary && event.button === 0 ? event : null;
       if (!pressed) previousTap = null;
-    });
+    }, { capture: true });
     canvas.addEventListener('pointercancel', (event) => {
       // The finger can move the camera a little before the page takes over scrolling.
-      if (inlineTouch(event)) controls.reset();
+      if (inlineTouch(event)) restoreInlineView();
+      if (event.isPrimary) beforeTouch = null;
       pressed = previousTap = null;
     });
     canvas.addEventListener('pointermove', (event) => {
       if (pressed && distance(pressed, event) > 5) pressed = previousTap = null;
     });
     canvas.addEventListener('pointerup', (event) => {
+      if (event.isPrimary) beforeTouch = null;
       if (!pressed || pressed.pointerId !== event.pointerId) return;
       pressed = null;
       const name = linkAt(event);

@@ -778,11 +778,78 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 page.clock.run_for(delay)
                 figure.locator('[data-layer="collision"]').check()
                 page.clock.run_for(AFTER_MOVE_MS)
-                close = figure.evaluate(FRAMING, True)
-                self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], CASTER_WHEEL)
-                self.assertLess(close['visual'], 1)
-                self.assertLess(close['collision'], 1)
-                self.assertGreater(close['robot'], 1)
+                self.assert_caster_shapes_fit(page, clock_paused=True)
+
+    def assert_caster_shapes_fit(self, page: Page, *, clock_paused: bool) -> None:
+        """Check that the close-up shows both the caster tire and its cylinder."""
+        figure = page.locator(FIGURE)
+        close = figure.evaluate(FRAMING, clock_paused)
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], CASTER_WHEEL)
+        self.assertLess(close['visual'], 1)
+        self.assertLess(close['collision'], 1)
+        self.assertGreater(close['robot'], 1)
+
+    def assert_drive_wheel_view(self, page: Page, expected: dict[str, Any], view: str) -> None:
+        """Check the camera pose, pressed button and projected drive wheel."""
+        figure = page.locator(FIGURE)
+        final = figure.evaluate(FRAMING, True)
+        self.assert_vector(final['eye'], expected['eye'])
+        self.assert_vector(final['direction'], expected['direction'])
+        pressed = figure.locator('[data-view][aria-pressed="true"]')
+        self.assertEqual(pressed.all_text_contents(), [view])
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
+        self.assertLess(final['visual'], 1)
+        self.assertLess(final['selected'], 1)
+
+    def test_the_collision_lesson_lets_side_and_whole_robot_finish(self) -> None:
+        """Compare the final camera poses with uninterrupted moves to Side and Whole robot."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        side_button = figure.locator('[data-view="side"]')
+        whole_button = figure.locator('.ix-whole')
+        side_button.click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        side = figure.evaluate(FRAMING, True)
+        whole_button.click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        whole = figure.evaluate(FRAMING, True)
+        for button, expected in [(side_button, side), (whole_button, whole)]:
+            for delay in (0, MID_MOVE_MS):
+                with self.subTest(button=button.inner_text(), delay_ms=delay):
+                    if button is side_button:
+                        figure.locator('[data-step="visual"]').click()
+                        figure.locator('[data-view="top"]').click()
+                    else:
+                        self.start_caster_close_up(page)
+                    page.clock.run_for(AFTER_MOVE_MS)
+                    button.click()
+                    if delay:
+                        page.clock.run_for(delay)
+                    figure.locator('[data-step="collision"]').click()
+                    page.clock.run_for(AFTER_MOVE_MS)
+                    self.assert_drive_wheel_view(page, expected, 'Side')
+                    self.assertLess(figure.evaluate(FRAMING, True)['robot'], 1)
+
+    def test_the_mass_lesson_stops_a_zoom_on_the_same_drive_wheel(self) -> None:
+        """Start the mass lesson while the tire still fits during the second zoom."""
+        page = self.open_timed_view()
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="collision"]').click()
+        initial = figure.evaluate(FRAMING, True)
+        zoom_in = figure.locator('[data-zoom="1"]')
+        zoom_interval_ms = 96
+        lesson_delay_ms = 64
+        zoom_in.click()
+        page.clock.run_for(zoom_interval_ms)
+        zoom_in.click()
+        page.clock.run_for(lesson_delay_ms)
+        middle = figure.evaluate(FRAMING, True)
+        self.assertEqual(figure.evaluate(LAYER_STATE)['selected'], LEFT_WHEEL)
+        self.assertGreater(middle['visual'], initial['visual'])
+        self.assertLess(middle['visual'], 1)
+        figure.locator('[data-step="inertia"]').click()
+        page.clock.run_for(AFTER_MOVE_MS)
+        self.assert_drive_wheel_view(page, middle, '3D')
 
     def test_the_mass_lesson_shows_the_drive_wheel_during_or_after_caster_zoom(self) -> None:
         """Replace the caster as the subject and project the actual drive tire."""
@@ -887,6 +954,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
         figure = page.locator(FIGURE)
         canvas = figure.locator('.ix-canvas')
         touch_action = 'node => getComputedStyle(node).touchAction'
+        figure.locator('.ix-settings summary').click()
         for size in WINDOWS:
             with self.subTest(size=size):
                 page.set_viewport_size({'width': size['width'], 'height': size['height']})
@@ -895,11 +963,7 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 self.assertIn('Swipe sideways', hint)
                 self.assertIn('Swipe vertically to scroll', hint)
                 self.assertEqual(canvas.evaluate(touch_action), 'pan-y')
-                inline = figure.evaluate(FRAMING)
-                before = page.evaluate(WHEEL_STATE)['page']
-                self.touch_drag(page, spread=False)
-                page.wait_for_function('previous => scrollY > previous', arg=before)
-                self.assert_vector(figure.evaluate(FRAMING)['direction'], inline['direction'])
+                self.assert_inline_swipe_keeps_caster_view(page)
                 figure.locator('.ix-enlarge').click()
                 self.assertIn('two fingers', figure.locator('.ix-view-hint').inner_text())
                 # Chromium also tilts with pan-y here, because nothing around the drawing scrolls.
@@ -912,6 +976,25 @@ class TestUrdfExplorerPage(unittest.TestCase):
                 tilt_change = end['direction'][2] - start['direction'][2]
                 self.assertGreater(tilt_change, minimum_tilt_change)
                 figure.locator('.ix-enlarge').click()
+
+    def assert_inline_swipe_keeps_caster_view(self, page: Page) -> None:
+        """Scroll over the close-up in Top and add the collision layer after the swipe."""
+        figure = page.locator(FIGURE)
+        figure.locator('[data-step="visual"]').click()
+        figure.locator('[data-view="top"]').click()
+        figure.locator(f'[data-link="{CASTER_WHEEL}"]').click()
+        figure.locator('.ix-focus').click()
+        inline = figure.evaluate(FRAMING)
+        before = page.evaluate(WHEEL_STATE)['page']
+        self.touch_drag(page, spread=False)
+        page.wait_for_function('previous => scrollY > previous', arg=before)
+        after = figure.evaluate(FRAMING)
+        self.assert_vector(after['eye'], inline['eye'])
+        self.assert_vector(after['direction'], inline['direction'])
+        figure.locator('[data-layer="collision"]').check()
+        pressed = figure.locator('[data-view][aria-pressed="true"]')
+        self.assertEqual(pressed.all_text_contents(), ['Top'])
+        self.assert_caster_shapes_fit(page, clock_paused=False)
 
     def touch_drag(self, page: Page, *, spread: bool) -> None:
         """Drag up with one finger or spread two fingers while moving their midpoint."""
