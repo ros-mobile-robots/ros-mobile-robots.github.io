@@ -251,6 +251,7 @@ RADIUS = next(slider for slider in figures.CONFIGURATION_SLIDERS
 RADIUS_INPUT = f'#{RADIUS.element_id}'
 PRESET_RADIUS = figures.EXAMPLES[0].settings.radius_percent
 CUSTOM_RADIUS = 105
+PREVIEW_RADIUS = 108
 FIRST_TOUCH = {'pointerId': 1, 'pointerType': 'touch', 'isPrimary': True}
 SECOND_TOUCH = {'pointerId': 2, 'pointerType': 'touch', 'isPrimary': False}
 NEAR_LIMIT = figures.Settings(radius_percent=95, tracking_percent=96)
@@ -565,6 +566,12 @@ def pause_clock(page: Page) -> None:
 def set_slider(page: Page, slider: figures.Slider, value: int) -> None:
     """Commit a value on the range control with Playwright’s input and change events."""
     page.fill(f'#{slider.element_id}', str(value))
+
+
+def preview_radius(radius: Locator, percent: int) -> None:
+    """Move the radius slider without committing the value."""
+    radius.evaluate('(input, value) => input.value = value', percent)
+    radius.dispatch_event('input')
 
 
 def set_scrubber_step(page: Page, steps: int) -> None:
@@ -1343,8 +1350,7 @@ class TestExamples(MotionLabPageCase):
     def preview_return_to_preset(self, radius: Locator) -> None:
         """Move away from the starting value and back, without a change event."""
         for value in (CUSTOM_RADIUS, PRESET_RADIUS):
-            radius.evaluate('(input, value) => input.value = value', value)
-            radius.dispatch_event('input')
+            preview_radius(radius, value)
 
     def assert_rewound_preview(self, page: Page, saved: bool, height_px: int) -> None:
         """Check the held hint, then release on the original radius without advancing time."""
@@ -1434,8 +1440,7 @@ class TestExamples(MotionLabPageCase):
         set_scrubber_step(page, LAST_SAMPLE)
         radius = page.locator(RADIUS_INPUT)
         radius.dispatch_event('pointerdown')
-        radius.evaluate('(input, value) => input.value = value', PRESET_RADIUS)
-        radius.dispatch_event('input')
+        preview_radius(radius, PRESET_RADIUS)
         return radius
 
     def test_a_cancelled_drag_cannot_answer_the_example(self) -> None:
@@ -2561,8 +2566,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         observe_messages(page)
         radius = page.locator(RADIUS_INPUT)
         radius.dispatch_event('pointerdown', FIRST_TOUCH)
-        radius.evaluate('(input, value) => input.value = value', preview)
-        radius.dispatch_event('input')
+        preview_radius(radius, preview)
         if from_example:
             set_scrubber_step(page, LAST_SAMPLE)
         radius.dispatch_event('pointerdown', SECOND_TOUCH)
@@ -2598,8 +2602,7 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                 if not drag_ends_first:
                     radius.dispatch_event('pointerup', SECOND_TOUCH)
                 self.assert_pending_straight_preset_at_end(page)
-                radius.evaluate('(input, value) => input.value = value', CUSTOM_RADIUS)
-                radius.dispatch_event('input')
+                preview_radius(radius, CUSTOM_RADIUS)
                 radius.dispatch_event('pointerup', FIRST_TOUCH)
                 self.assertEqual(page.evaluate('window.messages'), [])
                 radius.dispatch_event('change')
@@ -2615,6 +2618,158 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
                 self.assertEqual(page.inner_text(HINT), figures.HINT_TEXT)
                 for part in (ANSWER, SUMMARY, MOTION_TABLE.selector, f'{FIGURE} .ix-checks'):
                     self.assertFalse(page.is_visible(part), part)
+
+    def assert_one_result(self, page: Page, *, answered: bool) -> None:
+        """Check that the live region received only the visible answer or custom summary."""
+        self.assertEqual(page.is_visible(ANSWER), answered)
+        self.assertTrue(page.is_visible(SUMMARY))
+        result = ANSWER if answered else SUMMARY
+        self.assertEqual(page.evaluate('window.messages'), [page.text_content(result)])
+
+    def test_cancelling_a_preview_keeps_the_radius_set_with_an_arrow_key(self) -> None:
+        page = self.editable_page()
+        radius = page.locator(RADIUS_INPUT)
+        observe_messages(page)
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.press('ArrowLeft')
+        committed = str(PRESET_RADIUS - RADIUS.step)
+        self.assertEqual(radius.input_value(), committed)
+        preview_radius(radius, PREVIEW_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        radius.dispatch_event('pointercancel', FIRST_TOUCH)
+        self.assertEqual(radius.input_value(), committed)
+        self.assertIn('0.550 m', live_region_text(page))
+        self.assert_one_result(page, answered=False)
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        set_slider(page, RADIUS, PRESET_RADIUS)
+        self.assertFalse(page.is_visible(ANSWER))
+        self.assertTrue(page.is_visible(HINT))
+
+    def test_releasing_at_the_old_radius_after_a_key_press_waits_for_change(self) -> None:
+        page = self.editable_page()
+        radius = page.locator(RADIUS_INPUT)
+        observe_messages(page)
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.press('ArrowLeft')
+        preview_radius(radius, PRESET_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        radius.dispatch_event('pointerdown', SECOND_TOUCH)
+        radius.dispatch_event('pointerup', FIRST_TOUCH)
+        radius.dispatch_event('pointercancel', SECOND_TOUCH)
+        self.assert_pending_straight_preset_at_end(page)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        radius.dispatch_event('change')
+        self.assert_one_result(page, answered=True)
+
+    def test_cancelling_a_preview_keeps_the_settings_from_next_or_reset(self) -> None:
+        next_button = f'{FIGURE} .ix-next'
+        targets = {
+            next_button: figures.EXAMPLES[1].settings,
+            RESET_EXAMPLE: figures.EXAMPLES[0].settings,
+            RESET_ROBOT: figures.DEFAULT_SETTINGS,
+            RADIUS_INPUT: figures.DEFAULT_SETTINGS,
+        }
+        for control, expected in targets.items():
+            with self.subTest(control=control):
+                page = self.editable_page()
+                if control == RESET_EXAMPLE:
+                    set_slider(page, RADIUS, CUSTOM_RADIUS)
+                radius = page.locator(RADIUS_INPUT)
+                observe_messages(page)
+                radius.dispatch_event('pointerdown', FIRST_TOUCH)
+                if control == RADIUS_INPUT:
+                    radius.dispatch_event('dblclick')
+                else:
+                    page.press(control, 'Enter')
+                preview_radius(radius, PREVIEW_RADIUS)
+                set_scrubber_step(page, LAST_SAMPLE)
+                self.assertEqual(page.evaluate('window.messages'), [])
+                radius.dispatch_event('pointercancel', FIRST_TOUCH)
+                self.assertEqual(shown_settings(page), expected)
+                answered = control in (next_button, RESET_EXAMPLE)
+                self.assert_one_result(page, answered=answered)
+                if control == next_button:
+                    self.assertIn('Example 2 on Remo, turn at 3.00 s.', live_region_text(page))
+                set_scrubber_step(page, MIDDLE_SAMPLE)
+                self.assertEqual(page.is_visible(ANSWER), answered)
+
+    def test_the_remaining_touch_can_cancel_or_return_to_the_last_committed_value(self) -> None:
+        for first_end in ('pointerup', 'pointercancel'):
+            for second_end in ('pointerup', 'pointercancel'):
+                with self.subTest(first=first_end, second=second_end):
+                    page = self.editable_page()
+                    radius = self.hold_radius_preview(page, from_example=True)
+                    radius.dispatch_event(first_end, FIRST_TOUCH)
+                    if first_end == 'pointerup':
+                        radius.dispatch_event('change')
+                    saved = first_end == 'pointercancel'
+                    settled = PRESET_RADIUS if saved else CUSTOM_RADIUS
+                    preview_radius(radius, PREVIEW_RADIUS)
+                    if second_end == 'pointerup':
+                        preview_radius(radius, settled)
+                    self.assertEqual(page.evaluate('window.messages'), [])
+                    radius.dispatch_event(second_end, SECOND_TOUCH)
+                    self.assertEqual(radius.input_value(), str(settled))
+                    self.assert_one_result(page, answered=saved)
+                    set_scrubber_step(page, MIDDLE_SAMPLE)
+                    set_slider(page, RADIUS, PRESET_RADIUS)
+                    self.assertEqual(page.is_visible(ANSWER), saved)
+
+    def test_a_new_press_before_change_can_cancel_its_own_preview(self) -> None:
+        page = self.editable_page()
+        radius = page.locator(RADIUS_INPUT)
+        observe_messages(page)
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        preview_radius(radius, CUSTOM_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        radius.dispatch_event('pointerup', FIRST_TOUCH)
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        radius.dispatch_event('change')
+        preview_radius(radius, PREVIEW_RADIUS)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        radius.dispatch_event('pointercancel', FIRST_TOUCH)
+        self.assertEqual(radius.input_value(), str(CUSTOM_RADIUS))
+        self.assertIn('0.571 m', live_region_text(page))
+        self.assert_one_result(page, answered=False)
+
+    def test_returning_to_the_page_restores_the_answer_after_missing_releases(self) -> None:
+        page = self.editable_page()
+        observe_messages(page)
+        page.dispatch_event(RADIUS_INPUT, 'pointerdown', FIRST_TOUCH)
+        preview_radius(page.locator(RADIUS_INPUT), PREVIEW_RADIUS)
+        page.dispatch_event(SCRUB, 'pointerdown', SECOND_TOUCH)
+        set_scrubber_step(page, LAST_SAMPLE)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        page.evaluate("""() => {
+            Object.defineProperty(document, 'hidden', {configurable: true, value: true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+        self.assert_one_result(page, answered=True)
+        page.dispatch_event(RADIUS_INPUT, 'pointercancel', FIRST_TOUCH)
+        set_scrubber_step(page, MIDDLE_SAMPLE)
+        self.assert_one_result(page, answered=True)
+
+    def test_reusing_a_pointer_id_on_another_slider_cancels_the_abandoned_preview(self) -> None:
+        page = self.editable_page()
+        radius = page.locator(RADIUS_INPUT)
+        separation = page.locator(f'#{slider_for("separation_percent").element_id}')
+        radius.dispatch_event('pointerdown', FIRST_TOUCH)
+        preview_radius(radius, CUSTOM_RADIUS)
+        separation.dispatch_event('pointerdown', FIRST_TOUCH)
+        self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
+        separation.dispatch_event('pointerup', FIRST_TOUCH)
+        observe_messages(page)
+        radius.dispatch_event('pointerdown', SECOND_TOUCH)
+        preview_radius(radius, PREVIEW_RADIUS)
+        set_scrubber_step(page, LAST_SAMPLE)
+        self.assertEqual(page.evaluate('window.messages'), [])
+        radius.dispatch_event('pointercancel', SECOND_TOUCH)
+        self.assertEqual(radius.input_value(), str(PRESET_RADIUS))
+        self.assert_one_result(page, answered=True)
 
     def test_a_reset_replaces_an_immediate_or_settled_custom_summary_with_the_answer(self) -> None:
         page = self.editable_page(reduced_motion='reduce')

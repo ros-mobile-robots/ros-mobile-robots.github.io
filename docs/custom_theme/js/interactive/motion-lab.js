@@ -220,10 +220,16 @@ function bindSliderResets(inputs, resetSlider) {
       && Math.hypot(tap.x - lastTap.x, tap.y - lastTap.y) < DOUBLE_TAP_DISTANCE_PX);
   }
 
+  function cancelTap() {
+    press = null;
+    lastTap = null;
+  }
+
   // A press on anything else in between: the next tap is a first tap again
   document.addEventListener('pointerdown', (event) => {
-    if (lastTap && event.target !== lastTap.input) lastTap = null;
+    if (press || (lastTap && event.target !== lastTap.input)) cancelTap();
   }, true);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) cancelTap(); });
   for (const input of inputs) {
     // A browser that sends a double click after a double tap too resets the slider once
     input.addEventListener('dblclick', (event) => {
@@ -237,7 +243,7 @@ function bindSliderResets(inputs, resetSlider) {
     input.addEventListener('pointermove', (event) => {
       if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > TAP_SLOP_PX) press.moved = true;
     });
-    input.addEventListener('pointercancel', () => { press = null; lastTap = null; });
+    input.addEventListener('pointercancel', cancelTap);
     input.addEventListener('pointerup', (event) => {
       const tap = tapFromRelease(event, input);
       press = null;
@@ -624,7 +630,6 @@ function bindPlayback(root, data, command, seek) {
   });
   scrub.addEventListener('input', () => { stop(); seek(Number(scrub.value)); });
   reduced.addEventListener('change', stop);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
   return stop;
 }
 
@@ -645,10 +650,13 @@ function createSession(root, data) {
   const nominal = Object.fromEntries(names.map(name => [name, Number(sliders[name].defaultValue)]));
   const readSettings = () => Object.fromEntries(names.map(name => [name, Number(sliders[name].value)]));
   const display = createDisplay(root, data);
-  const completed = new Set(), pending = new Set();
-  // A press need not edit a value. A changed value can still await change after pointerup.
-  const held = new Map(), editing = new Map();
-  const holdingSetting = () => [...held.values()].some(input => input !== scrub);
+  const completed = new Set();
+  const ranges = [scrub, ...Object.values(sliders)].map(input => ({
+    input, presses: new Set(), committed: input.value, preview: null,
+  }));
+  const rangeFor = input => ranges.find(range => range.input === input);
+  const pressedRange = pointerId => ranges.find(range => range.presses.has(pointerId));
+  const hasPreview = () => ranges.some(range => range.preview);
   const last = data.drawing.intervals;
   let index = 0, kind, changes, shownAnswerKey;
   const example = () => data.examples[index];
@@ -656,12 +664,19 @@ function createSession(root, data) {
   const completionKey = () => `${robotKey}:${example().key}:${kind}`;
   const atEnd = () => Number(scrub.value) === last;
   const driveName = () => ({ forward: 'straight drive', turn: 'turn', arc: 'arc' })[kind];
-  const answered = (differences = changes) => !pending.size && !differences.length && completed.has(completionKey());
+  const matchesExample = (differences = changes) => !hasPreview() && !differences.length;
+  const answered = (differences = changes) => matchesExample(differences) && completed.has(completionKey());
   const stop = bindPlayback(root, data, command, seek);
 
+  function commitSetting(input, value) {
+    const range = rangeFor(input);
+    if (value !== undefined) input.value = value;
+    range.committed = input.value;
+    range.preview = null;
+  }
+
   function applySettings(settings) {
-    pending.clear();
-    for (const name of names) sliders[name].value = settings[name];
+    for (const name of names) commitSetting(sliders[name], settings[name]);
   }
 
   function describeChange(name, value) {
@@ -717,7 +732,7 @@ function createSession(root, data) {
   }
 
   function recordCompletion() {
-    if (!pending.size && !changes.length && atEnd()) completed.add(completionKey());
+    if (matchesExample() && atEnd()) completed.add(completionKey());
   }
 
   function answerHtml() {
@@ -727,10 +742,7 @@ function createSession(root, data) {
     return `<b>${context} at ${command().duration.toFixed(2)} s.</b> ${source.innerHTML}`;
   }
 
-  function renderOutcome() {
-    // A stationary press leaves the drive committed. Defer only a new answer, even on rewind.
-    const waiting = pending.size > 0 || holdingSetting();
-    const show = answered() && (!waiting || shownAnswerKey === completionKey());
+  function renderOutcome(show, waiting) {
     const heldAtEnd = waiting && atEnd();
     const results = show || heldAtEnd || (changes.length > 0 && atEnd());
     const answer = find('.ix-shown-answer');
@@ -748,31 +760,35 @@ function createSession(root, data) {
     }
   }
 
-  function announcement() {
-    if (pending.size) return '';
-    if (!find('.ix-summary').hidden && !answered()) return find('.ix-summary').textContent;
+  function announcement(showAnswer) {
+    if (!find('.ix-summary').hidden && !showAnswer) return find('.ix-summary').textContent;
     const question = changes.length ? find('.ix-custom') : find('.ix-drive');
-    const text = answered() ? find('.ix-shown-answer').textContent
+    const text = showAnswer ? find('.ix-shown-answer').textContent
       : `${find('.ix-step-count').textContent}. ${find('.ix-setup').textContent}. ${question.textContent}`;
     return find('.ix-no-checks').hidden ? text : `${text} ${find('.ix-no-checks').textContent}`;
   }
 
   function updateOutcome() {
     recordCompletion();
-    renderOutcome();
-    updateAnnouncement();
+    const pending = hasPreview();
+    const held = ranges.filter(range => range.presses.size);
+    // A stationary press leaves the drive committed. Defer only a new answer, even on rewind.
+    const waiting = pending || held.some(range => range.input !== scrub);
+    const show = answered() && (!waiting || shownAnswerKey === completionKey());
+    renderOutcome(show, waiting);
+    updateAnnouncement(pending ? '' : announcement(show), held.length > 0);
   }
 
-  function updateAnnouncement() {
-    const region = find('.ix-announce'), message = announcement();
+  function updateAnnouncement(message, held) {
+    const region = find('.ix-announce');
     // Clear stale text during a hold, but publish only the final message after all releases.
-    if (message !== region.textContent) region.textContent = held.size ? '' : message;
+    if (message !== region.textContent) region.textContent = held ? '' : message;
   }
 
   function seek(sample) {
     scrub.value = sample;
     display.renderSample(sample);
-    if (sample === last || pending.size || (!shownAnswerKey && !find('.ix-summary').hidden)) updateOutcome();
+    if (sample === last || hasPreview() || (!shownAnswerKey && !find('.ix-summary').hidden)) updateOutcome();
   }
 
   function refreshDrive(settings = readSettings(), differences = compareSettings(settings)) {
@@ -836,37 +852,54 @@ function createSession(root, data) {
     });
   }
 
+  function previewSetting(range) {
+    // Input events carry no pointer ID. The oldest press still down owns a fresh preview.
+    const [owner = null] = range.presses;
+    range.preview ??= { owner };
+    refreshDrive();
+  }
+
+  function endPress(range, pointerId, cancelled) {
+    range.presses.delete(pointerId);
+    if (range.preview?.owner !== pointerId) return;
+    if (cancelled) range.input.value = range.committed;
+    // A different value still needs change, even if the pointer ID is reused.
+    if (range.input.value === range.committed) range.preview = null;
+    else range.preview.owner = null;
+  }
+
+  function startPress(event) {
+    const previous = pressedRange(event.pointerId);
+    if (previous) endPress(previous, event.pointerId, true);
+    rangeFor(event.target)?.presses.add(event.pointerId);
+    if (previous) refreshDrive();
+  }
+
   function finishPress(event) {
-    const input = held.get(event.pointerId);
-    if (!input) return;
-    held.delete(event.pointerId);
-    const edit = editing.get(input);
-    if (edit?.pointerId === event.pointerId) {
-      editing.delete(input);
-      if (event.type === 'pointercancel' && pending.delete(input)) {
-        input.value = edit.beforeDrag;
-        refreshDrive();
-        return;
-      }
-      // Returning to the starting value can end a drag without a change event.
-      if (input.value === edit.beforeDrag) pending.delete(input);
+    const range = pressedRange(event.pointerId);
+    if (!range) return;
+    const cancelled = event.type === 'pointercancel';
+    endPress(range, event.pointerId, cancelled);
+    if (cancelled) refreshDrive();
+    else updateOutcome();
+  }
+
+  function interruptSession() {
+    if (!document.hidden) return;
+    stop();
+    if (!ranges.some(range => range.presses.size)) return;
+    for (const range of ranges) {
+      for (const pointerId of range.presses) endPress(range, pointerId, true);
     }
-    updateOutcome();
+    refreshDrive();
   }
 
   function bindRangePointers() {
-    for (const input of [scrub, ...Object.values(sliders)]) {
-      input.addEventListener('pointerdown', event => {
-        held.set(event.pointerId, input);
-        // The input event has no pointer ID. Only the first press owns the starting value.
-        if (input !== scrub && !editing.has(input) && !pending.has(input)) {
-          editing.set(input, { pointerId: event.pointerId, beforeDrag: input.value });
-        }
-      });
-    }
+    document.addEventListener('pointerdown', startPress);
     // A drag can finish outside the input. Let the input's tap handler run first.
     document.addEventListener('pointerup', finishPress);
     document.addEventListener('pointercancel', finishPress);
+    document.addEventListener('visibilitychange', interruptSession);
   }
 
   function bindSettings() {
@@ -874,18 +907,18 @@ function createSession(root, data) {
     disclosure.addEventListener('toggle', () => {
       if (changes.length < 2) return;
       renderQuestion();
-      updateAnnouncement();
+      updateOutcome();
     });
     for (const input of Object.values(sliders)) {
-      input.addEventListener('input', () => { pending.add(input); refreshDrive(); });
+      const range = rangeFor(input);
+      input.addEventListener('input', () => previewSetting(range));
       input.addEventListener('change', () => {
-        if (pending.delete(input)) updateOutcome();
-        else refreshDrive();
+        commitSetting(input);
+        refreshDrive();
       });
     }
     bindSliderResets(Object.values(sliders), input => {
-      pending.delete(input);
-      input.value = input.defaultValue;
+      commitSetting(input, input.defaultValue);
       refreshDrive();
     });
     for (const button of [exampleReset, robotReset]) {
