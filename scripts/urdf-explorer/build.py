@@ -555,9 +555,12 @@ def view_buttons() -> str:
         '<div class="ix-zoom">'
         '<button type="button" data-zoom="1" aria-label="Zoom in">+</button>'
         '<button type="button" data-zoom="-1" aria-label="Zoom out">−</button>'
-        '<button type="button" class="ix-whole">Whole robot</button></div></div>'
-        '<button type="button" class="ix-enlarge">Enlarge</button>'
-        '<p class="ix-view-hint" id="urdf-camera-help"></p></div>'
+        '<button type="button" class="ix-whole">Whole robot</button></div>'
+        '<button type="button" class="ix-enlarge">Enlarge</button></div>'
+        '<p class="ix-view-hint" id="urdf-camera-help">'
+        '<span class="ix-gestures"></span>'
+        '<span class="ix-keys">Arrows turn, + and − zoom, 0 shows the whole robot.</span></p>'
+        '<span class="ix-announce" role="status"></span></div>'
     )
 
 

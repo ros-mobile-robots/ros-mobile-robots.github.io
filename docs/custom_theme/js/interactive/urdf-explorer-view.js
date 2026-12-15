@@ -286,6 +286,7 @@ function createScene() {
   scene.add(grid);
 
   const controls = new OrbitControls(camera, canvas);
+  controls.mouseButtons.MIDDLE = THREE.MOUSE.PAN;
   controls.minDistance = 0.06;
   controls.maxDistance = 3;
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -688,8 +689,16 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function focusLink() {
     if (state.selected) fitView(linkBounds());
   }
+  function showWholeRobot() {
+    fitView();
+    find('.ix-announce').textContent = 'Fitting the whole robot.';
+  }
+  function zoomToLink() {
+    focusLink();
+    find('.ix-announce').textContent = `Zoom to ${state.selected}.`;
+  }
   function cameraKey(key) {
-    if (key === '0') fitView();
+    if (key === '0') showWholeRobot();
     else {
       cancelInlineTouch();
       focusedLink = null;
@@ -699,15 +708,18 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
   function connectCameraButtons() {
     for (const preset of data.views) {
-      find(`[data-view="${preset.id}"]`).addEventListener('click', () => setView(preset));
+      find(`[data-view="${preset.id}"]`).addEventListener('click', () => {
+        setView(preset);
+        find('.ix-announce').textContent = `${preset.label} view.`;
+      });
     }
     for (const button of findAll('[data-turn], [data-zoom]')) {
       const key = button.dataset.turn ?? (button.dataset.zoom === '1' ? '+' : '-');
       button.addEventListener('click', () => cameraKey(key));
     }
-    find('.ix-whole').addEventListener('click', () => fitView());
+    find('.ix-whole').addEventListener('click', showWholeRobot);
     find('.ix-focus').addEventListener('click', () => {
-      focusLink();
+      zoomToLink();
       if (!state.enlarged) {
         canvas.focus({ preventScroll: true });
         find('.ix-drawing').scrollIntoView({ block: 'center' });
@@ -717,7 +729,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', '+', '=', '-', '0'].includes(event.key)) return;
       event.preventDefault();
-      updateCameraHelp();
       cameraKey(event.key);
     });
     controls.addEventListener('start', () => {
@@ -728,13 +739,13 @@ export async function openExplorer(root, data, dataUrl, partCache) {
 
   function updateCameraHelp() {
     const touch = matchMedia('(pointer: coarse)').matches;
-    const zoom = state.enlarged ? 'scroll' : 'Ctrl + scroll';
+    const zoom = state.enlarged ? 'Scroll' : 'Ctrl + scroll';
     const turn = state.enlarged ? 'Drag' : 'Swipe sideways';
     const fingers = state.enlarged ? 'Use two fingers to zoom or pan.' : 'Swipe vertically to scroll.';
-    const mouse = `Drag to turn, right-drag to pan, ${zoom} to zoom. Double-click a part to zoom in.`;
+    const mouse = 'Drag to turn. Right-drag or middle-drag to pan. Shift+middle-drag to turn. '
+      + `${zoom} to zoom. Double-click a part to zoom in.`;
     const gestures = `${turn} to turn. ${fingers} Double-tap a part to zoom in.`;
-    const keys = 'Arrows turn, + and − zoom, 0 shows the whole robot.';
-    find('.ix-view-hint').textContent = canvas.matches(':focus-visible') ? keys : touch ? gestures : mouse;
+    find('.ix-gestures').textContent = touch ? gestures : mouse;
   }
 
   function connectLayerControls() {
@@ -840,7 +851,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
         && previousTap.pointerType === event.pointerType
         && event.timeStamp - previousTap.timeStamp < 400 && distance(previousTap, event) < 20;
       select(name);
-      if (repeat) focusLink();
+      if (repeat) zoomToLink();
       previousTap = repeat ? null : event;
     });
     return cancelInlineTouch;
@@ -943,8 +954,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   controls.disconnect();
   controls.connect();
   canvas.style.touchAction = 'pan-y';
-  canvas.addEventListener('focus', updateCameraHelp);
-  canvas.addEventListener('blur', updateCameraHelp);
   updateCameraHelp();
   connectCameraButtons();
   connectLayerControls();
@@ -965,6 +974,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   find('.ix-poster').hidden = true;
 
   return {
-    debug: () => ({ model, content, state, camera, selectionBox }),
+    debug: () => ({ model, content, state, camera, target: controls.target, selectionBox }),
   };
 }

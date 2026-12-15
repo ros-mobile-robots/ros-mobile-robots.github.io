@@ -726,6 +726,28 @@ class TestInclude(unittest.TestCase):
             mass.group(),
         )
 
+    def test_one_set_of_camera_buttons_precedes_the_canvas_and_starts_hidden(self) -> None:
+        """Check the live group, spoken names and tab order in the generated include."""
+        elements = elements_in(build.INCLUDE.read_text(encoding='utf-8'))
+        camera, = [item for item in elements if item.attributes.get('class') == 'ix-camera']
+        self.assertIn('hidden', camera.attributes)
+        self.assertIn('data-live', camera.attributes)
+        controls = [item for item in elements
+                    if any(parent.classes == 'ix-camera' for parent in item.enclosing)]
+        groups = [item.attributes['aria-label'] for item in controls
+                  if item.attributes.get('role') == 'group']
+        self.assertEqual(groups, ['Camera', 'Turn the view'])
+        buttons = [item for item in controls if item.name == 'button']
+        self.assertEqual(len(buttons), 13)
+        spoken = [item.attributes['aria-label'] for item in buttons
+                  if 'aria-label' in item.attributes]
+        self.assertEqual(spoken, ['Turn left', 'Tilt up', 'Tilt down', 'Turn right',
+                                  'Zoom in', 'Zoom out'])
+        self.assertEqual(buttons[-2].attributes['class'], 'ix-whole')
+        self.assertEqual(buttons[-1].attributes['class'], 'ix-enlarge')
+        render, = [item for item in elements if item.attributes.get('class') == 'ix-render']
+        self.assertLess(elements.index(buttons[-1]), elements.index(render))
+
     def test_reordering_the_views_keeps_the_first_camera_button_pressed(self) -> None:
         """Match every button to the camera data after reversing the views."""
         views = list(reversed(build.VIEWS))
