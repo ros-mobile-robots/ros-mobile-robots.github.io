@@ -652,7 +652,7 @@ function createSession(figure, data) {
   const display = createDisplay(figure, data);
   const completed = new Set();
   const ranges = [scrub, ...Object.values(sliders)].map(input => ({
-    input, presses: new Map(), committed: input.value, preview: null,
+    input, presses: new Map(), trackPress: null, committed: input.value, preview: null,
   }));
   const rangeFor = input => ranges.find(range => range.input === input);
   const pressedRange = pointerId => ranges.find(range => range.presses.has(pointerId));
@@ -670,6 +670,7 @@ function createSession(figure, data) {
 
   function clearPreview(range) {
     range.preview = null;
+    range.trackPress = null;
     for (const press of range.presses.values()) press.moved = false;
   }
 
@@ -857,10 +858,12 @@ function createSession(figure, data) {
     });
   }
 
-  // A range's input event has no pointer ID. Prefer the first held press that moved.
+  // With no pointer ID on input, prefer the first held press that moved, then a fresh press
+  // elsewhere on the track, then the first held press.
   function previewSource(range) {
     const held = [...range.presses.keys()];
-    const owner = held.find(id => range.presses.get(id).moved) ?? held[0] ?? null;
+    const owner = held.find(id => range.presses.get(id).moved)
+      ?? range.trackPress ?? held[0] ?? null;
     return { owner };
   }
 
@@ -872,6 +875,7 @@ function createSession(figure, data) {
   /** End one press and report whether the drive needs recalculating after a rollback. */
   function endPress(range, pointerId, cancelled) {
     range.presses.delete(pointerId);
+    if (range.trackPress === pointerId) range.trackPress = null;
     const preview = range.preview;
     if (preview?.owner !== pointerId) return false;
     const changed = range.input.value !== range.committed;
@@ -889,7 +893,11 @@ function createSession(figure, data) {
     const previousRange = pressedRange(event.pointerId);
     if (previousRange) endPress(previousRange, event.pointerId, true);
     const range = rangeFor(event.target);
-    if (range) range.presses.set(event.pointerId, { x: event.clientX, moved: false });
+    if (range) {
+      const samePosition = [...range.presses.values()].some(press => press.x === event.clientX);
+      range.trackPress = samePosition ? null : event.pointerId;
+      range.presses.set(event.pointerId, { x: event.clientX, moved: false });
+    }
     if (previousRange) refreshDrive();
   }
 

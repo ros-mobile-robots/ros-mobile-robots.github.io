@@ -2743,6 +2743,45 @@ class TestKeyboardAndAccessibleText(MotionLabPageCase):
         self.assertIn('0.545 m', page.inner_text(ANSWER))
         self.assert_one_result(page, answered=True)
 
+    def test_cancelling_a_track_press_restores_the_radius_while_the_mouse_stays_down(self) -> None:
+        for cancel_touch in (True, False):
+            with self.subTest(cancel_touch=cancel_touch):
+                page = self.editable_page(**PHONE)
+                drag = RadiusDrag(page)
+                press_radius_thumb_with_mouse(page, drag.moving)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(PRESET_RADIUS))
+                observe_messages(page)
+                observe_radius_events(page)
+                track_point = drag.moving._replace(x=drag.position(SMALL_RADIUS))
+                drag.send('touchStart', track_point)
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(SMALL_RADIUS))
+                move_time_keeping_focus(page, LAST_SAMPLE)
+                self.assertFalse(page.is_visible(ANSWER))
+
+                if cancel_touch:
+                    drag.send('touchCancel')
+                    expected_radius = PRESET_RADIUS
+                    ending = ['pointercancel']
+                    self.assert_pending_straight_preset_at_end(page)
+                else:
+                    drag.send('touchEnd', track_point)
+                    expected_radius = SMALL_RADIUS
+                    ending = ['pointerup', 'change']
+                    self.assertFalse(page.is_visible(ANSWER))
+                    self.assertEqual(live_region_text(page), '')
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                events = page.evaluate('window.radiusEvents.splice(0).map(([type]) => type)')
+                self.assertEqual(events, ['pointerdown', 'input', *ending])
+                self.assertEqual(page.evaluate('window.messages'), [])
+
+                page.mouse.up()
+                self.assertEqual(page.input_value(RADIUS_INPUT), str(expected_radius))
+                self.assertEqual(page.evaluate('window.radiusEvents.map(([type]) => type)'),
+                                 ['pointerup'])
+                self.assertFalse(page.is_visible(HINT))
+                self.assertIn('0.545 m' if cancel_touch else '0.632 m', live_region_text(page))
+                self.assert_one_result(page, answered=cancel_touch)
+
     def test_page_return_shows_the_confirmed_result_after_both_mouse_and_touch_move(self) -> None:
         movement_px = 1
         for cancel_before_hide in (False, True):
