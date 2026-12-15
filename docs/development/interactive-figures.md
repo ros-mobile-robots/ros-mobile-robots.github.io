@@ -1,94 +1,109 @@
 # Interactive Figures
 
-[Try the three views](simulation-test.md#try-the-three-views) lets readers change the wheel radius and separation used by the controller. They can compare the commanded motion, the motion the controller calculates from wheel angles (odometry) and the motion predicted by the ideal model.
+Change a wheel setting in [Try the three views](simulation-test.md#try-the-three-views). Compare the command, odometry calculated from wheel angles and the true pose predicted by an ideal drive.
 
-The [URDF explorer](../robot-description.md#explore-diffbot) lets readers compare a DiffBot wheel's appearance, collision shape, mass distribution and moving frame. For either figure, check the static example and the version that responds to the controls.
+The [URDF explorer](../robot-description.md#explore-diffbot) lets readers compare a DiffBot wheel's appearance, collision shape, mass distribution and moving frame.
+
+For each figure, check both the interactive drawing and the version readers see in print or without JavaScript. This page shows which files to rebuild, how to run the tests and how to check the turn on both robots in a browser.
 
 ## How the figure is built
 
-Follow the numbered arrows from the Motion Lab script to the drawing in the browser. The [decision on interactive figures](../decisions/0002-interactive-figures.md) explains why the page includes a static drawing.
+An **include** is a generated HTML file that MkDocs inserts into a page. Follow the numbered arrows from the Python script to the drawing in the browser. All file paths start at the root of your checkout.
 
 --8<-- "includes/interactive-figures-flow.html"
 
-1. **The script writes the include:** [`motion_lab_figures.py`]({{ docs_repo_url }}/scripts/figures/motion_lab_figures.py) computes the examples. The HTML file [`motion-lab.html`]({{ docs_repo_url }}/includes/motion-lab.html) contains a static drawing, questions, answers and hidden controls. It also stores model inputs such as Remo's wheel radius in a JSON data block.
-2. **MkDocs inserts the include:** [`simulation-test.md`]({{ docs_repo_url }}/docs/development/simulation-test.md) names the file. MkDocs copies its HTML into the page.
-3. **The theme checks for the figure:** [`main.html`]({{ docs_repo_url }}/docs/custom_theme/main.html) looks for the `data-ix` attribute with the value `motion-lab`. For pages with that marker, the template adds the stylesheet [`interactive.css`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/interactive.css) and the JavaScript module described in step 4.
-4. **The browser loads the module:** [`motion-lab.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/motion-lab.js) imports the differential drive calculation from [`diffdrive.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/diffdrive.js) and reads the JSON data block.
-5. **The module draws the drive:** once the module draws the first frame in the browser, it hides the static drawing and shows the controls. Print layouts keep the static drawing and the five opening questions and answers.
+1. **The script writes the include:** [`scripts/figures/motion_lab_figures.py`]({{ docs_repo_url }}/scripts/figures/motion_lab_figures.py) writes the static drawing, questions, answers for both robots and hidden controls to [`includes/motion-lab.html`]({{ docs_repo_url }}/includes/motion-lab.html). The include also holds wheel dimensions, commands and check limits as JSON.
+2. **MkDocs inserts the include:** The include directive in [`docs/development/simulation-test.md`]({{ docs_repo_url }}/docs/development/simulation-test.md) marks the figure's position. MkDocs inserts the generated HTML there.
+3. **The theme checks for the figure:** [`docs/custom_theme/main.html`]({{ docs_repo_url }}/docs/custom_theme/main.html) looks for `data-ix` set to `motion-lab` and loads [`interactive.css`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/interactive.css) and [`motion-lab.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/motion-lab.js) only on matching pages.
+4. **The browser loads the module:** `motion-lab.js` reads the JSON and calls [`diffdrive.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/diffdrive.js) to calculate motion locally.
+5. **The module draws the drive:** Once the stylesheet loads and the first drawing succeeds, the module shows the controls. In print, readers see the end of Remo's first drive and the five opening questions and answers for Remo. See [why the site keeps a static version](../decisions/0002-interactive-figures.md).
 
 ## Run the tests
 
-On your PC, start in the repository root with the Python 3.12 environment from [Build and preview]({{ docs_repo_url }}/CONTRIBUTING.md#build-and-preview). If you have only installed the site dependencies, install [Playwright]({{ docs_repo_url }}/tests/browser/requirements.txt) and Chromium with the next two commands.
+From the repository root on your PC, use the Python 3.12 environment from [Build and preview]({{ docs_repo_url }}/CONTRIBUTING.md#build-and-preview). If you have installed only the site dependencies, install Playwright and Chromium.
 
 ```bash
 venv/bin/pip install -r tests/browser/requirements.txt
 venv/bin/python -m playwright install chromium
 ```
 
-For the explorer, follow the [regeneration and poster instructions]({{ docs_repo_url }}/CONTRIBUTING.md#how-the-site-is-put-together). Run the first command below only if you changed the Motion Lab generator. The remaining three commands run the unit tests, build the site and run the browser tests for both figures.
+If Chromium reports missing system libraries, the [browser job]({{ docs_repo_url }}/.github/workflows/ci.yml#L48) shows how to install them with `--with-deps`. Installing system packages may require administrator privileges.
+
+If you changed a generator or its inputs, rebuild its include and commit both together.
+
+- **Motion figure:** [`scripts/figures/motion_lab_figures.py`]({{ docs_repo_url }}/scripts/figures/motion_lab_figures.py) writes [`includes/motion-lab.html`]({{ docs_repo_url }}/includes/motion-lab.html). Run `venv/bin/python scripts/figures/motion_lab_figures.py`.
+- **Flow diagram:** [`scripts/figures/interactive_figures_figures.py`]({{ docs_repo_url }}/scripts/figures/interactive_figures_figures.py) writes [`includes/interactive-figures-flow.html`]({{ docs_repo_url }}/includes/interactive-figures-flow.html). Run `venv/bin/python scripts/figures/interactive_figures_figures.py`.
+- **URDF explorer:** Follow the [regeneration and poster instructions]({{ docs_repo_url }}/CONTRIBUTING.md#how-the-site-is-put-together). Rebuild the include even if only the viewer code changed. After the checks pass, commit the regenerated include with your changes and any updated model files, notices, manifest or poster.
+
+For Motion Lab and the flow diagram, Markdown, JavaScript or CSS changes alone need no regeneration. Run the unit tests, build the site and run the browser tests.
 
 ```bash
-venv/bin/python scripts/figures/motion_lab_figures.py
 venv/bin/python -m unittest discover -s tests -v
 venv/bin/mkdocs build --strict
 venv/bin/python -m unittest discover -s tests/browser -v
 ```
 
-After the checks pass, commit the generator changes with the regenerated include and any changed model files, notices and manifest.
+The strict build may need network access for pinned code excerpts. During browser tests, [`tests/browser/local_site.py`]({{ docs_repo_url }}/tests/browser/local_site.py) serves the built `site/` directory on your PC. The test browser blocks requests outside that local site. Run [codespell]({{ docs_repo_url }}/AGENTS.md#commands) separately. For Python changes, also run [flake8 and mypy]({{ docs_repo_url }}/AGENTS.md#check-the-python-style).
 
-[`local_site.py`]({{ docs_repo_url }}/tests/browser/local_site.py) serves `site/` on your PC and blocks requests outside that local site. [Testing and CI](ci.md#this-documentation-site) explains when both suites run on GitHub.
+### Check a turn in the browser
+
+Open [Try the three views](simulation-test.md#try-the-three-views). Under **Robot**, select **Remo**. Open **Change the values yourself** and choose **Reset to the robot's values**. Under **Drive**, choose **1.5 rad turn**. Set **Where the wheels push on the ground** to 40 % and move the time slider to the end. Remo should show 154 mm between contacts, 1.403 rad turned and 5 of 5 checks passing. Change only **Robot** to **DiffBot**. Time should stay at 3.00 s and contact at 40 %. DiffBot should show 148 mm between contacts, a turn of 1.399 rad and 4 of 5 checks passing. Odometry stays at 1.500 rad. Only the last check, which compares the angles, should switch from pass to fail.
 
 ## What the tests check
 
-The suites check [Motion Lab](#motion-lab) and the [URDF explorer](#urdf-explorer) without running ROS or Gazebo.
+The suites check [Motion Lab](#motion-lab) and the [URDF explorer](#urdf-explorer) without running ROS or Gazebo. A separate set of 21 unit tests in [`tests/test_interactive_figures_figures.py`]({{ docs_repo_url }}/tests/test_interactive_figures_figures.py) checks this guide and its flow diagram.
 
 ### Motion Lab
 
-The figure has 168 tests across both suites. There are 73 unit tests and 95 browser tests.
+Of the 212 tests, 74 are unit tests and 138 are browser tests.
 
-The [unit tests]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare the Python model with results worked out by hand. The table names the test classes.
+The unit tests in [`tests/test_motion_lab_figures.py`]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare Python predictions with hand calculations.
 
 <div class="readable-table">
 <table aria-label="Unit tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Opening drive</td><td><code>TestGuidedExamples</code> and <code>TestAnswerTexts</code> check the changed setting, motion, predicted failures and answer for each example.</td><td>12</td></tr>
-<tr><td>Other test drive</td><td><code>TestOtherDrives</code> keeps each example's setting and switches from straight travel to a turn or from a turn to straight travel.</td><td>5</td></tr>
+<tr><td>Opening drive</td><td><code>TestGuidedExamples</code> and <code>TestAnswerTexts</code> check the one setting each example changes, the motion, the failed checks and the answer. They check how far each robot turns when the wheels push at their outer edges.</td><td>12</td></tr>
+<tr><td>Other test drive</td><td><code>TestOtherDrives</code> checks the straight drive for examples that open with a turn and the turn for examples that open with a straight drive. The tests check key numbers in both robots' answers.</td><td>6</td></tr>
 <tr><td>Arc</td><td><code>TestArc</code>, <code>TestArcExamples</code> and <code>TestArcAnswerTexts</code> check wheel speeds, end positions, angles, answers and the absence of checks.</td><td>16</td></tr>
 <tr><td>Checks</td><td><code>TestChecks</code> checks row order, tolerance boundaries and the turn with a separation error of 6 % or 7 %.</td><td>4</td></tr>
-<tr><td>Model</td><td><code>TestKinematics</code> and <code>TestModelLimits</code> check relative motion, circular paths, the straight-line approximation and the rounding allowance.</td><td>7</td></tr>
+<tr><td>Model</td><td><code>TestKinematics</code> and <code>TestModelLimits</code> check relative motion, circular paths, the straight-line approximation and how the calculation handles small floating-point errors at a tolerance boundary.</td><td>7</td></tr>
 <tr><td>Defaults</td><td><code>TestRobotsOwnValues</code> compares all three views with the command for each robot.</td><td>1</td></tr>
-<tr><td>Drawing</td><td><code>TestDrawing</code> checks which path points remain, how the outline fits and how far apart the grid lines lie. It checks that the drawing places the axle path above the other paths and below the robots.</td><td>9</td></tr>
-<tr><td>Include</td><td><code>TestInclude</code> compares the file with the script's output and checks the source revision, tolerances, drawing data, time steps, buttons and hint.</td><td>19</td></tr>
+<tr><td>Drawing</td><td><code>TestDrawing</code> checks that straight paths use only their two endpoints and the curved axle path keeps every sample. It checks outline fit, grid spacing and the order of paths and robots.</td><td>6</td></tr>
+<tr><td>Include</td><td><code>TestInclude</code> compares the file with the generator's output and checks the source revision, commands, tolerances, drawing sizes and settings. Only the turn and arc with contacts at the outer edges need different answers for the two robots. The tests also check the order of the three questions in each example, the opening selections, decorative symbols and slider marks.</td><td>22</td></tr>
 </tbody>
 </table>
 </div>
 
-The [browser tests]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) use headless Chromium. Each group has its own test class. The tests inspect text, keyboard focus, layout and drawing coordinates. They cannot tell what a screen reader says.
+The tests in [`tests/browser/test_motion_lab_page.py`]({{ docs_repo_url }}/tests/browser/test_motion_lab_page.py) use headless Chromium. They inspect text, focus, layout and drawing coordinates. They cannot tell what a screen reader says.
+
+The tests simulate two fingers on one slider. The slider reports its new value without identifying which finger changed it. [`motion-lab.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/motion-lab.js) tracks the finger that moved along the slider before the first value change. If neither finger moved, a press at a different point on the track can start the edit.
+
+Sometimes the figure cannot tell which finger started the edit, for example when both move before the first value change. The numbers still follow the slider. If both presses end before the browser confirms a value, the slider returns to its last confirmed value. At the end of the drive, the figure shows the results without saving a new answer.
 
 <div class="readable-table">
 <table aria-label="Browser tests">
 <thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
 <tbody>
-<tr><td>Loading and fallback</td><td>Simulation Test starts the interactive figure. Interactive Figures shows the flow diagram and omits the interactive module and stylesheet tags. The tests check startup errors, requested hosts and the static version in print or when scripts cannot run.</td><td>7</td></tr>
-<tr><td>Numbers</td><td>The displayed answers match the generated text. The tables match the Python predictions. The tests compare displayed values with verdicts near the limits.</td><td>8</td></tr>
-<tr><td>Drawing</td><td>Outlines and markers match the static drawing or the positions calculated for a particular time and scale.</td><td>3</td></tr>
-<tr><td>Examples</td><td>Each command has its own question. Once you finish that drive with the example's settings, its answer stays available at those settings even after you rewind.</td><td>8</td></tr>
-<tr><td>Playback</td><td>Playback advances, stops on pause and resumes from the same sample. Earlier frame times cannot move it backward. Edits keep the current time. With reduced motion, Play jumps between the start and end.</td><td>6</td></tr>
-<tr><td>Values</td><td>Changing the robot and resetting the sliders restore default values. A double tap resets one slider. Simulated drags leave it alone. The tests check the list of changes. Replay restores the example's robot and settings.</td><td>7</td></tr>
-<tr><td>Layout</td><td>The tests compare the positions of the drawing and selected controls after edits. They check table labels and values down to 320 px and reject headings clipped by the viewport or a container.</td><td>9</td></tr>
-<tr><td>Enlarged view</td><td>The Enlarge button appears when the window is wide enough for the browser's default font size. Tabbing skips controls on the background page. Closing the dialog returns the figure to the page.</td><td>10</td></tr>
-<tr><td>Keyboard and accessible text</td><td>Keys move focus and sliders. The drawing description follows the time. The tests read the question, answer or delayed summary in the area that announces changes to assistive technology.</td><td>10</td></tr>
-<tr><td>Arc and command changes</td><td>The arc shows a prediction and a hint. The tests check the ring and dot at the start, halfway point and end. They compare the curves traced by the ground frame and the axle midpoint with the predicted paths. With a frame offset, they check that three dots along the axle path sit above the other paths. They also cover the controls, narrow and enlarged layouts, reduced motion and print.</td><td>14</td></tr>
+<tr><td>Loading and fallback</td><td>The tests check requests, startup errors, search and the static version in print or if a script or stylesheet fails. On this page they check the flow diagram and the absence of the motion module and stylesheet tags.</td><td>12</td></tr>
+<tr><td>Numbers</td><td>The answers match the generated text and the tables match the Python predictions. The tests check the turn at 40 % contact and the digits shown near a limit.</td><td>9</td></tr>
+<tr><td>Drawing</td><td>The tests compare outlines and markers, including the axle diamond. They check the halfway gap on both robots and playback across robot changes and resets.</td><td>7</td></tr>
+<tr><td>Examples</td><td><strong>Previous</strong> and <strong>Next</strong> load the example's values and command. The robot stays selected and the settings stay open or closed as before. A completed example reopens at the end for that robot and command. Rewinding keeps the answer. Dragging past the example's values does not count.</td><td>9</td></tr>
+<tr><td>Playback</td><td><strong>Play</strong> runs the displayed command. Playback resumes where it paused. Edits keep the time. Earlier frame times cannot move the drive backward. With reduced motion, <strong>Show the end</strong> and <strong>Show the start</strong> skip the animation.</td><td>7</td></tr>
+<tr><td>Values</td><td>Switching robots keeps all five settings, command and time. The resets restore the example's or robot's values. A double-click or double-tap restores one slider to the robot's value. After a double-tap, the tests check that the figure ignores a duplicate double-click on that slider. A double-click on another slider still works, as does a fresh double-click with a mouse or pen on the same slider. The question and list identify changes from the example.</td><td>10</td></tr>
+<tr><td>Layout</td><td>The tests compare drawing and control positions during a drag and as results change. They check cells, controls and readings down to 320 px, test for clipped headings and measure the contrast of control labels, help, outlines and tracks in both themes. The tests measure the positions of the fill and tick, the touch targets and the positions of both settings groups. They compare screenshots to check that the radius tick stays visible, even in forced colors. They also check disabled buttons and which values have a tint. In both themes, the tests check that <strong>Change the values yourself</strong> and <strong>Check limits</strong> show a blue keyboard focus outline below the header.</td><td>20</td></tr>
+<tr><td>Enlarged view</td><td><strong>Enlarge</strong> appears at a window width of 60 em, or 960 px with a default font size of 16 px. The spacing between settings stays the same. The keyboard reaches the last check. Closing the dialog returns focus to the page.</td><td>13</td></tr>
+<tr><td>Keyboard and accessible text</td><td>The keyboard moves focus and sliders. It switches robots even with the settings closed. The drawing description follows the time. The tests read the current question, answer or end summary from the live region. They check that a new result waits for the last release or cancellation, even when a slider stays still as playback ends. Cancelling a drag restores the last value set with the keyboard, a reset or <strong>Next</strong>. The tests also check that lifting a second finger while the slider passes through the example's value does not save an answer. With two fingers down and only one moving, the tests check that cancelling the stationary finger leaves the drag in progress. After the first finger releases or cancels, the tests simulate another slider change with the second finger still down. They check which value returns on cancellation. They also simulate hiding and showing the page with two releases missing and check the result on return. A reset button keeps keyboard focus even when the settings already match its target.</td><td>26</td></tr>
+<tr><td>Arc and command changes</td><td>The arc has no checks. For Remo's radius and offset examples the tests compare markers with Python at the start, middle and end. They check the tracked point's curve and, with an offset, the dotted path of the axle midpoint. They also check both robots' contact answers, keyboard controls, reduced motion, layout and print.</td><td>12</td></tr>
 <tr><td>Page log</td><td><code>TestPageLog</code> distinguishes blocked requests from errors and checks cleanup after a failed navigation.</td><td>6</td></tr>
-<tr><td>JavaScript model</td><td><code>TestDiffDriveModule</code> checks relative motion, a quarter circle, the cutoff for straight motion and the allowance for rounding at a tolerance boundary.</td><td>7</td></tr>
+<tr><td>JavaScript model</td><td><code>TestDiffDriveModule</code> checks relative motion, a quarter circle, the cutoff for straight motion and how the calculation handles small floating-point errors at a tolerance boundary.</td><td>7</td></tr>
 </tbody>
 </table>
 </div>
 
 ### URDF explorer
 
-The figure has 120 tests across both suites. There are 52 unit tests and 68 browser tests.
+Of the 120 tests, 52 are unit tests and 68 are browser tests.
 
 The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
 

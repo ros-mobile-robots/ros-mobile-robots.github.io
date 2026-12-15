@@ -16,9 +16,11 @@ from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
+sys.path.insert(0, str(ROOT / 'tests'))
 
+from figure_styles import elements_in  # noqa: E402
+from figure_styles import elements_with_class  # noqa: E402
 import motion_lab_figures as figures  # noqa: E402
-from motion_lab_figures import PixelPoint  # noqa: E402
 
 # The model's results are exact up to floating-point rounding
 PLACES = 9
@@ -42,18 +44,18 @@ def example_with_key(example_key: str) -> figures.Example:
 
 def other_drive(example: figures.Example) -> figures.Drive:
     """Return a guided example's drive on the test's other command."""
-    return figures.example_drive(example, figures.other_test_command(example.command))
+    kind = figures.OTHER_TEST_COMMAND[example.command]
+    return figures.example_drive(REMO, example, kind)
 
 
 def formatted_answer(example: figures.Example) -> str:
     """Return a guided example's answer for the drive it opens with, with its values filled in."""
-    return example.primary_prompt.answer.format(**figures.example_text_values(example))
+    return figures.command_prompt(example, example.command).answer
 
 
 def formatted_arc_answer(example: figures.Example) -> str:
     """Return a guided example's answer for the arc, with its values filled in."""
-    values = figures.example_text_values(example, figures.CommandKind.ARC)
-    return example.arc_prompt.answer.format(**values)
+    return figures.command_prompt(example, figures.CommandKind.ARC).answer
 
 
 def end_of_arc(circle_radius: float, angle: float) -> figures.GroundPoint:
@@ -97,7 +99,7 @@ class TestGuidedExamples(unittest.TestCase):
 
     def test_a_radius_too_big_shortens_only_the_true_drive(self) -> None:
         example = example_with_key('radius')
-        drive = figures.example_drive(example)
+        drive = figures.example_drive(REMO, example)
         factor = example.settings.radius_percent / 100
         # The controller commands 1 / factor of the wheel turns, and the odometry multiplies them
         # by the factor again
@@ -109,7 +111,7 @@ class TestGuidedExamples(unittest.TestCase):
 
     def test_a_separation_too_small_turns_the_robot_less_and_every_check_passes(self) -> None:
         example = example_with_key('separation')
-        drive = figures.example_drive(example)
+        drive = figures.example_drive(REMO, example)
         factor = example.settings.separation_percent / 100
         self.assertAlmostEqual(drive.odometry.turned, TURN.angle, places=PLACES)
         self.assertAlmostEqual(drive.model.turned, TURN.angle * factor, places=PLACES)
@@ -117,7 +119,7 @@ class TestGuidedExamples(unittest.TestCase):
 
     def test_a_frame_behind_the_axle_ends_a_chord_away_and_fails_the_distance_check(self) -> None:
         example = example_with_key('offset')
-        drive = figures.example_drive(example)
+        drive = figures.example_drive(REMO, example)
         offset = example.settings.offset_mm / 1000
         # The point follows an arc. Its endpoints are a chord of 2 d sin(angle / 2) apart.
         chord = 2 * offset * math.sin(TURN.angle / 2)
@@ -131,20 +133,19 @@ class TestGuidedExamples(unittest.TestCase):
 
     def test_contact_at_the_outer_edges_turns_the_robot_less_than_its_odometry(self) -> None:
         example = example_with_key('contact')
-        drive = figures.example_drive(example)
-        wheels = REMO.wheels
-        # At 100 % the wheels push at their outer edges, a wheel's width further apart
-        contact_separation = wheels.separation + wheels.width
-        self.assertAlmostEqual(drive.model.turned, TURN.angle * wheels.separation
-                               / contact_separation, places=PLACES)
-        self.assertAlmostEqual(drive.odometry.turned, TURN.angle, places=PLACES)
-        self.assertEqual(
-            figures.failing_checks(example.command, drive), ['odometry and true pose, turned']
-        )
+        for robot in figures.ROBOTS.values():
+            with self.subTest(robot=robot.name):
+                drive = figures.example_drive(robot, example)
+                wheels = robot.wheels
+                share = wheels.separation / (wheels.separation + wheels.width)
+                self.assertAlmostEqual(drive.model.turned, TURN.angle * share, places=PLACES)
+                self.assertAlmostEqual(drive.odometry.turned, TURN.angle, places=PLACES)
+                self.assertEqual(figures.failing_checks(example.command, drive),
+                                 ['odometry and true pose, turned'])
 
     def test_slow_wheels_shorten_both_views_alike(self) -> None:
         example = example_with_key('tracking')
-        drive = figures.example_drive(example)
+        drive = figures.example_drive(REMO, example)
         share = example.settings.tracking_percent / 100
         self.assertAlmostEqual(drive.odometry.forward, FORWARD.distance * share, places=PLACES)
         self.assertAlmostEqual(drive.model.forward, FORWARD.distance * share, places=PLACES)
@@ -164,11 +165,9 @@ class TestGuidedExamples(unittest.TestCase):
     def test_every_example_text_has_all_its_values_filled_in(self) -> None:
         for example in figures.EXAMPLES:
             for kind in figures.CommandKind:
-                values = figures.example_text_values(example, kind)
-                prompt = figures.example_prompt(example, kind)
-                for text in (prompt.question, prompt.answer):
-                    filled = text.format(**values)
-                    self.assertNotRegex(filled, r'[{}]', f'{example.key}, {kind.value}')
+                prompt = figures.command_prompt(example, kind)
+                for text in (prompt.question, prompt.answer, *prompt.alternatives.values()):
+                    self.assertNotRegex(text, r'[{}]', f'{example.key}, {kind.value}')
 
 
 class TestAnswerTexts(unittest.TestCase):
@@ -196,14 +195,12 @@ class TestAnswerTexts(unittest.TestCase):
 
     def test_the_contact_answer_states_the_smaller_turn_and_both_separations(self) -> None:
         example = example_with_key('contact')
-        wheels = REMO.wheels
-        contact_separation = wheels.separation + wheels.width
-        share = wheels.separation / contact_separation
-        answer = formatted_answer(example)
-        self.assertIn(f'The robot turns {TURN.angle * share:.3f} rad,'
-                      f' {(1 - share) * 100:.0f} % less', answer)
-        self.assertIn(f'{contact_separation:.3f} m apart instead of {wheels.separation:.3f} m',
-                      answer)
+        prompt = figures.command_prompt(example, figures.CommandKind.TURN)
+        self.assertIn('The robot turns 1.278 rad, about 15 % less', prompt.answer)
+        self.assertIn('0.169 m apart instead of 0.144 m', prompt.answer)
+        diffbot = prompt.alternatives['diffbot']
+        self.assertIn('The robot turns 1.270 rad, about 15 % less', diffbot)
+        self.assertIn('0.163 m apart instead of 0.138 m', diffbot)
 
     def test_the_tracking_answer_states_the_distance_that_both_views_show(self) -> None:
         example = example_with_key('tracking')
@@ -213,6 +210,23 @@ class TestAnswerTexts(unittest.TestCase):
 
 class TestOtherDrives(unittest.TestCase):
     """On the other drive, each example's results equal values worked out by hand too."""
+
+    def test_secondary_answers_give_the_result_of_the_other_command_on_both_robots(self) -> None:
+        expected = {
+            'radius': 'The robot turns 1.364 rad. The difference is 0.136 rad.',
+            'separation': 'Both odometry and the ideal drive still give a forward distance of'
+                          ' 0.600 m.',
+            'offset': 'both move forward 0.600 m. All checks pass.',
+            'contact': 'The robot travels 0.600 m.',
+            'tracking': 'give 1.200 rad. That is the lower limit of 1.5 ± 0.3 rad.',
+        }
+        for example in figures.EXAMPLES:
+            kind = figures.OTHER_TEST_COMMAND[example.command]
+            prompt = figures.command_prompt(example, kind)
+            for key in figures.ROBOTS:
+                with self.subTest(robot=key, example=example.key):
+                    answer = prompt.alternatives.get(key, prompt.answer)
+                    self.assertIn(expected[example.key], answer)
 
     def test_a_radius_too_big_turns_the_robot_less_and_fails_the_comparison(self) -> None:
         example = example_with_key('radius')
@@ -328,28 +342,31 @@ class TestArcExamples(ArcTestCase):
     The odometry reports the commanded arc unless the test says otherwise.
     """
 
-    def arc_drive(self, example_key: str) -> figures.Drive:
+    def arc_drive(self, example_key: figures.ExampleKey) -> figures.Drive:
         """Return an example's drive on the arc."""
-        return figures.example_drive(example_with_key(example_key), figures.CommandKind.ARC)
+        return figures.example_drive(REMO, example_with_key(example_key), figures.CommandKind.ARC)
 
     def test_a_radius_too_big_shortens_the_arc_on_the_commanded_circle(self) -> None:
-        drive = self.arc_drive('radius')
-        factor = example_with_key('radius').settings.radius_percent / 100
+        key = figures.ExampleKey.RADIUS
+        drive = self.arc_drive(key)
+        factor = example_with_key(key).settings.radius_percent / 100
         # Both wheels get 1 / factor of their turns: the same circle, 1 / factor of the angle
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS, ARC_ANGLE / factor)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_a_separation_too_small_widens_the_robots_circle(self) -> None:
-        drive = self.arc_drive('separation')
-        factor = example_with_key('separation').settings.separation_percent / 100
+        key = figures.ExampleKey.SEPARATION
+        drive = self.arc_drive(key)
+        factor = example_with_key(key).settings.separation_percent / 100
         # The wheel speeds differ by the factor of what the arc needs: the robot turns the factor
         # of the angle over the same 0.6 m, on a circle 1 / factor as big
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS / factor, ARC_ANGLE * factor)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_a_frame_behind_the_axle_turns_about_the_center_of_the_axles_circle(self) -> None:
-        drive = self.arc_drive('offset')
-        offset = example_with_key('offset').settings.offset_mm / 1000
+        key = figures.ExampleKey.OFFSET
+        drive = self.arc_drive(key)
+        offset = example_with_key(key).settings.offset_mm / 1000
         # base_footprint starts at 0, 0, the axle's midpoint the offset ahead of it. The center of
         # the axle's circle lies the circle's radius to the left of the axle's midpoint
         center = figures.GroundPoint(offset, ARC_CIRCLE_RADIUS)
@@ -370,17 +387,19 @@ class TestArcExamples(ArcTestCase):
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_contact_at_the_outer_edges_widens_the_robots_circle(self) -> None:
-        drive = self.arc_drive('contact')
-        wheels = REMO.wheels
-        # At 100 % the wheels push a wheel's width further apart: the robot turns this share of
-        # the angle over the same 0.6 m
-        share = wheels.separation / (wheels.separation + wheels.width)
-        self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS / share, ARC_ANGLE * share)
-        self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
+        for robot in figures.ROBOTS.values():
+            with self.subTest(robot=robot.name):
+                example = example_with_key('contact')
+                drive = figures.example_drive(robot, example, figures.CommandKind.ARC)
+                wheels = robot.wheels
+                share = wheels.separation / (wheels.separation + wheels.width)
+                self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS / share, ARC_ANGLE * share)
+                self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE)
 
     def test_slow_wheels_cover_part_of_the_commanded_circle_in_both_views(self) -> None:
-        drive = self.arc_drive('tracking')
-        share = example_with_key('tracking').settings.tracking_percent / 100
+        key = figures.ExampleKey.TRACKING
+        drive = self.arc_drive(key)
+        share = example_with_key(key).settings.tracking_percent / 100
         self.assert_ends_on_arc(drive.model, ARC_CIRCLE_RADIUS, ARC_ANGLE * share)
         self.assert_ends_on_arc(drive.odometry, ARC_CIRCLE_RADIUS, ARC_ANGLE * share)
         self.assert_ends_on_arc(drive.command, ARC_CIRCLE_RADIUS, ARC_ANGLE)
@@ -421,28 +440,22 @@ class TestArcAnswerTexts(unittest.TestCase):
         frame_end = turned_about(figures.GroundPoint(0.0, 0.0), center, ARC_ANGLE)
         gap = math.dist(frame_end, self.COMMANDED_END)
         answer = formatted_arc_answer(example)
-        self.assertIn(f"The axle's midpoint starts {example.settings.offset_mm / 10:g} cm"
-                      ' ahead of the command marker. It follows an arc of the same shape'
-                      ' from that starting point.', answer)
-        self.assertIn("the same center as the axle's midpoint, on a slightly larger circle.",
-                      answer)
-        self.assertIn(f'{gap * 100:.1f} cm from the position the odometry reports', answer)
-        self.assertIn(f'Both views show a turn of {ARC_ANGLE:.3f} rad.', answer)
+        self.assertIn(f'The axle midpoint starts {example.settings.offset_mm / 10:g} cm'
+                      ' ahead of the cross and follows a copy of the commanded arc', answer)
+        self.assertIn('the same center as the midpoint, on a slightly larger circle.', answer)
+        self.assertIn(f'The dot ends {gap * 100:.1f} cm from the ring.', answer)
+        self.assertIn(f'Odometry and true pose both show a turn of {ARC_ANGLE:.3f} rad.', answer)
 
     def test_the_contact_answer_states_both_separations_the_angle_and_the_gap(self) -> None:
         example = example_with_key('contact')
-        wheels = REMO.wheels
-        contact_separation = wheels.separation + wheels.width
-        share = wheels.separation / contact_separation
-        gap = math.dist(end_of_arc(ARC_CIRCLE_RADIUS / share, ARC_ANGLE * share),
-                        self.COMMANDED_END)
-        answer = formatted_arc_answer(example)
-        self.assertIn(f'{contact_separation:.3f} m apart instead of {wheels.separation:.3f} m',
-                      answer)
-        self.assertIn(f'turns {ARC_ANGLE * share:.3f} rad instead of the {ARC_ANGLE:.3f} rad'
-                      ' reported by the odometry', answer)
-        self.assertIn(f'The robot ends {gap * 100:.1f} cm from the position reported by'
-                      ' the odometry.', answer)
+        prompt = figures.command_prompt(example, figures.CommandKind.ARC)
+        self.assertIn('0.169 m apart instead of 0.144 m', prompt.answer)
+        self.assertIn('turns 1.278 rad instead of the 1.500 rad', prompt.answer)
+        self.assertIn('The robot ends 6.3 cm from the position reported', prompt.answer)
+        diffbot = prompt.alternatives['diffbot']
+        self.assertIn('0.163 m apart instead of 0.138 m', diffbot)
+        self.assertIn('turns 1.270 rad instead of the 1.500 rad', diffbot)
+        self.assertIn('The robot ends 6.5 cm from the position reported', diffbot)
 
     def test_the_tracking_answer_states_the_share_of_the_arc_and_its_angle(self) -> None:
         example = example_with_key('tracking')
@@ -503,7 +516,7 @@ class TestChecks(unittest.TestCase):
         self.assertNotIn(agreement, figures.failing_checks(turn, inside))
         self.assertIn(agreement, figures.failing_checks(turn, outside))
         answer = formatted_answer(example_with_key('separation'))
-        self.assertIn(f'passes with a separation error of {passing_error} % and fails at'
+        self.assertIn(f'passes at {passing_error} % separation error and fails at'
                       f' {failing_error} %', answer)
 
 
@@ -581,7 +594,7 @@ class TestDrawing(unittest.TestCase):
 
     def test_the_offset_arc_draws_the_axle_path_last_before_the_robots(self) -> None:
         example = example_with_key('offset')
-        drive = figures.example_drive(example, figures.CommandKind.ARC)
+        drive = figures.example_drive(REMO, example, figures.CommandKind.ARC)
         inputs = figures.model_inputs(REMO, example.settings)
         scale = figures.drawing_scale(figures.DRAWING.static_width_px, drive.samples,
                                       figures.outline_reach_metres(inputs))
@@ -593,28 +606,34 @@ class TestDrawing(unittest.TestCase):
         first_robot = next(layer for layer in layers if layer.startswith('ix-robot '))
         self.assertLess(axle, layers.index(first_robot))
 
-    def test_a_straight_run_keeps_only_its_ends(self) -> None:
-        start = PixelPoint(0.0, 0.0)
-        bend = PixelPoint(2.0, 0.0)
-        end = PixelPoint(3.0, 1.0)
-        points = [start, PixelPoint(1.0, 0.0), bend, end]
-        self.assertEqual(figures.without_straight_runs(points), [start, bend, end])
+    def test_each_straight_path_joins_its_start_to_its_end(self) -> None:
+        drawing = ElementTree.fromstring(figures.static_drawing().svg)
+        outlines = {group.attrib['class']: group for group in drawing.findall('g')}
+        origin = outlines['ix-robot ix-start'].findall('line')[-1].attrib
+        start = f"{origin['x1']},{origin['y1']}"
+        heading = outlines['ix-robot ix-command'].findall('line')[0].attrib
+        markers = {'ix-path ix-command': f"{heading['x1']},{heading['y1']}"}
+        for view in ('odometry', 'model'):
+            center = outlines[f'ix-robot ix-{view}'].findall('circle')[0].attrib
+            markers[f'ix-path ix-{view}'] = f"{center['cx']},{center['cy']}"
+        paths = drawing.findall('polyline')
+        self.assertCountEqual([path.attrib['class'] for path in paths], markers)
+        for path in paths:
+            self.assertEqual(path.attrib['points'].split(), [start, markers[path.attrib['class']]])
 
-    def test_a_point_off_the_line_by_more_than_a_tenth_of_a_pixel_stays(self) -> None:
-        points = [PixelPoint(0.0, 0.0), PixelPoint(1.0, 0.2), PixelPoint(2.0, 0.0)]
-        self.assertEqual(figures.without_straight_runs(points), points)
-
-    def test_a_path_that_turns_back_keeps_its_turning_point(self) -> None:
-        points = [PixelPoint(0.0, 0.0), PixelPoint(2.0, 0.0), PixelPoint(1.0, 0.0)]
-        self.assertEqual(figures.without_straight_runs(points), points)
-
-    def test_a_path_that_returns_to_its_start_keeps_its_far_point(self) -> None:
-        points = [PixelPoint(0.0, 0.0), PixelPoint(1.0, 0.0), PixelPoint(0.0, 0.0)]
-        self.assertEqual(figures.without_straight_runs(points), points)
-
-    def test_a_single_point_stays_a_single_point(self) -> None:
-        point = [PixelPoint(0.0, 0.0)]
-        self.assertEqual(figures.without_straight_runs(point), point)
+    def test_the_offset_arc_keeps_each_sample_of_the_axles_curve(self) -> None:
+        example = example_with_key('offset')
+        drive = figures.example_drive(REMO, example, figures.CommandKind.ARC)
+        inputs = figures.model_inputs(REMO, example.settings)
+        scale = figures.drawing_scale(figures.DRAWING.static_width_px, drive.samples,
+                                      figures.outline_reach_metres(inputs))
+        svg = figures.static_drive_svg(drive, inputs, scale, figures.grid_step(scale))
+        path = next(element for element in ElementTree.fromstring(svg)
+                    if element.get('class') == 'ix-path ix-axle')
+        points = path.attrib['points'].split()
+        for sample, point in zip(drive.samples, points, strict=True):
+            axle = scale.to_pixels(sample.axle.position)
+            self.assertEqual(point, f'{axle.x:.1f},{axle.y:.1f}')
 
     def test_the_reach_takes_in_the_outer_wheel_edge_of_a_wider_configured_outline(self) -> None:
         # The odometry's outline is drawn with the configured separation: the reach ends the
@@ -635,8 +654,8 @@ class TestDrawing(unittest.TestCase):
                                figures.DRAWING.command_heading + figures.DRAWING.margin,
                                places=PLACES)
 
-    def test_grid_lines_lie_at_least_the_least_spacing_apart(self) -> None:
-        drive = figures.example_drive(figures.EXAMPLES[0])
+    def test_grid_step_selects_the_smallest_spacing_at_least_the_pixel_minimum(self) -> None:
+        drive = figures.example_drive(REMO, figures.EXAMPLES[0])
         inputs = figures.model_inputs(REMO, figures.EXAMPLES[0].settings)
         scale = figures.drawing_scale(figures.DRAWING.static_width_px, drive.samples,
                                       figures.outline_reach_metres(inputs))
@@ -702,6 +721,14 @@ class TestInclude(unittest.TestCase):
             'roundingAllowance': figures.ROUNDING_ALLOWANCE,
         })
 
+    def test_display_precision_matches_the_example_answers(self) -> None:
+        expected_digits = 3
+        distance_m = 0.6
+        self.assertEqual(include_data(self.include)['motionDecimals'], expected_digits)
+        self.assertEqual(figures.motion_text(distance_m), '0.600')
+        self.assertIn(f'odometry reports {distance_m:.{expected_digits}f} m.',
+                      formatted_answer(example_with_key('radius')))
+
     def test_include_data_carries_the_drawing_sizes(self) -> None:
         data = include_data(self.include)
         self.assertEqual(data['drawing'], json.loads(json.dumps({
@@ -761,12 +788,45 @@ class TestInclude(unittest.TestCase):
                     self.assertEqual(row['tolerance'], check.tolerance)
                     self.assertEqual(row['unit'], check.unit)
 
-    def test_the_time_slider_has_one_step_per_interval_between_poses(self) -> None:
-        for example in figures.EXAMPLES:
-            for kind in figures.CommandKind:
-                drive = figures.example_drive(example, kind)
-                self.assertIn(f'class="ix-scrub" min="0" max="{len(drive.samples) - 1}"',
-                              self.include)
+    def test_the_switches_select_the_opening_robot_and_drive(self) -> None:
+        buttons = [element.attributes for element in elements_in(self.include)
+                   if element.name == 'button']
+        expected = {
+            'data-robot-key': {'remo': 'true', 'diffbot': 'false'},
+            'data-command': {'forward': 'true', 'turn': 'false', 'arc': 'false'},
+        }
+        for key, choices in expected.items():
+            self.assertEqual({button[key]: button['aria-pressed'] for button in buttons
+                              if key in button}, choices)
+
+    def test_control_icons_are_inline_paths_hidden_from_screen_readers(self) -> None:
+        icons = elements_with_class(self.include, 'svg', 'ix-icon')
+        self.assertTrue(icons)
+        for icon in icons:
+            self.assertEqual(icon.attributes['aria-hidden'], 'true')
+            self.assertEqual(icon.attributes['focusable'], 'false')
+        paths = [element.attributes['d'] for element in elements_in(self.include)
+                 if element.name == 'path' and 'ix-icon' in element.enclosing[-1].classes]
+        self.assertEqual(len(paths), len(icons))
+        self.assertTrue(all(paths))
+
+    def test_the_ticks_mark_the_robots_values_within_each_range(self) -> None:
+        # Radius and separation span 80 to 120 %. Wheel speed spans 70 to 110 %.
+        # Offset and contact both start at zero.
+        rails = elements_with_class(self.include, 'span', 'ix-rail')
+        self.assertEqual([rail.attributes.get('style') for rail in rails], [
+            None, '--ix-origin:50%', '--ix-origin:50%', '--ix-origin:0%', '--ix-origin:0%',
+            '--ix-origin:75%',
+        ])
+        self.assertEqual(len(elements_with_class(self.include, 'span', 'ix-tick')),
+                         len(figures.Settings._fields))
+
+    def test_each_preset_carries_one_value_per_slider(self) -> None:
+        sliders = figures.CONFIGURATION_SLIDERS + figures.WHAT_IF_SLIDERS
+        self.assertCountEqual([slider.setting for slider in sliders], figures.Settings._fields)
+        data = include_data(self.include)
+        for example, preset in zip(figures.EXAMPLES, data['examples'], strict=True):
+            self.assertEqual(preset['settings'], example.settings._asdict())
 
     def test_the_page_and_include_use_the_same_diffbot_revision(self) -> None:
         config = (ROOT / 'mkdocs.yml').read_text(encoding='utf-8')
@@ -780,13 +840,6 @@ class TestInclude(unittest.TestCase):
     def test_the_include_has_no_data_expected_attribute(self) -> None:
         self.assertNotIn('data-expected', self.include)
 
-    def test_include_offers_the_arc_as_the_third_command(self) -> None:
-        buttons = re.findall(
-            r'<button type="button" data-command="(\w+)" aria-pressed="(?:true|false)">([^<]*)'
-            r'</button>', self.include)
-        self.assertEqual(buttons, [('forward', 'Drive 0.6 m'), ('turn', 'Turn 1.5 rad'),
-                                   ('arc', 'Drive an arc')])
-
     def test_include_data_carries_the_arc_with_its_text_and_without_checks(self) -> None:
         # Written out: test_drive.py's two velocities and its duration
         data = include_data(self.include)
@@ -796,28 +849,30 @@ class TestInclude(unittest.TestCase):
         })
         self.assertEqual(data['checks']['arc'], [])
 
-    def test_include_holds_the_hint_for_a_drive_without_checks_after_the_check_table(
+    def test_each_example_lists_its_opening_drive_then_the_other_test_drive_then_the_arc(
         self,
     ) -> None:
-        self.assertEqual(self.include.count('class="ix-no-checks"'), 1)
-        hint = re.search(r'<tbody class="ix-check-rows"></tbody></table>'
-                         r'<p class="ix-no-checks" hidden>(.*?)</p></div>', self.include)
-        if hint is None:
-            raise AssertionError('the include has no hint after the check table')
-        self.assertIn('The simulation test only drives straight and turns in place.',
-                      hint.group(1))
-        self.assertIn('The arc shows the figure’s prediction.', hint.group(1))
-        self.assertIn('There are no test checks for this drive.', hint.group(1))
-
-    def test_each_example_has_hidden_live_only_spans_for_the_arc_question_and_answer(self) -> None:
+        drives: dict[str, list[str]] = {}
+        for element in elements_in(self.include):
+            if 'data-example-item' in element.attributes:
+                current = element.attributes['data-example-item']
+                drives[current] = []
+            elif 'ix-question' in element.attributes.get('class', '').split():
+                drives[current].append(element.attributes['data-drive'])
         for example in figures.EXAMPLES:
-            item = re.search(rf'<li data-example-item="{example.key}">(.*?)</li>', self.include)
-            if item is None:
-                raise AssertionError(f'the include has no example {example.key}')
-            for part in ('question', 'answer'):
-                with self.subTest(example=example.key, part=part):
-                    self.assertIn(f'<span class="ix-{part}" data-drive="arc" data-live hidden>',
-                                  item.group(1))
+            opening = example.command.value
+            other = 'turn' if opening == 'forward' else 'forward'
+            self.assertEqual(drives[example.key], [opening, other, 'arc'], example.key)
+
+    def test_only_the_contact_turn_and_arc_need_different_answers(self) -> None:
+        different: dict[figures.ExampleKey, set[figures.CommandKind]] = {}
+        for example in figures.EXAMPLES:
+            for kind, prompt in figures.ordered_prompts(example).items():
+                if prompt.alternatives:
+                    different.setdefault(example.key, set()).add(kind)
+        self.assertEqual(different, {
+            figures.ExampleKey.CONTACT: {figures.CommandKind.TURN, figures.CommandKind.ARC},
+        })
 
 
 if __name__ == '__main__':

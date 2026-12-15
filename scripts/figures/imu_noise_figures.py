@@ -2,11 +2,13 @@
 
 The pages are docs/theory/preliminaries/noise-and-covariance.md, which explains the bias, the
 noise and what a filter does with a variance, docs/packages/imu/noise-at-rest.md, the page of
-the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository, and
-docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests. The tool's page
-shows the figures of the stamps and of the tilt, the tests page the figure of the three
-readings and the includes whose names contain "test", and the theory page the others. The
-script writes these includes, which follow the site's light and dark colors:
+the tool diffbot_bringup/scripts/imu_noise_at_rest.py in the diffbot repository,
+docs/packages/imu/noise-at-rest-tests.md, the walkthrough of the tool's tests, and
+docs/packages/imu/driver-bno055.md, the BNO055's page. The tool's page shows the figures of the
+stamps and of the tilt. The tests page shows the three readings and the includes whose names
+contain "test". The BNO055's page shows the path from the report to the EKF, the magnitudes
+and the weight of a reading. The theory page shows the other figures. The script writes these
+includes in the site's light and dark colors:
 
 - includes/imu-noise-trace.html: yaw-rate readings at rest against time, with zero, the mean and
   the mean plus and minus one standard deviation, and a legend of the marks. The labels name the
@@ -34,10 +36,16 @@ script writes these includes, which follow the site's light and dark colors:
   deviation: from the sample mean, and from an example of an expected reading half a step
   below it. Each panel writes the sum of its squares. The panels stand side by side in the wide
   layout and one below the other in the narrow one.
+- includes/imu-noise-bandwidth.html: equal strips of noise variance, one per hertz, and the
+  standard deviation at the two gyroscope bandwidths in the BNO055 datasheet.
 - includes/imu-noise-ekf-correction.html: one correction of the EKF with the page's example
   values, as three bells on the yaw rate's axis: the prediction's wide one, the IMU's narrow one
   and the corrected estimate's, with an arrow from the prediction's middle to the corrected
   estimate and an inset of the small gap that remains to the IMU's value.
+- includes/imu-noise-next-reading.html: the example's yaw-rate variance from that correction
+  to the prediction and correction at the next IMU reading's time stamp.
+- includes/imu-noise-ekf-weight.html: how far one reading moves the predicted yaw rate with
+  the configured variance and with the sample variance measured on Remo at rest.
 - includes/imu-noise-stamps.html: what a header stamp holds, as a time line with example times.
   The microcontroller stamps each read with the ROS time when the read starts, and the robot's
   computer stores each message in the bag. A read that starts late makes a long interval between
@@ -61,16 +69,24 @@ script writes these includes, which follow the site's light and dark colors:
   test classes that call each step's functions, the exit with one line and status 1, and the
   command tests, which start the tool and check its output and exit status. Its wide layout
   puts the three steps side by side.
+- includes/imu-noise-report-to-ekf.html: the yaw rate's standard deviation that Remo's report
+  measured at rest and the standard deviation of the firmware's setting, as two intervals to
+  scale above one axis. Around them the report's row z, the setting, the message's covariance
+  with the index of each element, and the EKF, which reads index 8. Its wide layout puts the two
+  values left of the intervals and the EKF right of the covariance. The measured row is read
+  from scripts/figures/data/imu-noise-remo-yaw-rate-at-rest.json.
+- includes/imu-noise-magnitudes.html: the spread in that row, two noise levels, the typical
+  uncorrected offset magnitude and the configured standard deviation on one linear scale.
 
 Every drawing is 300 units wide and carries short labels only, so that its text is readable on a
 phone. The trace figure, the turn figure, both drawings of the bells figure, the histogram, the
-figures of the three readings, of the squares, of the EKF's correction and of the tilt, the
-flow figure and the three stamp figures also have a wide layout of 540 units, which the CSS of
-LAYOUT_RULES in localization_figures.py shows where the text column has room for it.
-Explanations are HTML text below a drawing. Figure, the CSS rules and the functions that write
-an include come from localization_figures.py. normal_values(), the random values of the
-synthetic recording, tab_set(), the bells figure's set of tabs, and hatch_pattern(), the hatch
-of the bells and of the squares, come from board_drawings.py.
+figures of the three readings, of the squares, of the bandwidth, of the EKF's correction, of the
+tilt and from the report to the EKF, the flow figure, the three stamp figures, the magnitudes
+and the two figures of the next reading also have a wide layout of 540 units. LAYOUT_RULES in
+localization_figures.py shows that layout where the text column has room for it.
+Explanations are HTML text below a drawing.
+Figure, the CSS rules and the functions that write an include come from localization_figures.py.
+The geometry helpers, normal_values(), tab_set() and hatch_pattern() come from board_drawings.py.
 
 The tests' values are copied here, each with the name of its constant in
 diffbot_bringup/test/test_imu_noise_at_rest.py, because this repository can't import the tests.
@@ -84,6 +100,7 @@ Run from the repository root after changing a figure:
 from collections import Counter
 from enum import Enum
 from fractions import Fraction
+import json
 import math
 import statistics
 from typing import Callable
@@ -94,13 +111,18 @@ from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import Box
 from board_drawings import Drawing
 from board_drawings import hatch_pattern
 from board_drawings import hatch_pattern_id
 from board_drawings import normal_values
+from board_drawings import Point as BoardPoint
+from board_drawings import point_beyond
 from board_drawings import style_element
 from board_drawings import Tab
 from board_drawings import tab_set
+from localization_figures import ANGULAR_VELOCITY_FUSED_VARIANCES
+from localization_figures import ANGULAR_VELOCITY_VARIABLES
 from localization_figures import arrow_head
 from localization_figures import DRAWING_RULES
 from localization_figures import Figure
@@ -111,6 +133,7 @@ from localization_figures import LAYOUT_SPACE
 from localization_figures import NARROW_LAYOUT
 from localization_figures import RULES
 from localization_figures import Span
+from localization_figures import symbol
 from localization_figures import SYMBOL_RULES
 from localization_figures import WIDE_LAYOUT
 from localization_figures import WIDE_WIDTH
@@ -404,7 +427,7 @@ class TraceLayout(NamedTuple):
 
 
 class PlotLayout(NamedTuple):
-    """One of the two layouts of a stamp figure: the wide one has its x positions stretched."""
+    """One of two plot layouts, with more room along the horizontal axis in the wide one."""
 
     name_end: str  # added to the drawing's name, which is unique on the page
     css_class: str  # NARROW_LAYOUT or WIDE_LAYOUT, by which the CSS shows one layout
@@ -574,13 +597,15 @@ def write_figure(path: str, figure: Figure, caption: str) -> None:
     write_parts(path, [figure.svg()], caption, FIGURE_RULES, FIGURE_CLASSES, INCLUDE_COMMENT)
 
 
-def write_layout_figure(path: str, layouts: Sequence[Figure], caption: str) -> None:
+def write_layout_figure(path: str, layouts: Sequence[Figure], caption: str,
+                        rules: Sequence[Tuple[str, str]] = FIGURE_RULES) -> None:
     """Write an include with a drawing's narrow and wide layout and its caption.
 
     The include starts with a comment that names this script. write_layout_parts() puts the
-    figure into the block whose width decides which layout shows.
+    figure into the block whose width decides which layout shows. rules are the CSS rules of
+    the drawing, for a figure with rules of its own.
     """
-    write_layout_parts(path, [layout.svg() for layout in layouts], caption, FIGURE_RULES,
+    write_layout_parts(path, [layout.svg() for layout in layouts], caption, rules,
                        FIGURE_CLASSES, INCLUDE_COMMENT)
 
 
@@ -2083,12 +2108,16 @@ class Estimate(NamedTuple):
                 / math.sqrt(2 * math.pi * variance))
 
 
+# The firmware's angular_velocity_variance, in (rad/s)^2:
+# diffbot_firmware/lib/config/diffbot_base_config.h, line 75, at the commit that mkdocs.yml pins
+# as imu_noise_src_url
+FIRMWARE_ANGULAR_VELOCITY_VARIANCE = Fraction(4, 10000)
 # The example of the page's section: the wheel odometry's yaw rate plays the prediction, and
 # the IMU's is the measurement. The two yaw rates are example values. The two variances are
 # settings: the last value of the drive controller's twist_covariance_diagonal, and the
 # firmware's angular_velocity_variance
 CORRECTION_PREDICTION = Estimate(Fraction(50, 100), Fraction(3, 100))
-CORRECTION_MEASUREMENT = Estimate(Fraction(46, 100), Fraction(4, 10000))
+CORRECTION_MEASUREMENT = Estimate(Fraction(46, 100), FIRMWARE_ANGULAR_VELOCITY_VARIANCE)
 
 
 def kalman_gain(prediction: Estimate, measurement: Estimate) -> Fraction:
@@ -2108,15 +2137,6 @@ def fraction_text(fraction: Fraction) -> str:
     return f'{fraction.numerator}/{fraction.denominator}'
 
 
-class DrawingBox(NamedTuple):
-    """A rectangle in a drawing: its left and top edge, its width and its height, in px."""
-
-    x: float
-    y: float
-    width: float
-    height: float
-
-
 class CorrectionLayout(NamedTuple):
     """One of the two layouts of the figure of the correction."""
 
@@ -2125,7 +2145,7 @@ class CorrectionLayout(NamedTuple):
     width: int
     first_rate: float  # rad/s, at the axis' left end
     last_rate: float  # rad/s, at the axis' right end
-    inset: DrawingBox  # the enlarged part, in the corner over the prediction's low bell
+    inset: Box  # the enlarged part, in the corner over the prediction's low bell
     inset_title: Sequence[str]  # the lines of the inset's title
     legend_columns: int
 
@@ -2138,10 +2158,10 @@ class CorrectionLayout(NamedTuple):
 
 CORRECTION_LAYOUTS = (
     CorrectionLayout('imu-noise-ekf-correction', NARROW_LAYOUT, DRAWING_WIDTH, 0.2, 0.8,
-                     DrawingBox(170, 26, 126, 112), ('inset: the gap to', "the IMU's value"),
+                     Box(170, 26, 126, 112), ('inset: the gap to', "the IMU's value"),
                      legend_columns=1),
     CorrectionLayout('imu-noise-ekf-correction-wide', WIDE_LAYOUT, WIDE_WIDTH, 0.1, 0.9,
-                     DrawingBox(344, 26, 190, 98), ("inset: the gap to the IMU's value",),
+                     Box(344, 26, 190, 98), ("inset: the gap to the IMU's value",),
                      legend_columns=2),
 )
 
@@ -3331,14 +3351,798 @@ def write_flow() -> None:
                         flow_caption(TOOL_STEPS))
 
 
+# The figure from the report to the EKF. Its CSS rules stand in its own include only. The two
+# intervals differ by their fill and by the dashed edge of the setting's, the two kinds of arrows
+# by a solid and a dashed line
+REPORT_TO_EKF_RULES = (
+    ('.lv-noise .lv-fig .measured-interval', 'fill:var(--lv-imu);stroke:var(--lv-imu);'
+                                             'stroke-width:1'),
+    ('.lv-noise .lv-fig .setting-interval', f'fill:{FG_LIGHT};fill-opacity:.85;stroke:{FG};'
+                                            'stroke-width:.8;stroke-dasharray:3 2'),
+    ('.lv-noise .lv-fig .zero-guide', f'fill:none;stroke:{FG_LIGHT};stroke-width:1'),
+    ('.lv-noise .lv-fig .compared-line', f'fill:none;stroke:{FG};stroke-width:1.4;'
+                                         'stroke-dasharray:4 3'),
+    ('.lv-noise .lv-fig .compared-head', f'fill:{FG};stroke:none'),
+    ('.lv-noise .lv-fig .cell-index', f'font-size:9.5px;fill:{FG_LIGHT}'),
+    ('.lv-noise .lv-fig .cell-index.strong', f'fill:{FG}'),
+)
+
+
+class ReportRow(NamedTuple):
+    """One axis of the report's table of the angular velocity, with the run it comes from."""
+
+    robot: str
+    board: str
+    axis: str
+    mean: float  # rad/s, the estimate of the bias
+    standard_deviation: float  # rad/s
+    variance: float  # (rad/s)^2
+
+
+# Remo's row z at rest with its Teensy 4.0: one record with the run, the board and the units
+REMO_YAW_RATE_FILE = 'scripts/figures/data/imu-noise-remo-yaw-rate-at-rest.json'
+REPORT_VARIANCE_DECIMALS = 3  # before the power of ten, as the report prints a variance
+FIRMWARE_STANDARD_DEVIATION = math.sqrt(FIRMWARE_ANGULAR_VELOCITY_VARIANCE)  # rad/s
+# diffbot_firmware/lib/imu/imu_publisher.h, lines 220-224 at the same commit, writes the setting
+# to the diagonal of the message's angular_velocity_covariance, a matrix stored row by row
+COVARIANCE_SIZE = len(ANGULAR_VELOCITY_VARIABLES)
+COVARIANCE_FIELD = 'angular_velocity_covariance'
+VARIANCE_INDICES = tuple(range(0, COVARIANCE_SIZE ** 2, COVARIANCE_SIZE + 1))
+# The EKF fuses the yaw rate only, so of the nine elements it reads this one
+YAW_RATE_VARIANCE_INDEX, = ANGULAR_VELOCITY_FUSED_VARIANCES
+REPORT_TO_EKF_NAME = 'Yaw-rate spread and the variance used by the EKF'
+
+VALUE_CARD_ROW_HEIGHT = 16
+VALUE_CARD_ROWS = 3  # below a card's title, in the report's card and in the setting's
+VALUE_CARD_HEIGHT = 30 + VALUE_CARD_ROWS * VALUE_CARD_ROW_HEIGHT
+ARROW_LENGTH = 28  # of an arrow with one line of text beside it
+TWO_LINE_ARROW_LENGTH = 40
+ARROW_LABEL_LINE_HEIGHT = 13
+# The comparison panel, from its top: a note, one row for each interval with its label above it,
+# the axis with its ticks and their labels, and the name of the scale
+INTERVAL_THICKNESS = 4
+INTERVAL_ROW_HEIGHT = 28
+PANEL_FIRST_LABEL_BASELINE = 36
+INTERVAL_BELOW_LABEL = 6  # from a label's baseline to the top of its interval
+ZERO_GUIDE_REACH = 3  # of the zero guide above an interval, and below one that isn't the last
+# From the comparison panel's left and right edge to the ends of the setting's interval, for the
+# labels of the axis's outer ticks
+PANEL_AXIS_MARGIN = 24
+AXIS_TICK_LABEL_BELOW = 15
+AXIS_NAME_BELOW = 30
+PANEL_BOTTOM_PADDING = 10  # below the baseline of the axis's name
+AXIS_NAME = 'deviation in yaw rate (rad/s)'
+COVARIANCE_CELL_WIDTH = 62
+COVARIANCE_CELL_HEIGHT = 36
+COVARIANCE_HEADER_HEIGHT = 52  # the field's name, a note and the column symbols above the cells
+COVARIANCE_ROW_SYMBOL_WIDTH = 24  # left of the cells
+COVARIANCE_WIDTH = COVARIANCE_SIZE * COVARIANCE_CELL_WIDTH
+COVARIANCE_HEIGHT = COVARIANCE_HEADER_HEIGHT + COVARIANCE_SIZE * COVARIANCE_CELL_HEIGHT
+FILTER_BOX_HEIGHT = 44
+SUPERSCRIPT_DIGITS = str.maketrans('-0123456789', '⁻⁰¹²³⁴⁵⁶⁷⁸⁹')
+
+
+class SpreadInterval(NamedTuple):
+    """An interval of the comparison: one standard deviation to both sides of zero."""
+
+    name: str  # the start of the label above the interval
+    symbol: str  # the standard deviation's symbol, in italics after the name
+    standard_deviation: float  # rad/s
+    css_class: str
+
+
+class ArrowKind(Enum):
+    """What an arrow of the figure from the report to the EKF means, as its line's style."""
+
+    MESSAGE_VALUE = 'flow'  # solid: a value in the message, which code writes or reads
+    COMPARED = 'compared'  # dashed: a value that a person compares by hand
+
+
+# What the caption says about each kind of arrow
+ARROW_MEANINGS = {
+    ArrowKind.COMPARED: 'A dashed arrow is a comparison by hand.',
+    ArrowKind.MESSAGE_VALUE: 'A solid arrow is a value in the message, which the firmware '
+                             'writes and the EKF reads.',
+}
+
+
+class Connection(NamedTuple):
+    """A straight line from the edge of one box to the facing edge of another."""
+
+    start: DrawingPoint
+    end: DrawingPoint
+
+
+class CardRow(NamedTuple):
+    """A row of a card of values: what the value is, and the value at the card's right edge."""
+
+    label: str
+    value: str = ''
+    label_class: str = ''
+    symbol: Tuple[Span, ...] = ()  # the value's symbol, after the label
+
+
+class ReportToEkfLayout(NamedTuple):
+    """One of the two layouts of the figure from the report to the EKF: where its parts stand."""
+
+    name: str  # the drawing's name, unique on the page
+    css_class: str  # NARROW_LAYOUT or WIDE_LAYOUT, by which the CSS shows one layout
+    width: int
+    report_card: Box
+    comparison_panel: Box
+    setting_card: Box
+    covariance: Box  # the field's name, the symbols of the columns and the nine cells
+    filter_box: Box
+
+    @property
+    def height(self) -> int:
+        """Return the drawing's height: a margin below its lowest part."""
+        return int(max(self.covariance.bottom, self.filter_box.bottom)) + 4
+
+
+def remo_yaw_rate_at_rest() -> ReportRow:
+    """Return Remo's measured row z at rest, read from the record in the data folder."""
+    with open(REMO_YAW_RATE_FILE, encoding='utf-8') as record_file:
+        record = json.load(record_file)
+    return ReportRow(robot=record['robot'], board=record['board'], axis=record['axis'],
+                     mean=record['mean_rad_per_s'],
+                     standard_deviation=record['standard_deviation_rad_per_s'],
+                     variance=record['variance_rad2_per_s2'])
+
+
+def spread_intervals(measured: ReportRow) -> Sequence[SpreadInterval]:
+    """Return the two intervals of the comparison, the measured one first."""
+    return (SpreadInterval('Measured at rest', 's', measured.standard_deviation,
+                           'measured-interval'),
+            SpreadInterval('Firmware setting', 'σ', FIRMWARE_STANDARD_DEVIATION,
+                           'setting-interval'))
+
+
+def width_ratio(measured: ReportRow) -> float:
+    """Return how many times as wide the setting's interval is as the measured one."""
+    return FIRMWARE_STANDARD_DEVIATION / measured.standard_deviation
+
+
+def comparison_panel_height(interval_count: int) -> float:
+    """Return the height of a comparison panel with this number of intervals."""
+    return (PANEL_FIRST_LABEL_BASELINE + interval_count * INTERVAL_ROW_HEIGHT
+            + AXIS_NAME_BELOW + PANEL_BOTTOM_PADDING)
+
+
+def covariance_cell(covariance: Box, element: int) -> Box:
+    """Return the cell of an element of the covariance's array, which holds it row by row."""
+    row, column = divmod(element, COVARIANCE_SIZE)
+    return Box(covariance.x + column * COVARIANCE_CELL_WIDTH,
+               covariance.y + COVARIANCE_HEADER_HEIGHT + row * COVARIANCE_CELL_HEIGHT,
+               COVARIANCE_CELL_WIDTH, COVARIANCE_CELL_HEIGHT)
+
+
+def narrow_report_to_ekf_layout(panel_height: float) -> ReportToEkfLayout:
+    """Return the narrow layout: the parts from top to bottom, the setting below the panel."""
+    left, width = 4, DRAWING_WIDTH - 8
+    report_card = Box(left, 4, width, VALUE_CARD_HEIGHT)
+    comparison_panel = Box(left, report_card.bottom + ARROW_LENGTH, width, panel_height)
+    setting_card = Box(left, comparison_panel.bottom + ARROW_LENGTH, width, VALUE_CARD_HEIGHT)
+    covariance = Box((DRAWING_WIDTH - COVARIANCE_WIDTH) / 2,
+                     setting_card.bottom + TWO_LINE_ARROW_LENGTH, COVARIANCE_WIDTH,
+                     COVARIANCE_HEIGHT)
+    filter_box = Box(left, covariance.bottom + ARROW_LENGTH, width, FILTER_BOX_HEIGHT)
+    return ReportToEkfLayout('imu-noise-report-to-ekf', NARROW_LAYOUT, DRAWING_WIDTH,
+                             report_card, comparison_panel, setting_card, covariance, filter_box)
+
+
+def wide_report_to_ekf_layout(panel_height: float) -> ReportToEkfLayout:
+    """Return the wide layout: the two cards left of the panel, the EKF right of the covariance."""
+    left, card_width, right = 4, 196, WIDE_WIDTH - 4
+    report_card = Box(left, 4, card_width, VALUE_CARD_HEIGHT)
+    setting_card = Box(left, report_card.bottom + 18, card_width, VALUE_CARD_HEIGHT)
+    panel_left = report_card.right + 44
+    # Beside the two cards, in the middle of their height
+    comparison_panel = Box(panel_left, (report_card.y + setting_card.bottom - panel_height) / 2,
+                           right - panel_left, panel_height)
+    covariance = Box(left + COVARIANCE_ROW_SYMBOL_WIDTH,
+                     setting_card.bottom + TWO_LINE_ARROW_LENGTH, COVARIANCE_WIDTH,
+                     COVARIANCE_HEIGHT)
+    filter_width = 176
+    # Beside the cell that the EKF reads
+    filter_box = Box(right - filter_width,
+                     covariance_cell(covariance, YAW_RATE_VARIANCE_INDEX).middle_y
+                     - FILTER_BOX_HEIGHT / 2, filter_width, FILTER_BOX_HEIGHT)
+    return ReportToEkfLayout('imu-noise-report-to-ekf-wide', WIDE_LAYOUT, WIDE_WIDTH,
+                             report_card, comparison_panel, setting_card, covariance, filter_box)
+
+
+def power_of_ten_text(value: float, mantissa_decimals: int) -> str:
+    """Return a positive value as a number times a power of ten, such as "4 · 10⁻⁴"."""
+    exponent = math.floor(math.log10(value))
+    mantissa = value / 10 ** exponent
+    return f'{mantissa:.{mantissa_decimals}f} · 10{str(exponent).translate(SUPERSCRIPT_DIGITS)}'
+
+
+def variance_text(variance: float, mantissa_decimals: int) -> str:
+    """Return a variance of an angular velocity with its unit, such as "4 · 10⁻⁴ (rad/s)²"."""
+    return f'{power_of_ten_text(variance, mantissa_decimals)} (rad/s)²'
+
+
+def spread_text(standard_deviation: float) -> str:
+    """Return an interval's reach to both sides of zero, such as "±0.02 rad/s"."""
+    return f'±{standard_deviation:g} rad/s'
+
+
+def report_rows(measured: ReportRow) -> Sequence[CardRow]:
+    """Return three statistics of the measured row, as the report prints them."""
+    return (CardRow('mean', f'{signed_yaw_rate(measured.mean)} rad/s'),
+            CardRow('std dev', f'{measured.standard_deviation:g} rad/s'),
+            CardRow('variance', variance_text(measured.variance, REPORT_VARIANCE_DECIMALS)))
+
+
+def setting_rows() -> Sequence[CardRow]:
+    """Return the setting's name, its variance, and the standard deviation whose square it is."""
+    return (CardRow('angular_velocity_variance', label_class='mono'),
+            CardRow('variance', variance_text(float(FIRMWARE_ANGULAR_VELOCITY_VARIANCE), 0),
+                    symbol=(Span('σ', 'variable'), Span('²'))),
+            CardRow('', f'= ({FIRMWARE_STANDARD_DEVIATION:g} rad/s)²'))
+
+
+def value_card(figure: Figure, card: Box, title: str, rows: Sequence[CardRow]) -> None:
+    """Add a card with a bold title and its rows, each a label and its value at the right."""
+    figure.rect(card.x, card.y, card.width, card.height, 'item', corner_radius=5)
+    figure.text(card.x + 8, card.y + 18, title, 'strong')
+    for index, row in enumerate(rows):
+        baseline = card.y + 36 + index * VALUE_CARD_ROW_HEIGHT
+        if row.symbol:
+            figure.rich_text(card.x + 8, baseline,
+                             (Span(f'{row.label} ', row.label_class),) + row.symbol)
+        elif row.label:
+            figure.text(card.x + 8, baseline, row.label, row.label_class)
+        if row.value:
+            figure.text(card.right - 8, baseline, row.value, '', 'end')
+
+
+def svg_units_per_rad_s(panel: Box, widest_standard_deviation: float) -> float:
+    """Return the scale of a comparison panel: its widest interval fills the panel's width."""
+    return (panel.width / 2 - PANEL_AXIS_MARGIN) / widest_standard_deviation
+
+
+def interval_bottom(label_baseline: float) -> float:
+    """Return the lower edge of the interval whose label has this baseline."""
+    return label_baseline + INTERVAL_BELOW_LABEL + INTERVAL_THICKNESS
+
+
+def interval_row(figure: Figure, zero_x: float, label_baseline: float, scale: float,
+                 interval: SpreadInterval, guide_bottom: float) -> None:
+    """Add an interval around zero_x, to scale, with its name and its reach above it.
+
+    The zero guide crosses the interval, from a little above it down to guide_bottom.
+    """
+    reach = interval.standard_deviation * scale
+    top = label_baseline + INTERVAL_BELOW_LABEL
+    figure.rich_text(zero_x, label_baseline,
+                     (Span(f'{interval.name} ('), Span(interval.symbol, 'variable'), Span(') '),
+                      Span(spread_text(interval.standard_deviation), 'strong')), 'middle')
+    figure.path(f'M{zero_x:.1f},{top - ZERO_GUIDE_REACH:.1f} V{guide_bottom:.1f}',
+                'zero-guide')
+    figure.rect(zero_x - reach, top, 2 * reach, INTERVAL_THICKNESS, interval.css_class)
+
+
+def deviation_axis(figure: Figure, zero_x: float, axis_y: float, scale: float,
+                   outer_tick: float) -> None:
+    """Add the axis of the comparison: ticks at zero and at plus and minus outer_tick, in rad/s.
+
+    The axis's name stands below the labels of the ticks.
+    """
+    reach = outer_tick * scale
+    figure.path(f'M{zero_x - reach - 10:.1f},{axis_y:.1f} H{zero_x + reach + 10:.1f}', 'axis')
+    for yaw_rate in (-outer_tick, 0, outer_tick):
+        tick_x = zero_x + yaw_rate * scale
+        figure.path(f'M{tick_x:.1f},{axis_y - 4:.1f} v8', 'tick')
+        figure.text(tick_x, axis_y + AXIS_TICK_LABEL_BELOW,
+                    '0' if yaw_rate == 0 else signed_value(yaw_rate), 'note', 'middle')
+    figure.text(zero_x, axis_y + AXIS_NAME_BELOW, AXIS_NAME, 'note', 'middle')
+
+
+def comparison_panel(figure: Figure, panel: Box, intervals: Sequence[SpreadInterval],
+                     ratio: float) -> None:
+    """Add the framed comparison: the intervals to scale, one in each row, above one axis.
+
+    The intervals have the same thickness and share zero, in the panel's middle. The zero
+    guide crosses each interval and runs from the last one down to the axis, clear of the
+    labels. The note at the panel's top says how many times as wide the widest interval is as
+    the narrowest.
+    """
+    widest = max(interval.standard_deviation for interval in intervals)
+    scale = svg_units_per_rad_s(panel, widest)
+    figure.rect(panel.x, panel.y, panel.width, panel.height, 'item', corner_radius=5)
+    figure.text(panel.middle_x, panel.y + 16,
+                f'drawn to scale: about {ratio:.0f} times as wide', 'note', 'middle')
+    axis_y = panel.y + PANEL_FIRST_LABEL_BASELINE + len(intervals) * INTERVAL_ROW_HEIGHT
+    for row, interval in enumerate(intervals):
+        label_baseline = panel.y + PANEL_FIRST_LABEL_BASELINE + row * INTERVAL_ROW_HEIGHT
+        is_last = row == len(intervals) - 1
+        interval_row(figure, panel.middle_x, label_baseline, scale, interval,
+                     axis_y if is_last else interval_bottom(label_baseline) + ZERO_GUIDE_REACH)
+    deviation_axis(figure, panel.middle_x, axis_y, scale, widest)
+
+
+def covariance_grid(figure: Figure, covariance: Box) -> None:
+    """Add the message's covariance: each cell with its index in the array and its value.
+
+    The diagonal holds the firmware's setting, the other cells hold zero. The cell that the EKF
+    reads has a thick edge and a check mark before its index, as on the Localization page.
+    """
+    figure.text(covariance.middle_x, covariance.y + 11, COVARIANCE_FIELD, 'mono', 'middle')
+    figure.text(covariance.middle_x, covariance.y + 26,
+                f'{COVARIANCE_SIZE} × {COVARIANCE_SIZE}, in (rad/s)², index in the corner',
+                'note', 'middle')
+    for position, (letter, index) in enumerate(ANGULAR_VELOCITY_VARIABLES):
+        column_cell = covariance_cell(covariance, position)
+        row_cell = covariance_cell(covariance, position * COVARIANCE_SIZE)
+        symbol(figure, column_cell.middle_x - 2, column_cell.y - 7, letter, index, True)
+        symbol(figure, row_cell.x - COVARIANCE_ROW_SYMBOL_WIDTH / 2, row_cell.middle_y + 4,
+               letter, index, True)
+    for element in range(COVARIANCE_SIZE ** 2):
+        cell = covariance_cell(covariance, element)
+        is_read = element == YAW_RATE_VARIANCE_INDEX
+        figure.rect(cell.x, cell.y, cell.width, cell.height, 'cell-fused' if is_read else 'cell')
+        figure.text(cell.x + 5, cell.y + 12, f'✓{element}' if is_read else str(element),
+                    'cell-index strong' if is_read else 'cell-index')
+        if element in VARIANCE_INDICES:
+            figure.text(cell.middle_x, cell.y + 28,
+                        power_of_ten_text(float(FIRMWARE_ANGULAR_VELOCITY_VARIANCE), 0),
+                        'strong' if is_read else '', 'middle')
+        else:
+            figure.text(cell.middle_x, cell.y + 28, '0', 'note', 'middle')
+
+
+def connection(start: Box, end: Box) -> Connection:
+    """Return the straight line from a box to the facing edge of another box.
+
+    The two boxes don't overlap, and they share a range of x positions or a range of y
+    positions. The line is vertical, in the middle of the x positions that both boxes cover.
+    Where they cover none, the line is horizontal, in the middle of the y positions that both
+    cover.
+    """
+    shared_left, shared_right = max(start.x, end.x), min(start.right, end.right)
+    if shared_left < shared_right:
+        x = (shared_left + shared_right) / 2
+        if start.y < end.y:
+            return Connection(DrawingPoint(x, start.bottom), DrawingPoint(x, end.y))
+        return Connection(DrawingPoint(x, start.y), DrawingPoint(x, end.bottom))
+    y = (max(start.y, end.y) + min(start.bottom, end.bottom)) / 2
+    if start.x < end.x:
+        return Connection(DrawingPoint(start.right, y), DrawingPoint(end.x, y))
+    return Connection(DrawingPoint(start.x, y), DrawingPoint(end.right, y))
+
+
+def labelled_arrow(figure: Figure, start: Box, end: Box, kind: ArrowKind,
+                   label_lines: Sequence[str]) -> None:
+    """Add an arrow from a box to another box, with the lines of its label.
+
+    The label stands beside a vertical arrow, on the side of the drawing's middle, and above a
+    horizontal arrow.
+    """
+    line = connection(start, end)
+    figure.arrow(line.start.x, line.start.y, line.end.x, line.end.y, kind.value)
+    last_line_offset = (len(label_lines) - 1) * ARROW_LABEL_LINE_HEIGHT
+    if line.start.x == line.end.x:
+        beside_left = line.start.x > figure.width / 2
+        x = line.start.x + (-7 if beside_left else 7)
+        anchor = 'end' if beside_left else 'start'
+        first_baseline = (line.start.y + line.end.y) / 2 + 4 - last_line_offset / 2
+    else:
+        x, anchor = (line.start.x + line.end.x) / 2, 'middle'
+        first_baseline = line.start.y - 6 - last_line_offset
+    for index, text in enumerate(label_lines):
+        figure.text(x, first_baseline + index * ARROW_LABEL_LINE_HEIGHT, text, 'note', anchor)
+
+
+def report_to_ekf_figure(layout: ReportToEkfLayout, measured: ReportRow) -> Figure:
+    """Return a layout of the drawing from the measured row of the report to the EKF."""
+    figure = Figure(layout.name, REPORT_TO_EKF_NAME, layout.height, layout.width,
+                    layout.css_class)
+    value_card(figure, layout.report_card,
+               f"The report's row {measured.axis}, {measured.robot} at rest",
+               report_rows(measured))
+    value_card(figure, layout.setting_card, "The firmware's setting", setting_rows())
+    comparison_panel(figure, layout.comparison_panel, spread_intervals(measured),
+                     width_ratio(measured))
+    covariance_grid(figure, layout.covariance)
+    figure.box(layout.filter_box.x, layout.filter_box.y, layout.filter_box.width,
+               layout.filter_box.height,
+               (('EKF', 'strong'), ("fuses only the IMU's yaw rate", 'note')))
+    for card in (layout.report_card, layout.setting_card):
+        labelled_arrow(figure, card, layout.comparison_panel, ArrowKind.COMPARED, ['std dev'])
+    labelled_arrow(figure, layout.setting_card, layout.covariance, ArrowKind.MESSAGE_VALUE,
+                   ['into every message,',
+                    f'at indices {listed([str(index) for index in VARIANCE_INDICES])}'])
+    labelled_arrow(figure, covariance_cell(layout.covariance, YAW_RATE_VARIANCE_INDEX),
+                   layout.filter_box, ArrowKind.MESSAGE_VALUE, ['yaw-rate variance'])
+    return figure
+
+
+def report_to_ekf_caption(measured: ReportRow) -> str:
+    """Return the caption: what an interval is, the ratio of the widths, the arrows' meanings."""
+    return ('Each interval reaches one standard deviation to both sides of zero. Both are drawn '
+            "to scale: the firmware setting's is about "
+            f'{width_ratio(measured):.0f} times as wide as the measured one. '
+            f'{ARROW_MEANINGS[ArrowKind.COMPARED]} {ARROW_MEANINGS[ArrowKind.MESSAGE_VALUE]} '
+            f"The measured values are {measured.robot}'s at rest, with its {measured.board}.")
+
+
+def write_report_to_ekf() -> None:
+    """Write the figure from the report to the EKF in its two layouts."""
+    measured = remo_yaw_rate_at_rest()
+    panel_height = comparison_panel_height(len(spread_intervals(measured)))
+    layouts = (narrow_report_to_ekf_layout(panel_height), wide_report_to_ekf_layout(panel_height))
+    write_layout_figure(
+        'includes/imu-noise-report-to-ekf.html',
+        [report_to_ekf_figure(layout, measured) for layout in layouts],
+        report_to_ekf_caption(measured), FIGURE_RULES + REPORT_TO_EKF_RULES)
+
+
+# BNO055 datasheet, revision 1.8, table 0-2. The offset is specified with correction off.
+TYPICAL_OFFSET = math.radians(1)  # magnitude in rad/s
+TYPICAL_RMS_NOISE = math.radians(0.1)  # rad/s at the specified bandwidth
+NOISE_BANDWIDTH = 47  # Hz
+GYROSCOPE_NOISE_DENSITY = math.radians(0.014)  # rad/s per √Hz
+# Table 3-7 gives the gyroscope bandwidth in fusion modes, including IMU mode.
+IMU_BANDWIDTH = 32  # Hz
+STRIP_LABEL_SPACE = 26  # extra height above the first band for the 1 Hz label
+BANDWIDTH_RULES = (
+    ('.lv-noise .lv-fig .band-limit', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.lv-noise .lv-fig .strip-outline', f'fill:none;stroke:{FG};stroke-width:1.8'),
+    ('.lv-noise .lv-fig .noise-strip', 'fill:var(--lv-imu);fill-opacity:.22;'
+                                       'stroke:var(--lv-imu);stroke-width:.8'),
+)
+
+
+def noise_variance(bandwidth_hz: int) -> float:
+    """Return the variance in (rad/s)² for flat noise density up to the given frequency."""
+    return GYROSCOPE_NOISE_DENSITY ** 2 * bandwidth_hz
+
+
+def mark_noise_strip(figure: Figure, strip: Box) -> None:
+    """Outline one strip and connect its width and variance to its top edge."""
+    variance_per_hz = math.degrees(GYROSCOPE_NOISE_DENSITY) ** 2
+    figure.rect(strip.x, strip.y, strip.width, strip.height, 'strip-outline')
+    figure.path(f'M{strip.middle_x:.1f},{strip.y - 12} V{strip.y}', 'strip-outline')
+    figure.text(strip.middle_x, strip.y - 17, f'1 Hz wide · adds {variance_per_hz:.6f} (°/s)²',
+                anchor='middle')
+
+
+def add_bandwidth_row(figure: Figure, band: Box, bandwidth_hz: int, name: str) -> None:
+    """Show the source of the bandwidth, the strips it passes and their total noise."""
+    title_y = band.y - 14
+    if bandwidth_hz == IMU_BANDWIDTH:
+        title_y -= STRIP_LABEL_SPACE
+    figure.text(band.x, title_y, f'{name} ({bandwidth_hz} Hz)', 'strong')
+    strip_width = band.width / bandwidth_hz
+    for index in range(bandwidth_hz):
+        figure.rect(band.x + index * strip_width, band.y, strip_width, band.height,
+                    'noise-strip')
+
+    boundary = band.x + IMU_BANDWIDTH * strip_width
+    label_y = band.bottom + 18
+    figure.text(band.x, label_y, '0 Hz', anchor='middle')
+    figure.text((band.x + boundary) / 2, label_y, 'Frequency →', anchor='middle')
+    figure.text(band.right, label_y, f'{bandwidth_hz} Hz', 'strong', 'middle')
+    if bandwidth_hz == IMU_BANDWIDTH:
+        strip_left = band.x + (bandwidth_hz // 2) * strip_width
+        mark_noise_strip(figure, Box(strip_left, band.y, strip_width, band.height))
+    else:
+        figure.path(f'M{boundary:.1f},{band.y - 3} V{band.bottom + 3}', 'band-limit')
+        figure.text(boundary, label_y, f'{IMU_BANDWIDTH} Hz', anchor='middle')
+
+    deviation = math.degrees(math.sqrt(noise_variance(bandwidth_hz)))
+    wide = figure.css_class == WIDE_LAYOUT
+    totals_left = figure.width - 214 if wide else band.x
+    top = band.y if wide else label_y + 22
+    figure.text(totals_left, top, f'Variance = {deviation ** 2:.6f} (°/s)²')
+    figure.text(totals_left, top + 21, f'Standard deviation ≈ {deviation:.4f} °/s', 'strong')
+
+
+def bandwidth_figure(layout: PlotLayout) -> Figure:
+    """Compare two bandwidths on one frequency scale, with totals below or beside each band."""
+    wide = layout.css_class == WIDE_LAYOUT
+    width = round(DRAWING_WIDTH * layout.stretch)
+    row_height = 88 if wide else 132
+    figure = Figure(f'imu-noise-bandwidth{layout.name_end}',
+                    'Gyroscope noise variance and standard deviation at two bandwidths',
+                    2 * row_height + STRIP_LABEL_SPACE, width, layout.css_class)
+    strip_width = 6 if wide else 5.5
+    top = 30 + STRIP_LABEL_SPACE
+    imu = Box(20, top, IMU_BANDWIDTH * strip_width, 24)
+    reference = Box(imu.x, top + row_height, NOISE_BANDWIDTH * strip_width, imu.height)
+    add_bandwidth_row(figure, imu, IMU_BANDWIDTH, "Estimate for Remo's IMU mode")
+    add_bandwidth_row(figure, reference, NOISE_BANDWIDTH, 'Estimate at datasheet bandwidth')
+    return figure
+
+
+def bandwidth_caption() -> str:
+    """Compare the growth in variance with the growth in standard deviation."""
+    ratio = NOISE_BANDWIDTH / IMU_BANDWIDTH
+    fraction = f'{NOISE_BANDWIDTH}/{IMU_BANDWIDTH}'
+    return (
+        'Each strip adds the same variance as the outlined strip. '
+        f'The lower row has {NOISE_BANDWIDTH - IMU_BANDWIDTH} more strips, '
+        f'so the variance grows by a factor of {fraction} ≈ {ratio:.2f}. '
+        'The standard deviation grows by the square root of that factor, '
+        f'√({fraction}) ≈ {math.sqrt(ratio):.2f}.')
+
+
+def write_bandwidth() -> None:
+    """Write the two layouts of the noise estimate for a flat density."""
+    write_layout_figure(
+        'includes/imu-noise-bandwidth.html',
+        [bandwidth_figure(layout) for layout in PLOT_LAYOUTS],
+        bandwidth_caption(), FIGURE_RULES + BANDWIDTH_RULES)
+
+
+MAGNITUDE_NAME_BELOW = 35  # room below the tick labels for the axis title
+MAGNITUDE_TICK_INTERVALS = 4  # between zero and the configured standard deviation
+
+
+class Magnitude(NamedTuple):
+    """One labelled dot on the shared scale in rad/s."""
+
+    label: str
+    value: float
+    approximate: bool
+
+
+def yaw_rate_magnitudes(measured: ReportRow) -> Sequence[Magnitude]:
+    """Return the five rows, estimating the noise for equal noise variance per hertz."""
+    estimated_noise = math.sqrt(noise_variance(IMU_BANDWIDTH))
+    return (
+        Magnitude(f'{measured.robot} at rest, measured s', measured.standard_deviation, False),
+        Magnitude(f'Estimated noise at {IMU_BANDWIDTH} Hz', estimated_noise, True),
+        Magnitude(f'Typical RMS noise at {NOISE_BANDWIDTH} Hz', TYPICAL_RMS_NOISE, True),
+        Magnitude('Typical uncorrected offset', TYPICAL_OFFSET, True),
+        Magnitude('Configured σ', FIRMWARE_STANDARD_DEVIATION, False),
+    )
+
+
+def add_magnitude_axis(figure: Figure, plot: Box) -> None:
+    """Draw the shared scale with the last tick at the configured standard deviation."""
+    figure.path(f'M{plot.x},{plot.bottom} H{plot.right + 10}', 'axis')
+    for index in range(MAGNITUDE_TICK_INTERVALS + 1):
+        share = index / MAGNITUDE_TICK_INTERVALS
+        tick_x = plot.x + share * plot.width
+        figure.path(f'M{tick_x:.1f},{plot.bottom - 4} v8', 'tick')
+        figure.text(tick_x, plot.bottom + AXIS_TICK_LABEL_BELOW,
+                    f'{share * FIRMWARE_STANDARD_DEVIATION:g}', 'note', 'middle')
+    figure.text(plot.middle_x, plot.bottom + MAGNITUDE_NAME_BELOW, 'Magnitude (rad/s)',
+                anchor='middle')
+
+
+def magnitudes_figure(layout: PlotLayout, rows: Sequence[Magnitude]) -> Figure:
+    """Place the labels above each row on a phone and beside the row in a wide column."""
+    wide = layout.css_class == WIDE_LAYOUT
+    width = round(DRAWING_WIDTH * layout.stretch)
+    row_height = 32 if wide else 42
+    left, right = (186, width - 84) if wide else (10, width - 20)
+    plot = Box(left, 18 if wide else 30, right - left, (len(rows) - 1) * row_height + 18)
+    figure = Figure(f'imu-noise-magnitudes{layout.name_end}',
+                    'Yaw-rate noise and uncorrected offset compared with σ',
+                    int(plot.bottom) + MAGNITUDE_NAME_BELOW + PANEL_BOTTOM_PADDING,
+                    width, layout.css_class)
+    for index, row in enumerate(rows):
+        dot_y = plot.y + index * row_height
+        label_y = dot_y + 4 if wide else dot_y - 12
+        value = f'≈ {row.value:.5f}' if row.approximate else f'{row.value:g}'
+        figure.text(6, label_y, row.label)
+        figure.text(width - 6, label_y, value, 'strong', 'end')
+        figure.path(f'M{plot.x},{dot_y} H{plot.right + 10}', 'level')
+        dot_x = plot.x + plot.width * row.value / FIRMWARE_STANDARD_DEVIATION
+        figure.circle(dot_x, dot_y, 5, 'imu-dot')
+    add_magnitude_axis(figure, plot)
+    return figure
+
+
+def write_magnitudes() -> None:
+    """Write the comparison of yaw-rate magnitudes in its two layouts."""
+    rows = yaw_rate_magnitudes(remo_yaw_rate_at_rest())
+    write_layout_figure(
+        'includes/imu-noise-magnitudes.html',
+        [magnitudes_figure(layout, rows) for layout in PLOT_LAYOUTS],
+        'The typical uncorrected offset is much closer to σ than any of the noise values.')
+
+
+# robot_localization ef5ad3c, src/filter_base.cpp:128 and src/ekf.cpp:383.
+# Prediction adds the default yaw-rate process noise times the elapsed time in seconds.
+YAW_RATE_PROCESS_NOISE = Fraction(2, 100)  # (rad/s)² per second
+VARIANCE_EXPONENT = -4
+VARIANCE_SCALE = Fraction(1, 10 ** -VARIANCE_EXPONENT)  # (rad/s)² per unit on the vertical axis
+VARIANCE_TICKS = range(0, 9, 2)
+VARIANCE_DOT_RADIUS = 5
+VARIANCE_LABEL_SPACING = 20  # leave room for both superscripts and subscripts
+
+
+class ReadingVariances(NamedTuple):
+    """The estimate's variances at two time stamps and the IMU input, in (rad/s)²."""
+
+    previous: Fraction
+    prediction: Fraction
+    corrected: Fraction
+    measurement: Fraction
+
+
+def next_reading_variances() -> ReadingVariances:
+    """Carry the worked correction forward one IMU period, keeping the fractions exact."""
+    previous = corrected_estimate(CORRECTION_PREDICTION, CORRECTION_MEASUREMENT)
+    prediction = Estimate(previous.value, previous.variance + YAW_RATE_PROCESS_NOISE / SAMPLE_RATE)
+    # Only the measurement variance enters the gain. No second yaw rate is needed.
+    gain = kalman_gain(prediction, CORRECTION_MEASUREMENT)
+    return ReadingVariances(previous.variance, prediction.variance,
+                            (1 - gain) * prediction.variance, CORRECTION_MEASUREMENT.variance)
+
+
+def variance_y(plot: Box, variance: Fraction) -> float:
+    """Return the height of a variance on the linear scale, with zero at the bottom."""
+    return plot.bottom - plot.height * float(variance / VARIANCE_SCALE / VARIANCE_TICKS[-1])
+
+
+def add_variance_axes(figure: Figure, plot: Box) -> None:
+    """Label the variance scale and mark the two time stamps under the estimates."""
+    axis_x = 24
+    scale = '10' + str(VARIANCE_EXPONENT).translate(SUPERSCRIPT_DIGITS)
+    figure.text(6, 16, f'Yaw-rate variance in {scale} (rad/s)²', 'strong')
+    figure.path(f'M{axis_x},{plot.y - 12} V{plot.bottom} H{figure.width - 8}', 'axis')
+    for tick in VARIANCE_TICKS:
+        tick_y = variance_y(plot, tick * VARIANCE_SCALE)
+        figure.path(f'M{axis_x - 4},{tick_y:.1f} h4', 'tick')
+        figure.text(axis_x - 8, tick_y + 4, str(tick), 'note', 'end')
+    for stamp_x, index in ((plot.x, 'k−1'), (plot.right, 'k')):
+        figure.path(f'M{stamp_x},{plot.bottom} v5', 'tick')
+        symbol(figure, stamp_x, plot.bottom + 20, 't', index, True)
+    figure.text(figure.width - 8, plot.bottom + 20, 'Time', anchor='end')
+
+
+def add_variance_mark(figure: Figure, point: BoardPoint, variance: Fraction,
+                      index: str, prediction: bool = False) -> None:
+    """Label a variance above the prediction or below a correction."""
+    figure.circle(point.x, point.y, VARIANCE_DOT_RADIUS, 'estimate-dot')
+    label_y = point.y - 15 - VARIANCE_LABEL_SPACING if prediction else point.y + 21
+    label = 'Prediction' if prediction else 'Correction'
+    figure.text(point.x, label_y, label, 'strong', 'middle')
+    value = float(variance / VARIANCE_SCALE)
+    superscript = '⁻' if prediction else ''
+    figure.rich_text(point.x, label_y + VARIANCE_LABEL_SPACING,
+                     (Span('P', 'variable'), Span(index, 'subscript index'),
+                      Span(f'{superscript} ≈ {value:.3f}')), 'middle')
+
+
+def add_measurement_input(figure: Figure, plot: Box, variance: Fraction) -> None:
+    """Show the IMU variance as an input beside the correction at the second time stamp."""
+    input_y = variance_y(plot, variance)
+    box = Box(plot.right + 24, input_y - 24, 76, 48)
+    figure.rect(box.x, box.y, box.width, box.height, 'item', corner_radius=5)
+    label_y = input_y - 6
+    figure.text(box.middle_x, label_y, 'IMU input', 'strong', 'middle')
+    figure.rich_text(box.middle_x, label_y + VARIANCE_LABEL_SPACING,
+                     (Span('R', 'variable'), Span('k', 'subscript index'),
+                      Span(f' = {float(variance / VARIANCE_SCALE):g}')), 'middle')
+    figure.arrow(box.x, input_y, plot.right + 2, input_y, 'imu')
+
+
+def next_reading_figure(layout: PlotLayout, variances: ReadingVariances) -> Figure:
+    """Connect the corrections through a prediction at the second time stamp."""
+    width = round(DRAWING_WIDTH * layout.stretch)
+    figure = Figure(f'imu-noise-next-reading{layout.name_end}',
+                    'Yaw-rate variance at two successive IMU readings',
+                    306, width, layout.css_class)
+    # The left and right edges are the two time stamps. Leave room for the IMU input.
+    plot = Box(78, 76, width - 78 - 108, 200)
+    add_variance_axes(figure, plot)
+    previous = BoardPoint(plot.x, variance_y(plot, variances.previous))
+    prediction = BoardPoint(plot.right, variance_y(plot, variances.prediction))
+    corrected = BoardPoint(plot.right, variance_y(plot, variances.corrected))
+    tip = point_beyond(previous, prediction, -VARIANCE_DOT_RADIUS)
+    figure.arrow(previous.x, previous.y, tip.x, tip.y, 'estimate')
+    figure.rich_text(plot.middle_x - 20, (previous.y + prediction.y) / 2 - 26,
+                     (Span('Δt', 'variable'), Span('k', 'subscript index'),
+                      Span(f' = {READ_PERIOD} ms')), 'middle')
+    figure.arrow(prediction.x, prediction.y, corrected.x, corrected.y - VARIANCE_DOT_RADIUS,
+                 'estimate')
+    add_variance_mark(figure, previous, variances.previous, 'k−1')
+    add_variance_mark(figure, prediction, variances.prediction, 'k', prediction=True)
+    add_variance_mark(figure, corrected, variances.corrected, 'k')
+    add_measurement_input(figure, plot, variances.measurement)
+    return figure
+
+
+def write_next_reading() -> None:
+    """Write the variance at two successive IMU readings in both layouts."""
+    variances = next_reading_variances()
+    write_layout_figure(
+        'includes/imu-noise-next-reading.html',
+        [next_reading_figure(layout, variances) for layout in PLOT_LAYOUTS],
+        'The sloping arrow shows the variance added during prediction. The vertical arrow '
+        'shows the correction at the same time stamp as the prediction.')
+
+
+EXAMPLE_NEXT_YAW_RATE = Fraction(49, 100)  # rad/s, the same IMU reading in both rows
+
+
+class WeightRow(NamedTuple):
+    """One choice of measurement variance and the precision of its displayed gain."""
+
+    label: str
+    symbol: str
+    variance: Fraction  # (rad/s)²
+    gain_decimals: int
+
+
+def add_weight_axis(figure: Figure, plot: Box, predicted_rate: Fraction) -> None:
+    """Mark the common prediction and reading above one linear yaw-rate axis."""
+    for guide_x, label in ((plot.x, 'Prediction'), (plot.right, 'Example reading')):
+        figure.text(guide_x, plot.y - 8, label, 'strong', 'middle')
+        figure.path(f'M{guide_x},{plot.y} L{guide_x},{plot.bottom}', 'reference')
+    figure.path(f'M{plot.x},{plot.bottom} H{plot.right}', 'axis')
+    for rate in (predicted_rate, Fraction(47, 100), Fraction(48, 100), EXAMPLE_NEXT_YAW_RATE):
+        share = (rate - predicted_rate) / (EXAMPLE_NEXT_YAW_RATE - predicted_rate)
+        tick_x = plot.x + float(share) * plot.width
+        figure.path(f'M{tick_x:.1f},{plot.bottom} v5', 'tick')
+        figure.text(tick_x, plot.bottom + AXIS_TICK_LABEL_BELOW, f'{float(rate):.4g}',
+                    'note', 'middle')
+    figure.text(plot.middle_x, plot.bottom + 35, 'Yaw rate (rad/s)', anchor='middle')
+
+
+def add_weight_row(figure: Figure, plot: Box, arrow_y: float, prediction: Estimate,
+                   row: WeightRow) -> None:
+    """End the arrow at the gain's share of the gap from the prediction to the reading."""
+    gain = kalman_gain(prediction, Estimate(EXAMPLE_NEXT_YAW_RATE, row.variance))
+    label_y = arrow_y - 14
+    figure.rich_text(plot.x + 12, label_y,
+                     (Span(row.label + ' '), Span(row.symbol, 'variable'), Span('²')))
+    figure.rich_text(plot.right - 12, label_y,
+                     (Span('K', 'variable'), Span('k', 'subscript index'),
+                      Span(f' ≈ {float(gain):.{row.gain_decimals}f}')), 'end')
+    figure.path(f'M{plot.x},{arrow_y} H{plot.right}', 'level')
+    figure.arrow(plot.x, arrow_y, plot.x + float(gain) * plot.width, arrow_y, 'estimate')
+
+
+def ekf_weight_figure(layout: PlotLayout, measured: ReportRow) -> Figure:
+    """Compare two corrections of the same prediction at the next IMU time stamp."""
+    previous = corrected_estimate(CORRECTION_PREDICTION, CORRECTION_MEASUREMENT)
+    prediction = Estimate(previous.value, next_reading_variances().prediction)
+    rows = (WeightRow('Configured', 'σ', FIRMWARE_ANGULAR_VELOCITY_VARIANCE, 2),
+            WeightRow(f"{measured.robot}'s", 's', Fraction(str(measured.variance)), 3))
+    width = round(DRAWING_WIDTH * layout.stretch)
+    # Leave room for the two labels centered on the guides.
+    left, right = 42, width - 56
+    plot = Box(left, 24, right - left, 96)
+    figure = Figure(f'imu-noise-ekf-weight{layout.name_end}',
+                    'How two variances change the weight of one yaw-rate reading',
+                    int(plot.bottom) + 44, width, layout.css_class)
+    add_weight_axis(figure, plot, prediction.value)
+    for index, row in enumerate(rows):
+        add_weight_row(figure, plot, plot.y + 34 + index * 42, prediction, row)
+    return figure
+
+
+def write_ekf_weight() -> None:
+    """Write the two corrections on a shared scale in both layouts."""
+    measured = remo_yaw_rate_at_rest()
+    write_layout_figure(
+        'includes/imu-noise-ekf-weight.html',
+        [ekf_weight_figure(layout, measured) for layout in PLOT_LAYOUTS],
+        'Each arrow ends at the corrected estimate. The estimate moves about two thirds '
+        'of the way to the reading with the configured variance and would move almost '
+        f"all the way with {measured.robot}'s sample variance.")
+
+
 if __name__ == '__main__':
     write_turn()
     write_bells()
     write_trace()
     write_three_readings()
     write_squares()
+    write_bandwidth()
     write_histogram()
     write_ekf_correction()
+    write_next_reading()
+    write_ekf_weight()
     write_variance_test()
     write_intervals()
     write_stamps_back()
@@ -3347,3 +4151,5 @@ if __name__ == '__main__':
     write_measured()
     write_gravity()
     write_flow()
+    write_report_to_ekf()
+    write_magnitudes()

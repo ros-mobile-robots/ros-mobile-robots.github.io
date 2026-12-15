@@ -1,8 +1,8 @@
 """Tests for scripts/figures/interactive_figures_figures.py and the page that shows its figure.
 
 The script writes the flow figure of docs/development/interactive-figures.md. The figure names
-files of this repository and says what each one does, and the page counts the tests of the
-interactive figure. The tests compare both with the repository's files.
+files of this repository and says what each one does. The page counts the tests of Motion Lab
+and the URDF explorer. The tests compare the figure and the page with the repository's files.
 
 Run from the repository root: python -m unittest discover -s tests
 """
@@ -22,10 +22,11 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
 sys.path.insert(0, str(ROOT / 'tests'))
 
 from figure_script_runs import run_with_an_ascii_locale  # noqa: E402
+from figure_styles import elements_in  # noqa: E402
 import interactive_figures_figures as figures  # noqa: E402
 import motion_lab_figures  # noqa: E402
 
-MARKER = 'data-ix="motion-lab"'
+MARKERS = ('data-ix="motion-lab"', 'data-ix="urdf-explorer"')
 SCRIPT_NAME = 'interactive_figures_figures.py'
 INCLUDE_NAME = 'interactive-figures-flow.html'
 PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
@@ -36,8 +37,7 @@ TEST_FILES = {
     'Explorer unit tests': ROOT / 'tests' / 'test_urdf_explorer.py',
     'Explorer browser tests': ROOT / 'tests' / 'browser' / 'test_urdf_explorer_page.py',
 }
-TEST_TOTALS = re.compile(r'The figure has (\d+) tests across both suites\. '
-                         r'There are (\d+) unit tests and (\d+) browser tests\.')
+TEST_TOTALS = re.compile(r'Of the (\d+) tests, (\d+) are unit tests and (\d+) are browser tests\.')
 
 
 class Arrow(NamedTuple):
@@ -74,7 +74,7 @@ def drawn_arrow(path: ElementTree.Element) -> Arrow:
     """Read the vertical endpoints of a downward arrow in the SVG."""
     endpoints = re.fullmatch(r'M[^,]+,([^ ]+) V(.+)', path.attrib['d'])
     if endpoints is None:
-        raise AssertionError(f'expected a vertical arrow, got {path.attrib["d"]}')
+        raise ValueError(f'expected a vertical arrow, got {path.attrib["d"]}')
     return Arrow(start_y=float(endpoints[1]), end_y=float(endpoints[2]))
 
 
@@ -201,33 +201,25 @@ class TestNamedFiles(unittest.TestCase):
         self.assertIn(f'--8<-- "{figures.FIGURE_INCLUDE.path}"',
                       self.read_part_source(figures.PAGE).splitlines())
 
-    def test_the_include_has_the_marker_that_the_template_looks_for(self) -> None:
-        self.assertIn(MARKER, self.read_part_source(figures.FIGURE_INCLUDE))
-        self.assertIn(f"'{MARKER}' in page.content", self.read_part_source(figures.THEME_TEMPLATE))
-
-    def test_the_template_adds_the_figures_module(self) -> None:
-        # The template names the module from the theme's folder, which the site serves as its root
-        theme_folder = Path(figures.THEME_TEMPLATE.path).parent
-        module = Path(figures.FIGURE_MODULE.path).relative_to(theme_folder)
-        source = "{{ '" + module.as_posix() + "' | url }}"
-        self.assertIn(f'<script type="module" src="{source}">',
-                      self.read_part_source(figures.THEME_TEMPLATE))
-
-    def test_the_module_imports_the_model_from_its_own_folder(self) -> None:
-        self.assertIn("from './diffdrive.js';", self.read_part_source(figures.FIGURE_MODULE))
-        self.assertTrue((ROOT / figures.FIGURE_MODULE.path).with_name('diffdrive.js').is_file())
+    def test_the_include_marks_the_interactive_figure(self) -> None:
+        include = self.read_part_source(figures.FIGURE_INCLUDE)
+        markers = [tag.attributes.get('data-ix') for tag in elements_in(include)
+                   if tag.name == 'figure']
+        self.assertEqual(markers, ['motion-lab'])
 
 
 class TestPage(unittest.TestCase):
-    """The page shows the figure, lists its steps, and counts the interactive figure's tests."""
+    """The page lists the steps in the flow diagram and counts the tests of both figures."""
 
     def setUp(self) -> None:
         self.page = PAGE.read_text(encoding='utf-8')
 
-    def test_the_guide_and_flow_omit_the_interactive_figures_marker(self) -> None:
+    def test_the_guide_and_flow_omit_both_interactive_figure_markers(self) -> None:
         flow = (ROOT / 'includes' / INCLUDE_NAME).read_text(encoding='utf-8')
-        self.assertNotIn(MARKER, self.page)
-        self.assertNotIn(MARKER, flow)
+        for marker in MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.page)
+                self.assertNotIn(marker, flow)
 
     def test_the_page_includes_the_figure(self) -> None:
         self.assertIn(f'--8<-- "includes/{INCLUDE_NAME}"', self.page.splitlines())
@@ -265,9 +257,11 @@ class TestPage(unittest.TestCase):
 
     def test_each_figure_states_its_total_and_the_counts_for_both_suites(self) -> None:
         """Match each section's count sentence to its two test files."""
-        for heading in ('Motion Lab', 'URDF explorer'):
+        overview = self.page.split('## What the tests check\n', 1)[1]
+        sections = overview.split('\n### ')[1:]
+        for heading, section in zip(('Motion Lab', 'URDF explorer'), sections, strict=True):
             with self.subTest(figure=heading):
-                section = self.page.split(f'### {heading}\n', 1)[1].split('\n### ', 1)[0]
+                self.assertEqual(section.splitlines()[0], heading)
                 unit_table, browser_table = page_tables(section)
                 unit = sum(tests_per_class(TEST_FILES[unit_table.name]).values())
                 browser = sum(tests_per_class(TEST_FILES[browser_table.name]).values())

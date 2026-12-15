@@ -128,22 +128,44 @@ If $r_\text{cfg}$ is too big, the controller commands too few wheel turns. The e
 
 A wrong separation $b_\text{cfg}$ can cancel in the same way. The controller uses it to set the difference between wheel speeds and again to compute the turn from the wheel angles. Swapped joints can also fool the odometry. The robot turns right on a left turn command, but the controller reads the right wheel's angle as the left one's.
 
-**Try the three views.** Start with Remo's wheel radius. Follow the cross for the command, the ring for the odometry and the dot for the predicted true pose. Change one value and compare the positions at time $t$.
+**Try the three views.** The odometry can match the command while the robot falls short. The cross shows where the command would put the robot. The ring shows the position estimated from wheel angles. This calculation is called odometry. The dot shows the position predicted by the ideal [differential drive](../theory/modeling-control/modeling-differential-drive-robot.md) model.
 {: #try-the-three-views }
 
-The figure uses an ideal [differential drive model](../theory/modeling-control/modeling-differential-drive-robot.md). The wheels reach their speeds at once and roll without slipping. Gazebo also simulates motor control and contact forces. The figure predicts the checks for the straight drive and the turn. On the extra arc both wheels roll forward. The right wheel rolls faster, so the robot curves left.
+If the controls are available, compare both robots at the same instant.
 
-The two configuration sliders set the wheel radius and separation as percentages of the values in [Remo's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml) or [DiffBot's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/diffbot/geometry.yaml). In Remo's first example the controller uses a [`wheel_radius`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L14) $r_\text{cfg}$ that is too big. The second example sets [`wheel_separation`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L15) $b_\text{cfg}$ too low. You can also move the robot's ground frame [`base_footprint`](../packages/imu/robot_localization.md#where-the-odom-frame-sits), shift [where the wheels push on the ground](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground) or change the wheel speeds.
+1. **Compare distances:** In example 1, select **Remo** under **Robot** and choose **0.6 m straight** under **Drive**. If you changed the settings, choose **Reset to the example**. The configured wheel radius $r_\text{cfg}$ is 110 % of the robot's wheel radius $r_\text{model}$. Move the time slider to $t = 1.50$ s. The cross and ring coincide at $s_\text{odom} = 0.300$ m. The dot trails at $s_\text{true} = 0.273$ m.
 
-The figure uses the [turn check at diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). With `base_footprint` at the axle midpoint, the test allows at most 0.02 m between the start and end positions. The [code walkthrough](#code-walkthrough) uses [`7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217), where the frame lies behind the axle and the limit is 0.15 m. [Interactive Figures](interactive-figures.md) explains how to build and test the figure.
+    Under **Robot**, choose **DiffBot**, then switch back to **Remo**. The gap stays the same. Open **Change the values yourself** and choose **Reset to the robot's values** below the sliders. The dot catches the ring. Above the drawing, choose **Reset to the example**. The gap returns at the same time, $t = 1.50$ s.
+
+2. **Compare turns:** Select **Remo**. Under **Change the values yourself**, choose **Reset to the robot's values**. Under **Drive**, choose **1.5 rad turn**. Set **Where the wheels push on the ground** to 40 %. Move the time slider to the end, $t = 3.00$ s. The three positions coincide because the robot turns in place. Compare the arrow directions, then read the angles below the drawing.
+
+    Remo turns $\theta_\text{true} = 1.403$ rad and passes 5 of 5 checks. Change only **Robot** to **DiffBot**. DiffBot turns $\theta_\text{true} = 1.399$ rad and passes 4 of 5. On both robots odometry gives $\theta_\text{odom} = 1.500$ rad. The gap between odometry and true pose is 0.097 rad on Remo and 0.101 rad on DiffBot. Only DiffBot exceeds the [0.1 rad limit]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L218-L223).
 
 --8<-- "includes/motion-lab.html"
+
+**Example 2 in the figure and in Gazebo.** In example 2 the wheels push directly under their centers. The configured wheel separation $b_\text{cfg}$ is 5 % too small. Both robots pass all five checks in the ideal turn. If the controls are available, choose **Next** from example 1 to load example 2.
+
+In the ideal drive, each wheel rolls without slipping at a constant fraction of its commanded speed. With all settings at the robot's values, the predicted turn and odometry both give 1.500 rad. Gazebo also simulates motor control and contact forces. With the separation 5 % too small, [DiffBot failed the angle comparison and Remo passed](https://github.com/ros-mobile-robots/diffbot/commit/7190c9a902d2205133967d32db5ce3548f24f0a8).
+
+The figure follows [diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). By default the point tracked on the ground, the origin of [`base_footprint`](../packages/imu/robot_localization.md#where-the-odom-frame-sits), is halfway between the wheels. After a turn that point must end within 0.02 m of its start. The [code walkthrough](#code-walkthrough) follows [diffbot `7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). At that revision the frame origin lies behind the axle and the limit is 0.15 m.
+
+??? note "Settings and predicted checks"
+
+    **Configured wheel radius** and **Configured wheel separation** express $r_\text{cfg}$ and $b_\text{cfg}$ as percentages of the values in [Remo's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/remo/geometry.yaml#L14-L15) or [DiffBot's `geometry.yaml`]({{ motion_lab_src_url }}/diffbot_control/config/diffbot/geometry.yaml#L14-L15).
+
+    Each wheel is 25 mm wide ([Remo's `front_wheel.yaml`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/config/remo/front_wheel.yaml#L3), [DiffBot's `front_wheel.yaml`]({{ motion_lab_src_url }}/diffbot_description/config/diffbot/front_wheel.yaml#L3)). At 40 % on **Where the wheels push on the ground**, each [contact point](../theory/modeling-control/wheel-dynamics-simulation.md#where-does-a-wheel-push-on-the-ground) moves 5 mm outward. That's 40 % of half a wheel width. The wheels stay put. The extra 10 mm matters more on DiffBot because its wheels are closer together.
+
+    The figure evaluates every check and shows more digits when rounding would hide a failure. In the [simulation test]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L186-L223), a failed assertion can stop the current test method before the remaining checks run.
+
+    Choosing **arc** asks the robot to travel 0.6 m while turning 1.5 rad left. The right wheel rolls faster than the left. The simulation test has no checks for this command.
+
+[Interactive Figures](interactive-figures.md) explains how to build and test the figure.
 
 `/diffbot/joint_states`, published by `joint_state_controller`, has each wheel's angle (rad) and velocity (rad/s). The test doesn't use it: a pose computed from it with the same wheel radius, separation and joint names would repeat the same mistakes.
 
 **Why the agreement checks can be narrower.** Both measurements observe the same drive, so the timing and the wheel speed affect both. The two measurements usually agree more closely with each other than with the command. Wheel geometry and slip can still make them disagree ([Why the odometry and the true pose differ](#why-the-odometry-and-the-true-pose-differ)).
 
-**What a pass shows.** "True" means the pose of the robot model in Gazebo, not of the real robot. A pass shows that the Gazebo model and the controller configuration work together. The test cannot calibrate the real robot. Normal simulation runs fall within [the tolerances][s-checks]. Some deliberate errors also pass. For example, when the configured wheel separation $b_\text{cfg}$ was 5 % too small, Remo passed the [turn agreement check][s5] and DiffBot failed it.
+**What a pass shows.** A pass means the simulated robot and controller agree within the [tolerances][s-checks] on these drives. Remo [passed the turn comparison][s5] even with its separation set 5 % too small. The test cannot calibrate a real robot.
 
 ### On the real robot
 
@@ -163,7 +185,7 @@ Two levels run the test. rostest runs the test file's test nodes one after anoth
 
 `test_forward()` calls `measure_motion()`, which calls `drive()`, `stop()` and, once for the odometry and once for the true pose, `relative_pose()`. Then `test_forward()` checks the two motions it got back. While this runs, the subscriber callbacks keep the latest odometry pose and true pose up to date in the background. `test_turn()` uses the same `measure_motion()`.
 
-The code blocks show the files at the diffbot commit that this page pins, with their comments, and the line numbers are the files'. The link above each block opens the same lines on GitHub.
+The diffbot excerpts use [revision `7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py). Follow the source link above each excerpt to open the corresponding file or lines on GitHub.
 
 ### 1. The test file
 
@@ -304,16 +326,18 @@ The matrix is the transpose of the rotation matrix $R(\theta_0)$, which turns a 
 
 `test_forward()` expects the robot to drive `FORWARD_VELOCITY * DURATION`, 0.2 m/s for 3 s, so 0.6 m straight ahead. This is the simplest case of the velocity motion model, $v \cdot t$ with no turn ([Robot Motion](../theory/state-estimation/robot-motion.md#velocity-motion-model)).
 
-`assertAlmostEqual(measured, expected, delta=d)` passes when the two differ by at most `d`. The tolerances allow what the robots measure in Gazebo and reject the mistakes that were tried on purpose; smaller mistakes may pass. The loop checks the odometry and the true pose the same way, and the last check compares them ([the three comparisons](#three-views-of-the-motion)):
+`assertAlmostEqual(measured, expected, delta=d)` accepts a difference of at most `d`. The loop checks forward distance, sideways motion and turn for both odometry and true pose. The last check [compares the two forward distances](#three-views-of-the-motion). **Measured** gives the Gazebo readings.
 
 | Check | Expected | Measured | Fails when |
 |:--|:--|:--|:--|
 | `forward` | 0.6 ± 0.1 m | 0.56 to 0.62 m | The robot doesn't move, or drives much too slow or too fast |
 | `left` | 0 ± 0.1 m | About 1 mm | It drives off to the side |
 | `turned` | 0 ± 0.2 rad | 0.005 rad or less | Its heading changes, for example because one wheel turns slower |
-| Odometry and true `forward` | Within 0.03 m | At most 0.002 m apart | The controller's wheel radius doesn't match the model: with the `wheel_radius` in `geometry.yaml` 10 % too big or too small, they were about 0.053 or 0.063 m apart |
+| Odometry and true `forward` | Within 0.03 m | At most 0.002 m apart | The distances differ by more than 0.03 m. In separate Gazebo runs, setting $r_\text{cfg}$ 10 % too large or too small gave gaps of [about 0.053 m or 0.063 m]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L199-L201) |
 
-A bigger mistake already fails the true pose's `forward` check: with a `wheel_radius` 20 % bigger than the robot's, it drove only 0.48 m.
+If the [figure's controls](#try-the-three-views) are available, open **Change the values yourself** and choose **Reset to the robot's values**. Under **Drive**, choose **0.6 m straight**. Set **Configured wheel radius** to 120 % and move the time slider to the end.
+
+At 120 % radius, the ideal drive reaches $s_\text{true} = 0.500$ m, exactly the lower limit for `forward`. Odometry gives $s_\text{odom} = 0.600$ m. Only the comparison of the two distances fails. In a [recorded Gazebo run at 120 %](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/commit/05901c2eb01dbe0af9086e9cc33309abde1fa48f), the robot reached only $s_\text{true} = 0.48$ m. That falls below the forward distance limit.
 
 [Why the results differ from the commands](#why-the-results-differ-from-the-commands) explains why the robots drive 0.56 to 0.62 m instead of 0.6 m.
 
@@ -325,29 +349,35 @@ Lines 203–223 show [`test_turn()`]({{ diffbot_src_url }}/diffbot_gazebo/test/t
 --8<-- "{{ diffbot_src_raw }}/diffbot_gazebo/test/test_drive.py:203:223"
 ```
 
-`test_turn()` commands an angular velocity of 0.5 rad/s for 3 s instead of a linear one, and expects a turn of 1.5 rad to the left. The controller's angular acceleration limit of 6 rad/s² hardly matters. On the spot means that the robot's center stays where it was. [`math.hypot(forward, left)`](https://docs.python.org/3/library/math.html#math.hypot) is its distance from the start, the length of the hypotenuse of a right triangle with these two sides. The test starts wherever `test_forward()` left the robot. That doesn't matter, because `test_turn()` checks only the motion from there.
+`test_turn()` commands 0.5 rad/s for 3 s and expects a left turn of 1.5 rad. In a turn on the spot the axle midpoint stays in place. The test uses [`math.hypot(forward, left)`](https://docs.python.org/3/library/math.html#math.hypot) to calculate the distance between the starting and ending positions of the [`base_footprint`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L216) origin.
 
 | Check | Expected | Measured | Fails when |
 |:--|:--|:--|:--|
-| [`turned`](#relative_pose) | 1.5 ± 0.3 rad | 1.47 to 1.50 rad | The robot turns 20 % too slow or too fast, turns right, for example with swapped wheel joints, or doesn't turn |
-| Distance from the start | 0 ± 0.15 m | Odometry below 0.01 m, true pose 0.03 to 0.05 m | It drives off instead of turning on the spot |
-| Odometry and true `turned` | Within 0.1 rad | At most 0.03 rad apart | They turn clearly differently: a [`wheel_radius`](#three-views-of-the-motion) 10 % off gave 0.14 to 0.17 rad, a `wheel_separation` 10 % too big 0.12 to 0.15 rad ([the measurements in `test_drive.py`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L218-L223)) |
+| [`turned`](#relative_pose) | 1.5 ± 0.3 rad | 1.47 to 1.50 rad | Either measured turn is below 1.2 rad or above 1.8 rad. The robot may turn too slowly, too fast or in the wrong direction. Swapped wheel joints can reverse the turn. The check also fails if the robot does not turn. |
+| Distance from the start | 0 ± 0.15 m | Odometry below 0.01 m, true pose 0.03 to 0.05 m | Either view puts the tracked point more than 0.15 m from its start. This can happen if the robot drives away during the turn. |
+| Odometry and true `turned` | Within 0.1 rad | At most 0.03 rad apart | The angles differ by more than 0.1 rad. In Gazebo a 10 % error in $r_\text{cfg}$ gave gaps of [0.14 to 0.17 rad]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L218-L223). With $b_\text{cfg}$ 10 % too large, [both robots failed](https://github.com/ros-mobile-robots/diffbot/commit/7190c9a902d2205133967d32db5ce3548f24f0a8) with gaps of 0.12 and 0.15 rad. |
 
-**Why the true pose moves 3 to 5 cm during a turn on the spot.** The test tracks [`base_footprint`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L216), which lies behind the axle's midpoint: 1.85 cm on DiffBot and 3.6 cm on Remo. As the robot turns, that point follows a small arc. The controller computes the motion as if `base_footprint` were at the axle's midpoint. It doesn't account for this offset, so its odometry reports almost no translation during the turn.
+**A turn at the lower limit.** If the [figure's controls](#try-the-three-views) are available, select **1.5 rad turn**, open **Change the values yourself** and choose **Reset to the robot's values**. Set **Wheel speed reached** to 80 % and move the time slider to the end.
+
+With **Wheel speed reached** at 80 %, both angles at $t = 3.00$ s are 1.200 rad, exactly the lower limit. All five checks pass in the ideal drive. In Gazebo the test checks both measured turns, the difference between them and how far each tracked point ends from its start.
+
+**Why the tracked point ends 3 to 5 cm from its start.** At [diffbot `7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L216), the origin of `base_footprint` lies 1.85 cm behind the axle midpoint on DiffBot and 3.6 cm behind it on Remo. Trace the arc below. The test measures the straight-line distance between the two ends of the arc. Odometry tracks the midpoint and reports almost no displacement. The 0.15 m limit allows for the offset. The figure follows [diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217), which uses the midpoint and a 0.02 m limit.
 
 --8<-- "includes/simulation-test-pivot.html"
 
-Both robots turn within 0.03 rad of the commanded 1.5 rad, so the checks can be narrow. As with the wheel radius in [Three views of the motion](#three-views-of-the-motion), a wrong `wheel_separation` can stay hidden in the odometry if the wheels follow their speed commands closely. A larger configured separation makes the controller command a larger difference between the two wheel speeds. To compute the odometry's turn, it divides the difference between the wheels' measured travel (on the robot from the encoders, in Gazebo from the joint states) by the same separation. These two uses cancel, so the odometry stays close to the commanded 1.5 rad.
+The controller uses the configured wheel separation $b_\text{cfg}$ to set the difference between wheel speeds. Odometry divides the difference in measured wheel travel by that same value. When the wheels follow their speed commands, the configured separation cancels out of the odometry calculation, as with [wheel radius](#three-views-of-the-motion).
 
-With the configured separation $b_\text{cfg}$ and the model's separation $b_\text{model}$, and assuming correct wheel radii and no slip, the robot actually turns by:
+To predict the robot's turn, assume the wheel radii are correct, the wheels roll without slipping at the commanded speeds, and the contacts are under the wheel centers. The distance between contacts then equals the URDF model's wheel separation $b_\text{model}$.
 
 $$
 \theta_\text{true} \approx 1.5\,\text{rad}\,\frac{b_\text{cfg}}{b_\text{model}}
 $$
 
-A separation set too big makes it turn farther, one set too small makes it turn less. That's why comparing the odometry with the true pose can show the mistake.
+Increasing $b_\text{cfg}$ increases the predicted turn. Decreasing $b_\text{cfg}$ reduces the turn.
 
-In the tested cases, only the agreement check caught it. A large enough error would fail the commanded-turn check too. A separation 10 % too big failed for both robots, at 0.12 and 0.15 rad. A separation 5 % too small failed for DiffBot, at 0.10 rad, but passed for Remo, at 0.075 rad: its true turn of about 1.424 rad is close to the 1.5 rad × 0.95 = 1.425 rad that the formula predicts, so for Remo the check catches separation errors from about 7 %. DiffBot already turns 0.03 rad less than its odometry, so for DiffBot the check is more sensitive to a separation that is too small. The test catches large configuration errors, but it can't tell whether the separation is right to within a few percent.
+In [example 2](#try-the-three-views), $b_\text{cfg} = 0.95 b_\text{model}$. On either robot the ideal drive predicts $\theta_\text{true} = 1.425$ rad and odometry gives $\theta_\text{odom} = 1.500$ rad. The 0.075 rad gap passes.
+
+In the [recorded Gazebo runs at that setting](https://github.com/ros-mobile-robots/diffbot/commit/7190c9a902d2205133967d32db5ce3548f24f0a8), Remo passed with a gap of 0.075 rad. The record reports a failure for DiffBot and gives its gap as 0.10 rad. Exactly 0.10 rad would pass. The reported digits alone cannot explain the failure. Even at the correct separation, DiffBot turned about 0.03 rad less than its odometry reported. A pass cannot establish the separation to within a few percent.
 
 ### 6. `publishtest`
 
