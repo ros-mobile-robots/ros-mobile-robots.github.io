@@ -9,9 +9,14 @@ import URDFLoader from 'urdf-loader';
 
 const COLORS = { collision: 0xe8590c, inertia: 0x7048e8, com: 0x0f8a5f, selected: 0x1f6fd0 };
 const AXIS_LENGTH = 0.03;  // Metres from the link origin to each labelled end
+const PICK_TOLERANCE = 5;  // CSS pixels from the press
+const CUBE_HALF_SIDE = 31;  // SVG units from the center to each face
+const CUBE_LABEL_GAP = 4;  // CSS pixels between a displaced label and the cube
 
 const millimetres = (metres) => `${+(metres * 1000).toFixed(1)}`;
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const pointerDistance = (first, last) =>
+  Math.hypot(first.clientX - last.clientX, first.clientY - last.clientY);
 
 /** Describe the link's axes in the footprint frame, including intermediate wheel angles. */
 function orientation(link, axes) {
@@ -293,6 +298,79 @@ function createScene() {
   return { canvas, renderer, scene, camera, controls };
 }
 
+/** Keep the small offsets that give the two pole views their forward-up heading. */
+function faceDirection({ normal, label }, data) {
+  if (!normal.z) return normal;
+  const view = data.views.find((preset) => preset.label === label);
+  const target = new THREE.Vector3().fromArray(data.cameraTarget);
+  return new THREE.Vector3().fromArray(view.position).sub(target);
+}
+
+/** Check the horizontal word against both pairs of projected edges. */
+function cubeLabelFits(text, square) {
+  const box = text.getBBox();
+  const toSquare = square.transform.baseVal.getItem(0).matrix.inverse();
+  for (const horizontal of [box.x, box.x + box.width]) {
+    for (const vertical of [box.y, box.y + box.height]) {
+      const corner = new DOMPoint(horizontal, vertical).matrixTransform(toSquare);
+      if (!square.isPointInFill(corner)) return false;
+    }
+  }
+  return true;
+}
+
+/** Project the square around its horizontal name. SVG's vertical axis points down. */
+function drawCubeFace(face, inverse) {
+  const { group, square, text, normal, up, right } = face;
+  const center = normal.clone().applyQuaternion(inverse).multiplyScalar(CUBE_HALF_SIDE);
+  // The narrowest projected diameter is twice the center's depth in SVG units.
+  const edgeOn = center.z < 0.5;
+  group.style.display = edgeOn ? 'none' : '';
+  if (edgeOn) return;
+  const across = right.clone().applyQuaternion(inverse);
+  const above = up.clone().applyQuaternion(inverse);
+  group.setAttribute('transform', `translate(${center.x} ${-center.y})`);
+  square.setAttribute('transform', `matrix(${across.x} ${-across.y} ${-above.x} ${above.y} 0 0)`);
+  // Keep the word measurable while hidden. The title still names a thin face on hover.
+  text.style.visibility = cubeLabelFits(text, square) ? '' : 'hidden';
+}
+
+/** Use the painted squares themselves as the pointer targets. */
+function createViewCube(data) {
+  const element = (name) => document.createElementNS('http://www.w3.org/2000/svg', name);
+  const svg = element('svg');
+  svg.setAttribute('class', 'ix-view-cube');
+  svg.setAttribute('viewBox', '-56 -56 112 112');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  const faces = new Map();
+  for (const [label, axis] of Object.entries(data.cubeNormals)) {
+    const normal = new THREE.Vector3().fromArray(axis);
+    const up = normal.z ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1);
+    const right = up.clone().cross(normal);
+    const group = element('g');
+    const square = element('rect');
+    const text = element('text');
+    const title = element('title');
+    title.textContent = text.textContent = label;
+    // Leave a gap between adjacent targets at edges and corners.
+    const halfWidth = CUBE_HALF_SIDE - 1;
+    square.setAttribute('x', -halfWidth);
+    square.setAttribute('y', -halfWidth);
+    square.setAttribute('width', 2 * halfWidth);
+    square.setAttribute('height', 2 * halfWidth);
+    group.append(title, square, text);
+    svg.append(group);
+    faces.set(square, { label, normal, up, right, group, square, text });
+  }
+  function draw(camera) {
+    if (!svg.clientWidth) return;
+    const inverse = camera.quaternion.clone().invert();
+    for (const face of faces.values()) drawCubeFace(face, inverse);
+  }
+  return { svg, faces, draw };
+}
+
 /** Orbit around the target even between opposite views. A straight line would cross the robot. */
 function cameraMotion(camera, controls, model, requestRender) {
   const bounds = new THREE.Box3().setFromObject(model).expandByScalar(camera.near);
@@ -377,6 +455,18 @@ function cameraMotion(camera, controls, model, requestRender) {
     const angles = orbit(new THREE.Vector3().fromArray(position).sub(center));
     move(center, angles, { immediate, framesRobot: true, turning: true });
   }
+  function turnToDirection(direction) {
+    const angles = orbit(direction);
+    angles.radius = currentOrbit().radius;
+    move(controls.target.clone(), angles, { turning: true });
+  }
+  function drag(deltaX, deltaY) {
+    const angles = currentOrbit();
+    const radiansPerPixel = 2 * Math.PI * controls.rotateSpeed / controls.domElement.clientHeight;
+    angles.theta -= deltaX * radiansPerPixel;
+    angles.phi -= deltaY * radiansPerPixel;
+    move(controls.target.clone(), angles, { immediate: true, turning: true });
+  }
   function adjust(key) {
     const angles = motion ? motion.angles.clone() : currentOrbit();
     // Turn from the displayed heading. A held key can push a queued turn past 180°.
@@ -403,7 +493,7 @@ function cameraMotion(camera, controls, model, requestRender) {
     move(sphere.center, angles, { framesRobot: box === bounds });
   }
   return {
-    update, preset, adjust, fit, stop, pause,
+    update, preset, turnToDirection, drag, adjust, fit, stop, pause,
     get framesRobot() { return motion?.framesRobot; },
     get turning() { return motion?.turning; },
   };
@@ -439,6 +529,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     animationRequest = 0;
     motion.update();
     renderer.render(scene, camera);
+    cube.draw(camera);
     placeLabels();
   }
   function requestRender() {
@@ -463,6 +554,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   const { content, linkParts } = buildLayers(model, data);
   scene.add(model);
   const motion = cameraMotion(camera, controls, model, requestRender);
+  const cube = createViewCube(data);
 
   // --- Layers --------------------------------------------------------------------------------
   function applyLayers() {
@@ -484,7 +576,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   }
 
   function showStep(step) {
-    cancelInlineTouch();
+    cancelGestures();
     showExplanation(step);
     state.layers = new Set(step.layers);
     changeSubject(step.select);
@@ -508,7 +600,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     if (focusedLink) motion.stop();
     focusedLink = null;
     state.selected = name;
-    cancelInlineTouch();
+    cancelGestures();
   }
 
   function updateSelection() {
@@ -539,21 +631,60 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     return new THREE.Vector2((point.x + 1) * view.clientWidth / 2, (1 - point.y) * view.clientHeight / 2);
   }
 
+  // Measure the cube in the same canvas coordinates as the projected labels.
+  function cubeBounds() {
+    const corner = cube.svg.getBoundingClientRect();
+    if (!corner.width) return new THREE.Box2();
+    const drawing = canvas.getBoundingClientRect();
+    return new THREE.Box2(
+      new THREE.Vector2(corner.left - drawing.left, corner.top - drawing.top),
+      new THREE.Vector2(corner.right - drawing.left, corner.bottom - drawing.top),
+    );
+  }
+
+  function moveLabelsClearOfCube(labels, diameter, spacing) {
+    const corner = cubeBounds();
+    const size = new THREE.Vector2(diameter, diameter);
+    const inset = CUBE_LABEL_GAP + diameter / 2;
+    for (const { center, tip, marker } of labels) {
+      if (!corner.intersectsBox(new THREE.Box2().setFromCenterAndSize(center, size))) continue;
+      // Try the closer edge first. Keep the letter within one diameter of its own tip.
+      const options = [
+        new THREE.Vector2(corner.min.x - inset, center.y),
+        new THREE.Vector2(center.x, corner.max.y + inset),
+      ];
+      options.sort((first, second) => first.distanceTo(tip) - second.distanceTo(tip));
+      const besideTip = options.find((point) => point.distanceTo(tip) <= diameter && labels.every(
+        (other) => other.marker === marker || other.marker.hidden || point.distanceTo(other.center) >= spacing,
+      ));
+      if (besideTip) center.copy(besideTip);
+      else marker.hidden = true;
+    }
+  }
+
   function placeAxisLabels(link, origin) {
     for (const marker of axisLabels) marker.hidden = false;
     const bounds = axisLabels[0].getBoundingClientRect();
     const diameter = Math.max(bounds.width, bounds.height);
-    const points = axisLabels.map((marker, index) => {
-      const tip = new THREE.Vector3().setComponent(index, AXIS_LENGTH);
-      const end = project(link.localToWorld(tip));
-      return end.add(end.clone().sub(origin).setLength(diameter / 2));
+    const labels = [];
+    axisLabels.forEach((marker, index) => {
+      const end = new THREE.Vector3().setComponent(index, AXIS_LENGTH);
+      const tip = project(link.localToWorld(end));
+      // project leaves the normalized depth in end.z, including points behind the camera.
+      marker.hidden = Math.abs(end.z) > 1 || tip.x < 0 || tip.x > view.clientWidth ||
+        tip.y < 0 || tip.y > view.clientHeight;
+      if (marker.hidden) return;
+      const center = tip.clone().sub(origin).setLength(diameter / 2).add(tip);
+      labels.push({ marker, tip, center });
     });
     const gap = 2.1;  // Leave 2 px after the browser rounds the label positions.
-    separateLabels(points, diameter + gap);
-    axisLabels.forEach((marker, index) => {
-      marker.style.left = `${points[index].x}px`;
-      marker.style.top = `${points[index].y}px`;
-    });
+    const spacing = diameter + gap;
+    separateLabels(labels.map(({ center }) => center), spacing);
+    moveLabelsClearOfCube(labels, diameter, spacing);
+    for (const { marker, center } of labels) {
+      marker.style.left = `${center.x}px`;
+      marker.style.top = `${center.y}px`;
+    }
   }
 
   function placeLabels() {
@@ -570,8 +701,16 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       placeAxisLabels(link, origin);
       return;
     }
-    label.style.left = `${Math.min(Math.max(origin.x + 8, 4), view.clientWidth - label.offsetWidth - 4)}px`;
-    label.style.top = `${Math.min(Math.max(origin.y - label.offsetHeight - 6, 4), view.clientHeight - label.offsetHeight - 4)}px`;
+    const width = label.offsetWidth, height = label.offsetHeight;
+    const center = new THREE.Vector2(
+      THREE.MathUtils.clamp(origin.x + 8, 4, view.clientWidth - width - 4) + width / 2,
+      THREE.MathUtils.clamp(origin.y - height - 6, 4, view.clientHeight - height - 4) + height / 2,
+    );
+    const corner = cubeBounds();
+    const name = new THREE.Box2().setFromCenterAndSize(center, new THREE.Vector2(width, height));
+    if (corner.intersectsBox(name)) center.x = corner.min.x - width / 2 - CUBE_LABEL_GAP;
+    label.style.left = `${center.x - width / 2}px`;
+    label.style.top = `${center.y - height / 2}px`;
   }
 
   function select(name) {
@@ -660,7 +799,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }
   }
   function setView(preset = data.views[0], immediate = false) {
-    cancelInlineTouch();
+    cancelGestures();
     focusedLink = null;
     motion.preset(preset.position, data.cameraTarget, immediate);
     markView(preset.id);
@@ -680,7 +819,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     return min.x >= -1 && min.y >= -1 && min.z >= -1 && max.x <= 1 && max.y <= 1 && max.z <= 1;
   }
   function fitView(box) {
-    cancelInlineTouch();
+    cancelGestures();
     // A fit keeps the present direction, even halfway to a named view.
     if (motion.turning) markView(null);
     focusedLink = box ? state.selected : null;
@@ -700,7 +839,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   function cameraKey(key) {
     if (key === '0') showWholeRobot();
     else {
-      cancelInlineTouch();
+      cancelGestures();
       focusedLink = null;
       if (key.startsWith('Arrow')) markView(null);
       motion.adjust(key);
@@ -732,9 +871,76 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       cameraKey(event.key);
     });
     controls.addEventListener('start', () => {
+      cancelCubePress();
       focusedLink = null;
       markView(null);
     });
+  }
+
+  function cancelGestures() {
+    cancelCubePress();
+    cancelInlineTouch();
+  }
+
+  function connectViewCube() {
+    const { svg, faces } = cube;
+    let press = null;
+    let hovered = null;
+
+    function highlight(square) {
+      if (hovered === square) return;
+      hovered?.classList.remove('ix-hover');
+      hovered = square;
+      hovered?.classList.add('ix-hover');
+    }
+    function cancelCubePress() {
+      highlight(null);
+      if (!press) return;
+      const { pointerId } = press.start;
+      press = null;
+      if (svg.hasPointerCapture(pointerId)) svg.releasePointerCapture(pointerId);
+    }
+    function startPress(event) {
+      const face = faces.get(event.target);
+      if (!face || press || !event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      cancelInlineTouch();
+      motion.stop();
+      svg.setPointerCapture(event.pointerId);
+      press = { face, start: event, lastDrag: null };
+      focusedLink = null;
+      markView(null);
+    }
+    function dragCube(event) {
+      if (!press.lastDrag && pointerDistance(press.start, event) <= PICK_TOLERANCE) return;
+      const last = press.lastDrag ?? press.start;
+      if (!pointerDistance(last, event)) return;
+      press.lastDrag = event;
+      highlight(null);
+      motion.drag(event.clientX - last.clientX, event.clientY - last.clientY);
+    }
+    function chooseFace(face) {
+      motion.turnToDirection(faceDirection(face, data));
+      find('.ix-announce').textContent = `${face.label} view.`;
+    }
+    function releasePress(event) {
+      if (event.pointerId !== press?.start.pointerId) return;
+      if (event.type === 'pointerup' && svg.clientWidth) {
+        dragCube(event);
+        if (!press.lastDrag) chooseFace(press.face);
+      }
+      cancelCubePress();
+    }
+    svg.addEventListener('pointerdown', startPress);
+    svg.addEventListener('pointermove', (event) => {
+      if (!press) highlight(faces.get(event.target)?.square);
+      else if (event.pointerId === press.start.pointerId) dragCube(event);
+    });
+    svg.addEventListener('pointerleave', () => highlight(null));
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      svg.addEventListener(type, releasePress);
+    }
+    return cancelCubePress;
   }
 
   function updateCameraHelp() {
@@ -742,8 +948,10 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     const zoom = state.enlarged ? 'Scroll' : 'Ctrl + scroll';
     const turn = state.enlarged ? 'Drag' : 'Swipe sideways';
     const fingers = state.enlarged ? 'Use two fingers to zoom or pan.' : 'Swipe vertically to scroll.';
+    const cubeHelp = cube.svg.clientWidth
+      ? ' Click a cube face to look from that side. Drag the cube to turn.' : '';
     const mouse = 'Drag to turn. Right-drag or middle-drag to pan. Shift+middle-drag to turn. '
-      + `${zoom} to zoom. Double-click a part to zoom in.`;
+      + `${zoom} to zoom. Double-click a part to zoom in.${cubeHelp}`;
     const gestures = `${turn} to turn. ${fingers} Double-tap a part to zoom in.`;
     find('.ix-gestures').textContent = touch ? gestures : mouse;
   }
@@ -754,7 +962,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     }
     for (const box of findAll('[data-layer]')) {
       box.addEventListener('change', () => {
-        cancelInlineTouch();
+        cancelGestures();
         showExplanation(null);
         if (box.checked) state.layers.add(box.dataset.layer); else state.layers.delete(box.dataset.layer);
         applyLayers();
@@ -801,7 +1009,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     let pressed = null;
     let previousTap = null;
     let beforeTouch = null;
-    const distance = (first, last) => Math.hypot(first.clientX - last.clientX, first.clientY - last.clientY);
     const inlineTouch = (event) => !state.enlarged && event.isPrimary && event.pointerType === 'touch';
 
     function saveInlineView() {
@@ -840,7 +1047,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       pressed = previousTap = null;
     });
     canvas.addEventListener('pointermove', (event) => {
-      if (pressed && distance(pressed, event) > 5) pressed = previousTap = null;
+      if (pressed && pointerDistance(pressed, event) > PICK_TOLERANCE) pressed = previousTap = null;
     });
     canvas.addEventListener('pointerup', (event) => {
       if (event.isPrimary) beforeTouch = null;
@@ -849,7 +1056,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
       const name = linkAt(event);
       const repeat = name && name === state.selected && previousTap
         && previousTap.pointerType === event.pointerType
-        && event.timeStamp - previousTap.timeStamp < 400 && distance(previousTap, event) < 20;
+        && event.timeStamp - previousTap.timeStamp < 400 && pointerDistance(previousTap, event) < 20;
       select(name);
       if (repeat) zoomToLink();
       previousTap = repeat ? null : event;
@@ -879,6 +1086,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   const settings = find('.ix-settings');
   let pageLayersOpen = false;
   function enlargeView() {
+    cancelCubePress();
     pageLayersOpen = settings.open;
     settings.open = true;
     stage.before(home);
@@ -889,7 +1097,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     explorer.tabIndex = 0;
     explorer.setAttribute('role', 'region');
     explorer.setAttribute('aria-label', 'Steps, layers and links');
-    updateCameraHelp();
     enlarge.textContent = 'Close';
     dialog.showModal();
     explorer.scrollTop = 0;
@@ -899,6 +1106,7 @@ export async function openExplorer(root, data, dataUrl, partCache) {
 
   function returnToPage() {
     if (!state.enlarged) return;
+    cancelCubePress();
     const focused = stage.contains(document.activeElement) ? document.activeElement : enlarge;
     dialog.close();
     home.replaceWith(stage);
@@ -909,7 +1117,6 @@ export async function openExplorer(root, data, dataUrl, partCache) {
     explorer.removeAttribute('tabindex');
     explorer.removeAttribute('role');
     explorer.removeAttribute('aria-label');
-    updateCameraHelp();
     enlarge.textContent = 'Enlarge';
     resize();
     // A layer checkbox can be hidden again when the page's disclosure closes.
@@ -929,6 +1136,8 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   window.addEventListener('beforeprint', returnToPage);
 
   function resize() {
+    if (!cube.svg.clientWidth) cancelCubePress();
+    updateCameraHelp();
     const width = view.clientWidth, height = view.clientHeight;
     if (!width || !height) return;
     renderer.setSize(width, height, false);
@@ -948,21 +1157,22 @@ export async function openExplorer(root, data, dataUrl, partCache) {
   });
 
   // --- Start ---------------------------------------------------------------------------------
-  find('.ix-render').append(canvas, label, ...axisLabels, hint);
+  find('.ix-render').append(canvas, label, ...axisLabels, hint, cube.svg);
   // The controls listen for the Ctrl key on the canvas's document, which they only find now
   // that the canvas is in the page. Connecting again also resets the touch behavior
   controls.disconnect();
   controls.connect();
   canvas.style.touchAction = 'pan-y';
-  updateCameraHelp();
   connectCameraButtons();
   connectLayerControls();
   connectWheelControls();
   const cancelInlineTouch = connectPicking();
+  const cancelCubePress = connectViewCube();
   find('.ix-camera').hidden = false;
   explorer.hidden = false;
   find('.ix-view3d-start').hidden = true;
   observer.observe(view);
+  observer.observe(cube.svg);
   resize();
   setView(data.views[0], true);
   buildTree();
