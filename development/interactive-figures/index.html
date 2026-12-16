@@ -5016,6 +5016,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What the tests check">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#motion-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion Lab
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#urdf-explorer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        URDF explorer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -5357,6 +5385,34 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="What the tests check">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#motion-lab" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Motion Lab
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#urdf-explorer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        URDF explorer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -5437,7 +5493,8 @@
 
 <h1 id="interactive-figures">Interactive Figures</h1>
 <p>An interactive figure is a drawing that the browser updates when a reader changes a setting. In <a href="../simulation-test/#try-the-three-views">Try the three views</a>, increasing the configured wheel radius shows how the robot can fall short even when the odometry matches the command.</p>
-<p>Contributors who change the figure need to check both the controls and the drawing that readers see in print or without JavaScript. This guide shows how to rebuild the figure, run its tests and check a turn on both robots in a browser.</p>
+<p>The <a href="../../robot-description/#explore-diffbot"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer</a> lets readers compare a DiffBot wheel's appearance, collision shape, mass distribution and moving frame.</p>
+<p>Contributors who change a figure need to check both the controls and the drawing that readers see in print or without JavaScript. This guide shows how to rebuild each figure, run its tests and check a turn on both robots in a browser.</p>
 <h2 id="how-the-figure-is-built">How the figure is built</h2>
 <p>An <strong>include</strong> is a generated HTML file that MkDocs inserts into a page. Follow the numbered arrows from the Python script to the drawing in the browser. All file paths start at the root of your checkout.</p>
 <!-- Written by scripts/figures/interactive_figures_figures.py -->
@@ -5515,7 +5572,7 @@
 <ol>
 <li><strong>The script writes the include:</strong> <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/figures/motion_lab_figures.py"><code>scripts/figures/motion_lab_figures.py</code></a> writes the static drawing, questions, answers for both robots and hidden controls to <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/includes/motion-lab.html"><code>includes/motion-lab.html</code></a>. The include also holds wheel dimensions, commands and check limits as JSON.</li>
 <li><strong>MkDocs inserts the include:</strong> The include directive in <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/development/simulation-test.md"><code>docs/development/simulation-test.md</code></a> marks the figure's position. MkDocs inserts the generated HTML there.</li>
-<li><strong>The theme checks for the figure:</strong> <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/main.html"><code>docs/custom_theme/main.html</code></a> looks for <code>data-ix</code> set to <code>motion-lab</code> and loads <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/js/interactive/interactive.css"><code>interactive.css</code></a> and <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/js/interactive/motion-lab.js"><code>motion-lab.js</code></a> only on matching pages.</li>
+<li><strong>The theme checks for the figure:</strong> When <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/main.html"><code>docs/custom_theme/main.html</code></a> finds <code>data-ix</code> set to <code>motion-lab</code>, it loads <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/js/interactive/interactive.css"><code>interactive.css</code></a> and <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/js/interactive/motion-lab.js"><code>motion-lab.js</code></a>. The <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer uses the same stylesheet with its own module.</li>
 <li><strong>The browser loads the module:</strong> <code>motion-lab.js</code> reads the JSON and calls <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/docs/custom_theme/js/interactive/diffdrive.js"><code>diffdrive.js</code></a> to calculate motion locally.</li>
 <li><strong>The module draws the drive:</strong> Once the stylesheet loads and the first drawing succeeds, the module shows the controls. In print, readers see the end of Remo's first drive and the five opening questions and answers for Remo. See <a href="../../decisions/0002-interactive-figures/">why the site keeps a static version</a>.</li>
 </ol>
@@ -5530,8 +5587,9 @@ venv/bin/python<span class="w"> </span>-m<span class="w"> </span>playwright<span
 <ul>
 <li><strong>Motion figure:</strong> <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/figures/motion_lab_figures.py"><code>scripts/figures/motion_lab_figures.py</code></a> writes <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/includes/motion-lab.html"><code>includes/motion-lab.html</code></a>. Run <code>venv/bin/python scripts/figures/motion_lab_figures.py</code>.</li>
 <li><strong>Flow diagram:</strong> <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/figures/interactive_figures_figures.py"><code>scripts/figures/interactive_figures_figures.py</code></a> writes <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/includes/interactive-figures-flow.html"><code>includes/interactive-figures-flow.html</code></a>. Run <code>venv/bin/python scripts/figures/interactive_figures_figures.py</code>.</li>
+<li><strong><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer:</strong> Follow the <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/CONTRIBUTING.md#how-the-site-is-put-together">regeneration and poster instructions</a>. Rebuild the include even if only the viewer code changed. After the checks pass, commit the regenerated include with your changes and any updated model files, notices, manifest or poster.</li>
 </ul>
-<p>Markdown, JavaScript or CSS changes alone need no regeneration. Run the unit tests, build the site and run the browser tests.</p>
+<p>For Motion Lab and the flow diagram, Markdown, JavaScript or CSS changes alone need no regeneration. Run the unit tests, build the site and run the browser tests.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span></pre></div></td><td class="code"><div><pre><span></span><code>venv/bin/python<span class="w"> </span>-m<span class="w"> </span>unittest<span class="w"> </span>discover<span class="w"> </span>-s<span class="w"> </span>tests<span class="w"> </span>-v
@@ -5542,7 +5600,9 @@ venv/bin/python<span class="w"> </span>-m<span class="w"> </span>unittest<span c
 <h3 id="check-a-turn-in-the-browser">Check a turn in the browser</h3>
 <p>Open <a href="../simulation-test/#try-the-three-views">Try the three views</a>. Under <strong>Robot</strong>, select <strong>Remo</strong>. Open <strong>Change the values yourself</strong> and choose <strong>Reset to the robot's values</strong>. Under <strong>Drive</strong>, choose <strong>1.5 rad turn</strong>. Set <strong>Where the wheels push on the ground</strong> to 40 % and move the time slider to the end. Remo should show 154 mm between contacts, 1.403 rad turned and 5 of 5 checks passing. Change only <strong>Robot</strong> to <strong>DiffBot</strong>. Time should stay at 3.00 s and contact at 40 %. DiffBot should show 148 mm between contacts, a turn of 1.399 rad and 4 of 5 checks passing. Odometry stays at 1.500 rad. Only the last check, which compares the angles, should switch from pass to fail.</p>
 <h2 id="what-the-tests-check">What the tests check</h2>
-<p>The motion figure has 213 tests, 74 unit tests and 139 browser tests. A separate set of 20 unit tests in <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/test_interactive_figures_figures.py"><code>tests/test_interactive_figures_figures.py</code></a> checks this guide and its flow diagram. None runs ROS or Gazebo.</p>
+<p>The suites check <a href="#motion-lab">Motion Lab</a> and the <a href="#urdf-explorer"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer</a> without running ROS or Gazebo. A separate set of 21 unit tests in <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/test_interactive_figures_figures.py"><code>tests/test_interactive_figures_figures.py</code></a> checks this guide and its flow diagram.</p>
+<h3 id="motion-lab">Motion Lab</h3>
+<p>Of the 213 tests, 74 are unit tests and 139 are browser tests.</p>
 <p>The unit tests in <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/test_motion_lab_figures.py"><code>tests/test_motion_lab_figures.py</code></a> compare Python predictions with hand calculations.</p>
 <div class="readable-table">
 <table aria-label="Unit tests">
@@ -5583,6 +5643,68 @@ venv/bin/python<span class="w"> </span>-m<span class="w"> </span>unittest<span c
 </table>
 </div>
 
+<h3 id="urdf-explorer"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> explorer</h3>
+<p>Of the 154 tests, 54 are unit tests and 100 are browser tests.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/test_urdf_explorer.py">unit tests</a> use the distributed DiffBot files and local examples to check the <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/scripts/urdf-explorer/build.py">generator</a>.</p>
+<div class="readable-table">
+<table aria-label="Explorer unit tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Robot files</td><td>The description has the expected revision, checksum, notice and 11 links. Each drive wheel hub lies one collision radius above the ground. Each motor shaft points outward along its wheel axis. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
+<tr><td>Plate</td><td>The display data matches a fresh drawing. The tests check the plate's span and height, the caster hole pattern and selected openings and bracket dimensions. Both pairs of brackets must fit their seats and notches. The generator gives all three caster meshes the same rearward offset. Each M3 screw must fit through its mounting hole when centered on the matching spacer.</td><td>14</td></tr>
+<tr><td>Inertia</td><td>Given a uniform box's mass and inertia, the generator recovers its width, depth and height in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>6</td></tr>
+<tr><td>Meshes</td><td>The component files and notices match the pinned commit. Each of the seven mesh addresses maps to the expected part.</td><td>5</td></tr>
+<tr><td>Build inputs</td><td>The build rejects unmapped visual meshes, unused parts and steps that select a missing link. Blank lines or template markers in the include also stop the build. The axle midpoint must lie directly above the footprint origin.</td><td>6</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and the link table with expected rows. They check the sources and the dimensions in the notes about the caster, motors and tires. They check which direction each cube face points in DiffBot's footprint frame. Tests check the lesson instructions and the heights of the axle and base. They check the order and accessible names of camera buttons, the slider and caption positions, the markup and compression. The size estimate allows ±0.07 MB.</td><td>16</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>The <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/tests/browser/test_urdf_explorer_page.py">browser suite</a> checks the <a href="../../robot-description/#explore-diffbot">explorer on Robot Description</a> and the files that the build supplies.</p>
+<div class="readable-table">
+<table aria-label="Explorer browser tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The list below groups the checks by topic.</td><td>98</td></tr>
+<tr><td>Setup</td><td><code>TestExplorerSetup</code><br>If Playwright fails to start, the test checks that unittest calls the simulated site's cleanup routine exactly once.</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>Layout tests cover phone and desktop widths in both themes, on the page and in the enlarged view.</p>
+<ul>
+<li>
+<p><strong>Loading and fallbacks:</strong> A click on <strong>Open the 3D view</strong> starts the downloads. If the motor download fails, the button and error message must fit without overlapping. Retrying loads both motors. Without JavaScript or WebGL (the browser's 3D graphics interface), the picture and link table remain available. Losing WebGL prompts a reload or a visit to <strong>All DiffBot links</strong>.</p>
+</li>
+<li>
+<p><strong>Steps and selection:</strong> Tests check layers and link details in all four steps. Clicks select either motor through the plate or the caster base by its center-of-mass dot. Tests check that each part's metalness setting is zero, so the lights show the part's own color. They measure how overlays fade the plate, brackets, outlines and rims. <strong>Reset</strong> restores opacity and the opening view, clears selection and returns both wheels to 0°.</p>
+</li>
+<li>
+<p><strong>Frames and geometry:</strong> Tests check frame origins, both shafts' alignment, inertia boxes and outline and rim heights. <strong>Frames</strong> names the left wheel even after deselection. At +90° the selected wheel's x axis points down in drawing and text. Axis letters disappear when all axis tips leave the drawing. Tests check when the caster offset note appears. With <strong>Frames</strong> off in <strong>Side</strong>, the caster wheel's name follows the shifted hub. Axes, collision shapes and centers of mass keep their <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> positions.</p>
+</li>
+<li>
+<p><strong>Camera controls:</strong> Tests check the <strong>Camera</strong> and <strong>Turn the view</strong> groups and focus outlines. The camera's status message updates once for each named view, <strong>Whole robot</strong>, <strong>Zoom to link</strong> and the 0 key. In <strong>Frames</strong>, camera buttons send no presses, releases or clicks to the drawing. Wheel angle, layers and selection stay unchanged. Tests check arrow buttons and axis directions through repeated tilts. Holding either horizontal arrow key keeps the camera turning in one direction.</p>
+</li>
+<li>
+<p><strong>View cube:</strong> Tests check six face directions, horizontal labels, the thin <strong>Below</strong> face's title and theme colors. Hover thickens the outline without redrawing the robot. After a pan, <strong>Top</strong> and <strong>Below</strong> keep the target (the point the camera turns around) and distance, with DiffBot's front pointing up. A click on <strong>Left</strong> updates the status message once and leaves no view button pressed. Clicking between faces leaves the view unchanged. Reduced motion makes turns instant. The selected wheel's name stays outside the cube.</p>
+</li>
+<li>
+<p><strong>Framing and zoom:</strong> DiffBot fits at startup and in <strong>Below</strong>. During a turn to <strong>Top</strong>, <strong>Whole robot</strong> or <strong>Zoom to link</strong> keeps the current direction and releases the <strong>Top</strong> button. A double-click, double-tap or <strong>Zoom to link</strong> frames the caster tire. Its cylinder must fit even when added mid-zoom. After a cube turn to <strong>Front</strong>, the camera clears the chassis. Adding <strong>Collision shapes</strong> then preserves target and distance. After <strong>Zoom to link</strong>, the layer shifts the target and brings the camera closer. Redrawing stops at the zoom limit and resumes when the mouse wheel zooms out in the enlarged view.</p>
+</li>
+<li>
+<p><strong>Lessons during moves:</strong> If a reader chooses <strong>What collides</strong> during a move to <strong>Side</strong> or <strong>Whole robot</strong>, the camera finishes the move. <strong>Where the mass is</strong> reveals the left drive wheel or stops a zoom before cropping the tire. After a cancelled swipe, the camera must reach the same <strong>Side</strong> view as in an uninterrupted move. The box around the drive tire must reach just as far toward the drawing's edge. A command given during the swipe must produce the same view and pressed buttons as the command alone, even after adding <strong>Collision shapes</strong>.</p>
+</li>
+<li>
+<p><strong>Mouse and touch:</strong> Middle-button drags pan or, with Shift, turn around the target. Distance and selection stay fixed. Cube drags match drawing drags. Tests cover misses, release outside the cube, cancellation and lost pointer tracking. Dragging interrupts turns. Mouse instructions fit both layouts and mention Ctrl only outside the dialog. Touch instructions describe sideways swipes. Vertical swipes scroll the page in <strong>Top</strong>. In the dialog one finger tilts and two zoom and pan.</p>
+</li>
+<li>
+<p><strong>Small screens:</strong> Camera buttons need clickable centers and must measure at least 44 × 44 CSS pixels (browser layout units), even with larger text. Zoom and <strong>Whole robot</strong> move from the right to join views and arrows above narrow drawings. The wheel and slider fit together below the header. Tests measure axis label spacing and scroll to the last table column.</p>
+</li>
+<li>
+<p><strong>Dialog and print:</strong> The drawing and <strong>Close</strong> stay fixed during scrolling. On wide screens the <strong>Selected link</strong> row fits immediately. Page shortcuts leave focus and address unchanged. Closing restores the layer menu and focus below the header. Tests track the cube and its help through resizing, opening and closing the dialog. Both stay hidden on narrow drawings, touch-only screens and in print. Chromium shows the picture and caption with print styles. Back on screen, <strong>Frames</strong> remains selected.</p>
+</li>
+</ul>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->

@@ -368,6 +368,173 @@
 .md-typeset .ix .ix-model-note { margin: .5em 0 0; font-size: .7rem; color: var(--md-default-fg-color--light); }
 .ix .ix-announce, .ix .ix-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* URDF explorer: the inline drawing keeps the poster's height */
+.md-typeset .ix-urdf [hidden] { display: none !important; }
+/* The caption comes first in the figure's HTML. Show it just below the stage. */
+.md-typeset figure.ix.ix-urdf { display: flex; flex-direction: column; }
+.ix-urdf > .ix-stage { order: -1; }
+@media screen and (max-width: 30em) {
+  /* Leave room for the sticky header when aligning the inline view to the page top. */
+  .ix-urdf, .ix-urdf > .ix-stage, .ix-urdf > .ix-stage :is(.ix-view3d, .ix-canvas) { scroll-margin-top: 3.6rem; }
+  /* Keep the drawing and the controls below it together when centering either one. */
+  .ix-urdf > .ix-stage .ix-canvas { scroll-margin-bottom: 20rem; }
+  .ix-urdf > .ix-stage [data-step] { scroll-margin-top: 3.6rem; }
+  .ix-urdf > .ix-stage .ix-wheels { scroll-margin-top: max(0px, 100dvh - 6rem); }
+  .ix-urdf .ix-explorer { line-height: 1.4; }
+  /* Keep the Frames slider on screen below the taller camera buttons and the 2.4rem header. */
+  .ix-urdf.ix-is-live, .ix-urdf.ix-is-live > .ix-stage { scroll-margin-top: 2.6rem; }
+  .ix-urdf > .ix-stage .ix-explorer { line-height: 1.3; }
+}
+.ix .ix-view3d { position: relative; width: 100%; aspect-ratio: 3 / 2; background: var(--ix-surface); border: 1px solid var(--ix-line); border-radius: .2rem; overflow: hidden; }
+.md-typeset .ix .ix-view3d .ix-poster { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ix .ix-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ix .ix-view3d-start { position: absolute; left: 50%; bottom: .8rem; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4em .8em; width: max-content; max-width: calc(100% - 1rem); padding: .5em .8em; background: var(--md-default-bg-color); border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
+.md-typeset .ix .ix-status { position: absolute; z-index: 1; left: .5rem; right: .5rem; top: .5rem; margin: 0; padding: .4em .6em; background: var(--md-default-bg-color); border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
+.ix .ix-frame-label { position: absolute; padding: 0 .3em; font: .64rem var(--md-code-font-family, monospace); color: var(--md-default-fg-color); background: var(--md-default-bg-color); border: 1px solid var(--ix-odometry); border-radius: .15rem; pointer-events: none; white-space: nowrap; }
+.ix .ix-axis-label { position: absolute; transform: translate(-50%, -50%); width: 1.3em; line-height: 1.3; font-size: .7rem; font-weight: 700; text-align: center; color: var(--md-default-fg-color); background: var(--md-default-bg-color); border-radius: 50%; pointer-events: none; }
+.ix .ix-zoom-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: .3em .7em; font-size: .7rem; color: var(--md-default-bg-color); background: var(--md-default-fg-color); border-radius: .2rem; pointer-events: none; }
+.ix-urdf .ix-selection { display: flex; flex-wrap: wrap; align-items: center; gap: .2em; justify-content: space-between; margin-bottom: .3em; }
+.ix-urdf .ix-focus:disabled { opacity: .6; cursor: default; }
+.ix-urdf :is(button, .ix-layers label, .ix-wheels) { min-width: 24px; min-height: 24px; }
+/* Size the frame from the drawing, which can be much narrower than the dialog. */
+.ix-urdf .ix-drawing { container-type: inline-size; --ix-fit: max(58px, 2.9rem); }
+.ix-urdf .ix-camera { position: relative; display: grid; gap: 4px; padding: 5px; }
+.ix-urdf .ix-viewbar {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px;
+}
+.ix-urdf :is(.ix-views, .ix-turns, .ix-zoom) { display: flex; flex-wrap: wrap; gap: 4px; }
+.ix-urdf .ix-views { grid-column: 1 / 3; }
+.ix-urdf .ix-zoom { grid-column: 2 / -1; }
+.ix-urdf .ix-enlarge { grid-area: 1 / 3; }
+.ix-urdf .ix-camera button, .ix-urdf button.ix-focus { min-width: 44px; min-height: 44px; }
+.ix-urdf .ix-camera button { padding: 0 .35em; }
+.ix-urdf .ix-camera :is([data-turn], [data-zoom]) { padding: 0; font-size: .9rem; }
+.ix-urdf .ix-camera .ix-whole { width: var(--ix-fit); padding: 0; }
+/* On the smallest screens let Below share a row with the arrows. */
+@container (min-width: 14rem) and (max-width: 355px) {
+  .ix-urdf .ix-viewbar { grid-template-columns: auto repeat(3, minmax(44px, 1fr)) auto; }
+  .ix-urdf .ix-views { display: contents; }
+  .ix-urdf .ix-views button { padding: 0 .2em; }
+  .ix-urdf .ix-enlarge { grid-column: -2; }
+  .ix-urdf .ix-turns { grid-area: 2 / 2 / auto / -1; }
+  .ix-urdf .ix-zoom { grid-area: 3 / 1 / auto / -1; }
+}
+/* Both hints size the same row so that a focus change cannot move the drawing. */
+.md-typeset .ix-urdf .ix-view-hint {
+  display: grid; margin: 0; font-size: .7rem; line-height: 1.35; color: var(--ix-muted);
+}
+.ix-urdf .ix-view-hint span { grid-area: 1 / 1; }
+.ix-urdf .ix-keys, .ix-urdf .ix-drawing:has(.ix-canvas:focus-visible) .ix-gestures { visibility: hidden; }
+.ix-urdf .ix-drawing:has(.ix-canvas:focus-visible) .ix-keys { visibility: visible; }
+.ix-urdf .ix-view-cube {
+  display: none; position: absolute; top: 4px; right: 4px; width: 112px; height: 112px;
+  pointer-events: none; user-select: none;
+}
+.ix-urdf .ix-view-cube rect {
+  fill: var(--ix-tint); stroke: var(--ix-edge); stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke; stroke-linejoin: round;
+}
+.ix-urdf .ix-view-cube text {
+  fill: var(--ix-ink); font-size: 13px; font-weight: 700;
+  text-anchor: middle; dominant-baseline: central;
+}
+.ix-urdf .ix-view-cube rect.ix-hover { stroke: var(--ix-active); stroke-width: 3px; }
+@media screen {
+  .ix-urdf .ix-drawing:has(.ix-camera:not([hidden])) {
+    background: var(--md-default-bg-color); box-shadow: inset 0 0 0 1px var(--ix-line); border-radius: .2rem;
+  }
+  @container (min-width: 540px) and (min-width: 27rem) {
+    .ix-urdf .ix-views { grid-column: 1; }
+    .ix-urdf .ix-turns { margin-left: .5em; }
+    .ix-urdf .ix-zoom {
+      position: absolute; grid-area: auto; top: calc(100% + 5px); right: 5px;
+      flex-direction: column; width: var(--ix-fit);
+    }
+    .ix-urdf .ix-camera:not([hidden]) + .ix-view3d {
+      width: calc(100% - var(--ix-fit) - 10px);
+      /* Leave room for the three buttons even on a phone turned sideways. */
+      min-height: max(150px, 7.5rem);
+    }
+    /* Keep the poster's height even though the strip takes space from the width. */
+    .ix-urdf > .ix-stage .ix-camera:not([hidden]) + .ix-view3d { height: calc(100cqi / 1.5); }
+    @media (hover: hover) and (pointer: fine) {
+      .ix-urdf .ix-view-cube { display: block; }
+      .ix-urdf .ix-view-cube rect { pointer-events: visibleFill; cursor: grab; }
+      .ix-urdf .ix-view-cube:active { cursor: grabbing; }
+    }
+  }
+}
+.ix-urdf :is(.ix-canvas, .ix-explorer, summary):focus-visible { outline: 2px solid var(--ix-odometry); outline-offset: -3px; }
+/* Every control that can take focus, also focus that a script returns after a mouse click: the
+   sticky header must not cover it. A rule on :focus or :focus-visible came too late in Chrome. */
+.ix-urdf > .ix-stage :where(button, input, summary, [tabindex], .ix-drawing) { scroll-margin-top: 3.6rem; }
+.ix-urdf .ix-settings .ix-controls { display: flex; align-items: center; flex-wrap: wrap; gap: .4em; padding: .3em 0; }
+.ix-urdf .ix-settings .ix-layers { flex: 1 1 16em; gap: .2em .75em; }
+.ix.ix-urdf .ix-control { margin: .6em 0; font-size: .8rem; }
+.ix.ix-urdf .ix-control output { min-width: 5ch; }
+.ix.ix-urdf .ix-steps { display: flex; flex-wrap: wrap; gap: .3em; margin: .8em 0 0; }
+.md-typeset .ix .ix-step-texts p { margin: .5em 0 0; min-height: 0; }
+.md-typeset .ix .ix-step-texts .ix-derived { color: var(--md-default-fg-color--light); font-size: .7rem; }
+@media screen and (max-width: 30em) {
+  .md-typeset .ix-urdf :is(.ix-steps, .ix-step-texts p, .ix-caster-note, details.ix-settings, .ix-control) { margin-top: .35em; }
+}
+.ix .ix-panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: .8em; margin: .8em 0 0; }
+@container (max-width: 30rem) {
+  /* Keep the button above the wheels and leave room below for a retry message. */
+  .ix .ix-view3d-start { top: .8rem; bottom: auto; }
+  .md-typeset .ix .ix-status { top: auto; bottom: .5rem; }
+  .ix .ix-panels { grid-template-columns: minmax(0, 1fr); }
+}
+.ix .ix-panel { min-width: 0; padding: .5em .7em; border: 1px solid var(--ix-line); border-radius: .2rem; font-size: .7rem; }
+.md-typeset .ix .ix-panel .ix-group { margin: 0 0 .3em; }
+.md-typeset .ix .ix-tree ul { margin: 0 0 0 .8em; padding: 0; list-style: none; }
+.md-typeset .ix .ix-tree > ul { margin-left: 0; }
+.md-typeset .ix .ix-tree li { margin: .15em 0; }
+/* A button is at most as wide as the list is at its level. A longer name continues on the next line */
+.ix .ix-tree button { max-width: 100%; padding: .05em .4em; font: .64rem var(--md-code-font-family, monospace); font-weight: 400; text-align: left; overflow-wrap: anywhere; border-color: var(--ix-line); }
+.md-typeset .ix .ix-info p { margin: 0; }
+.md-typeset .ix .ix-info dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .15em .8em; margin: .3em 0 0; }
+.md-typeset .ix .ix-info dt { font-weight: 400; color: var(--md-default-fg-color--light); }
+.md-typeset .ix .ix-info dd { margin: 0; overflow-wrap: anywhere; }
+.ix .ix-layers { display: flex; flex-wrap: wrap; gap: .3em 1.2em; }
+.ix .ix-layers label { display: inline-flex; align-items: center; gap: .3em; }
+.md-typeset .ix details.ix-link-table { margin: 1em 0 0; }
+/* Keep the summary fixed while the link table scrolls sideways. */
+.ix .ix-table-scroll { overflow-x: auto; margin: .4em 0 1em; }
+.md-typeset .ix .ix-table-scroll .ix-table { margin: 0; table-layout: auto; min-width: 62em; }
+.md-typeset .ix.ix-urdf .ix-table-scroll .ix-table thead th:first-child { width: auto; }
+.md-typeset .ix .ix-table-scroll .ix-table td { white-space: normal; }
+.md-typeset .ix .ix-table-scroll .ix-table th,
+.md-typeset .ix .ix-table-scroll .ix-table code,
+.md-typeset .ix .ix-table-scroll .ix-table td:first-of-type { white-space: nowrap; }
+/* The camera stays with the drawing. Only the lesson and link details scroll. */
+@media screen {
+  html:has(.ix-urdf > dialog[open]) { overflow: hidden; }
+  .ix-urdf > dialog.ix-dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: .5rem; border: 0; color: var(--md-default-fg-color); background: var(--md-default-bg-color); overflow: hidden; }
+  .ix-urdf dialog .ix-stage { position: relative; display: grid; height: 100%; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: .4rem; }
+  .ix-urdf dialog .ix-view3d { aspect-ratio: auto; height: min(32dvh, 75vw); }
+  .ix-urdf dialog .ix-explorer { min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 5px; scroll-padding: 5px; }
+  .md-typeset .ix-urdf dialog .ix-steps { margin: 0; }
+  .md-typeset .ix-urdf dialog details.ix-settings { margin: .5em 0 0; }
+  .ix-urdf dialog .ix-panels { grid-template-columns: minmax(0, 1fr); gap: .5em; margin: .5em 0 0; }
+  .md-typeset .ix-urdf dialog .ix-tree li { margin: .05em 0; }
+}
+@media screen and (min-width: 60em) {
+  .ix-urdf dialog .ix-stage {
+    --ix-lesson-width: clamp(19rem, 32vw, 28rem);
+    grid-template-columns: minmax(0, 1fr) var(--ix-lesson-width); grid-template-rows: minmax(0, 1fr); gap: .7rem;
+  }
+  .ix-urdf dialog .ix-drawing { display: flex; flex-direction: column; }
+  .ix-urdf dialog .ix-view3d { flex: 1; min-height: 0; }
+  /* Keep Close above the lesson. */
+  .ix-urdf dialog .ix-enlarge { position: absolute; grid-area: auto; top: 5px; right: calc(-1 * (var(--ix-lesson-width) + .7rem)); }
+  .ix-urdf dialog .ix-explorer { margin-top: max(54px, 3rem); }
+  /* On narrower drawings the hint takes fewer lines below the buttons. */
+  @container (min-width: 720px) and (min-width: 36rem) {
+    .ix-urdf dialog .ix-camera { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .7rem; min-height: 3rem; }
+  }
+}
+
 /* Enlarged: the figure in a modal dialog over the whole window, the stage (question, drawing,
    play bar, answer, summary, caption) on the left and the side (values, tables) on the right,
    each scrolling on its own. Screens only: printing brings the figure back to the page.
@@ -391,6 +558,7 @@
 
 /* On paper: the static drawing with its own notes and legend, and every example's answer */
 @media print {
+  .ix-urdf .ix-view3d { break-inside: avoid; }
   .md-typeset .ix [data-live], .md-typeset .ix .ix-live-plot { display: none !important; }
   .md-typeset .ix.ix-is-live .ix-static, .md-typeset .ix.ix-is-live p.ix-static-only { display: block !important; }
   .md-typeset .ix.ix-is-live span.ix-static-only { display: inline !important; }
