@@ -53,19 +53,19 @@ The next sections follow the chain: [Representing a wheel](#representing-a-wheel
 
 ## Representing a wheel
 
-A URDF link has three separate descriptions ([URDF link specification](https://wiki.ros.org/urdf/XML/link)):
+A [URDF link](https://wiki.ros.org/urdf/XML/link) can serve just as a coordinate frame. A drive wheel uses three more parts of the link description.
 
-- **Visual:** what you see in RViz and Gazebo, often a mesh. The physics engine doesn't use it.
+- **Visual:** the shape RViz draws, often a mesh of triangles.
 - **Collision:** the geometry that the physics engine checks for contacts. Its shape decides where the wheel touches the ground.
 - **Inertial:** the mass, the center of mass and the inertia tensor. They decide how the wheel accelerates under a torque.
 
-They don't have to agree. DiffBot's and Remo's wheels look like their mesh, collide as a sphere and are modeled with a solid cylinder's inertia.
+The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71) URDFs give each drive wheel a spherical collision shape and the inertia of a solid cylinder. In [Explore DiffBot](../../robot-description.md#explore-diffbot), compare the treaded tire with the collision sphere and the box that has the same mass and inertia as the wheel.
 
 ### Where does a wheel push on the ground?
 
 The [kinematic model](modeling-differential-drive-robot.md) assumes that each wheel pushes on the ground in its center plane. With the wheel separation $b$ between the wheel centers, the robot then turns at $\omega = (v_r - v_l) / b$, and the odometry uses the same $b$. (The kinematic model and [odometry](odometry.md) pages write this distance as $2L$.) If the wheels push at an effective separation $b_\text{eff}$ instead, the same wheel speeds turn the robot $b / b_\text{eff}$ of what its odometry reports: less, if $b_\text{eff}$ is larger than $b$.
 
-On flat ground, a sphere with the wheel's radius touches at one point in the wheel's center plane. A cylinder touches along a line across its width, which the physics engine reduces to a few contact points. Where the resulting forces act depends on the contact solver, and the experiment below measures only their effect on the turn. One explanation to test is that a cylinder pushes at its outer edges. DiffBot's wheels are 0.138 m apart, center to center, and 0.025 m wide ([measured](../../diffbot_gazebo.md#geometry-and-mass)). If each wheel pushed at its outer edge, half a width farther out, the contacts would be $b_\text{eff} = 0.138 + 2 \cdot 0.0125 = 0.163$ m apart, and the robot would turn $0.138 / 0.163 = 0.847$ of what its odometry reports, about 15 % less. The front-view sketch below shows this outer-edge hypothesis next to the sphere's single contact.
+On flat ground, the sphere touches at one point directly below the hub, in the upright wheel's center plane. A cylinder touches along a line across its width, which the physics engine reduces to a few contact points. Where the resulting forces act depends on the contact solver, and the experiment below measures only their effect on the turn. One explanation to test is that a cylinder pushes at its outer edges. DiffBot's wheels are 0.138 m apart, center to center, and 0.025 m wide ([measured](../../diffbot_gazebo.md#geometry-and-mass)). If each wheel pushed at its outer edge, half a width farther out, the contacts would be $b_\text{eff} = 0.138 + 2 \cdot 0.0125 = 0.163$ m apart, and the robot would turn $0.138 / 0.163 = 0.847$ of what its odometry reports, about 15 % less. The front-view sketch below shows this outer-edge hypothesis next to the sphere's single contact.
 
 **Experiment E1** changes only the drive wheels' collision, cylinder or sphere, on both robots. Each robot turns 1.5 rad on the spot (0.5 rad/s for 3 s), to the left and then to the right, in three runs per shape. The E1 turn-ratio plot below the sketch shows each turn as the angle the robot really turned in Gazebo divided by the angle its odometry reports, both as magnitudes: at 1 they agree, below 1 the robot turned less than its odometry says, above 1 more.
 
@@ -76,7 +76,7 @@ In every turn, the wheels' mean speeds over the last 2 s of the command are clos
 - **Spheres:** the true turn is 0.98 to 0.99 of the odometry's on DiffBot, and 1.000 on Remo.
 - **Cylinders:** DiffBot turns about 0.847 of its odometry's angle in all six turns, the outer-edge ratio. Remo turns 0.852 to the left, again its outer-edge ratio, $0.144 / 0.169$, but 0.87 to the right in these runs, and once 1.21, the point at the plot's right edge.
 
-So the cylinders behave as if they pushed at their outer edges, or less predictably; the experiment shows this effect, not where the contact forces act. On flat ground, a sphere puts the effective contact where the kinematic model assumes it.
+The cylinders sometimes behave as if they pushed at their outer edges. The experiment measures the effect on the turn and leaves the locations of the contact forces unknown. On flat ground, the sphere puts the contact point directly below the hub, as the kinematic model assumes.
 
 A sphere has limits too. It doesn't reproduce the tire's width, deformation or contact patch, and it only represents an upright wheel on flat ground: on a slope or an edge, it can touch the ground beside the real tire. Other tasks may need another shape.
 

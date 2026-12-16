@@ -70,10 +70,17 @@ def served_site() -> Iterator[str]:
 
 
 @contextlib.contextmanager
-def chromium() -> Iterator[Browser]:
-    """Start headless Chromium. CHROMIUM names another browser binary than Playwright's own."""
+def chromium(webgl: bool = False) -> Iterator[Browser]:
+    """Start headless Chromium. CHROMIUM names another browser binary than Playwright's own.
+
+    The URDF explorer needs WebGL for its 3D view. With webgl=True, SwiftShader renders
+    the view in software when headless Chromium has no GPU.
+    """
+    arguments = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if webgl else []
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=os.environ.get('CHROMIUM') or None)
+        browser = playwright.chromium.launch(
+            executable_path=os.environ.get('CHROMIUM') or None, args=arguments
+        )
         try:
             yield browser
         finally:

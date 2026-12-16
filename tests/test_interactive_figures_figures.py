@@ -1,8 +1,8 @@
 """Tests for scripts/figures/interactive_figures_figures.py and the page that shows its figure.
 
 The script writes the flow figure of docs/development/interactive-figures.md. The figure names
-files of this repository and says what each one does, and the page counts the tests of the
-interactive figure. The tests compare both with the repository's files.
+files of this repository and says what each one does. The page counts the tests of Motion Lab
+and the URDF explorer. The tests compare the figure and the page with the repository's files.
 
 Run from the repository root: python -m unittest discover -s tests
 """
@@ -26,7 +26,7 @@ from figure_styles import elements_in  # noqa: E402
 import interactive_figures_figures as figures  # noqa: E402
 import motion_lab_figures  # noqa: E402
 
-MARKER = 'data-ix="motion-lab"'
+MARKERS = ('data-ix="motion-lab"', 'data-ix="urdf-explorer"')
 SCRIPT_NAME = 'interactive_figures_figures.py'
 INCLUDE_NAME = 'interactive-figures-flow.html'
 PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
@@ -34,9 +34,10 @@ PAGE = ROOT / 'docs' / 'development' / 'interactive-figures.md'
 TEST_FILES = {
     'Unit tests': ROOT / 'tests' / 'test_motion_lab_figures.py',
     'Browser tests': ROOT / 'tests' / 'browser' / 'test_motion_lab_page.py',
+    'Explorer unit tests': ROOT / 'tests' / 'test_urdf_explorer.py',
+    'Explorer browser tests': ROOT / 'tests' / 'browser' / 'test_urdf_explorer_page.py',
 }
-TEST_TOTALS = re.compile(r'The motion figure has (\d+) tests, (\d+) unit tests and '
-                         r'(\d+) browser tests\.')
+TEST_TOTALS = re.compile(r'Of the (\d+) tests, (\d+) are unit tests and (\d+) are browser tests\.')
 
 
 class Arrow(NamedTuple):
@@ -208,20 +209,31 @@ class TestNamedFiles(unittest.TestCase):
 
 
 class TestPage(unittest.TestCase):
-    """The page includes the figure and counts the interactive figure's tests."""
+    """The page lists the steps in the flow diagram and counts the tests of both figures."""
 
     def setUp(self) -> None:
         self.page = PAGE.read_text(encoding='utf-8')
 
-    def test_the_guide_and_flow_omit_the_interactive_figures_marker(self) -> None:
+    def test_the_guide_and_flow_omit_both_interactive_figure_markers(self) -> None:
         flow = (ROOT / 'includes' / INCLUDE_NAME).read_text(encoding='utf-8')
-        self.assertNotIn(MARKER, self.page)
-        self.assertNotIn(MARKER, flow)
+        for marker in MARKERS:
+            with self.subTest(marker=marker):
+                self.assertNotIn(marker, self.page)
+                self.assertNotIn(marker, flow)
 
     def test_the_page_includes_the_figure(self) -> None:
         self.assertIn(f'--8<-- "includes/{INCLUDE_NAME}"', self.page.splitlines())
 
-    def test_the_page_has_a_table_for_the_unit_tests_and_one_for_the_browser_tests(self) -> None:
+    def test_the_numbered_list_has_the_steps_labels_in_their_order(self) -> None:
+        items = re.findall(r'^[ \t]*\d+\. .*', self.page, re.MULTILINE)
+        expected = [f'{number}. **{step.label}:** '
+                    for number, step in enumerate(figures.steps(), start=1)]
+        self.assertEqual(len(items), len(expected))
+        for item, label in zip(items, expected, strict=True):
+            self.assertTrue(item.lstrip().startswith(label), f'expected {label}in {item}')
+
+    def test_each_figure_has_a_table_for_each_test_suite(self) -> None:
+        """Check the four table names in page order."""
         self.assertEqual([table.name for table in page_tables(self.page)], list(TEST_FILES))
 
     def test_each_group_counts_the_tests_of_its_classes(self) -> None:
@@ -243,13 +255,18 @@ class TestPage(unittest.TestCase):
             with self.subTest(suite=table.name):
                 self.assertEqual(len(groups), len(set(groups)), groups)
 
-    def test_the_page_states_the_numbers_of_unit_and_browser_tests(self) -> None:
-        totals = TEST_TOTALS.search(self.page)
-        if totals is None:
-            raise AssertionError('the page has no sentence with the numbers of tests')
-        unit, browser = (sum(tests_per_class(path).values()) for path in TEST_FILES.values())
-        self.assertEqual([int(number) for number in totals.groups()],
-                         [unit + browser, unit, browser])
+    def test_each_figure_states_its_total_and_the_counts_for_both_suites(self) -> None:
+        """Match each section's count sentence to its two test files."""
+        overview = self.page.split('## What the tests check\n', 1)[1]
+        sections = overview.split('\n### ')[1:]
+        for heading, section in zip(('Motion Lab', 'URDF explorer'), sections, strict=True):
+            with self.subTest(figure=heading):
+                self.assertEqual(section.splitlines()[0], heading)
+                unit_table, browser_table = page_tables(section)
+                unit = sum(tests_per_class(TEST_FILES[unit_table.name]).values())
+                browser = sum(tests_per_class(TEST_FILES[browser_table.name]).values())
+                self.assertEqual(TEST_TOTALS.findall(section),
+                                 [(str(unit + browser), str(unit), str(browser))])
 
 
 if __name__ == '__main__':

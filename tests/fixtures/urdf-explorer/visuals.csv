@@ -1,0 +1,8 @@
+path,model
+components/wheel.stl,tt_motor_wheel_65mm.glb
+diffbot/caster_base.stl,swivel_caster_30mm_base.glb
+diffbot/caster_wheel.stl,swivel_caster_30mm_wheel.glb
+diffbot/caster_wheel_support.stl,swivel_caster_30mm_wheel_support.glb
+diffbot/chassis.stl,robot05.json
+diffbot/motor.stl,dg01d_e_gearmotor.glb
+sensors/rplidar-a2.stl,rplidar_a2.glb

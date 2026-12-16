@@ -2,7 +2,9 @@
 
 An interactive figure is a drawing that the browser updates when a reader changes a setting. In [Try the three views](simulation-test.md#try-the-three-views), increasing the configured wheel radius shows how the robot can fall short even when the odometry matches the command.
 
-Contributors who change the figure need to check both the controls and the drawing that readers see in print or without JavaScript. This guide shows how to rebuild the figure, run its tests and check a turn on both robots in a browser.
+The [URDF explorer](../robot-description.md#explore-diffbot) lets readers compare a DiffBot wheel's appearance, collision shape, mass distribution and moving frame.
+
+Contributors who change a figure need to check both the controls and the drawing that readers see in print or without JavaScript. This guide shows how to rebuild each figure, run its tests and check a turn on both robots in a browser.
 
 ## How the figure is built
 
@@ -12,7 +14,7 @@ An **include** is a generated HTML file that MkDocs inserts into a page. Follow 
 
 1. **The script writes the include:** [`scripts/figures/motion_lab_figures.py`]({{ docs_repo_url }}/scripts/figures/motion_lab_figures.py) writes the static drawing, questions, answers for both robots and hidden controls to [`includes/motion-lab.html`]({{ docs_repo_url }}/includes/motion-lab.html). The include also holds wheel dimensions, commands and check limits as JSON.
 2. **MkDocs inserts the include:** The include directive in [`docs/development/simulation-test.md`]({{ docs_repo_url }}/docs/development/simulation-test.md) marks the figure's position. MkDocs inserts the generated HTML there.
-3. **The theme checks for the figure:** [`docs/custom_theme/main.html`]({{ docs_repo_url }}/docs/custom_theme/main.html) looks for `data-ix` set to `motion-lab` and loads [`interactive.css`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/interactive.css) and [`motion-lab.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/motion-lab.js) only on matching pages.
+3. **The theme checks for the figure:** When [`docs/custom_theme/main.html`]({{ docs_repo_url }}/docs/custom_theme/main.html) finds `data-ix` set to `motion-lab`, it loads [`interactive.css`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/interactive.css) and [`motion-lab.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/motion-lab.js). The URDF explorer uses the same stylesheet with its own module.
 4. **The browser loads the module:** `motion-lab.js` reads the JSON and calls [`diffdrive.js`]({{ docs_repo_url }}/docs/custom_theme/js/interactive/diffdrive.js) to calculate motion locally.
 5. **The module draws the drive:** Once the stylesheet loads and the first drawing succeeds, the module shows the controls. In print, readers see the end of Remo's first drive and the five opening questions and answers for Remo. See [why the site keeps a static version](../decisions/0002-interactive-figures.md).
 
@@ -31,8 +33,9 @@ If you changed a generator or its inputs, rebuild its include and commit both to
 
 - **Motion figure:** [`scripts/figures/motion_lab_figures.py`]({{ docs_repo_url }}/scripts/figures/motion_lab_figures.py) writes [`includes/motion-lab.html`]({{ docs_repo_url }}/includes/motion-lab.html). Run `venv/bin/python scripts/figures/motion_lab_figures.py`.
 - **Flow diagram:** [`scripts/figures/interactive_figures_figures.py`]({{ docs_repo_url }}/scripts/figures/interactive_figures_figures.py) writes [`includes/interactive-figures-flow.html`]({{ docs_repo_url }}/includes/interactive-figures-flow.html). Run `venv/bin/python scripts/figures/interactive_figures_figures.py`.
+- **URDF explorer:** Follow the [regeneration and poster instructions]({{ docs_repo_url }}/CONTRIBUTING.md#how-the-site-is-put-together). Rebuild the include even if only the viewer code changed. After the checks pass, commit the regenerated include with your changes and any updated model files, notices, manifest or poster.
 
-Markdown, JavaScript or CSS changes alone need no regeneration. Run the unit tests, build the site and run the browser tests.
+For Motion Lab and the flow diagram, Markdown, JavaScript or CSS changes alone need no regeneration. Run the unit tests, build the site and run the browser tests.
 
 ```bash
 venv/bin/python -m unittest discover -s tests -v
@@ -48,7 +51,11 @@ Open [Try the three views](simulation-test.md#try-the-three-views). Under **Robo
 
 ## What the tests check
 
-The motion figure has 213 tests, 74 unit tests and 139 browser tests. A separate set of 20 unit tests in [`tests/test_interactive_figures_figures.py`]({{ docs_repo_url }}/tests/test_interactive_figures_figures.py) checks this guide and its flow diagram. None runs ROS or Gazebo.
+The suites check [Motion Lab](#motion-lab) and the [URDF explorer](#urdf-explorer) without running ROS or Gazebo. A separate set of 21 unit tests in [`tests/test_interactive_figures_figures.py`]({{ docs_repo_url }}/tests/test_interactive_figures_figures.py) checks this guide and its flow diagram.
+
+### Motion Lab
+
+Of the 213 tests, 74 are unit tests and 139 are browser tests.
 
 The unit tests in [`tests/test_motion_lab_figures.py`]({{ docs_repo_url }}/tests/test_motion_lab_figures.py) compare Python predictions with hand calculations.
 
@@ -93,3 +100,58 @@ At the end of the drive, one finger drags the radius slider to the example's val
 </tbody>
 </table>
 </div>
+
+### URDF explorer
+
+Of the 154 tests, 54 are unit tests and 100 are browser tests.
+
+The [unit tests]({{ docs_repo_url }}/tests/test_urdf_explorer.py) use the distributed DiffBot files and local examples to check the [generator]({{ docs_repo_url }}/scripts/urdf-explorer/build.py).
+
+<div class="readable-table">
+<table aria-label="Explorer unit tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Robot files</td><td>The description has the expected revision, checksum, notice and 11 links. Each drive wheel hub lies one collision radius above the ground. Each motor shaft points outward along its wheel axis. The generator rejects a rotated joint on a path that requires aligned axes.</td><td>7</td></tr>
+<tr><td>Plate</td><td>The display data matches a fresh drawing. The tests check the plate's span and height, the caster hole pattern and selected openings and bracket dimensions. Both pairs of brackets must fit their seats and notches. The generator gives all three caster meshes the same rearward offset. Each M3 screw must fit through its mounting hole when centered on the matching spacer.</td><td>14</td></tr>
+<tr><td>Inertia</td><td>Given a uniform box's mass and inertia, the generator recovers its width, depth and height in axis order. The generator rejects invalid masses and moments and requires each product of inertia to have magnitude below 10⁻¹² kg m². A wheel gets a box and a frame without a body has none.</td><td>6</td></tr>
+<tr><td>Meshes</td><td>The component files and notices match the pinned commit. Each of the seven mesh addresses maps to the expected part.</td><td>5</td></tr>
+<tr><td>Build inputs</td><td>The build rejects unmapped visual meshes, unused parts and steps that select a missing link. Blank lines or template markers in the include also stop the build. The axle midpoint must lie directly above the footprint origin.</td><td>6</td></tr>
+<tr><td>Include</td><td>The tests compare the whole include with a fresh render and the link table with expected rows. They check the sources and the dimensions in the notes about the caster, motors and tires. They check which direction each cube face points in DiffBot's footprint frame. Tests check the lesson instructions and the heights of the axle and base. They check the order and accessible names of camera buttons, the slider and caption positions, the markup and compression. The size estimate allows ±0.07 MB.</td><td>16</td></tr>
+</tbody>
+</table>
+</div>
+
+The [browser suite]({{ docs_repo_url }}/tests/browser/test_urdf_explorer_page.py) checks the [explorer on Robot Description](../robot-description.md#explore-diffbot) and the files that the build supplies.
+
+<div class="readable-table">
+<table aria-label="Explorer browser tests">
+<thead><tr><th scope="col">Group</th><th scope="col">What the tests check</th><th scope="col">Tests</th></tr></thead>
+<tbody>
+<tr><td>Built files</td><td><code>TestBuiltRobotFiles</code> compares the complete set of explorer files and their contents with the source files.</td><td>1</td></tr>
+<tr><td>Page</td><td><code>TestUrdfExplorerPage</code> opens the page in Chromium. The list below groups the checks by topic.</td><td>98</td></tr>
+<tr><td>Setup</td><td><code>TestExplorerSetup</code><br/>If Playwright fails to start, the test checks that unittest calls the simulated site's cleanup routine exactly once.</td><td>1</td></tr>
+</tbody>
+</table>
+</div>
+
+Layout tests cover phone and desktop widths in both themes, on the page and in the enlarged view.
+
+- **Loading and fallbacks:** A click on **Open the 3D view** starts the downloads. If the motor download fails, the button and error message must fit without overlapping. Retrying loads both motors. Without JavaScript or WebGL (the browser's 3D graphics interface), the picture and link table remain available. Losing WebGL prompts a reload or a visit to **All DiffBot links**.
+
+- **Steps and selection:** Tests check layers and link details in all four steps. Clicks select either motor through the plate or the caster base by its center-of-mass dot. Tests check that each part's metalness setting is zero, so the lights show the part's own color. They measure how overlays fade the plate, brackets, outlines and rims. **Reset** restores opacity and the opening view, clears selection and returns both wheels to 0°.
+
+- **Frames and geometry:** Tests check frame origins, both shafts' alignment, inertia boxes and outline and rim heights. **Frames** names the left wheel even after deselection. At +90° the selected wheel's x axis points down in drawing and text. Axis letters disappear when all axis tips leave the drawing. Tests check when the caster offset note appears. With **Frames** off in **Side**, the caster wheel's name follows the shifted hub. Axes, collision shapes and centers of mass keep their URDF positions.
+
+- **Camera controls:** Tests check the **Camera** and **Turn the view** groups and focus outlines. The camera's status message updates once for each named view, **Whole robot**, **Zoom to link** and the 0 key. In **Frames**, camera buttons send no presses, releases or clicks to the drawing. Wheel angle, layers and selection stay unchanged. Tests check arrow buttons and axis directions through repeated tilts. Holding either horizontal arrow key keeps the camera turning in one direction.
+
+- **View cube:** Tests check six face directions, horizontal labels, the thin **Below** face's title and theme colors. Hover thickens the outline without redrawing the robot. After a pan, **Top** and **Below** keep the target (the point the camera turns around) and distance, with DiffBot's front pointing up. A click on **Left** updates the status message once and leaves no view button pressed. Clicking between faces leaves the view unchanged. Reduced motion makes turns instant. The selected wheel's name stays outside the cube.
+
+- **Framing and zoom:** DiffBot fits at startup and in **Below**. During a turn to **Top**, **Whole robot** or **Zoom to link** keeps the current direction and releases the **Top** button. A double-click, double-tap or **Zoom to link** frames the caster tire. Its cylinder must fit even when added mid-zoom. After a cube turn to **Front**, the camera clears the chassis. Adding **Collision shapes** then preserves target and distance. After **Zoom to link**, the layer shifts the target and brings the camera closer. Redrawing stops at the zoom limit and resumes when the mouse wheel zooms out in the enlarged view.
+
+- **Lessons during moves:** If a reader chooses **What collides** during a move to **Side** or **Whole robot**, the camera finishes the move. **Where the mass is** reveals the left drive wheel or stops a zoom before cropping the tire. After a cancelled swipe, the camera must reach the same **Side** view as in an uninterrupted move. The box around the drive tire must reach just as far toward the drawing's edge. A command given during the swipe must produce the same view and pressed buttons as the command alone, even after adding **Collision shapes**.
+
+- **Mouse and touch:** Middle-button drags pan or, with Shift, turn around the target. Distance and selection stay fixed. Cube drags match drawing drags. Tests cover misses, release outside the cube, cancellation and lost pointer tracking. Dragging interrupts turns. Mouse instructions fit both layouts and mention Ctrl only outside the dialog. Touch instructions describe sideways swipes. Vertical swipes scroll the page in **Top**. In the dialog one finger tilts and two zoom and pan.
+
+- **Small screens:** Camera buttons need clickable centers and must measure at least 44 × 44 CSS pixels (browser layout units), even with larger text. Zoom and **Whole robot** move from the right to join views and arrows above narrow drawings. The wheel and slider fit together below the header. Tests measure axis label spacing and scroll to the last table column.
+
+- **Dialog and print:** The drawing and **Close** stay fixed during scrolling. On wide screens the **Selected link** row fits immediately. Page shortcuts leave focus and address unchanged. Closing restores the layer menu and focus below the header. Tests track the cube and its help through resizing, opening and closing the dialog. Both stay hidden on narrow drawings, touch-only screens and in print. Chromium shows the picture and caption with print styles. Back on screen, **Frames** remains selected.
