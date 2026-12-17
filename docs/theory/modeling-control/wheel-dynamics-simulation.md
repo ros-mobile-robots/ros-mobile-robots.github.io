@@ -1,3 +1,7 @@
+---
+description: "Why a robot in Gazebo Classic 11 turns less than its odometry says, jitters or explodes: wheel contact, contact forces, the simulated motor and their parameters."
+---
+
 # Wheel Dynamics in Simulation
 
 A simulated robot can show effects that its kinematic model can't explain:

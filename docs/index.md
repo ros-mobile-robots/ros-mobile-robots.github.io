@@ -1,3 +1,7 @@
+---
+description: "Guides to building DiffBot and Remo, two-wheel differential drive robots with ROS Noetic: parts list, assembly, theory, ROS packages and the Gazebo simulation."
+---
+
 # Welcome to DiffBot Documentation
 
 This project guides you on how to build an autonomous two wheel differential drive robot. [![image](https://img.shields.io/github/stars/ros-mobile-robots/diffbot?style=social)](https://github.com/ros-mobile-robots/diffbot)

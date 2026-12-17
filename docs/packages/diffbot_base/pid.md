@@ -1,3 +1,7 @@
+---
+description: "The two PID controllers of DiffBot's wheels: where they run, the feedback loop of one wheel, driving straight, the gain and trim model, and PID tuning."
+---
+
 
 # PID Controllers
 

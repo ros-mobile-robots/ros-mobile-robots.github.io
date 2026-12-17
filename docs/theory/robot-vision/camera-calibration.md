@@ -1,3 +1,7 @@
+---
+description: "Camera calibration: a camera's intrinsic and extrinsic parameters, estimating them from control points with the direct linear transformation (DLT), and lens distortion."
+---
+
 ## Camera Calibration
 
 As mentioned previously, the pin-hole camera model describes a light-proof box with a small aperture that allows a limited amount of light

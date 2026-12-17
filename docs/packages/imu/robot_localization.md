@@ -1,3 +1,8 @@
+---
+title: "Localization: Wheel Odometry and IMU (EKF)"
+description: "How to configure the optional robot_localization EKF for DiffBot and Remo to combine wheel odometry with the IMU yaw rate, and how it works in simulation."
+---
+
 # Localization: Wheel Odometry and IMU (EKF)
 
 DiffBot and Remo estimate how far they drove and turned from their wheels. The wheels' estimate of turning is the weak part. A wheel that slips, or a wheel separation $b$ that is a little off in the configuration, makes the estimated turn too small or too large. The wheel separation is the distance between the two drive wheels. The error in the heading then grows into an error in the position, the further the robot drives.

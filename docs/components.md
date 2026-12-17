@@ -4,6 +4,7 @@ permalink: /projects/diffbot/components/
 excerpt: "The required components of an autonomous differential drive equipped to satisfy the requirements of the ROS Navigation Stack."
 categories: [robotics]
 tags: [2wd, differential drive, robot, ros, noetic, raspberry, pi, autonomous, sensors, components]
+description: "Parts list (BOM) for Remo, a 3D-printed differential drive robot for ROS, with Raspberry Pi 4 B, Teensy, RPLiDAR and DG01D-E motors. The page also covers DiffBot's hardware."
 ---
 
 ## BOM for REMO Robot

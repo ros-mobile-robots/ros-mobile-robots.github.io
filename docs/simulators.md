@@ -1,3 +1,7 @@
+---
+description: "Which simulator for a ROS mobile robot: Gazebo Classic 11 for DiffBot and Remo on ROS Noetic, the new Gazebo for ROS 2, alternatives and the limits of simulation."
+---
+
 # Simulators
 
 A simulator runs a robot model in a virtual world, with physics and simulated sensors. With it you can develop and test without the robot, try things that would be risky on the real one, and test every change automatically in CI, as the [Simulation Test](development/simulation-test.md) does. This page explains what DiffBot and Remo use, what changes with ROS 2, which other simulators exist and when they're the better choice, and where simulation reaches its limits.
