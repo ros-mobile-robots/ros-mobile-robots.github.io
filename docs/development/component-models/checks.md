@@ -307,7 +307,7 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L59-L64)
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
     ```
 
-Follow the same job into the tests for [installed files](#installed-files), [triangle comparisons](#triangle-comparisons) or [25 mm caster dimensions](#the-25-mm-caster).
+Find the installed-file checks in the [unit test index](#unit-tests), or follow the examples for [triangle comparisons](#triangle-comparisons) and [25 mm caster dimensions](#the-25-mm-caster).
 
 ## glTF validator
 
@@ -424,236 +424,146 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L13
 
 ## Unit tests
 
-The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The 267 cases below follow discovery order by file. Within each file, the examples are grouped by topic and can differ from the order in which `unittest` runs the tests. Each example pairs a test input with the expected observation. The [25 mm caster tests](#the-25-mm-caster) check the shapes, while the [registration tests](#part-registrations) check how the picture scripts place them.
+The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table lists all **267 cases** in discovery order by file. The last column links to worked examples grouped by topic. The linked files explain the other cases through test names and docstrings.
 
-A fixture is the setup shared by tests. A probe is a point used to query a solid. For a distance check, distinguish the probe position from the allowed error. A probe can start well outside a solid and still have to match the expected distance very closely. Some tests specify an absolute tolerance with [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L77). Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L66-L70), which rounds the difference to the stated number of decimal places before comparing with zero.
+Each inherited test counts once for every class that runs the test. All iterations of a [`subTest`]({{ component_models_src_url }}/tests/test_registrations.py#L44-L45) loop belong to one case.
 
-### Board connectors
+| Test file | Cases | What the cases check |
+|:--|--:|:--|
+| [`test_board_parts.py`]({{ component_models_src_url }}/tests/test_board_parts.py) | 9 | Contact rows on shifted connector tongues, openings and material errors. |
+| [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py) | 39 | Files in the checkout and installation, their contents, links, file types and read errors. |
+| [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py) | 10 | Rounding, face counts, positions and winding in [triangle comparisons](#triangle-comparisons). |
+| [`test_collada_normals.py`]({{ component_models_src_url }}/tests/test_collada_normals.py) | 20 | Corner indices, references to position and normal arrays, and error messages. |
+| [`test_dg01d_e_gearmotor.py`]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py) | 37 | Limits on gearmotor dimensions, the shapes of the housing, shaft and fittings, and their materials. |
+| [`test_generators_command.py`]({{ component_models_src_url }}/tests/test_generators_command.py) | 21 | Part selection, [reference files](#generator-command), temporary paths and ways to start worker processes. |
+| [`test_gltf_colours.py`]({{ component_models_src_url }}/tests/test_gltf_colours.py) | 5 | Conversion to linear colour values while keeping the original opacity. |
+| [`test_jetson_nano.py`]({{ component_models_src_url }}/tests/test_jetson_nano.py) | 16 | Connector openings and how the module and fasteners sit on the board. |
+| [`test_mesh_export.py`]({{ component_models_src_url }}/tests/test_mesh_export.py) | 10 | Surface order, triangle groups, rail colours and errors in material classification. |
+| [`test_millimetre_checker.py`]({{ component_models_src_url }}/tests/test_millimetre_checker.py) | 6 | File selection, missing or extra files and unknown part names. |
+| [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py) | 10 | Distance to the first solid inside a port and the shape of the USB-C tongue. |
+| [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py) | 7 | A view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#part-registrations) check placements and frame drawings. |
+| [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py) | 2 | Connector material order and rejection of a misspelled material key. |
+| [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py) | 3 | The generator must reject a fork narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
+| [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) | 41 | Mounting, dimensions, frames, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
+| [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py) | 31 | Hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
 
-The 9 tests in [`test_board_parts.py`]({{ component_models_src_url }}/tests/test_board_parts.py) build rows of contacts on a connector's tongue, the strip that carries the contacts. They also check the cut corner and lining of an opening and reject unknown material names. Follow the centre of a row as the tongue moves sideways.
+??? example "How 17 test methods give 21 generator command cases"
 
-<div role="img" aria-label="Contacts follow a displaced connector tongue" markdown="block">
+    The [two subclasses]({{ component_models_src_url }}/tests/test_generators_command.py#L325-L357) each inherit two tests of temporary paths through symbolic links. The `spawn` and `forkserver` start methods therefore add four runs to the 17 tests defined in the file.
 
-```mermaid
-graph LR
-  T["Shift tongue"] --> R["Same count<br/>shifted mean"]
-```
+    ```python title="test_generators_command.py" linenums="325"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:325:357"
+    ```
 
-</div>
-
-The [test input]({{ component_models_src_url }}/tests/test_board_parts.py#L21-L31) puts ten contacts on a 12 mm tongue shifted by 3 mm. [`contact_rows()`]({{ component_models_src_url }}/generators/board_parts.py#L281) must keep all ten. The [helper]({{ component_models_src_url }}/tests/test_board_parts.py#L40-L43) rounds the centres in millimetres to six decimal places. The test checks their mean with [`assertAlmostEqual`]({{ component_models_src_url }}/tests/test_board_parts.py#L54-L61) at its default precision.
-
-```python title="test_board_parts.py" linenums="54"
---8<-- "{{ component_models_src_raw }}/tests/test_board_parts.py:54:61"
-```
-
-### Installed files
-
-The 39 tests in [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py) create temporary checkouts and install trees. They exercise the [install checks](#ros-builds) with matching files, changed pages, missing modules, broken links, read failures, directories and named pipes in place of files. They check exact paths, diagnostics or command results. Follow the case where the installed page becomes stale.
-
-<div role="img" aria-label="A checkout edit leaves a stale installed page" markdown="block">
-
-```mermaid
-graph LR
-  P["Matching pages"] -->|edit checkout| D["Report difference"]
-```
-
-</div>
-
-The [fixture]({{ component_models_src_url }}/tests/test_check_install.py#L80-L95) writes the same page and link targets on both sides. The [test]({{ component_models_src_url }}/tests/test_check_install.py#L113-L117) adds one sentence in the checkout and expects exactly one problem.
-
-```python title="test_check_install.py" linenums="113"
---8<-- "{{ component_models_src_raw }}/tests/test_check_install.py:113:117"
-```
+A fixture is the setup shared by tests. A probe is a point used to query a solid. A distance tolerance tells you how far the result may differ from the expected distance. Some tests use [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L76) for an absolute tolerance. Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L70) to round the difference before comparing with zero.
 
 ### Triangle comparisons
 
-The 10 tests in [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py) start with a [tetrahedron]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54), a solid with four triangular faces. Some cases compare arrays. Others [write and read files]({{ component_models_src_url }}/tests/test_check_meshes.py#L108-L161). Follow the order of the corners. The illustration cycles A B C to B C A. The [test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74) moves the last corner to the front, giving C A B. Both cycles preserve winding. Reversing the direction reverses the face.
+Comparing triangle lists in order would reject a mesh whose faces were simply written in a different order. The check allows the faces to move in the list and each triangle to start at a different corner. The direction around each face, called the winding, must stay the same.
+
+Trace the corners of one face from A B C. Moving the last corner to the front gives C A B. Reading the corners backwards gives C B A.
 
 <div role="img" aria-label="Two changes to the corner order of one triangular face" markdown="block">
 
 ```mermaid
 graph LR
-  A["A B C"] -->|cycle| B["B C A<br/>same face"]
+  A["A B C"] -->|cycle| B["C A B<br/>same face"]
   A -->|reverse| C["C B A<br/>opposite winding"]
 ```
 
 </div>
 
-The [comparison helper]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L66) uses the [mesh check's search bound](#mesh-checks). The cases cover rounding, missing or extra faces and a displaced corner. The [reversal test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84) expects exactly one winding diagnostic.
+??? example "The four faces and the reversal of one face"
+
+    [`tetrahedron()` and `with_reversed_face()`]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54) start with a solid made of four triangular faces. The second helper copies the corners and reverses the order on just one face.
+
+    ```python title="test_check_meshes.py" linenums="31"
+    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:31:54"
+    ```
+
+The helper [`differences()`]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L76) rounds the reference coordinates to binary STL precision by converting them to `float32`. The comparison uses the [vertex search bound from Mesh checks](#mesh-checks).
+
+The [test of a different face order]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L76) reverses the list of faces and cycles each face's corners. The positive shift in `np.roll` puts each face's last corner first. The expected list of differences is empty.
+
+```python title="test_check_meshes.py" linenums="63"
+--8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:63:76"
+```
+
+The [reversal test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84) changes the winding of one face. The result must contain only `OPPOSITE_WINDING`, the diagnostic for a single face with the opposite winding.
 
 ```python title="test_check_meshes.py" linenums="82"
 --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:82:84"
 ```
 
-### COLLADA corner normals
-
-The 20 tests in [`test_collada_normals.py`]({{ component_models_src_url }}/tests/test_collada_normals.py) write a tetrahedron, then edit its XML. They check the integer pairs at each corner and trace the inputs through the references to the position and normal arrays. A [command test]({{ component_models_src_url }}/tests/test_collada_normals.py#L364-L388) checks that a malformed index gets reported while the other files still get checked.
-
-<div role="img" aria-label="One normal index reused at every corner" markdown="block">
-
-```mermaid
-graph LR
-  P["All normal<br/>indices set to 0"] --> R["Only first pair<br/>still matches"]
-```
-
-</div>
-
-Follow the second entry in each pair in the [index list]({{ component_models_src_url }}/tests/test_collada_normals.py#L103-L117). The [test]({{ component_models_src_url }}/tests/test_collada_normals.py#L124-L131) sets every normal index to zero and expects the exact count of mismatches, one fewer than the number of corners.
-
-```python title="test_collada_normals.py" linenums="124"
---8<-- "{{ component_models_src_raw }}/tests/test_collada_normals.py:124:131"
-```
-
-### Gearmotor
-
-The 37 tests in [`test_dg01d_e_gearmotor.py`]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py) vary dimensions to check rejection of impossible parts, then examine materials, rounded edges, the housing, shaft, holes, fins and encoder cover. Trace the minimum and maximum x coordinates of the assembled mesh.
-
-<div role="img" aria-label="The motor mesh spans the encoder cover and mounting tab" markdown="block">
-
-```mermaid
-graph LR
-  A["All vertices"] --> B["Cover end<br/>to tab end"]
-```
-
-</div>
-
-The [fixture]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py#L274-L286) builds the motor and groups vertices by sub-part. The [extent test]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py#L288-L294) compares both ends with the generator values and the tab end with half the drawing length. Each comparison allows [0.0001 mm]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py#L34).
-
-```python title="test_dg01d_e_gearmotor.py" linenums="288"
---8<-- "{{ component_models_src_raw }}/tests/test_dg01d_e_gearmotor.py:288:294"
-```
-
 ### Generator command
 
-[`test_generators_command.py`]({{ component_models_src_url }}/tests/test_generators_command.py) contributes 21 cases. There are 17 test methods. The [`spawn` and `forkserver` subclasses]({{ component_models_src_url }}/tests/test_generators_command.py#L325-L357) each inherit two tests of temporary paths through symbolic links. Those cases repeat the path checks with different ways of starting worker processes.
+A [regeneration check](#regenerate-meshes) could report a difference and still overwrite the file a contributor needs to inspect. The test deliberately changes a reference file. The command's output shows whether the check noticed the change. Two separate comparisons show what remained in the reference directory.
 
-The [fixture]({{ component_models_src_url }}/tests/test_generators_command.py#L100-L131) generates just the [camera]({{ component_models_src_url }}/tests/test_generators_command.py#L28-L34), copies the directory and puts a marker in a companion file. The cases exercise repeated part names, [`--check` and `--keep`](#regenerate-meshes), temporary directories and the [millimetre option](#output-directory-protection). Trace the marker through a failed comparison.
+The [test inputs]({{ component_models_src_url }}/tests/test_generators_command.py#L28-L34) select the Raspberry Pi camera and name the companion file for its STL mesh. The value of `MARKER` is the replacement text for that file.
 
-<div role="img" aria-label="Regeneration detects the marked file and preserves the marker" markdown="block">
-
-```mermaid
-graph LR
-  F["Marked file"] -->|check| R["Failure<br/>marker stays"]
+```python title="test_generators_command.py" linenums="28"
+--8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:28:34"
 ```
 
-</div>
+??? example "The camera template and the marked copy"
 
-The [test]({{ component_models_src_url }}/tests/test_generators_command.py#L244-L250) expects exit code 1 and a message naming the changed file. [`assert_reference_unchanged()`]({{ component_models_src_url }}/tests/test_generators_command.py#L137-L144) compares the contents and directory timestamps exactly.
+    [`setUpClass()`]({{ component_models_src_url }}/tests/test_generators_command.py#L100-L112) copies the generators into a temporary directory, limits the part list to the camera and generates the reference files once for the class.
+
+    ```python title="test_generators_command.py" linenums="100"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:100:112"
+    ```
+
+    [`setUp()`]({{ component_models_src_url }}/tests/test_generators_command.py#L119-L131) makes a fresh copy for each test. The snapshot and directory times are recorded after the marker is in place.
+
+    ```python title="test_generators_command.py" linenums="119"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:119:131"
+    ```
+
+The [test of a changed reference file]({{ component_models_src_url }}/tests/test_generators_command.py#L244-L250) runs `--check`. The command must exit with code 1 and print the marked file's relative path followed by `: regenerated file differs` on standard output. The last assertion checks what happened to the reference files.
 
 ```python title="test_generators_command.py" linenums="244"
 --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:244:250"
 ```
 
-### glTF colours
+??? example "The command in the temporary copy"
 
-The 5 tests in [`test_gltf_colours.py`]({{ component_models_src_url }}/tests/test_gltf_colours.py) supply colour components in sRGB, the scale used for the COLLADA colours. They check conversion to linear values for glTF, unchanged black and white, and unchanged opacity. Follow the midtone through the power curve.
+    [`run_command()`]({{ component_models_src_url }}/tests/test_generators_command.py#L133-L135) passes the path of the copied repository and the arguments to the command helper.
 
-<div role="img" aria-label="Conversion of a midtone colour component" markdown="block">
-
-```mermaid
-graph LR
-  S["sRGB 0.5"] --> L["Linear 0.214041"]
-```
-
-</div>
-
-The [expected values]({{ component_models_src_url }}/tests/test_gltf_colours.py#L31-L40) are dimensionless. The [midtone test]({{ component_models_src_url }}/tests/test_gltf_colours.py#L56-L58) compares [`srgb_to_linear()`]({{ component_models_src_url }}/generators/mesh_export.py#L561) with 0.214041 to six decimal places. The [file test]({{ component_models_src_url }}/tests/test_gltf_colours.py#L68-L92) reads the material of a single triangle and requires the complete list of stored components to match exactly.
-
-```python title="test_gltf_colours.py" linenums="56"
---8<-- "{{ component_models_src_raw }}/tests/test_gltf_colours.py:56:58"
-```
-
-### Jetson Nano
-
-The 16 tests in [`test_jetson_nano.py`]({{ component_models_src_url }}/tests/test_jetson_nano.py) inspect the stacked HDMI and DisplayPort connectors and the seating of the module, screws and standoffs. Trace the probes from the clear opening into the wall. Separate cases check the cut corner that guides the plug and the spacing of the contacts.
-
-<div role="img" aria-label="Probes on either side of a connector opening" markdown="block">
-
-```mermaid
-graph LR
-  E["Opening edge"] -->|inside| A["Free space"]
-  E -->|outside| B["Solid wall"]
-```
-
-</div>
-
-The [fixture]({{ component_models_src_url }}/tests/test_jetson_nano.py#L56-L63) builds the stack once. The probes sit [0.1 mm behind the face and 0.05 mm either side of each edge]({{ component_models_src_url }}/tests/test_jetson_nano.py#L24-L25). The [HDMI test]({{ component_models_src_url }}/tests/test_jetson_nano.py#L65-L78) expects opposite answers for the two points at each boundary.
-
-??? example "The opening and its four edges"
-
-    [`assert_clear_opening()`]({{ component_models_src_url }}/tests/test_jetson_nano.py#L65-L78) checks both sides, the floor and the roof of the opening.
-
-    ```python title="test_jetson_nano.py" linenums="65"
-    --8<-- "{{ component_models_src_raw }}/tests/test_jetson_nano.py:65:78"
+    ```python title="test_generators_command.py" linenums="133"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:133:135"
     ```
 
-### Materials and triangle groups
+    [`run_generators()`]({{ component_models_src_url }}/tests/test_generators_command.py#L46-L56) uses the default process start method for this call. The helper captures the command's output and returns the result even when the command fails.
 
-The 10 tests in [`test_mesh_export.py`]({{ component_models_src_url }}/tests/test_mesh_export.py) group surfaces, assign triangles to sub-parts and check breadboard rail colours. They require the specified material order and triangle counts. An unknown material or a misspelled classification must raise an error. Follow the two steel pieces into one surface.
+    ```python title="test_generators_command.py" linenums="46"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:46:56"
+    ```
 
-<div role="img" aria-label="Group three input triangles in material order" markdown="block">
+[`assert_reference_unchanged()`]({{ component_models_src_url }}/tests/test_generators_command.py#L137-L144) requires an exact match for both the snapshot of `meshes/`, including the marked file, and the directory modification times.
 
-```mermaid
-graph LR
-  P["Steel, gold, steel"] --> S["Gold first<br/>then both steel"]
+```python title="test_generators_command.py" linenums="137"
+--8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:137:144"
 ```
 
-</div>
+??? example "What the two comparisons observe"
 
-The [test]({{ component_models_src_url }}/tests/test_mesh_export.py#L55-L63) gives [`surfaces_by_material()`]({{ component_models_src_url }}/generators/mesh_export.py#L266) three single triangles. The [material order]({{ component_models_src_url }}/tests/test_mesh_export.py#L26) puts gold first even though the input begins with steel.
+    Compare the paths recorded by [`snapshot()` and `folder_times()`]({{ component_models_src_url }}/tests/test_generators_command.py#L59-L92). The snapshot maps relative paths to file checksums, directory markers or symbolic link targets. The times cover the root directory and its subdirectories. Creating and deleting a temporary file can change a directory's time even when the final snapshot matches.
 
-```python title="test_mesh_export.py" linenums="55"
---8<-- "{{ component_models_src_raw }}/tests/test_mesh_export.py:55:63"
-```
-
-### Millimetre file selection
-
-The 6 tests in [`test_millimetre_checker.py`]({{ component_models_src_url }}/tests/test_millimetre_checker.py) set up [two parts with tetrahedra in metres]({{ component_models_src_url }}/tests/test_millimetre_checker.py#L56-L78). They write selected millimetre files and run the [comparison script](#millimetre-collada-files) as a separate process. Follow the case with one file and no selection.
-
-<div role="img" aria-label="Default selection includes the absent second part" markdown="block">
-
-```mermaid
-graph LR
-  F["First file only"] -->|check all| M["Second missing"]
-```
-
-</div>
-
-The [missing file test]({{ component_models_src_url }}/tests/test_millimetre_checker.py#L89-L96) checks the exit code and the path in the report. Other cases check exact counts, repeated selections, an extra file and an unknown part name.
-
-```python title="test_millimetre_checker.py" linenums="89"
---8<-- "{{ component_models_src_raw }}/tests/test_millimetre_checker.py:89:96"
-```
-
-### Port depths
-
-The 10 tests in [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py) probe ports on the Jetson Nano and Raspberry Pi and check that the USB-C tongue joins its root as a single solid with the expected shoulder and volume. Follow a ray into the HDMI opening beside the tongue.
-
-<div role="img" aria-label="Depth from a connector face to its insulator" markdown="block">
-
-```mermaid
-graph LR
-  A["Outside port"] -->|beside tongue| B["First solid<br/>insulator"]
-```
-
-</div>
-
-[`first_solid()`]({{ component_models_src_url }}/tests/test_port_depths.py#L36-L60) steps to the first solid and halves the interval between free space and material. The [HDMI case]({{ component_models_src_url }}/tests/test_port_depths.py#L66-L80) adds the [0.5 mm starting distance]({{ component_models_src_url }}/tests/test_port_depths.py#L24) in front of the opening to the expected depth. The difference in millimetres must round to zero at three decimal places.
-
-??? example "Finding the insulator beside the tongue"
-
-    The [depth assertion and HDMI test]({{ component_models_src_url }}/tests/test_port_depths.py#L66-L80) show the start point and the expected distance along the ray.
-
-    ```python title="test_port_depths.py" linenums="66"
-    --8<-- "{{ component_models_src_raw }}/tests/test_port_depths.py:66:80"
+    ```python title="test_generators_command.py" linenums="59"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:59:92"
     ```
 
 ### Part registrations
 
-The 7 tests in [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py) compare the [generator list]({{ component_models_src_url }}/generators/__init__.py#L11-L23) with the [picture scripts](index.md#pictures-of-a-part). They require a view and frame figure for each part, one placement in the overview, both picture files, a provenance page and the README link. These tests check entries and file existence. They do not compare pixels.
+A picture file can exist with the wheel drawn in the wrong place. Two tests check the data that the [picture scripts](index.md#pictures-of-a-part) use. Neither test checks the rendered pixels or establishes fit on a robot.
 
-Follow the caster offsets to two different outputs. Both the 25 mm and 30 mm casters have [placement and frame checks]({{ component_models_src_url }}/tests/test_registrations.py#L42-L66).
+The [`CASTERS`]({{ component_models_src_url }}/tests/test_registrations.py#L22) mapping supplies the 30 mm and 25 mm casters. Each test checks both sizes in separate subtests.
+
+```python title="test_registrations.py" linenums="22"
+--8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:22:22"
+```
+
+Follow the two branches from the same generator parameters. The assembled view uses metres for mesh translations. The frame drawing uses millimetres for bore centres and the mounting plane.
 
 <div role="img" aria-label="One set of caster parameters supplies two sets of picture checks" markdown="block">
 
@@ -665,70 +575,71 @@ graph LR
 
 </div>
 
-The [placement test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) expects the exact COLLADA paths and translations in metres. The wheel's x offset includes the swivel offset. The [frame test]({{ component_models_src_url }}/tests/test_registrations.py#L54-L66) compares the four bore centres without regard to order, the plane's normal and height, and the ordered labels.
+The base stays at the origin. The fork moves along x to the swivel axis. For the wheel, add the swivel and axle x offsets before dividing by 1000. Divide the axle z offset by 1000 as well. For the [25 mm caster](index.md#the-25-mm-swivel-caster), the wheel centre in the base frame is at x = −0.017 m, y = 0 m and z = −0.01725 m.
 
-??? example "The caster placements and the frame picture"
+The [placement test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) reads the base, fork and wheel placements in order. The COLLADA paths must match the part directory and each mesh name in `FRAMES`, with the `.dae` extension. Each translation must match exactly in metres.
 
-    The [first test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the three translations with the generator parameters divided by 1000.
-
-    ```python title="test_registrations.py" linenums="42"
-    --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:42:52"
-    ```
-
-    The [second test]({{ component_models_src_url }}/tests/test_registrations.py#L54-L66) calls the figure function and checks the marks in the base frame.
-
-    ```python title="test_registrations.py" linenums="54"
-    --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:54:66"
-    ```
-
-### Laser scanner
-
-The 2 tests in [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py) use [cubes with 1 mm edges]({{ component_models_src_url }}/tests/test_rplidar_a1.py#L18-L23) for the connector and its contact. Follow the material names into the scanner's [`sub_part()`]({{ component_models_src_url }}/generators/rplidar_a1.py#L426). Each cube must contribute exactly 12 triangles. The output must place the connector first.
-
-<div role="img" aria-label="Two cubes give two ordered surfaces" markdown="block">
-
-```mermaid
-graph LR
-  C["Contact and<br/>connector"] --> S["Connector first<br/>contact second"]
+```python title="test_registrations.py" linenums="42"
+--8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:42:52"
 ```
 
-</div>
+The [frame test]({{ component_models_src_url }}/tests/test_registrations.py#L54-L66) calls each caster's figure function. The four bore centres use both signs of each half spacing around the swivel axis, at the standoff top height. `assertCountEqual` ignores order and counts duplicates. The test requires exactly one mounting plane, with the [positive z normal]({{ component_models_src_url }}/scripts/render_frames.py#L64) and the standoff top height. The labels must match the mesh names in order. All comparisons are exact.
 
-The [two cases]({{ component_models_src_url }}/tests/test_rplidar_a1.py#L29-L40) show the expected order and the error when [`contact`]({{ component_models_src_url }}/tests/test_rplidar_a1.py#L31) is misspelled as [`contacts`]({{ component_models_src_url }}/tests/test_rplidar_a1.py#L37-L40). The error must name the sub-part and the bad key.
-
-```python title="test_rplidar_a1.py" linenums="29"
---8<-- "{{ component_models_src_raw }}/tests/test_rplidar_a1.py:29:40"
-```
-
-### The 30 mm caster
-
-The 3 tests in [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py) build the [30 mm fork and wheel]({{ component_models_src_url }}/tests/test_swivel_caster.py#L35-L49), then centre the wheel on the axle. Follow the wheel to the two intersection checks. Both shared volumes must be exactly zero. A fork narrowed into the hub must raise an error.
-
-<div role="img" aria-label="Wheel checked against the arms and axle separately" markdown="block">
-
-```mermaid
-graph LR
-  W["Centred wheel"] --> F["Arm gap"]
-  W --> A["Bore clearance"]
-```
-
-</div>
-
-The [clearance tests]({{ component_models_src_url }}/tests/test_swivel_caster.py#L57-L65) compare the nearest distances with [the difference in half widths and a radial gap of 0.1 mm]({{ component_models_src_url }}/tests/test_swivel_caster.py#L22-L26). Both allow 0.001 mm.
-
-```python title="test_swivel_caster.py" linenums="57"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster.py:57:65"
+```python title="test_registrations.py" linenums="54"
+--8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:54:66"
 ```
 
 ### The 25 mm caster
 
-The 41 tests in [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) work on CadQuery solids. The [fixture]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L62-L70) builds the [base, fork and wheel](index.md#dimensions-and-build-order) once. The wheel moves to the axle in the **fork frame**. The largest fixed steel solid supplies the plate, so a probe aimed at the plate cannot land on a separate bearing ball.
+A wheel built at its own origin can pass a diameter check while missing the axle. Use the [caster side view](index.md#the-25-mm-swivel-caster) to locate the three origins. The tests work on CadQuery solids in millimetres. The [picture registrations](#part-registrations) check the corresponding placements in the assembled view.
+
+The seven rows below group the cases for this caster by the feature or failure they check.
+
+| Cases | What the tests do | Expected result |
+|--:|:--|:--|
+| 8 | [Locate the standoffs, bores, plate, kingpin and screw heads]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L172) | Four centres at the inferred spacing, through holes in the lugs, blind bores in the standoffs, the specified outline, rounds and recesses. |
+| 3 | [Probe the stepped cap and the underside of the cup, then position the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L174-L208) | The cap leaves the lower head exposed. A wider step would reach steel. The single valid fork solid clears the fixed steel by more than 0.001 mm. |
+| 6 | [Read the placed wheel's bounds and probe both sides]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L280) | The diameter and overall height match the readings. The hub projects past the recessed faces. The crown falls away to the rounded shoulders. |
+| 7 | [Probe the arm faces, flares, folds, bridge faces and bends, then check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L282-L381) | The flat arms have the measured span and thickness. Points on opposite sides of the flared faces find steel and free space. The bridge clears the tread. |
+| 2 | [Probe both axle ends]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L383-L411) | The 9.3 mm end has a shoulder and dome on the negative y side. The 7 mm end has a recessed centre on the positive y side. The [side assignments and shapes are estimates]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle). |
+| 13 | [Substitute incompatible dimensions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L506) | The constructor or build rejects interference, misplaced arms, impossible bends, a cap too deep or wide, an oversized axle round or incompatible tread and dish shapes. Each case checks the error message. |
+| 2 | [Intersect the placed wheel with the steel and axle separately]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) | Both shared volumes are exactly zero. The distances must also match the design clearances. |
+
+??? example "Shared measurements, design clearances and probe settings"
+
+    The [caliper readings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L33) supply the outside screw spans, the height from the standoffs to the tread, and the wheel and arm dimensions. The hole spacing and the gap between the arms are calculated from those readings.
+
+    ```python title="test_swivel_caster_25mm.py" linenums="18"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:18:33"
+    ```
+
+    The [design clearances]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L37-L39) distinguish the gap beside the hub from the radial gap around the axle.
+
+    ```python title="test_swivel_caster_25mm.py" linenums="37"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:37:39"
+    ```
+
+    The [probe settings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L48-L50) place a typical probe 0.2 mm outside an expected face. The allowed error in the distance is 0.001 mm. This tolerance applies to the solid geometry and says nothing about the caliper's accuracy.
+
+    ```python title="test_swivel_caster_25mm.py" linenums="48"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:48:50"
+    ```
+
+The [shared fixture]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L62-L70) builds the [base, fork and wheel](index.md#dimensions-and-build-order) once. The fixture moves the wheel to the axle in the **fork frame**. Selecting the largest fixed steel solid keeps the separate bearing balls out of the plate measurements.
 
 ```python title="test_swivel_caster_25mm.py" linenums="62"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:62:70"
 ```
 
-Trace the two translations separately. The wheel tests use the fork as their reference. Only the [fixed steel clearance test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L203-L208) moves the fork steel into the base frame. That check covers the wheel pointing straight back. The [picture registrations](#part-registrations) separately check the assembled offsets in metres.
+??? example "Distance from a point and distance between solids"
+
+    The [distance helpers]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L83) use different inputs. `assert_distance()` compares the distance from a point to the nearest surface with the expected distance. `distance()` returns the shortest distance between the placed wheel and the chosen group of fork solids.
+
+    ```python title="test_swivel_caster_25mm.py" linenums="72"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:72:83"
+    ```
+
+Trace the two translations separately. The wheel moves to the axle for the [hub and bore checks](#clearances-at-the-axle). For the fixed steel check, the fork moves to the swivel axis in the **base frame**.
 
 <div role="img" aria-label="The two frame translations used by the caster tests" markdown="block">
 
@@ -742,45 +653,41 @@ graph TD
 
 </div>
 
-The [test constants]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L50) distinguish caliper readings from design choices. For a typical [surface probe]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L77), the test places a point 0.2 mm outside the expected surface and checks the distance to the nearest solid. The allowed difference is **0.001 mm**. That is a numerical tolerance on the geometry. The caliper's accuracy is a separate matter.
+The [fixed steel clearance test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L203-L208) translates the fork steel along x by the swivel offset. The result must be one valid solid. The gap to the fixed steel must be **strictly greater than 0.001 mm**. The test covers the wheel pointing straight back. Other swivel angles remain unchecked.
 
-| Cases | What the tests do | Expected result |
-|--:|:--|:--|
-| 8 | [Locate the standoffs, bores, plate, kingpin and screw heads]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L172) | Four centres at the inferred spacing, through holes in the lugs, blind bores in the standoffs, the specified outline, rounds and recesses. |
-| 3 | [Probe the stepped cap and the underside of the cup, then position the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L174-L208) | The cap leaves the lower head exposed. A wider step would reach steel. The single valid fork solid clears the fixed steel by more than 0.001 mm. |
-| 6 | [Read the placed wheel's bounds and probe both sides]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L280) | The diameter and overall height match the readings. The hub projects past the recessed faces. The crown falls away to the rounded shoulders. |
-| 7 | [Probe the arm faces, folds and bridge and check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L282-L381) | The flat arms have the measured span and thickness. Points on opposite sides of the flared faces find steel and free space. The bridge clears the tread. |
-| 2 | [Probe both axle ends]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L383-L411) | The 9.3 mm end has a shoulder and dome on the negative y side. The 7 mm end has a recessed centre on the positive y side. The [side assignments and shapes are estimates]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle). |
-| 13 | [Substitute incompatible dimensions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L506) | The constructor or build rejects interference, misplaced arms, impossible bends, a cap too deep or wide, an oversized axle round or incompatible tread and dish shapes. Each case checks the error message. |
-| 2 | [Intersect the placed wheel with the steel and axle separately]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) | Both shared volumes are exactly zero. The distances must also match the design clearances. |
+```python title="test_swivel_caster_25mm.py" linenums="203"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:203:208"
+```
 
 #### Mounting pattern
 
-The [test inputs]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L29) give outside screw spans of 28.5 mm and 34.5 mm. Subtract the 5 mm head diameter once from each span. The centres are 23.5 mm apart along x and 29.5 mm apart along y. The test halves each spacing about the [swivel axis](index.md#the-25-mm-swivel-caster). The [standoff test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L95) checks the count and compares the set of centres after rounding the coordinates in millimetres to three decimal places. The length and top height use the distance tolerance.
+Using the outside screw spans as the hole spacing would put the standoffs too far apart. Subtract one 5 mm head diameter from each of the [measured spans](#the-25-mm-caster). The centres are 28.5 mm − 5 mm = **23.5 mm** apart along x and 34.5 mm − 5 mm = **29.5 mm** apart along y. Take both signs of each half spacing around the [swivel axis](index.md#the-25-mm-swivel-caster) to get the four expected centres.
+
+The [standoff test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L95) requires four brass solids. For each bounding box, the length along z must be 10 mm and the [chosen top height]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132) must be z = 15 mm, each within 0.001 mm. After rounding the observed x and y coordinates in millimetres to three decimal places, the set of centres must match `POST_CENTRES` exactly.
 
 ```python title="test_swivel_caster_25mm.py" linenums="85"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:85:95"
 ```
 
-#### Wheel, bridge and arms
+#### Wheel height and bridge clearance
 
-The [wheel test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L222) checks the 25.5 mm diameter and the 45 mm distance from the open standoff ends to the bottom of the tread. The side probes use a [tentative width of 12.71 mm]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements). The caliper may have touched the hub.
+The [placed wheel](#the-25-mm-caster) must span 25.5 mm along z. From the open standoff ends to the lowest point on the tread, the height must be 45 mm. Each comparison allows 0.001 mm. Checking both catches a wheel of the right diameter at the wrong height.
 
-??? example "The wheel bounds and side probes"
+The [wheel test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L222) also probes the narrow flat on each side of the tread. The [12.71 mm tread width is tentative]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) because the caliper may have touched the hub. Each probe sits 0.2 mm beyond half that width. The nearest surface must be 0.2 mm from the probe, within 0.001 mm.
 
-    The [two height assertions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L222) use the vertical span and the lowest point of the translated wheel. The loop probes the narrow flat on both sides.
-
-    ```python title="test_swivel_caster_25mm.py" linenums="210"
-    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:210:222"
-    ```
-
-For the [arm flares]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L298-L309), the test samples sections near the rim and partway down the bend. [`assert_arm_faces()`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L289-L296) brackets each expected face with points [0.05 mm]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L49) to either side. The point towards the middle of the sheet must lie in steel, the other in free space.
-
-```python title="test_swivel_caster_25mm.py" linenums="289"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:289:296"
+```python title="test_swivel_caster_25mm.py" linenums="210"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:210:222"
 ```
 
-The [bridge test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L341-L356) probes from the top of the tread. The [axle height and radius](index.md#the-25-mm-swivel-caster) put the tread top at −17.25 mm + 12.75 mm = −4.5 mm. The [estimated underside]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L199) is at −3.75 mm, leaving 0.75 mm. The [rejection case]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L417) moves the underside to the tread top and expects a [`ValueError`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L283-L284) that names the missing clearance.
+The [axle height and tread radius](index.md#the-25-mm-swivel-caster) put the tread top at z = −17.25 mm + 12.75 mm = −4.5 mm. The [estimated underside of the bridge]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L199) is at z = −3.75 mm. The expected gap is −3.75 mm − (−4.5 mm) = **0.75 mm**.
+
+The [bridge test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L341-L345) places a probe at the tread top directly above the axle centre. The nearest fork steel must be 0.75 mm away, within 0.001 mm.
+
+```python title="test_swivel_caster_25mm.py" linenums="341"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:341:345"
+```
+
+The [contact test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L417) sets the bridge underside to the height of the tread top. With no gap left, [`make_fork()`](index.md#fork-and-axle) must raise `ValueError` with a message matching `bridge must clear the tread`.
 
 ```python title="test_swivel_caster_25mm.py" linenums="413"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:413:417"
@@ -788,29 +695,13 @@ The [bridge test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.p
 
 #### Clearances at the axle
 
-The [measured arm span and thickness]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L31-L39) leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that gap minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L225) gives 7.6 mm − 7.2 mm = **0.4 mm** per side. The [bore]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L233) has **0.1 mm** of [radial clearance]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L214-L215) around the shaft.
+Trace the [placed wheel](#the-25-mm-caster) to the fork steel and the axle separately. Two solids can touch without overlapping. Their shared volume and nearest distance can then both be zero. The volume check alone would miss contact.
 
-The [intersection tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) require both zero shared volume and the expected [nearest distances]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L79-L83) within 0.001 mm. A wheel just touching an arm could pass the volume check alone.
+- **Fork steel:** the measured arm span and thickness leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that span minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L225) gives 7.6 mm − 7.2 mm = **0.4 mm** per side.
+- **Axle:** the [bore radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L233) exceeds the shaft radius by the [design clearance]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L215) of **0.1 mm**.
+
+The [two intersection tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) each require a shared volume of exactly 0 mm³. The nearest distance must match the corresponding side or radial clearance within 0.001 mm.
 
 ```python title="test_swivel_caster_25mm.py" linenums="508"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:508:516"
-```
-
-### The 65 mm drive wheel
-
-The 31 tests in [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py) check the rounded bulges and notches around the hub, the curved ends, the pin seats and the fit of the hub and fins. They also cut material from a rim to check that [lost features are detected]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py#L348-L404). Trace the radius from the axis to the bottom of a notch.
-
-<div role="img" aria-label="The notch bottom must stay outside the hub tube" markdown="block">
-
-```mermaid
-graph LR
-  N["Notch radius"] --> R["Near design value<br/>and outside tube"]
-```
-
-</div>
-
-The [test target]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py#L29-L33) for [`notch_bottom()`]({{ component_models_src_url }}/generators/tt_motor_wheel_65mm.py#L818) is a design radius of 6.03 mm. The [two assertions]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py#L162-L167) allow a difference of 0.005 mm and require a radius strictly larger than the tube's.
-
-```python title="test_tt_motor_wheel_65mm.py" linenums="162"
---8<-- "{{ component_models_src_raw }}/tests/test_tt_motor_wheel_65mm.py:162:167"
 ```
