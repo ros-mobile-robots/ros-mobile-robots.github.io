@@ -57,6 +57,16 @@
         {% endif %}
 {% endblock libs %}
 
+{#- A pull request's preview (preview.yml) is a copy of the site under /pr-preview/pr-<number>/,
+    built with that address as site_url. The noindex tag asks search engines to leave preview pages
+    out of results -#}
+{% block extrahead %}
+    {{ super() }}
+    {% if '/pr-preview/' in config.site_url %}
+    <meta name="robots" content="noindex">
+    {% endif %}
+{% endblock extrahead %}
+
 {% block styles %}
     {{ super() }}
     <style>
