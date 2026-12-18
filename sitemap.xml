@@ -365,19 +365,11 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
-         <loc>https://ros-mobile-robots.com/theory/preliminaries/linear-algebra/</loc>
-         <lastmod>2026-12-18</lastmod>
-    </url>
-    <url>
          <loc>https://ros-mobile-robots.com/theory/preliminaries/noise-and-covariance/</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
          <loc>https://ros-mobile-robots.com/theory/preliminaries/probability/</loc>
-         <lastmod>2026-12-18</lastmod>
-    </url>
-    <url>
-         <loc>https://ros-mobile-robots.com/theory/preliminaries/programming/</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -398,10 +390,6 @@
     </url>
     <url>
          <loc>https://ros-mobile-robots.com/theory/robot-vision/image-processing/</loc>
-         <lastmod>2026-12-18</lastmod>
-    </url>
-    <url>
-         <loc>https://ros-mobile-robots.com/theory/robot-vision/pinhole-camera-model/</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
@@ -426,10 +414,6 @@
     </url>
     <url>
          <loc>https://ros-mobile-robots.com/theory/state-estimation/nonparametric-filters/</loc>
-         <lastmod>2026-12-18</lastmod>
-    </url>
-    <url>
-         <loc>https://ros-mobile-robots.com/theory/state-estimation/recursive-state-estimation/</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
