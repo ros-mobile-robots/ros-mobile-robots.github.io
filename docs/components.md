@@ -7,6 +7,12 @@ tags: [2wd, differential drive, robot, ros, noetic, raspberry, pi, autonomous, s
 description: "Parts list (BOM) for Remo, a 3D-printed differential drive robot for ROS, with Raspberry Pi 4 B, Teensy, RPLiDAR and DG01D-E motors. The page also covers DiffBot's hardware."
 ---
 
+Use this page to choose parts for Remo or DiffBot. Remo is a mobile robot with a 3D-printed frame you can modify. [Remo's design](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/README.md) is based on [NVIDIA's JetBot](https://github.com/NVIDIA-AI-IOT/jetbot). DiffBot uses the acrylic plate from a robot car kit. [Robot Base](#robot-base) compares the two frames.
+
+Both robots use [differential drive](theory/modeling-control/modeling-differential-drive-robot.md). Each drive wheel has its own [DG01D-E motor with an encoder](#motor-and-wheel-encoder). Each robot turns when one drive wheel rolls faster than the other or when the wheels roll in opposite directions.
+
+The bill of materials (BOM) lists the main parts and quantities for one Remo, including a Raspberry Pi 4 B and a Teensy microcontroller. Choose **one** of the two RPLiDAR laser scanners in the table. [Assembly Hardware](#assembly-hardware) lists the screws and threaded inserts separately. The [Components table](#components) covers both robots and includes parts from older designs.
+
 ## BOM for REMO Robot
 
 --8<-- "includes/affiliate-note.md"
