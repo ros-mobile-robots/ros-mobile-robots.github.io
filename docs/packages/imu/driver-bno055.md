@@ -1,3 +1,8 @@
+---
+title: "IMU: Bosch BNO055"
+description: "How the Teensy reads the Bosch BNO055 IMU and publishes to ROS, with wiring, bench checks and gyroscope bias and noise measurements on Remo."
+---
+
 # IMU: Bosch BNO055
 
 An inertial measurement unit (IMU) measures how the robot turns and accelerates: its gyroscope measures the **angular velocity** about three axes, its accelerometer the **specific force**, the acceleration minus gravity, which at rest reads gravity's magnitude $g$ ≈ 9.8 m/s² upwards. DiffBot and Remo use the [Adafruit 9-DOF Absolute Orientation IMU Fusion Breakout](https://www.adafruit.com/product/2472) with Bosch's [BNO055](https://www.bosch-sensortec.com/en/products/smart-sensor-systems/bno055): an accelerometer, a gyroscope and a magnetometer in one package, with a processor that fuses them. Both robots use the same board, which is moved from one robot to the other.

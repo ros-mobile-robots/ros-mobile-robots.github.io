@@ -1,3 +1,8 @@
+---
+title: "DG01D-E Motor with Wheel Encoder"
+description: "The DG01D-E hobby motor with Hall encoder: specifications, terminal pin layout, encoder resolution, oscilloscope measurements and a video of the ROS setup."
+---
+
 ## Motor with Wheel Encoder
 
 The [DG01D-E](https://www.sparkfun.com/products/16413) is a single hobby motor with a hall speed encoder. 

@@ -1,3 +1,7 @@
+---
+description: "What forward and inverse kinematics ask about a differential drive robot, how its coordinate frames are defined and what the model assumes."
+---
+
 # Modeling of a differential drive robot
 
 Mathematical models are powerful tools because they allow us to predict the future.
