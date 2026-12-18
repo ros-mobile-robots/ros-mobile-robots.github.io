@@ -193,7 +193,7 @@ For the robot base you have at least two options to choose from: DiffBot, built 
 
 === "DiffBot"
 
-    DiffBot is built on the acrylic plate of the [Robot Car Kit 2WD](https://joy-it.net/en/products/robot05) from Joy-IT (article no.: robot05). The kit includes two drive wheels and a swivel caster. [Component Models](development/component-models/index.md#the-25-mm-swivel-caster) shows how the 25 mm caster on DiffBot was measured and how its three meshes fit together. DiffBot's motors run from four alkaline AA cells in series, in the kit's battery holder.
+    DiffBot is built on the acrylic plate of the [Robot Car Kit 2WD](https://joy-it.net/en/products/robot05) from Joy-IT (article no.: robot05). The kit includes two drive wheels and a swivel caster. [Component Models](development/component-models/index.md#the-25-mm-swivel-caster) shows how DiffBot's 25 mm caster was measured off the robot and how its three meshes fit together. DiffBot's motors run from four alkaline AA cells in series, in the kit's battery holder.
 
     <figure>
         <a href="{{ asset_dir }}/components/car-kit05.jpg"><img src="{{ asset_dir }}/components/car-kit05.jpg"></a>

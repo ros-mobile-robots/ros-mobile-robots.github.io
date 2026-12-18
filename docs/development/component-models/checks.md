@@ -12,7 +12,7 @@ The package's [continuous integration workflow]({{ component_models_src_url }}/.
 
 The [job]({{ component_models_src_url }}/.github/workflows/ci.yml#L17-L40) installs Python, the system libraries and the [pinned generator packages]({{ component_models_src_url }}/generators/requirements.txt) in a specific Ubuntu 24.04 image. Use the [same environment]({{ component_models_src_url }}/README.md#regenerating-the-meshes) when investigating a byte difference. The system libraries can affect the result.
 
-Trace both runs to the same checkout. Each [`--check` run]({{ component_models_src_url }}/generators/__main__.py#L173-L189) builds all parts outside [`meshes/`]({{ component_models_src_url }}/generators/__main__.py#L41-L43). The [`--keep` option]({{ component_models_src_url }}/generators/__main__.py#L226-L232) keeps each run in a separate directory for inspection.
+Trace both runs to the same checkout. Each [`--check` run]({{ component_models_src_url }}/generators/__main__.py#L173-L189) builds all parts outside [`meshes/`]({{ component_models_src_url }}/generators/__main__.py#L41-L43). The [`--keep` option]({{ component_models_src_url }}/generators/__main__.py#L226-L232) saves each run's meshes and companion files in a separate directory for inspection. The generator compares the new manifest text in memory.
 
 <div role="img" aria-label="Two fresh generations compared with the checkout" markdown="block">
 
@@ -35,7 +35,13 @@ The [workflow]({{ component_models_src_url }}/.github/workflows/ci.yml#L28-L40) 
 
 ??? example "The file and manifest comparisons"
 
-    The [two paths passed to `sha256()`]({{ component_models_src_url }}/generators/__main__.py#L158-L170) refer to the fresh output and the checkout.
+    The [generation step]({{ component_models_src_url }}/generators/__main__.py#L152-L157) builds all parts, prepares the manifest text and collects the paths of both meshes and companion files.
+
+    ```python title="__main__.py" linenums="152"
+    --8<-- "{{ component_models_src_raw }}/generators/__main__.py:152:157"
+    ```
+
+    The [two paths passed to `sha256()`]({{ component_models_src_url }}/generators/__main__.py#L158-L170) refer to the fresh output and the checkout. The last comparison uses the text prepared above.
 
     ```python title="__main__.py" linenums="158"
     --8<-- "{{ component_models_src_raw }}/generators/__main__.py:158:170"
@@ -56,14 +62,40 @@ graph TD
 
 </div>
 
-[`check_millimetre_collada.py`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) requires the same relative file names, correct unit declarations and matching position array names and lengths. It rejects non-finite numbers. For each coordinate the absolute difference may be at most [1.01 × 10⁻⁶ times the magnitude of the expected value]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L44-L51). An expected zero must match exactly. The [remaining XML]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L98-L109) must match after removing the unit and position values.
+[`check_millimetre_collada.py`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) requires the same relative file names, correct unit declarations and matching position array names and lengths. The checker rejects non-finite numbers. For each coordinate the absolute difference may be at most [1.01 × 10⁻⁶ times the magnitude of the expected value]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L44-L51). An expected zero must match exactly. The remaining XML must match after clearing the unit attributes and position array text. The elements stay in place.
 
-??? example "The coordinate comparison"
+??? example "File names, units and position arrays"
 
-    In [`check_positions()`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L146-L162), follow the scaled [`expected`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L147) values through the finite check and the relative tolerance.
+    The [unit definitions]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L44-L51) set the scale factor and the tolerance for rounding to seven significant digits.
+
+    ```python title="check_millimetre_collada.py" linenums="44"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:44:51"
+    ```
+
+    Follow the [directory and file checks]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L144) from the expected set of paths to the unit declarations and the list of position array identifiers.
+
+    ```python title="check_millimetre_collada.py" linenums="111"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:111:144"
+    ```
+
+    In [`check_positions()`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L146-L162), follow the scaled values through the length check, the finite check and the relative tolerance.
 
     ```python title="check_millimetre_collada.py" linenums="146"
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:146:162"
+    ```
+
+??? example "The rest of the XML"
+
+    The [last comparison]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L165-L173) applies the same helper to both files and compares the resulting bytes.
+
+    ```python title="check_millimetre_collada.py" linenums="165"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:165:173"
+    ```
+
+    The [helper]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L98-L105) clears the attributes and text in a copy of each document.
+
+    ```python title="check_millimetre_collada.py" linenums="98"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:98:105"
     ```
 
 ### Output directory protection
@@ -80,13 +112,49 @@ graph TD
 
 </div>
 
-[Refused destinations]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L212) include paths inside [`meshes/`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L105-L124) and existing directories containing symbolic or hard links. The expected [exit code is 2]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L48). The [snapshot comparison]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L223-L236) detects a changed entry even when the command reports the expected error.
+Before and after the command, a [snapshot]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L81-L99) records directories, symbolic link targets and file checksums under the copied mesh and work directories.
+
+??? example "The camera, cases and temporary directories"
+
+    The [case settings]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L43-L48) specify the camera file, the expected success message and the exit code for a refusal.
+
+    ```python title="check_millimetre_option.py" linenums="43"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:43:48"
+    ```
+
+    The [refusal cases]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L212) include destinations inside `meshes/` and existing directories containing symbolic or hard links.
+
+    ```python title="check_millimetre_option.py" linenums="204"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:204:212"
+    ```
+
+    The [runner]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L269-L293) gives each case fresh copies of the input directories. Follow the last two success cases through a missing directory and a repeated part name.
+
+    ```python title="check_millimetre_option.py" linenums="269"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:269:293"
+    ```
+
+    The [command and snapshot functions]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L69-L99) control how often the part name appears and record each entry without following symbolic links.
+
+    ```python title="check_millimetre_option.py" linenums="69"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:69:99"
+    ```
+
+A [refused destination]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L223-L236) must give exit code 2. The snapshot comparison detects a changed entry even when the command reports the expected error.
 
 ```python title="check_millimetre_option.py" linenums="223"
 --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:223:236"
 ```
 
 For a [valid destination]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L239-L263), the command must exit with code 0, report one file and create exactly the expected entries. The file must declare millimetres and the original files must stay unchanged. Naming the part twice must still produce one file.
+
+??? example "The success case for one or two copies of the camera name"
+
+    [`check_new_folder()`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L239-L263) uses the same expected report and new entries for both values of `times_named`.
+
+    ```python title="check_millimetre_option.py" linenums="239"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:239:263"
+    ```
 
 ## Mesh checks
 
@@ -113,40 +181,144 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L59-L64)
 ```
 
 1. **Files:** [`check_folder_contents()`]({{ component_models_src_url }}/scripts/check_meshes.py#L573-L581) reports missing and extra paths. The [byte checks]({{ component_models_src_url }}/scripts/check_meshes.py#L179-L188) compare the exact size and SHA-256 digest. The [header check]({{ component_models_src_url }}/scripts/check_meshes.py#L520-L534) looks for the expected notices in the COLLADA header or companion file.
-2. **Structure:** [COLLADA]({{ component_models_src_url }}/scripts/check_meshes.py#L322-L339) must satisfy the schema and declare metres and z up. Each triangle corner must have matching position and [normal indices]({{ component_models_src_url }}/scripts/check_meshes.py#L354-L382) from [separate sources]({{ component_models_src_url }}/scripts/check_meshes.py#L437-L484). A normal gives the surface direction used for shading. For glTF the script checks that the root rotation turns z up into y up. The comparison uses [`np.allclose`]({{ component_models_src_url }}/scripts/check_meshes.py#L503-L517) with the library's default tolerances. Both formats must list the manifest's material and sub-part names in order.
-3. **Readers:** [trimesh and pycollada]({{ component_models_src_url }}/scripts/check_meshes.py#L119-L141) load the triangles. The glTF reader turns the scene back to z up. The [triangle count]({{ component_models_src_url }}/scripts/check_meshes.py#L191-L195) must match exactly. Each coordinate of the [bounding box]({{ component_models_src_url }}/scripts/check_meshes.py#L198-L208), the minimum and maximum along each axis, may differ by at most [0.0000011 m]({{ component_models_src_url }}/scripts/check_meshes.py#L66-L74). As a [unit check]({{ component_models_src_url }}/scripts/check_meshes.py#L211-L219), the STL's longest extent must be greater than 5 mm and less than 0.5 m.
-4. **Faces:** [`triangle_differences()`]({{ component_models_src_url }}/scripts/check_meshes.py#L239-L274) matches each COLLADA or glTF corner to the nearest STL vertex with a [search bound of 0.0000002 m]({{ component_models_src_url }}/scripts/check_meshes.py#L69-L74). Triangle order and the starting corner may change. The number of copies and the winding, the direction around a face, must agree. For [STL closure]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319), each directed edge needs exactly as many reverse edges. The check rejects triangles with repeated corners.
+2. **Structure:** [COLLADA]({{ component_models_src_url }}/scripts/check_meshes.py#L322-L339) must satisfy the schema and declare metres and z up. Each triangle corner must have matching position and [normal indices]({{ component_models_src_url }}/scripts/check_meshes.py#L372-L382) from [separate sources]({{ component_models_src_url }}/scripts/check_meshes.py#L470-L484). A normal gives the surface direction used for shading. For glTF the root rotation must turn z up into y up. [`np.allclose`]({{ component_models_src_url }}/scripts/check_meshes.py#L509) checks each rotation component with the [NumPy 2.5.4]({{ component_models_src_url }}/generators/requirements.txt#L33) defaults, an absolute tolerance of 10⁻⁸ and a relative tolerance of 10⁻⁵. Both formats must list the manifest's material and sub-part names in order.
+3. **Readers:** [trimesh and pycollada]({{ component_models_src_url }}/scripts/check_meshes.py#L119-L141) load the triangles. The glTF reader turns the scene back to z up. The [triangle count]({{ component_models_src_url }}/scripts/check_meshes.py#L191-L195) must match exactly. Each coordinate of the [bounding box](index.md#from-dimensions-to-a-visual) may differ by at most [0.0000011 m]({{ component_models_src_url }}/scripts/check_meshes.py#L66-L74). As a [unit check]({{ component_models_src_url }}/scripts/check_meshes.py#L211-L219), the STL's longest extent must be greater than 5 mm and less than 0.5 m.
+4. **Faces:** [`triangle_differences()`]({{ component_models_src_url }}/scripts/check_meshes.py#L239-L274) matches each COLLADA or glTF corner to the nearest STL vertex with a [search bound of 0.0000002 m]({{ component_models_src_url }}/scripts/check_meshes.py#L69-L74). Triangle order and the starting corner may change. The number of copies and the winding, the direction around a face, must agree. For [STL closure]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319), each directed edge needs exactly as many reverse edges. The checker rejects triangles with repeated corners.
 
-??? example "The checks selected for each file"
+??? example "The manifest, common checks and format selection"
 
-    [`file_checks()`]({{ component_models_src_url }}/scripts/check_meshes.py#L595-L600) inserts the format checks between the two [common lists]({{ component_models_src_url }}/scripts/check_meshes.py#L537-L540).
-
-    ```python title="check_meshes.py" linenums="595"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:595:600"
-    ```
-
-    The [nearest vertex search]({{ component_models_src_url }}/scripts/check_meshes.py#L253-L260) assigns STL vertex numbers before the comparison counts triangles.
-
-    ```python title="check_meshes.py" linenums="253"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:260"
-    ```
-
-    The [runner]({{ component_models_src_url }}/scripts/check_meshes.py#L627-L635) prints the problems for each file and returns a failure if any check found one.
+    The [runner]({{ component_models_src_url }}/scripts/check_meshes.py#L627-L635) reads the manifest, loads the schema and checks the folder before visiting each file. Any problem makes the job fail.
 
     ```python title="check_meshes.py" linenums="627"
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:627:635"
     ```
 
+    The [schema loader]({{ component_models_src_url }}/scripts/check_meshes.py#L546-L557) checks the stored bytes even when the schema is already on disk.
+
+    ```python title="check_meshes.py" linenums="546"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:546:557"
+    ```
+
+    The [directory comparison]({{ component_models_src_url }}/scripts/check_meshes.py#L573-L581) includes the companion files in the expected set.
+
+    ```python title="check_meshes.py" linenums="573"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:573:581"
+    ```
+
+    The [two common lists]({{ component_models_src_url }}/scripts/check_meshes.py#L537-L540) separate checks on bytes from those that need triangle coordinates.
+
+    ```python title="check_meshes.py" linenums="537"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:537:540"
+    ```
+
+    [`file_checks()`]({{ component_models_src_url }}/scripts/check_meshes.py#L595-L600) inserts the format checks between those lists.
+
+    ```python title="check_meshes.py" linenums="595"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:595:600"
+    ```
+
+    The [per-file loop]({{ component_models_src_url }}/scripts/check_meshes.py#L610-L619) reports a repeated read error once. When another check raises an exception, the loop records the check's name and continues.
+
+    ```python title="check_meshes.py" linenums="610"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:610:619"
+    ```
+
+??? example "File sizes, checksums and notices"
+
+    The [checksum check]({{ component_models_src_url }}/scripts/check_meshes.py#L179-L188) reads the file once for both comparisons with the manifest.
+
+    ```python title="check_meshes.py" linenums="179"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:179:188"
+    ```
+
+    The [notice check]({{ component_models_src_url }}/scripts/check_meshes.py#L520-L534) looks in the COLLADA header or reads the companion file for STL and glTF.
+
+    ```python title="check_meshes.py" linenums="520"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:520:534"
+    ```
+
+??? example "COLLADA structure and corner indices"
+
+    The [document check]({{ component_models_src_url }}/scripts/check_meshes.py#L322-L339) tests the schema, unit, up axis and the order of the materials and scene nodes.
+
+    ```python title="check_meshes.py" linenums="322"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:322:339"
+    ```
+
+    The [input checks]({{ component_models_src_url }}/scripts/check_meshes.py#L470-L484) require a vertex input at offset 0 and a normal input at offset 1.
+
+    ```python title="check_meshes.py" linenums="470"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:470:484"
+    ```
+
+    The [corner comparison]({{ component_models_src_url }}/scripts/check_meshes.py#L372-L382) separates alternating indices and checks both their range and their equality.
+
+    ```python title="check_meshes.py" linenums="372"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:372:382"
+    ```
+
+??? example "glTF root rotation and name order"
+
+    The [root rotation check]({{ component_models_src_url }}/scripts/check_meshes.py#L503-L517) compares the four components of a quaternion, a representation of rotation. The following comparisons check the names of the child nodes and materials.
+
+    ```python title="check_meshes.py" linenums="503"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:503:517"
+    ```
+
+    For each dimensionless component, `np.allclose` allows an absolute difference up to `atol` + `rtol` × the magnitude of the expected value. The second and third components are both zero in the expected rotation, so only the absolute tolerance of 10⁻⁸ applies to them.
+
+??? example "Triangle counts, bounds and units"
+
+    The [readers]({{ component_models_src_url }}/scripts/check_meshes.py#L119-L141) return triangle corners in the mesh frame. Look for the rotation applied to glTF coordinates.
+
+    ```python title="check_meshes.py" linenums="119"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:119:141"
+    ```
+
+    The [tolerances]({{ component_models_src_url }}/scripts/check_meshes.py#L66-L74) allow for rounding in the manifest and in the files.
+
+    ```python title="check_meshes.py" linenums="66"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:66:74"
+    ```
+
+    The [geometry comparisons]({{ component_models_src_url }}/scripts/check_meshes.py#L191-L219) count the triangles, find the extremes on each axis and test the largest STL dimension.
+
+    ```python title="check_meshes.py" linenums="191"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:191:219"
+    ```
+
+??? example "Copies, winding and reverse edges"
+
+    [`check_same_triangles()`]({{ component_models_src_url }}/scripts/check_meshes.py#L277-L290) selects the STL for the same mesh as the reference for each comparison.
+
+    ```python title="check_meshes.py" linenums="277"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:277:290"
+    ```
+
+    The [nearest vertex search and counts]({{ component_models_src_url }}/scripts/check_meshes.py#L253-L274) assign STL vertex numbers, count triangles and look for missing faces that reappear with the opposite winding.
+
+    ```python title="check_meshes.py" linenums="253"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:274"
+    ```
+
+    The [closure check]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for repeated corners, then compares forward and backward edge counts.
+
+    ```python title="check_meshes.py" linenums="293"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
+    ```
+
+Follow the same job into the tests for [installed files](#installed-files), [triangle comparisons](#triangle-comparisons) or [25 mm caster dimensions](#the-25-mm-caster).
+
 ## glTF validator
 
-The [glTF validator job]({{ component_models_src_url }}/.github/workflows/ci.yml#L66-L76) installs the Khronos validator from the [locked dependencies]({{ component_models_src_url }}/scripts/gltf-validator/package-lock.json) in a Node.js container. Follow a binary glTF file to the report. An informational message alone leaves the file accepted.
+The [glTF validator job]({{ component_models_src_url }}/.github/workflows/ci.yml#L66-L76) installs the Khronos validator from the [locked dependencies]({{ component_models_src_url }}/scripts/gltf-validator/package-lock.json) in a Node.js container. Compare these example reports for a single file. An informational message alone leaves the file accepted. Adding one warning makes the job fail.
 
-<div role="img" aria-label="A glTF report passes with no errors or warnings" markdown="block">
+<div role="img" aria-label="Example validator reports with and without a warning" markdown="block">
 
 ```mermaid
-graph LR
-  F["GLB bytes"] --> V["Validator"]
-  V --> R["No errors<br/>or warnings"]
+graph TD
+  A["0 errors, 0 warnings<br/>1 info"] --> P["Pass<br/>0 failed files"]
+  B["0 errors, 1 warning<br/>1 info"] --> F["Fail<br/>1 failed file"]
 ```
 
 </div>
@@ -157,10 +329,10 @@ The [workflow]({{ component_models_src_url }}/.github/workflows/ci.yml#L69-L76) 
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:69:76"
 ```
 
-[`validate.js`]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L11-L26) reads each file as bytes. The [failure count]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L21-L26) increases once per file with at least one error or warning.
+[`validate.js`]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L11-L26) passes each file's bytes to the validator. Follow the error and warning counts from the report to the failure count. Each affected file adds one, however many issues the file has.
 
-```javascript title="validate.js" linenums="21"
---8<-- "{{ component_models_src_raw }}/scripts/gltf-validator/validate.js:21:26"
+```javascript title="validate.js" linenums="11"
+--8<-- "{{ component_models_src_raw }}/scripts/gltf-validator/validate.js:11:26"
 ```
 
 ## ROS builds
@@ -194,45 +366,67 @@ graph TD
     --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:85:103"
     ```
 
-The [shared steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L111-L119) run the lookup before passing the prefix and ROS version to [`check_install.py`]({{ component_models_src_url }}/scripts/check_install.py#L311-L343).
+The [shared steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L111-L119) require the lookup to succeed. The workflow passes the fixed install prefix and ROS version to [`check_install.py`]({{ component_models_src_url }}/scripts/check_install.py#L311-L343). The workflow never compares the lookup output with the prefix.
 
 ```yaml title="ci.yml" linenums="111"
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:111:119"
 ```
 
-The script reads the **installed manifest** under [`share/robot_component_models`]({{ component_models_src_url }}/scripts/check_install.py#L316-L324). The [inventory]({{ component_models_src_url }}/scripts/check_install.py#L165-L201) must include the mesh files, their companion files, provenance pages, frame pictures, generator Python files and [package files]({{ component_models_src_url }}/scripts/check_install.py#L52-L69). Only the listed build tool extras are allowed for that ROS version.
+The script reads the **installed manifest** under [`share/robot_component_models`]({{ component_models_src_url }}/scripts/check_install.py#L316-L324). The [inventory]({{ component_models_src_url }}/scripts/check_install.py#L165-L201) must include the mesh files, their companion files, provenance pages, frame pictures, generator Python files and [package files]({{ component_models_src_url }}/scripts/check_install.py#L52-L68). Only the listed build tool extras are allowed for that ROS version.
 
 The [final checks]({{ component_models_src_url }}/scripts/check_install.py#L333-L343) require readable files, exact mesh checksums and byte-identical copies of the checkout's provenance pages. The [relative file links]({{ component_models_src_url }}/scripts/check_install.py#L282-L308) in those pages must resolve to readable installed files. The check skips external URLs and links within the same page.
 
-```python title="check_install.py" linenums="333"
---8<-- "{{ component_models_src_raw }}/scripts/check_install.py:333:343"
-```
+??? example "The installed files and the links between them"
+
+    The [inventory and checks]({{ component_models_src_url }}/scripts/check_install.py#L316-L343) start with the installed manifest. Follow the set of readable paths to the checksum and link checks.
+
+    ```python title="check_install.py" linenums="316"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:316:343"
+    ```
+
+    The [link filter]({{ component_models_src_url }}/scripts/check_install.py#L298-L308) drops the fragment after `#`, skips empty paths and URL schemes, then resolves the remaining paths relative to the installed page.
+
+    ```python title="check_install.py" linenums="298"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:298:308"
+    ```
 
 ## Code style
 
-The [Code style job]({{ component_models_src_url }}/.github/workflows/ci.yml#L121-L136) creates a Python environment with [pinned tools]({{ component_models_src_url }}/scripts/requirements-lint.txt). Trace the same directories through both tools. [`setup.cfg`]({{ component_models_src_url }}/setup.cfg#L8-L21) configures flake8 with a 99-character line limit and mypy for Python 3.8 with type annotations required on function definitions.
+The [Code style job]({{ component_models_src_url }}/.github/workflows/ci.yml#L121-L136) creates a Python environment with [pinned tools]({{ component_models_src_url }}/scripts/requirements-lint.txt). The package's [`setup.cfg`]({{ component_models_src_url }}/setup.cfg#L8-L21) sets a 99-character line limit for flake8. The type checker mypy targets Python 3.8 and requires type annotations on function definitions.
 
-<div role="img" aria-label="Source directories checked for style and types" markdown="block">
+For the length check, compare an ordinary line of Python at the limit with one that is a character longer.
+
+<div role="img" aria-label="Example lines at and just beyond the flake8 length limit" markdown="block">
 
 ```mermaid
-graph LR
-  F["Generators<br/>scripts and tests"] --> S["flake8"]
-  S --> T["mypy"]
+graph TD
+  A["99 characters"] --> P["Pass<br/>at limit"]
+  B["100 characters"] --> F["Fail<br/>1 over limit"]
 ```
 
 </div>
 
-The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L136) check style before types. Both commands must exit successfully.
+For the type check, the caster's [`check_wheel_space()`](index.md#base-and-rounded-corners) takes no arguments and declares `-> None` as its return type. That signature passes the annotation check. Omitting the return type would fail the check.
+
+The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L136) check style before types in the same three directories. Both commands must exit successfully.
 
 ```yaml title="ci.yml" linenums="131"
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:131:136"
 ```
 
+??? example "The line length and type annotation settings"
+
+    Read [`max-line-length` and `disallow_untyped_defs`]({{ component_models_src_url }}/setup.cfg#L8-L21) to identify the two checks.
+
+    ```ini title="setup.cfg" linenums="8"
+    --8<-- "{{ component_models_src_raw }}/setup.cfg:8:21"
+    ```
+
 ## Unit tests
 
-The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The 267 cases below are grouped by file in discovery order. Each example pairs a test input with the expected observation. The [25 mm caster tests](#the-25-mm-caster) check the shapes, while the [registration tests](#part-registrations) check how the picture scripts place them.
+The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The 267 cases below follow discovery order by file. Within each file, the examples are grouped by topic and can differ from the order in which `unittest` runs the tests. Each example pairs a test input with the expected observation. The [25 mm caster tests](#the-25-mm-caster) check the shapes, while the [registration tests](#part-registrations) check how the picture scripts place them.
 
-For a distance check, distinguish the probe position from the allowed error. A probe can start well outside a solid and still have to match the expected distance very closely. Some tests specify an absolute tolerance with [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L77). Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L66-L70), which rounds the difference to the stated number of decimal places before comparing with zero.
+A fixture is the setup shared by tests. A probe is a point used to query a solid. For a distance check, distinguish the probe position from the allowed error. A probe can start well outside a solid and still have to match the expected distance very closely. Some tests specify an absolute tolerance with [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L77). Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L66-L70), which rounds the difference to the stated number of decimal places before comparing with zero.
 
 ### Board connectors
 
@@ -274,7 +468,7 @@ The [fixture]({{ component_models_src_url }}/tests/test_check_install.py#L80-L95
 
 ### Triangle comparisons
 
-The 10 tests in [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py) start with a [tetrahedron]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54), a solid with four triangular faces. Some cases compare arrays. Others [write and read files]({{ component_models_src_url }}/tests/test_check_meshes.py#L108-L161). Follow the order of the corners. Starting at a different corner preserves winding, while swapping direction reverses the face.
+The 10 tests in [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py) start with a [tetrahedron]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54), a solid with four triangular faces. Some cases compare arrays. Others [write and read files]({{ component_models_src_url }}/tests/test_check_meshes.py#L108-L161). Follow the order of the corners. The illustration cycles A B C to B C A. The [test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74) moves the last corner to the front, giving C A B. Both cycles preserve winding. Reversing the direction reverses the face.
 
 <div role="img" aria-label="Two changes to the corner order of one triangular face" markdown="block">
 
