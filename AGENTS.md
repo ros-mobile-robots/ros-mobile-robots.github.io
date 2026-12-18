@@ -134,7 +134,14 @@ A page is for a reader who is new to its topic. They should be able to follow it
 
     Each step has its code excerpt, and each test has one picture: a time line, the robot from above, or the inputs next to the expected output. The "Code walkthrough" of [Simulation Test](https://ros-mobile-robots.com/development/simulation-test/#code-walkthrough) shows the form.
 
-- **Which features:** the rule covers diffbot's packages and robot tools, the firmware and the robot models. Tests for the site's own figures need no individual walkthrough or picture. [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/) groups the interactive figure's tests by what they check and gives each group's count.
+- **Which features:** the walkthrough above covers diffbot's packages and robot tools, the firmware and the robot models, including `remo_description`. It also covers every check that `robot_component_models` runs outside its unit test suite. Two groups follow separate rules.
+- **Unit tests in `robot_component_models`:** give each test file in `tests/` one table row in `unittest` discovery order. Link each file at the package revision the page uses. Give the case count, summarize what the cases check and link the worked examples. Count inherited cases each time they run. Give the total once.
+
+    - **Which examples:** start with the tasks the guide teaches outside the table. Cover which dimensions determine how a part mounts or fits, how frames and units place the part in an assembly or picture, and how to distinguish a gap from contact or overlap. For generated files, cover which mesh changes are allowed and whether a failed command preserves the reference files.
+    - **What to show:** for each decision the guide teaches and the suite tests, walk through one representative test. Name the mistake the test catches. Follow the four steps above with an excerpt for each step and the tolerance or exact result. Show both outcomes when they explain a boundary. Add an example only for a different calculation or comparison. Show shared setup once and link the same explanation when only the part or values change. Test names and docstrings explain the remaining cases.
+    - **Pictures:** follow [Structure](#structure) for flows, structures and sequences over time. Give each figure one question to answer and say what to trace. Examples can share a figure. There is no minimum number of pictures per file or test.
+
+- **The site's own figures:** their tests need no individual walkthrough or picture. [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/) groups the interactive figure's tests by what they check and gives each group's count.
 - **Without automated tests:** a feature that has none says so on its page, with how it was checked by hand and with which result. The pull request says it too.
 - **When:** plan the tests page with the code pull request, not after its review.
 
