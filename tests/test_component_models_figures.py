@@ -89,6 +89,14 @@ class CasterFigureTest(unittest.TestCase):
         rim = parsed_caster_figure().findall(".//circle[@class='rim']")[0]
         self.assertEqual(2 * float(rim.attrib['r']) / figures.PIXELS_PER_MM, TREAD_DIAMETER_MM)
 
+    def test_rim_and_wheel_marker_share_a_centre(self) -> None:
+        """Compare both coordinates of the rim centre with the wheel marker."""
+        view = parsed_caster_figure()
+        rim = view.findall(".//circle[@class='rim']")[0]
+        wheel = view.findall(".//g[@class='caster-wheel']/circle[@class='origin']")[0]
+        self.assertEqual(float(rim.attrib['cx']), float(wheel.attrib['cx']))
+        self.assertEqual(float(rim.attrib['cy']), float(wheel.attrib['cy']))
+
     def test_coordinate_labels_give_the_wheel_position_in_the_base_frame(self) -> None:
         """Read both signed coordinates beside the wheel marker."""
         view = parsed_caster_figure()
