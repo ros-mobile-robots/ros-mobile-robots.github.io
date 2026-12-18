@@ -237,7 +237,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#motor-with-wheel-encoder" class="md-skip">
+        <a href="#dg01d-e-motor-with-wheel-encoder" class="md-skip">
           Skip to content
         </a>
       
@@ -1776,6 +1776,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -1817,6 +1819,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -5326,6 +5330,8 @@
   
   
   
+    
+  
   
     <label class="md-nav__title" for="__toc">
       <span class="md-nav__icon md-icon"></span>
@@ -5488,8 +5494,10 @@
   
 
 
-  <h1>Motor and Encoder</h1>
-
+<h1 id="dg01d-e-motor-with-wheel-encoder">DG01D-E Motor with Wheel Encoder</h1>
+<p>DiffBot and Remo use a <a href="../components/#motor-and-wheel-encoder">DG01D-E gear motor</a> on each of their two drive wheels. Each motor has a magnetic encoder that produces two signals as the motor turns. A pulse has a rising edge and a falling edge. The Teensy microcontroller <a href="../packages/diffbot_base/pid/#the-feedback-loop-of-one-wheel">counts both edges on both signals</a>.</p>
+<p>The Teensy uses the configured number of counts per wheel revolution to <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L50-L54">convert changes in the count to wheel angles</a>. Each wheel's <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L24-L31">angular velocity</a> tells you how fast the wheel turns and in which direction. The Teensy sends the wheel angles and angular velocities to ROS as <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/base_controller/base_controller.h#L511-L519">measured joint states</a>. <a href="../theory/modeling-control/odometry/">Wheel odometry</a> estimates the robot's motion from changes in the two wheel angles.</p>
+<p>Use the <a href="#terminal-pin-layout">connector pin layout</a> to wire the motor and the <a href="#wheel-encoder-measurements">oscilloscope measurements</a> to check the encoder signals. Compare your count for one full turn of the wheel with the setting in <a href="../packages/diffbot_base/"><code>diffbot_base</code></a>. The package sets <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/config/base.yaml#L5"><code>encoder_resolution</code></a> to 542 counts per wheel revolution.</p>
 <h2 id="motor-with-wheel-encoder">Motor with Wheel Encoder</h2>
 <p>The <a href="https://www.sparkfun.com/products/16413">DG01D-E</a> is a single hobby motor with a hall speed encoder. 
 This motor requires a voltage between 3-9V, has a gearbox ratio of 1:48 and a speed of 90RPM at 4.5V. 
