@@ -20,7 +20,7 @@ graph TD
 
 </div>
 
-Each [generator](#how-the-caster-generator-works) builds solid shapes with CadQuery, a Python library for computer-aided design. The [exporters]({{ component_models_src_url }}/generators/mesh_export.py) write the mesh files in metres. A run with no part names records each file's size, triangle count, bounding box and SHA-256 checksum in [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml). The bounding box gives the smallest and largest coordinate along each axis. A checksum lets the [regeneration check](checks.md#regenerate-meshes) detect a change to the bytes. A matching checksum alone says nothing about whether the part fits.
+Each [generator](#how-the-caster-generator-works) builds solid shapes with CadQuery, a Python library for computer-aided design. The [exporters]({{ component_models_src_url }}/generators/mesh_export.py) write the mesh files in metres. With no part names or options, the generator records each file's size, triangle count, bounding box and SHA-256 checksum in [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml). The bounding box gives the smallest and largest coordinate along each axis. A checksum lets the [regeneration check](checks.md#regenerate-meshes) detect a change to the bytes. A matching checksum alone says nothing about whether the part fits.
 
 As the [package contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md) explains, the robot description supplies the joints, collision shapes and inertias. The tread is the running surface of a wheel. A viewer can show the tread above the ground even when the simulator's collision shapes touch.
 
@@ -64,13 +64,15 @@ To build the package URI in this example, append the path in the [fork's COLLADA
 <mesh filename="package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"/>
 ```
 
-For links that share their [mesh frames]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L738-L749), fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes. Each row locates the named mesh origin in that row's reference frame. All offsets are in millimetres. Divide by 1000 for the URDF's metres.
+For links that share their [mesh frames]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L738-L749), fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes.
 
-| Mesh | Frame | x | y | z |
-|:--|:--|--:|--:|--:|
-| Base | Mount | +1 | 0 | −15 |
-| Fork | Base | −1 | 0 | 0 |
-| Wheel | Fork | −16 | 0 | −17.25 |
+Each row locates the mesh origin in the named reference frame. All y offsets are zero in this arrangement and in [DiffBot's caster joints](#diffbots-caster-joints). Divide the offsets in millimetres by 1000 for the URDF's metres.
+
+| Mesh in frame | x (mm) | z (mm) |
+|:--|--:|--:|
+| Base in mount | +1 | −15 |
+| Fork in base | −1 | 0 |
+| Wheel in fork | −16 | −17.25 |
 
 The wheel has x = −16 mm in the fork frame. The drawing uses the base frame, where the fork is already 1 mm back. The wheel therefore has x = −1 mm − 16 mm = **−17 mm**.
 
@@ -105,7 +107,7 @@ The macro sets [`locationright`]({{ caster_diffbot_src_url }}/urdf/include/diffb
 --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:20:21"
 ```
 
-In [`caster_wheel.yaml`]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L32), the `hub` group describes the rotation link carrying the fork. The wheel's projecting hub belongs to the wheel mesh. Each joint multiplies the negative of its `dy` by `locationright`. All three y offsets therefore vanish, even with `dy: -1` for the wheel.
+In [`caster_wheel.yaml`]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L32), the `hub` group describes the rotation link carrying the fork. The wheel's projecting hub belongs to the wheel mesh. Each joint multiplies the negative of its `dy` by `locationright`. The default cancels even the wheel's `dy: -1`.
 
 Read each origin's [`xyz`]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L166) in the order below. The directions assume the fork points straight back. Joint translations use the parent link's axes. Visual and collision translations use the link that contains the shape.
 
@@ -115,15 +117,15 @@ Read each origin's [`xyz`]({{ caster_diffbot_src_url }}/urdf/include/diffbot_cas
 | 2 | y | Left | m |
 | 3 | z | Up | m |
 
-The table uses **Fork** for the rotation link. Read x and z from the parent to the child link, then apply the visual's z offset in the child link. All values are in millimetres. The visuals have zero x and y offsets.
+The table uses **Fork** for the rotation link. Each row locates the child link's origin in its parent link's frame.
 
-| Child | Parent | x | z | Visual z |
-|:--|:--|--:|--:|--:|
-| Base | Chassis | −76 | +4.5 | −20 |
-| Fork | Chassis | −77 | +4.5 | −20 |
-| Wheel | Fork | −16 | −40 | 0 |
+| Child in parent | x (mm) | z (mm) |
+|:--|--:|--:|
+| Base in chassis | −76 | +4.5 |
+| Fork in chassis | −77 | +4.5 |
+| Wheel in fork | −16 | −40 |
 
-Each upper visual drops by half the configured height, −(40 mm ÷ 2) = −20 mm. The difference between the two joint positions is −77 mm − (−76 mm) = −1 mm along x, matching the swivel offset.
+The visuals have offsets only along z in their child links. The base and fork visuals drop by half the configured height to z = −(40 mm ÷ 2) = −20 mm. The wheel visual stays at z = 0 mm. The difference between the fork and base joint positions is −77 mm − (−76 mm) = −1 mm along x, matching the swivel offset.
 
 The macro builds all three file paths under [`package://diffbot_description/meshes/diffbot/`]({{ caster_diffbot_src_url }}/urdf/diffbot.urdf.xacro#L12-L13) and assigns materials. Changing only the mesh name in YAML would still send the viewer to DiffBot's package. To use the [caster meshes](#the-25-mm-swivel-caster) with their own colours, supply the full package URIs in the visuals and omit the material overrides. The macro also sets separate Gazebo materials for the [base]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L69-L71), [fork]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L121-L123) and [wheel]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L176-L180).
 
