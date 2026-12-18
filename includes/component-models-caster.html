@@ -2,7 +2,7 @@
 <style>
 .md-typeset figure.caster-figure{width:100%;margin:1em auto;max-width:none}
 .caster-panels{display:flex;justify-content:center}
-.caster-view{width:100%;height:auto;max-width:var(--caster-max);--fixed:#946000;--moving:#175fad}
+.md-typeset .caster-view{width:100%;height:auto;max-width:var(--caster-max);--fixed:#946000;--moving:#175fad}
 [data-md-color-scheme=slate] .caster-view{--fixed:#ffca72;--moving:#91caff}
 .caster-view text{fill:var(--md-default-fg-color);font-size:14px}
 .caster-view .name{font-weight:bold}
@@ -19,30 +19,37 @@
 <path class="leader" d="M26 23 V63 H68 M21 29 L26 23 L31 29 M62 58 L68 63 L62 68"/>
 <text x="26" y="16" text-anchor="middle">+z</text>
 <text x="74" y="67" text-anchor="start">+x</text>
+<g class="caster-posts">
 <rect class="fixed" x="99.75" y="34" width="25" height="50" rx="0"/>
 <rect class="fixed" x="217.25" y="34" width="25" height="50" rx="0"/>
+</g>
 <rect class="fixed" x="91.325" y="84" width="159.35" height="6.5" rx="0"/>
 <rect class="fixed" x="122" y="90.5" width="98" height="18.5" rx="7"/>
 <path class="guide" d="M85 34.0 H350"/>
 <text x="350" y="25" text-anchor="end">Standoff ends   z = +15 mm</text>
 <circle class="rim" cx="91" cy="195.25" r="63.75"/>
-<circle class="guide" cx="91" cy="195.25" r="47.8125"/>
-<path class="moving" d="M111.0 109 h120 v16 h-31 L106.0 211.25 a22 22 0 0 1 -37 -18 L91.0 125 h20 Z"/>
-<circle class="moving" cx="91" cy="195.25" r="13"/>
 <path class="guide" d="M91.0 259.0 H350"/>
 <text x="350" y="278" text-anchor="end">Tread   z = −30 mm</text>
-<path class="leader" d="M81 109 H171.0 M176 109 H260"/>
+<path class="moving" d="M111.0 109.0 h120 v16 h-31 L106.0 211.25 a22 22 0 0 1 -37 -18 L91.0 125.0 H111.0 Z"/>
+<circle class="moving" cx="91" cy="195.25" r="13"/>
+<path class="leader" d="M81 109.0 H171.0 M176 109 H260"/>
+<g class="caster-fork">
 <circle class="origin" cx="171" cy="109" r="2"/>
-<rect class="origin" x="174" y="107" width="4" height="4" rx="0"/>
 <text class="name" x="75" y="104" text-anchor="end">Fork</text>
 <text x="75" y="122" text-anchor="end">x = −1 mm</text>
+</g>
+<g class="caster-base">
+<rect class="origin" x="174" y="107" width="4" height="4" rx="0"/>
 <text class="name" x="266" y="104" text-anchor="start">Base</text>
 <text x="266" y="122" text-anchor="start">x = 0 mm</text>
+</g>
+<g class="caster-wheel">
 <path class="leader" d="M91.0 195.25 H204"/>
 <circle class="origin" cx="91" cy="195.25" r="3"/>
 <text class="name" x="211" y="190.25" text-anchor="start">Wheel centre</text>
 <text x="211" y="209.25" text-anchor="start">x = −17 mm</text>
 <text x="211" y="227.25" text-anchor="start">z = −17.25 mm</text>
+</g>
 </svg>
 </div>
 <figcaption markdown="span">Side view with the wheel straight back. The fork and base origins share z = 0 mm. The fork and bearing outlines are schematic.</figcaption>
