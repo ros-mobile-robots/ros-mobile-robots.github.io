@@ -231,9 +231,16 @@ plugins:
         technical_requirements.md: getting-started/index.md
         hardware_setup/overview.md: hardware/index.md
 
+# Stub pages that `mkdocs build` leaves out of the published site until they are written.
+# `mkdocs serve` still shows them.
+draft_docs: |
+  /theory/preliminaries/linear-algebra.md
+  /theory/preliminaries/programming.md
+  /theory/robot-vision/pinhole-camera-model.md
+  /theory/state-estimation/recursive-state-estimation.md
+
 nav:
-  # Seven tabs, see the docs structure review. Only the menu changed: every page keeps its file
-  # and its URL. Pages that aren't listed (the nearly empty theory pages) are still built.
+  # The menu has seven tabs. Pages outside the menu are still built unless listed in draft_docs.
   - Home: index.md
   - Getting Started:
     - getting-started/index.md
@@ -323,7 +330,6 @@ nav:
         - The Transform's Publisher: packages/imu/robot_localization/tests/odom-tf.md
   - Robotics Theory:
     - theory/index.md
-    # Hidden until written: Linear Algebra, Programming, Pinhole Camera Model, Recursive State Estimation
     - Preliminaries:
       - Probability: theory/preliminaries/probability.md
       - Coordinate Frames and Rotation Matrices: theory/preliminaries/coordinate-frames-and-rotation-matrices.md
