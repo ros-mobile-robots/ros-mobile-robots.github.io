@@ -11,7 +11,7 @@ This section explains how DiffBot and Remo are developed: where the code lives, 
 | [diffbot](https://github.com/ros-mobile-robots/diffbot) | ROS packages, Teensy firmware, dev container, CI | `noetic-devel` |
 | [ros-mobile-robots.github.io](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io) | This documentation site | `main` |
 | [remo_description](https://github.com/ros-mobile-robots/remo_description) | Remo's URDF description. The STL meshes come with the [Remo files on Gumroad](https://fjp.gumroad.com/l/GnMpU) | `main` |
-| [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | Display models of off-the-shelf parts, such as wheels, lidars and boards, with the generators that make them in [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Python library for CAD models | `main` |
+| [robot_component_models](https://github.com/ros-mobile-robots/robot_component_models) | Display models of off-the-shelf parts, such as wheels, lidars and boards, with the generators that make them in [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Python library for CAD models. [Component Models](component-models/index.md) explains how to place a part in a robot's URDF | `main` |
 
 ## Roadmap
 
