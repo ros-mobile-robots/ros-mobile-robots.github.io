@@ -38,6 +38,9 @@ from typing import Tuple
 
 from board_drawings import style_element
 from board_drawings import svg_element
+from board_drawings import Velocity
+from board_drawings import velocity_from_wheel_speeds
+from board_drawings import WheelSpeeds
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 INCLUDE = ROOT / 'includes' / 'motion-lab.html'
@@ -340,20 +343,6 @@ class Pose(NamedTuple):
         return GroundPoint(self.x, self.y)
 
 
-class Velocity(NamedTuple):
-    """A robot's linear (m/s) and angular (rad/s) velocity."""
-
-    linear: float
-    angular: float
-
-
-class WheelSpeeds(NamedTuple):
-    """The angular velocities (rad/s) of the left and the right wheel."""
-
-    left: float
-    right: float
-
-
 class ViewVelocities(NamedTuple):
     """The velocities of a drive's three views: the command, the odometry and the model."""
 
@@ -413,14 +402,6 @@ def wheel_speeds_for_command(velocity: Velocity, radius: float, separation: floa
     return WheelSpeeds(
         left=(velocity.linear - velocity.angular * separation / 2) / radius,
         right=(velocity.linear + velocity.angular * separation / 2) / radius,
-    )
-
-
-def velocity_from_wheel_speeds(speeds: WheelSpeeds, radius: float, separation: float) -> Velocity:
-    """Return the velocity that two wheel speeds give with a wheel radius and separation."""
-    return Velocity(
-        linear=radius * (speeds.right + speeds.left) / 2,
-        angular=radius * (speeds.right - speeds.left) / separation,
     )
 
 
