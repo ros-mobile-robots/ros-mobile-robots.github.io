@@ -424,9 +424,9 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L13
 
 ## Unit tests
 
-The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table lists all **267 cases** in discovery order by file. Some rows link to the worked examples below, which are grouped by topic. The linked files explain the other cases through test names and docstrings.
+The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table groups all **267 cases** by test file in discovery order. Some rows link to the worked examples below, which are grouped by topic. The linked files explain the other cases through test names and docstrings.
 
-Each inherited test counts once for every class that runs the test. All iterations of a [`subTest`]({{ component_models_src_url }}/tests/test_registrations.py#L44-L45) loop belong to one case.
+Each class contributes one case per test method, including inherited methods. All iterations of a [`subTest`]({{ component_models_src_url }}/tests/test_registrations.py#L44-L45) loop belong to one case.
 
 | Cases | Test file and what its cases check |
 |--:|:--|
@@ -443,7 +443,7 @@ Each inherited test counts once for every class that runs the test. All iteratio
 | 10 | [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py): distance to the first solid inside a port and the shape of the USB-C tongue. |
 | 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): a view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#part-registrations) check placements and frame drawings. |
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): connector material order and rejection of a misspelled material key. |
-| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a fork narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
+| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a gap between the fork arms narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
 | 41 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): mounting, dimensions, frames, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
 | 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
 
@@ -481,12 +481,16 @@ graph LR
     --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:31:54"
     ```
 
-The helper [`differences()`]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L76) rounds the reference coordinates to binary STL precision by converting them to `float32`. The comparison uses the [vertex search bound from Mesh checks](#mesh-checks).
-
-The [test of a different face order]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L76) reverses the list of faces and cycles each face's corners. The positive shift in `np.roll` puts each face's last corner first. The expected list of differences is empty.
+The helper [`differences()`]({{ component_models_src_url }}/tests/test_check_meshes.py#L63-L66) rounds the reference coordinates to binary STL precision by converting them to `float32`. The comparison uses the [vertex search bound from Mesh checks](#mesh-checks).
 
 ```python title="test_check_meshes.py" linenums="63"
---8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:63:76"
+--8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:63:66"
+```
+
+The [test of a different face order]({{ component_models_src_url }}/tests/test_check_meshes.py#L74-L76) reverses the list of faces and cycles each face's corners. The positive shift in `np.roll` puts each face's last corner first. The expected list of differences is empty.
+
+```python title="test_check_meshes.py" linenums="74"
+--8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:74:76"
 ```
 
 The [reversal test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84) changes the winding of one face. The result must contain only `OPPOSITE_WINDING`, the diagnostic for a single face with the opposite winding.
@@ -697,7 +701,7 @@ The [contact test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.
 
 Trace the [placed wheel](#the-25-mm-caster) to the fork steel and the axle separately. Two solids can touch without overlapping. Their shared volume and nearest distance can then both be zero. The volume check alone would miss contact.
 
-- **Fork steel:** the measured arm span and thickness leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that span minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L225) gives 7.6 mm − 7.2 mm = **0.4 mm** per side.
+- **Fork steel:** the [measured arm span and thickness]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that span minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L225) gives 7.6 mm − 7.2 mm = **0.4 mm** per side.
 - **Axle:** the [bore radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L233) exceeds the shaft radius by the [design clearance]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L215) of **0.1 mm**.
 
 The [two intersection tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) each require a shared volume of exactly 0 mm³. The nearest distance must match the corresponding side or radial clearance within 0.001 mm.
