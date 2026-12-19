@@ -424,28 +424,28 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L13
 
 ## Unit tests
 
-The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table lists all **267 cases** in discovery order by file. The last column links to worked examples grouped by topic. The linked files explain the other cases through test names and docstrings.
+The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table lists all **267 cases** in discovery order by file. Some rows link to the worked examples below, which are grouped by topic. The linked files explain the other cases through test names and docstrings.
 
 Each inherited test counts once for every class that runs the test. All iterations of a [`subTest`]({{ component_models_src_url }}/tests/test_registrations.py#L44-L45) loop belong to one case.
 
-| Test file | Cases | What the cases check |
-|:--|--:|:--|
-| [`test_board_parts.py`]({{ component_models_src_url }}/tests/test_board_parts.py) | 9 | Contact rows on shifted connector tongues, openings and material errors. |
-| [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py) | 39 | Files in the checkout and installation, their contents, links, file types and read errors. |
-| [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py) | 10 | Rounding, face counts, positions and winding in [triangle comparisons](#triangle-comparisons). |
-| [`test_collada_normals.py`]({{ component_models_src_url }}/tests/test_collada_normals.py) | 20 | Corner indices, references to position and normal arrays, and error messages. |
-| [`test_dg01d_e_gearmotor.py`]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py) | 37 | Limits on gearmotor dimensions, the shapes of the housing, shaft and fittings, and their materials. |
-| [`test_generators_command.py`]({{ component_models_src_url }}/tests/test_generators_command.py) | 21 | Part selection, [reference files](#generator-command), temporary paths and ways to start worker processes. |
-| [`test_gltf_colours.py`]({{ component_models_src_url }}/tests/test_gltf_colours.py) | 5 | Conversion to linear colour values while keeping the original opacity. |
-| [`test_jetson_nano.py`]({{ component_models_src_url }}/tests/test_jetson_nano.py) | 16 | Connector openings and how the module and fasteners sit on the board. |
-| [`test_mesh_export.py`]({{ component_models_src_url }}/tests/test_mesh_export.py) | 10 | Surface order, triangle groups, rail colours and errors in material classification. |
-| [`test_millimetre_checker.py`]({{ component_models_src_url }}/tests/test_millimetre_checker.py) | 6 | File selection, missing or extra files and unknown part names. |
-| [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py) | 10 | Distance to the first solid inside a port and the shape of the USB-C tongue. |
-| [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py) | 7 | A view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#part-registrations) check placements and frame drawings. |
-| [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py) | 2 | Connector material order and rejection of a misspelled material key. |
-| [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py) | 3 | The generator must reject a fork narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
-| [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) | 41 | Mounting, dimensions, frames, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
-| [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py) | 31 | Hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
+| Cases | Test file and what its cases check |
+|--:|:--|
+| 9 | [`test_board_parts.py`]({{ component_models_src_url }}/tests/test_board_parts.py): contact rows on shifted connector tongues, openings and material errors. |
+| 39 | [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py): files in the checkout and installation, their contents, links, file types and read errors. |
+| 10 | [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py): rounding, face counts, positions and winding in [triangle comparisons](#triangle-comparisons). |
+| 20 | [`test_collada_normals.py`]({{ component_models_src_url }}/tests/test_collada_normals.py): corner indices, references to position and normal arrays, and error messages. |
+| 37 | [`test_dg01d_e_gearmotor.py`]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py): limits on gearmotor dimensions, the shapes of the housing, shaft and fittings, and their materials. |
+| 21 | [`test_generators_command.py`]({{ component_models_src_url }}/tests/test_generators_command.py): part selection, [reference files](#generator-command), temporary paths and ways to start worker processes. |
+| 5 | [`test_gltf_colours.py`]({{ component_models_src_url }}/tests/test_gltf_colours.py): conversion to linear colour values while keeping the original opacity. |
+| 16 | [`test_jetson_nano.py`]({{ component_models_src_url }}/tests/test_jetson_nano.py): connector openings and how the module and fasteners sit on the board. |
+| 10 | [`test_mesh_export.py`]({{ component_models_src_url }}/tests/test_mesh_export.py): surface order, triangle groups, rail colours and errors in material classification. |
+| 6 | [`test_millimetre_checker.py`]({{ component_models_src_url }}/tests/test_millimetre_checker.py): file selection, missing or extra files and unknown part names. |
+| 10 | [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py): distance to the first solid inside a port and the shape of the USB-C tongue. |
+| 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): a view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#part-registrations) check placements and frame drawings. |
+| 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): connector material order and rejection of a misspelled material key. |
+| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a fork narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
+| 41 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): mounting, dimensions, frames, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
+| 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
 
 ??? example "How 17 test methods give 21 generator command cases"
 
