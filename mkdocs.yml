@@ -63,6 +63,12 @@ extra:
   # changes, and check the excerpts' line ranges and highlighted lines against the new commit
   diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/7190c9a902d2205133967d32db5ce3548f24f0a8
   diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8
+  # Component Models compares the caster generator with DiffBot's description.
+  # Check the excerpts and component_models_figures.py when updating either pair.
+  component_models_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/robot_component_models/ec29422d90913d8c82f2228c0c923206a88559f0
+  component_models_src_url: https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0
+  caster_diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
+  caster_diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
   # The interactive figure uses the test and geometry at motion_lab_figures.py's SOURCE_COMMIT.
   motion_lab_src_url: https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d
   # The diffbot commit that the code excerpts and file links on the Robot Container pages show. Update both
@@ -376,6 +382,9 @@ nav:
   - Contributing:
     - development/index.md
     - Testing and CI: development/ci.md
+    - Component Models:
+      - development/component-models/index.md
+      - Component Model Checks: development/component-models/checks.md
     - Interactive Figures: development/interactive-figures.md
     - Firmware Unit Tests: development/firmware-unit-tests.md
     - Geometry Test: development/geometry-test.md
