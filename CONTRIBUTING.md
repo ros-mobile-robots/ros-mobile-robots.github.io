@@ -50,7 +50,11 @@ Write for a reader who is new to the topic. [AGENTS.md](AGENTS.md#writing-rules)
 - **Quantities:** give every value its unit, in SI units with a space (`0.5 kg`, `3 s`). Give a quantity its symbol too on a page that has a formula or a figure with that symbol, such as "the yaw rate $\omega_z$ (rad/s)". The Quantities rule in `AGENTS.md` says when to show a time or step and how to distinguish readings, estimates and settings.
 - **Code:** introduce every code excerpt with a full sentence, show the excerpt for every line range that the text names or walks through, and use the code's own names in the text. A configuration list whose meaning lies in the position of its values gets a table with one row per position.
 - **Figures and order:** draw a figure where the page explains a flow, a structure or a sequence over time, and let the sections follow the order of execution. [AGENTS.md](AGENTS.md#structure) says which kind of figure fits which question.
-- **Tests:** a robot feature's pages include a tests page that explains each test in order (what it sets up, what goes in, what happens, what is checked and with which tolerance), with the code excerpts and a picture per test. A feature without automated tests says on its page how it was checked by hand. The site's own figures need no individual walkthrough or picture. [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/#what-the-tests-check) lists the test groups and counts for the interactive figure.
+- **Tests:** a robot feature's tests page explains each test in execution order with code excerpts and a picture per test. Show the setup, inputs, action and expected result, including any tolerance. For a feature without automated tests, describe the manual check and result on the page and in the pull request. Two groups follow separate rules.
+
+    - **Unit tests in `robot_component_models`:** give each file a table row with a link, case count and summary. Follow [A feature's tests](AGENTS.md#a-features-tests) for the worked examples and figures.
+    - **The site's own figures:** their tests need no individual walkthrough or picture. [Interactive Figures](https://ros-mobile-robots.com/development/interactive-figures/#what-the-tests-check) lists the groups and counts.
+
 - **Sources:** link the primary source next to a claim: the code at a pinned commit, the official documentation, or the measurement.
 - **The current state:** describe how things are. How they got there belongs in the pull requests, not on the page.
 
