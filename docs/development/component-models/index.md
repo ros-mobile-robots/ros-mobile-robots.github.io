@@ -6,35 +6,94 @@ To fit a part, locate the mesh origin and check which way the axes point. To con
 
 ## From dimensions to a visual
 
-Follow the triangles from the generator to the URDF visual, the shape that a viewer draws. The second branch shows where to look up the mesh's frame, the origin and axes used for its coordinates.
+The fork of the [25 mm caster](#the-25-mm-swivel-caster) holds the wheel's axle. The diagram shows what a viewer such as RViz needs to draw the fork in the right place. Follow the two arrows into RViz. The mesh file supplies the shape. The [visual in the robot's URDF](../../robot-description.md#robot-model) names the file and places the shape on a link.
 
-<div role="img" aria-label="From a solid to a robot visual and a mesh record" markdown="block">
+Each part has a [generator](#how-the-caster-generator-works), a Python file that turns the part's dimensions into one or more meshes. The caster generator uses CadQuery, a Python library for modelling solids, to build the [fork and axle](#fork-and-axle) in millimetres. The generator then [approximates their surfaces with flat triangles]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149). On the axle, small triangles meet edge to edge around the curve.
+
+The [shared file writers](#wheel-and-files) save each mesh in three formats with coordinates in metres. The diagram follows the fork's COLLADA (`.dae`) file. Its [18,102 triangles]({{ component_models_src_url }}/meshes/manifest.yaml#L159-L166) cover both the fork and the axle.
+
+<div role="img" aria-label="The fork mesh and the URDF visual that places it in RViz" markdown="block">
 
 ```mermaid
 graph TD
-  G["CadQuery solid<br/>in millimetres"] --> T["Triangles"]
-  T --> F["STL, COLLADA, glTF<br/>in metres"]
-  F --> V["URDF visual<br/>STL or COLLADA"]
-  F --> M["Manifest<br/>frame and checksum"]
+  G["Caster generator<br/>dimensions in mm"] --> S["CadQuery solids<br/>fork and axle"]
+  S --> T["Fork mesh<br/>flat triangles"]
+  T --> F["COLLADA file<br/>coordinates in metres"]
+  F -->|shape| R["RViz draws the<br/>fork and axle"]
+  V["URDF visual"] -->|file name and placement| R
 ```
 
 </div>
 
-Each [generator](#how-the-caster-generator-works) builds solid shapes with CadQuery, a Python library for computer-aided design. The [exporters]({{ component_models_src_url }}/generators/mesh_export.py) write the mesh files in metres. With no part names or options, the generator records each file's size, triangle count, bounding box and SHA-256 checksum in [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml). The bounding box gives the smallest and largest coordinate along each axis. A checksum lets the [regeneration check](checks.md#regenerate-meshes) detect a change to the bytes. A matching checksum alone says nothing about whether the part fits.
+Each corner of a triangle has three coordinates. They tell you how far to go from the mesh's origin along its x, y and z axes. The origin and axes together form the mesh's [frame]({{ component_models_src_url }}/README.md#frames).
+
+A joint places a link relative to its parent. Within that link, the visual's [`<origin>`]({{ component_models_src_url }}/README.md#placing-a-mesh) sets the position and orientation of the mesh frame. If the two frames have the same origin and point the same way, leave out `<origin>`.
+
+Look up the fork's [`frame` in `meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml#L145-L149), the package's list of meshes and files. The origin lies on the swivel axis at the height of the bearing. The axle runs along y, behind and below that origin. If you put the link origin at the axle centre and omit `<origin>`, RViz puts the fork's swivel point at the axle centre.
+
+The [caster's provenance page]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames) records the sources of the dimensions and explains the frames. In its [frame picture]({{ component_models_src_url }}/docs/images/frames/swivel_caster_25mm.png), the arrows start at the **base** origin. Use the table below the picture to find the fork and wheel origins.
+
+The manifest also lists each file's size, triangle count, bounding box and SHA-256 checksum. The bounding box gives the lowest and highest coordinates along each axis. The [regeneration check](checks.md#regenerate-meshes) uses checksums to detect changes to the files. Matching files can still be placed incorrectly.
 
 As the [package contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md) explains, the robot description supplies the joints, collision shapes and inertias. The tread is the running surface of a wheel. A viewer can show the tread above the ground even when the simulator's collision shapes touch.
 
 ## Use a part in a URDF
 
-1. Follow [Adding the package to a workspace]({{ component_models_src_url }}/README.md#adding-the-package-to-a-workspace) for your version of ROS. The [README example]({{ component_models_src_url }}/README.md#L48-L52) pins version `1.1.0`, which [includes the 25 mm caster]({{ component_models_src_url }}/CHANGELOG.rst#L5-L15).
+1. Add `robot_component_models` to your ROS workspace. As the [package README]({{ component_models_src_url }}/README.md#adding-the-package-to-a-workspace) explains, the meshes come with the package. You can build and use it without CadQuery.
 
-    After installation, check the package's share directory for [`meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae`]({{ component_models_src_url }}/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae). The installed files are ready to use without CadQuery.
+    Open `package.xml` in the package that uses the meshes. Add the [runtime dependency shown in the README]({{ component_models_src_url }}/README.md#L42) inside the `<package>` element.
 
-2. Find the part in the [parts table]({{ component_models_src_url }}/README.md#parts). Choose [COLLADA (`.dae`)]({{ component_models_src_url }}/README.md#choosing-the-file) for the part's own colours. Leave out material overrides. Use STL (`.stl`) for a single colour. Binary glTF (`.glb`) is for web viewers.
+    ```xml title="README.md" linenums="42"
+    --8<-- "{{ component_models_src_raw }}/README.md:42:42"
+    ```
 
-3. Read the part's frame in its linked source record, called the provenance page. Place each mesh in a link. The joint locates the link relative to its parent. The visual's [`<origin>`]({{ component_models_src_url }}/README.md#placing-a-mesh) then locates the mesh relative to the link. Omit the scale.
+    On your PC, use a Bash shell with your ROS distribution's setup script already sourced. You need a workspace with a `src` directory, vcstool and either catkin tools for Noetic or colcon for ROS 2. The examples use `~/catkin_ws` for Noetic and `~/ros2_ws` for ROS 2. Substitute your workspace path if it differs.
 
-In the [scanner example]({{ component_models_src_url }}/README.md#L108-L114), the link and mesh frames coincide. The file name starts with the package, then gives the part directory and file.
+    Save the following [README workspace example]({{ component_models_src_url }}/README.md#L48-L52) as `my_robot.repos` in the workspace root. If the file already has a `repositories` key, add just the `robot_component_models` entry under it. The `version` selects [release `1.1.0` with the 25 mm caster]({{ component_models_src_url }}/CHANGELOG.rst#L5-L15).
+
+    ```yaml title="README.md" linenums="48"
+    --8<-- "{{ component_models_src_raw }}/README.md:48:52"
+    ```
+
+    The [`vcs import` command from vcstool](https://github.com/dirk-thomas/vcstool) reads `my_robot.repos` and fetches the listed repositories into `src`. If you already have `src/robot_component_models`, check that it is at tag `1.1.0` before building. [`vcs import --skip-existing`]({{ component_models_src_url }}/README.md#L87) leaves an existing checkout at its current revision.
+
+    === "ROS 1 Noetic"
+
+        Run the [Noetic commands from the README]({{ component_models_src_url }}/README.md#L60-L62) to import the sources, build the package with catkin and load the workspace into this shell.
+
+        ```bash title="README.md" linenums="60"
+        --8<-- "{{ component_models_src_raw }}/README.md:60:62"
+        ```
+
+        In the same shell, run the [Noetic file check]({{ component_models_src_url }}/README.md#L76) to print the path to the laser scanner's mesh.
+
+        ```bash title="README.md" linenums="76"
+        --8<-- "{{ component_models_src_raw }}/README.md:76:76"
+        ```
+
+    === "ROS 2"
+
+        Run the [ROS 2 commands from the README]({{ component_models_src_url }}/README.md#L68-L70) to import the sources, build the package with colcon and load the workspace into this shell.
+
+        ```bash title="README.md" linenums="68"
+        --8<-- "{{ component_models_src_raw }}/README.md:68:70"
+        ```
+
+        In the same shell, run the [ROS 2 file check]({{ component_models_src_url }}/README.md#L82) to print the path to the laser scanner's mesh.
+
+        ```bash title="README.md" linenums="82"
+        --8<-- "{{ component_models_src_raw }}/README.md:82:82"
+        ```
+
+    To check the 25 mm caster too, repeat the file check. Keep everything through `/meshes/` and replace `rplidar_a2/rplidar_a2.dae` with [`swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae`]({{ component_models_src_url }}/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae). You should see the path to the fork file.
+
+2. Choose a file for each mesh. The [25 mm swivel caster example](#the-25-mm-swivel-caster) gives the base, fork and wheel mesh names, the fork's `package://` path and the joint offsets when link and mesh frames coincide. For other parts, the [parts table in the package README]({{ component_models_src_url }}/README.md#parts) lists the file names without extensions and links each part to its frame description.
+
+    Choose [COLLADA (`.dae`)]({{ component_models_src_url }}/README.md#choosing-the-file) for the part's own colours and leave out material overrides. Use STL (`.stl`) for a single colour. Binary glTF (`.glb`) is for web viewers. The package's [mesh files use metres]({{ component_models_src_url }}/README.md#units), so omit the scale.
+
+3. Give each mesh its own link. For the caster, fix the base to the chassis, let the fork swivel on the base and let the wheel turn on the fork. Compare the mesh and link frames to decide whether to set the [visual's `<origin>`](#from-dimensions-to-a-visual).
+
+The [scanner example in the README]({{ component_models_src_url }}/README.md#L108-L114) uses the file from the first check. The link and mesh frames coincide, so the visual needs no offset. In `filename`, look for `package://`, the package name and the path from `meshes/` to the file.
 
 ```xml title="README.md" linenums="108"
 --8<-- "{{ component_models_src_raw }}/README.md:108:114"
@@ -298,7 +357,7 @@ On the assembled robot the height of the acrylic plate above the floor has yet t
 
 ## How the caster generator works
 
-For a new part, start with the [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part). Use the same identifier for the module, mesh directory, source record and pictures. Record the measurements, estimates and frame before building the shapes. Give a mesh a [new file name]({{ component_models_src_url }}/README.md#versioning) if its frame, units or attachment points change. Otherwise a robot using the original file could silently move a part.
+In [the caster's Python file, `swivel_caster_25mm.py`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py), follow the measured wheel diameter through the calculation of the axle height. Then follow [`build()`](#dimensions-and-build-order) as it makes separate meshes for the base, fork and wheel. The [file writers](#wheel-and-files) save each mesh in three formats. If you're adding or changing a part, use the [package contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) and check [when a change needs a new file name]({{ component_models_src_url }}/README.md#versioning).
 
 ### Dimensions and build order
 
