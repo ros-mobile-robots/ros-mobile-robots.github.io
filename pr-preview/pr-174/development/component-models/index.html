@@ -5599,8 +5599,8 @@
 
 
 <h1 id="component-models">Component Models</h1>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md"><code>robot_component_models</code></a> supplies display models of parts such as wheels, laser scanners and boards. A mesh describes a part's surface with triangles. The robot's <a href="../../robot-description/#robot-model">Unified Robot Description Format (<abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>) file</a> places that surface on the robot.</p>
-<p>To fit a part, locate the mesh origin and check which way the axes point. To contribute a part, you need to preserve those references when you generate the files. The <a href="#the-25-mm-swivel-caster">25 mm swivel caster</a> illustrates both tasks. Substituting the caster meshes in DiffBot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> without adjusting the joints would put the wheel <a href="#wheel-centre-relative-to-the-axle">below its axle</a>.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md"><code>robot_component_models</code></a> supplies display models of parts such as wheels, laser scanners and boards. A mesh describes a part's surface with triangles. The robot's <a href="../../robot-description/#robot-model">Unified Robot Description Format (<abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>) file</a> places that surface on the robot.</p>
+<p>To fit a part, locate the mesh origin and check which way the axes point. To contribute a part, you need to preserve those references when you generate the files. The <a href="#the-25-mm-swivel-caster">25 mm swivel caster</a> illustrates both tasks. Substituting the caster meshes in DiffBot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> without adjusting the joints would put the wheel centre <a href="#wheel-centre-relative-to-the-axle">behind and below the axle</a>.</p>
 <h2 id="from-dimensions-to-a-visual">From dimensions to a visual</h2>
 <p>Follow the triangles from the generator to the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> visual, the shape that a viewer draws. The second branch shows where to look up the mesh's frame, the origin and axes used for its coordinates.</p>
 <div aria-label="From a solid to a robot visual and a mesh record" role="img">
@@ -5610,23 +5610,22 @@
   F --&gt; V["URDF visual&lt;br/&gt;STL or COLLADA"]
   F --&gt; M["Manifest&lt;br/&gt;frame and checksum"]</div>
 </div>
-<p>Each <a href="#how-the-caster-generator-works">generator</a> builds solid shapes with CadQuery, a Python library for computer-aided design. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/mesh_export.py">exporters</a> write the mesh files in metres. With no part names or options, the generator records each file's size, triangle count, bounding box and SHA-256 checksum in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml"><code>meshes/manifest.yaml</code></a>. The bounding box gives the smallest and largest coordinate along each axis. A checksum lets the <a href="checks/#regenerate-meshes">regeneration check</a> detect a change to the bytes. A matching checksum alone says nothing about whether the part fits.</p>
-<p>As the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/CONTRIBUTING.md">package contribution guide</a> explains, the robot description supplies the joints, collision shapes and inertias. The tread is the running surface of a wheel. A viewer can show the tread above the ground even when the simulator's collision shapes touch.</p>
+<p>Each <a href="#how-the-caster-generator-works">generator</a> builds solid shapes with CadQuery, a Python library for computer-aided design. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/mesh_export.py">exporters</a> write the mesh files in metres. With no part names or options, the generator records each file's size, triangle count, bounding box and SHA-256 checksum in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml"><code>meshes/manifest.yaml</code></a>. The bounding box gives the smallest and largest coordinate along each axis. A checksum lets the <a href="checks/#regenerate-meshes">regeneration check</a> detect a change to the bytes. A matching checksum alone says nothing about whether the part fits.</p>
+<p>As the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md">package contribution guide</a> explains, the robot description supplies the joints, collision shapes and inertias. The tread is the running surface of a wheel. A viewer can show the tread above the ground even when the simulator's collision shapes touch.</p>
 <h2 id="use-a-part-in-a-urdf">Use a part in a <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr></h2>
 <ol>
 <li>
-<p>Follow <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#adding-the-package-to-a-workspace">Adding the package to a workspace</a> for your version of ROS. The README example pins <code>1.0.0</code>, which lacks <code>meshes/swivel_caster_25mm/</code>. The 25 mm caster needs <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/CHANGELOG.rst#L5-L14">version 1.1.0 or later</a>.</p>
-<p>At the <a href="https://github.com/ros-mobile-robots/robot_component_models/tree/ec29422d90913d8c82f2228c0c923206a88559f0">package revision used here</a>, 1.1.0 is forthcoming. For this example, set <code>version</code> to <code>ec29422d90913d8c82f2228c0c923206a88559f0</code>. Use the release tag when available.</p>
-<p>After installation, check the package's share directory for <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"><code>meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae</code></a>. The installed files are ready to use without CadQuery.</p>
+<p>Follow <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#adding-the-package-to-a-workspace">Adding the package to a workspace</a> for your version of ROS. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#L48-L52">README example</a> pins version <code>1.1.0</code>, which <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CHANGELOG.rst#L5-L15">includes the 25 mm caster</a>.</p>
+<p>After installation, check the package's share directory for <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"><code>meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae</code></a>. The installed files are ready to use without CadQuery.</p>
 </li>
 <li>
-<p>Find the part in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#parts">parts table</a>. Choose <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#choosing-the-file">COLLADA (<code>.dae</code>)</a> for the part's own colours. Leave out material overrides. Use <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> (<code>.stl</code>) for a single colour. Binary glTF (<code>.glb</code>) is for web viewers.</p>
+<p>Find the part in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#parts">parts table</a>. Choose <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#choosing-the-file">COLLADA (<code>.dae</code>)</a> for the part's own colours. Leave out material overrides. Use <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> (<code>.stl</code>) for a single colour. Binary glTF (<code>.glb</code>) is for web viewers.</p>
 </li>
 <li>
-<p>Read the part's frame in its linked source record, called the provenance page. Place each mesh in a link. The joint locates the link relative to its parent. The visual's <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#placing-a-mesh"><code>&lt;origin&gt;</code></a> then locates the mesh relative to the link. Omit the scale.</p>
+<p>Read the part's frame in its linked source record, called the provenance page. Place each mesh in a link. The joint locates the link relative to its parent. The visual's <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#placing-a-mesh"><code>&lt;origin&gt;</code></a> then locates the mesh relative to the link. Omit the scale.</p>
 </li>
 </ol>
-<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#L108-L114">scanner example</a>, the link and mesh frames coincide. The file name starts with the package, then gives the part directory and file.</p>
+<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#L108-L114">scanner example</a>, the link and mesh frames coincide. The file name starts with the package, then gives the part directory and file.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">README.md</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">108</span>
 <span class="normal">109</span>
 <span class="normal">110</span>
@@ -5642,9 +5641,10 @@
 <span class="nt">&lt;/link&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h2 id="the-25-mm-swivel-caster">The 25 mm swivel caster</h2>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/provenance/swivel_caster_25mm.md#measurements">caliper readings</a> come from DiffBot's caster with the assembly removed from the robot. The nominal size is 25 mm. The jaws spanned <strong>25.5 mm</strong> across the tread at axle height and <strong>45 mm</strong> from the open ends of the brass standoffs to the bottom of the tread. The standoffs are the spacers between the caster's steel plate and the chassis.</p>
-<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/docs/images/swivel_caster_25mm.png">assembled picture</a>, find the fork, the swivelling support that carries the axle. The distance from the swivel axis back to the axle is the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/provenance/swivel_caster_25mm.md#trail">trail</a>. The generator uses a <strong>provisional 16 mm</strong> because the caliper reading did not identify which axle end the jaw touched.</p>
-<p>Read the side view in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/provenance/swivel_caster_25mm.md#frames">base mesh's frame</a>. Positive x points forward, z points up and the axle runs along y with the wheel straight back. Start at the base origin, move back 1 mm to the fork origin, then follow the arm down to the centre of the wheel.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#measurements">caliper readings</a> come from DiffBot's caster with the assembly removed from the robot. The nominal size is 25 mm. The jaws spanned <strong>25.5 mm</strong> across the tread at axle height and <strong>45 mm</strong> from the open ends of the brass standoffs to the bottom of the tread. The standoffs are the spacers between the caster's steel plate and the chassis.</p>
+<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/docs/images/swivel_caster_25mm.png">assembled picture</a>, find the fork, the swivelling support that carries the axle. The distance from the swivel axis back to the axle is the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#trail">trail</a>.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#measurements">caliper span</a> from the plate's front long edge to the back of the tread was about 43 mm. The estimate assumes that the swivel axis lies midway between the plate's long edges and that the jaw touched the middle of the tread. Subtract half the plate width and the wheel radius to get 43 mm − 31.87 mm ÷ 2 − 25.5 mm ÷ 2 = 14.315 mm. The generator rounds the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L212-L217">estimated trail</a> to <strong>14.3 mm</strong>.</p>
+<p>Read the side view in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#frames">base mesh's frame</a>. Positive x points forward, z points up and the axle runs along y with the wheel straight back. Start at the base origin, move back 1 mm to the fork origin, then follow the arm down to the centre of the wheel.</p>
 <!-- Generated by scripts/figures/component_models_figures.py. -->
 <style>
 .md-typeset figure.caster-figure{width:100%;margin:1em auto;max-width:none}
@@ -5674,11 +5674,11 @@
 <rect class="fixed" x="122" y="90.5" width="98" height="18.5" rx="7"></rect>
 <path class="guide" d="M85 34.0 H350"></path>
 <text x="350" y="25" text-anchor="end">Standoff ends   z = +15 mm</text>
-<circle class="rim" cx="91" cy="195.25" r="63.75"></circle>
-<path class="guide" d="M91.0 259.0 H350"></path>
+<circle class="rim" cx="99.5" cy="195.25" r="63.75"></circle>
+<path class="guide" d="M99.5 259.0 H350"></path>
 <text x="350" y="278" text-anchor="end">Tread   z = −30 mm</text>
-<path class="moving" d="M111.0 109.0 h120 v16 h-31 L106.0 211.25 a22 22 0 0 1 -37 -18 L91.0 125.0 H111.0 Z"></path>
-<circle class="moving" cx="91" cy="195.25" r="13"></circle>
+<path class="moving" d="M111.0 109.0 h120 v16 h-31 L114.5 211.25 a22 22 0 0 1 -37 -18 L99.5 125.0 H111.0 Z"></path>
+<circle class="moving" cx="99.5" cy="195.25" r="13"></circle>
 <path class="leader" d="M81 109.0 H171.0 M176 109 H260"></path>
 <g class="caster-fork">
 <circle class="origin" cx="171" cy="109" r="2"></circle>
@@ -5691,26 +5691,26 @@
 <text x="266" y="122" text-anchor="start">x = 0 mm</text>
 </g>
 <g class="caster-wheel">
-<path class="leader" d="M91.0 195.25 H204"></path>
-<circle class="origin" cx="91" cy="195.25" r="3"></circle>
+<path class="leader" d="M99.5 195.25 H204"></path>
+<circle class="origin" cx="99.5" cy="195.25" r="3"></circle>
 <text class="name" x="211" y="190.25" text-anchor="start">Wheel centre</text>
-<text x="211" y="209.25" text-anchor="start">x = −17 mm</text>
+<text x="211" y="209.25" text-anchor="start">x = −15.3 mm</text>
 <text x="211" y="227.25" text-anchor="start">z = −17.25 mm</text>
 </g>
 </svg>
 </div>
 <figcaption>Side view with the wheel straight back. The fork and base origins share z = 0 mm. The fork and bearing outlines are schematic.</figcaption>
 </figure>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L109-L205">caster's manifest entry</a> lists the three meshes and their frames.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L109-L206">caster's manifest entry</a> lists the three meshes and their frames.</p>
 <ul>
-<li><strong>Base:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L114-L118"><code>swivel_caster_25mm_base</code></a> includes the standoffs.</li>
-<li><strong>Fork:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L145-L149"><code>swivel_caster_25mm_wheel_support</code></a> includes the axle.</li>
-<li><strong>Wheel:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L176-L180"><code>swivel_caster_25mm_wheel</code></a> turns about its own centre.</li>
+<li><strong>Base:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L114-L118"><code>swivel_caster_25mm_base</code></a> includes the standoffs.</li>
+<li><strong>Fork:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L145-L149"><code>swivel_caster_25mm_wheel_support</code></a> includes the axle.</li>
+<li><strong>Wheel:</strong> <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L176-L180"><code>swivel_caster_25mm_wheel</code></a> turns about its own centre.</li>
 </ul>
-<p>To build the package URI in this example, append the path in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L159-L166">fork's COLLADA manifest entry</a> to <code>package://robot_component_models/meshes/</code>.</p>
+<p>To build the package URI in this example, append the path in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L159-L166">fork's COLLADA manifest entry</a> to <code>package://robot_component_models/meshes/</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">&lt;mesh</span><span class="w"> </span><span class="na">filename=</span><span class="s">"package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"</span><span class="nt">/&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>For links that share their <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L738-L749">mesh frames</a>, fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes.</p>
+<p>For links that share their <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L742-L753">mesh frames</a>, fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes.</p>
 <p>Each row locates the mesh origin in the named reference frame. All y offsets are zero in this arrangement and in <a href="#diffbots-caster-joints">DiffBot's caster joints</a>. Divide the offsets in millimetres by 1000 for the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>'s metres.</p>
 <table>
 <thead>
@@ -5733,14 +5733,14 @@
 </tr>
 <tr>
 <td style="text-align: left;">Wheel in fork</td>
-<td style="text-align: right;">−16</td>
+<td style="text-align: right;">−14.3</td>
 <td style="text-align: right;">−17.25</td>
 </tr>
 </tbody>
 </table>
-<p>The wheel has x = −16 mm in the fork frame. The drawing uses the base frame, where the fork is already 1 mm back. The wheel therefore has x = −1 mm − 16 mm = <strong>−17 mm</strong>.</p>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L498-L509">mounting pattern</a> is centred on the swivel axis. The generator chooses the top of the standoffs at z = +15 mm relative to the bearing. The base origin is therefore 1 mm forward of the pattern centre and 15 mm below the mounting surface. Measure the chassis attachment point separately.</p>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L210-L213">wheel radius</a> is 25.5 mm ÷ 2 = 12.75 mm. The tread ends at z = 15 mm − 45 mm = <strong>−30 mm</strong>. Adding the radius puts the axle at z = −30 mm + 12.75 mm = <strong>−17.25 mm</strong>.</p>
+<p>The wheel centre is at x = −14.3 mm in the fork frame. The drawing uses the base frame, where the fork is already 1 mm back. The wheel centre therefore has x = −1 mm − 14.3 mm = <strong>−15.3 mm</strong>.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L502-L513">mounting pattern</a> is centred on the swivel axis. The generator chooses the top of the standoffs at z = +15 mm relative to the bearing. The base origin is therefore 1 mm forward of the pattern centre and 15 mm below the mounting surface. Measure the chassis attachment point separately.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L212-L217">wheel radius</a> is 25.5 mm ÷ 2 = 12.75 mm. The tread ends at z = 15 mm − 45 mm = <strong>−30 mm</strong>. Adding the radius puts the axle at z = −30 mm + 12.75 mm = <strong>−17.25 mm</strong>.</p>
 <h2 id="diffbots-caster-joints">DiffBot's caster joints</h2>
 <p>DiffBot uses a different arrangement. In <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/diffbot.urdf.xacro#L36-L49">DiffBot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr></a>, the base link and the rotation link carrying the fork are both children of <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/common_macros.urdf.xacro#L202-L207"><code>chassis_link</code></a>. Their visuals sit below the link origins. Trace both branches from the chassis. Only the wheel joint moves with the fork.</p>
 <div aria-label="DiffBot caster joints and their child links" role="img">
@@ -6057,9 +6057,13 @@
 </code></pre></div></td></tr></tbody></table></div>
 </details>
 <h3 id="wheel-centre-relative-to-the-axle">Wheel centre relative to the axle</h3>
-<p>Suppose the 25 mm meshes replace DiffBot's visuals with all offsets unchanged. In the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L75-L84">rotation link</a>, the <a href="#the-25-mm-swivel-caster">fork's axle</a> lies at z = −20 mm − 17.25 mm = <strong>−37.25 mm</strong>. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L30-L32">wheel joint</a> puts the wheel centre at z = −40 mm. The difference is −40 mm − (−37.25 mm) = −2.75 mm. The wheel would hang <strong>2.75 mm below the axle</strong>.</p>
+<p>Suppose the 25 mm meshes replace DiffBot's visuals with all offsets unchanged. The wheel centre would sit <strong>1.7 mm behind and 2.75 mm below the axle</strong>. Compare the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L30-L32">wheel joint</a> with the <a href="#the-25-mm-swivel-caster">fork's axle</a> in the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L75-L84">rotation link's frame</a>.</p>
+<ul>
+<li><strong>Along x:</strong> the fork visual has no offset along x, so the axle lies at −14.3 mm. The wheel centre is at −16 mm. The difference is −16 mm − (−14.3 mm) = <strong>−1.7 mm</strong>.</li>
+<li><strong>Along z:</strong> the fork visual puts the axle at −20 mm − 17.25 mm = −37.25 mm. The wheel centre is at −40 mm. The difference is −40 mm − (−37.25 mm) = <strong>−2.75 mm</strong>.</li>
+</ul>
 <p>If the visual offsets stayed the same, this calculated replacement for the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L165-L171">joint origin</a> would centre the wheel on the axle. The example uses metres.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">&lt;origin</span><span class="w"> </span><span class="na">xyz=</span><span class="s">"-0.016 0 -0.03725"</span><span class="nt">/&gt;</span>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">&lt;origin</span><span class="w"> </span><span class="na">xyz=</span><span class="s">"-0.0143 0 -0.03725"</span><span class="nt">/&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
 <table>
 <thead>
@@ -6074,8 +6078,8 @@
 <tr>
 <td style="text-align: right;">1</td>
 <td style="text-align: left;">x</td>
-<td style="text-align: right;">−0.016 m</td>
-<td style="text-align: left;">Provisional 16 mm trail behind the swivel axis</td>
+<td style="text-align: right;">−0.0143 m</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#trail">Estimated 14.3 mm trail</a> behind the swivel axis</td>
 </tr>
 <tr>
 <td style="text-align: right;">2</td>
@@ -6132,8 +6136,8 @@
 <li>The <a href="#diffbots-caster-joints">rotation joint</a> adds 4.5 mm. The <a href="#wheel-centre-relative-to-the-axle">centred wheel</a> drops 37.25 mm. The wheel centre lies at z = 50.3 mm + 4.5 mm − 37.25 mm = 17.55 mm.</li>
 <li>Subtract the <a href="#the-25-mm-swivel-caster">generator's tread radius</a>. The circular profile reaches <strong>z = 17.55 mm − 12.75 mm = 4.8 mm</strong> above <code>base_footprint</code>.</li>
 </ol>
-<p>A faceted wheel need not have a vertex at the bottom of that circle. At zero roll, the lowest position in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel.dae">exported wheel's COLLADA file</a> has z ≈ −12.73441 mm in the wheel frame. The lowest vertex therefore sits at <strong>z ≈ 17.55 mm − 12.73441 mm = 4.81559 mm</strong> above the footprint. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/meshes/manifest.yaml#L190-L197">manifest bounds</a> round the file coordinates to six decimals in metres.</p>
-<p>With the <strong>unchanged joint</strong> at z = −40 mm, the circular profile would instead reach z = 50.3 mm + 4.5 mm − 40 mm − 12.75 mm = <strong>2.05 mm</strong> above the footprint. In that case the wheel would still sit below its axle.</p>
+<p>A faceted wheel need not have a vertex at the bottom of that circle. At zero roll, the lowest position in the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel.dae">exported wheel's COLLADA file</a> has z ≈ −12.73441 mm in the wheel frame. The lowest vertex therefore sits at <strong>z ≈ 17.55 mm − 12.73441 mm = 4.81559 mm</strong> above the footprint. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml#L190-L197">manifest bounds</a> round the file coordinates to six decimals in metres.</p>
+<p>With the <strong>unchanged joint</strong> at z = −40 mm, the circular profile would instead reach z = 50.3 mm + 4.5 mm − 40 mm − 12.75 mm = <strong>2.05 mm</strong> above the footprint. The wheel centre would still sit <a href="#wheel-centre-relative-to-the-axle">behind and below the axle</a>.</p>
 <h3 id="standoffs-at-the-acrylic-plate">Standoffs at the acrylic plate</h3>
 <p>Use <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/common_macros.urdf.xacro#L207-L225"><code>chassis_link</code></a> as the reference. Start at the <a href="#diffbots-caster-joints">base joint</a>, drop to the visual origin and add the <a href="#the-25-mm-swivel-caster">height of the standoff ends</a>. The open ends reach z = +4.5 mm − 20 mm + 15 mm = <strong>−0.5 mm</strong>.</p>
 <p>The chassis visual places <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/meshes/diffbot/chassis.stl"><code>chassis.stl</code></a> at the chassis origin without scaling. At the rear mounting area the upper and lower faces have z coordinates of approximately 0 mm and −2.8 mm, rounded to the nearest 0.1 mm. Use the lower face for the overlap. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/base.yaml#L8-L9">5 mm thickness in <code>base.yaml</code></a> sizes the collision box.</p>
@@ -6195,9 +6199,9 @@
 <p>The open ends would extend <strong>−0.5 mm − (−2.8 mm) = 2.3 mm</strong> into the plate visual. The overlap describes height only. The calculation does not establish that the mounting holes line up.</p>
 <p>On the assembled robot the height of the acrylic plate above the floor has yet to be measured. Measure from the floor to the underside at the front and rear. The two readings will give the mounting height at the rear and show whether the plate sits level from front to back.</p>
 <h2 id="how-the-caster-generator-works">How the caster generator works</h2>
-<p>For a new part, start with the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/CONTRIBUTING.md#adding-or-changing-a-part">contribution guide</a>. Use the same identifier for the module, mesh directory, source record and pictures. Record the measurements, estimates and frame before building the shapes. Give a mesh a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#versioning">new file name</a> if its frame, units or attachment points change. Otherwise a robot using the original file could silently move a part.</p>
+<p>For a new part, start with the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md#adding-or-changing-a-part">contribution guide</a>. Use the same identifier for the module, mesh directory, source record and pictures. Record the measurements, estimates and frame before building the shapes. Give a mesh a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#versioning">new file name</a> if its frame, units or attachment points change. Otherwise a robot using the original file could silently move a part.</p>
 <h3 id="dimensions-and-build-order">Dimensions and build order</h3>
-<p>Follow <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/README.md#regenerating-the-meshes">Regenerating the meshes</a> to run the generator. With no part names or options, the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/__main__.py#L241-L246">command line entry point</a> selects the registry <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/__init__.py#L11-L23"><code>PARTS</code></a> and writes the manifest after generation. An explicit list skips the manifest, even if the list names every part.</p>
+<p>Follow <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#regenerating-the-meshes">Regenerating the meshes</a> to run the generator. With no part names or options, the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/__main__.py#L241-L246">command line entry point</a> selects the registry <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/__init__.py#L11-L23"><code>PARTS</code></a> and writes the manifest after generation. An explicit list skips the manifest, even if the list names every part.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">__main__.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">241</span>
 <span class="normal">242</span>
 <span class="normal">243</span>
@@ -6210,14 +6214,14 @@
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'wrote </span><span class="si">{</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">relpath</span><span class="p">(</span><span class="n">MANIFEST</span><span class="p">,</span><span class="w"> </span><span class="n">ROOT</span><span class="p">)</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 <span class="k">return</span> <span class="mi">0</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/generation.py#L76-L78"><code>generate()</code></a> uses a pool of worker processes to call <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/generation.py#L36-L41"><code>generate_part()</code></a> once per selected part. Each call gets the part name and the output directory.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/generation.py#L76-L78"><code>generate()</code></a> uses a pool of worker processes to call <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/generation.py#L36-L41"><code>generate_part()</code></a> once per selected part. Each call gets the part name and the output directory.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">generation.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">76</span>
 <span class="normal">77</span>
 <span class="normal">78</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">with</span> <span class="n">ProcessPoolExecutor</span><span class="p">(</span><span class="n">max_workers</span><span class="o">=</span><span class="nb">min</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">),</span> <span class="n">os</span><span class="o">.</span><span class="n">cpu_count</span><span class="p">()</span> <span class="ow">or</span> <span class="mi">1</span><span class="p">),</span>
                          <span class="n">initializer</span><span class="o">=</span><span class="n">use_temporary_folder</span><span class="p">,</span> <span class="n">initargs</span><span class="o">=</span><span class="p">(</span><span class="n">temporary</span><span class="p">,))</span> <span class="k">as</span> <span class="n">pool</span><span class="p">:</span>
     <span class="k">return</span> <span class="nb">list</span><span class="p">(</span><span class="n">pool</span><span class="o">.</span><span class="n">map</span><span class="p">(</span><span class="n">generate_part</span><span class="p">,</span> <span class="n">names</span><span class="p">,</span> <span class="p">[</span><span class="n">out</span><span class="p">]</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">)))</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/generation.py#L36-L41"><code>generate_part()</code></a> imports the requested module, prepares its directory and calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L757-L769"><code>build()</code></a>.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/generation.py#L36-L41"><code>generate_part()</code></a> imports the requested module, prepares its directory and calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L761-L773"><code>build()</code></a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">generation.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">36</span>
 <span class="normal">37</span>
 <span class="normal">38</span>
@@ -6230,7 +6234,7 @@
     <span class="n">meshes</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">model</span> <span class="ow">in</span> <span class="n">module</span><span class="o">.</span><span class="n">build</span><span class="p">():</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Importing <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py"><code>swivel_caster_25mm.py</code></a> sets the parameters in millimetres. The comments distinguish the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L131-L134">mounting convention</a> from the measured standoff length.</p>
+<p>Importing <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py"><code>swivel_caster_25mm.py</code></a> sets the parameters in millimetres. The comments distinguish the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L131-L134">mounting convention</a> from the measured standoff length.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
@@ -6239,21 +6243,24 @@
 <span class="n">STANDOFF_LENGTH</span> <span class="o">=</span> <span class="mf">10.0</span>        <span class="c1"># caliper, brass end to end</span>
 <span class="n">PLATE_TOP_Z</span> <span class="o">=</span> <span class="n">STANDOFF_TOP_Z</span> <span class="o">-</span> <span class="n">STANDOFF_LENGTH</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L210-L213">axle calculation</a> uses the tread reading instead of the nominal size.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">210</span>
-<span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">CASTER_HEIGHT</span> <span class="o">=</span> <span class="mf">45.0</span>          <span class="c1"># caliper, open standoff ends to the bottom of the tread</span>
-<span class="n">WHEEL_RADIUS</span> <span class="o">=</span> <span class="mf">25.5</span> <span class="o">/</span> <span class="mi">2</span>       <span class="c1"># caliper, diameter across the tread at axle height</span>
-<span class="n">AXLE_Z</span> <span class="o">=</span> <span class="n">STANDOFF_TOP_Z</span> <span class="o">-</span> <span class="n">CASTER_HEIGHT</span> <span class="o">+</span> <span class="n">WHEEL_RADIUS</span>
-<span class="n">AXLE_X</span> <span class="o">=</span> <span class="o">-</span><span class="mf">16.0</span>                <span class="c1"># provisional trail between the two estimates from the axle ends</span>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L140">plate dimensions</a> give the width along x between the two long edges.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">140</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">PLATE_SIZE</span> <span class="o">=</span> <span class="n">PlateDimensions</span><span class="p">(</span><span class="n">x</span><span class="o">=</span><span class="mf">31.87</span><span class="p">,</span> <span class="n">y</span><span class="o">=</span><span class="mf">38.12</span><span class="p">)</span>  <span class="c1"># caliper, outside the corner lugs</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>In <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L757-L769"><code>build()</code> and <code>caster_model()</code></a>, follow the calls from left to right. Each constructor checks its parameters before assembly. Each call to <code>caster_model()</code> converts the solid faces to triangles before the next constructor runs.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">757</span>
-<span class="normal">758</span>
-<span class="normal">759</span>
-<span class="normal">760</span>
-<span class="normal">761</span>
+<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L212-L217">axle calculation</a>, the measured tread diameter sets <code>WHEEL_RADIUS</code>. The generator uses that radius to calculate the height <code>AXLE_Z</code> and to <a href="#the-25-mm-swivel-caster">estimate the trail</a> from <code>TREAD_SPAN</code>. The minus sign puts <code>AXLE_X</code> behind the swivel axis.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">CASTER_HEIGHT</span> <span class="o">=</span> <span class="mf">45.0</span>          <span class="c1"># caliper, open standoff ends to the bottom of the tread</span>
+<span class="n">WHEEL_RADIUS</span> <span class="o">=</span> <span class="mf">25.5</span> <span class="o">/</span> <span class="mi">2</span>       <span class="c1"># caliper, diameter across the tread at axle height</span>
+<span class="n">TREAD_SPAN</span> <span class="o">=</span> <span class="mf">43.0</span>  <span class="c1"># approximate caliper span from the front long edge to the back of the tread</span>
+<span class="n">AXLE_Z</span> <span class="o">=</span> <span class="n">STANDOFF_TOP_Z</span> <span class="o">-</span> <span class="n">CASTER_HEIGHT</span> <span class="o">+</span> <span class="n">WHEEL_RADIUS</span>
+<span class="c1"># Assume the swivel axis is midway between the plate's long edges.</span>
+<span class="n">AXLE_X</span> <span class="o">=</span> <span class="o">-</span><span class="nb">round</span><span class="p">(</span><span class="n">TREAD_SPAN</span> <span class="o">-</span> <span class="n">PLATE_SIZE</span><span class="o">.</span><span class="n">x</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">WHEEL_RADIUS</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>In <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L761-L773"><code>build()</code> and <code>caster_model()</code></a>, follow the calls from left to right. Each constructor checks its parameters before assembly. Each call to <code>caster_model()</code> converts the solid faces to triangles before the next constructor runs.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">761</span>
 <span class="normal">762</span>
 <span class="normal">763</span>
 <span class="normal">764</span>
@@ -6261,7 +6268,11 @@
 <span class="normal">766</span>
 <span class="normal">767</span>
 <span class="normal">768</span>
-<span class="normal">769</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">caster_model</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">solids</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Model</span><span class="p">:</span>
+<span class="normal">769</span>
+<span class="normal">770</span>
+<span class="normal">771</span>
+<span class="normal">772</span>
+<span class="normal">773</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">caster_model</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">solids</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Model</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return one of the caster's meshes, one sub-part per material."""</span>
     <span class="n">sub_parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">SubPart</span><span class="p">(</span><span class="n">part</span><span class="p">,</span> <span class="p">{</span><span class="n">material</span><span class="p">:</span> <span class="n">tessellate_faces</span><span class="p">(</span><span class="n">solids</span><span class="p">[</span><span class="n">material</span><span class="p">],</span> <span class="n">LINEAR_DEFLECTION</span><span class="p">,</span>
                                                            <span class="n">ANGULAR_DEFLECTION</span><span class="p">)})</span>
@@ -6276,15 +6287,15 @@
             <span class="n">caster_model</span><span class="p">(</span><span class="s1">'swivel_caster_25mm_wheel'</span><span class="p">,</span> <span class="n">make_wheel</span><span class="p">())]</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="base-and-rounded-corners">Base and rounded corners</h3>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L498-L509"><code>make_base()</code></a> calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L331-L338"><code>check_parameters()</code></a> first, as do the fork and wheel constructors. The loop runs all five checks.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">331</span>
-<span class="normal">332</span>
-<span class="normal">333</span>
-<span class="normal">334</span>
-<span class="normal">335</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L502-L513"><code>make_base()</code></a> calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L335-L342"><code>check_parameters()</code></a> first, as do the fork and wheel constructors. The loop runs all five checks.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">335</span>
 <span class="normal">336</span>
 <span class="normal">337</span>
-<span class="normal">338</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">PARAMETER_CHECKS</span> <span class="o">=</span> <span class="p">(</span><span class="n">check_race_cap</span><span class="p">,</span> <span class="n">check_wheel_space</span><span class="p">,</span> <span class="n">check_fork_arms</span><span class="p">,</span> <span class="n">check_wheel_dish</span><span class="p">,</span>
+<span class="normal">338</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">PARAMETER_CHECKS</span> <span class="o">=</span> <span class="p">(</span><span class="n">check_race_cap</span><span class="p">,</span> <span class="n">check_wheel_space</span><span class="p">,</span> <span class="n">check_fork_arms</span><span class="p">,</span> <span class="n">check_wheel_dish</span><span class="p">,</span>
                     <span class="n">check_axle_head</span><span class="p">)</span>
 
 
@@ -6293,14 +6304,14 @@
     <span class="k">for</span> <span class="n">check</span> <span class="ow">in</span> <span class="n">PARAMETER_CHECKS</span><span class="p">:</span>
         <span class="n">check</span><span class="p">()</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>For example, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L278-L284"><code>check_wheel_space()</code></a> rejects a hub as wide as the gap between the arms or a tread that reaches the bridge above the wheel.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">278</span>
-<span class="normal">279</span>
-<span class="normal">280</span>
-<span class="normal">281</span>
-<span class="normal">282</span>
+<p>For example, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L282-L288"><code>check_wheel_space()</code></a> rejects a hub as wide as the gap between the arms or a tread that reaches the bridge above the wheel.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">282</span>
 <span class="normal">283</span>
-<span class="normal">284</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_wheel_space</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="normal">284</span>
+<span class="normal">285</span>
+<span class="normal">286</span>
+<span class="normal">287</span>
+<span class="normal">288</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">check_wheel_space</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Check the running clearances beside the hub and above the tread."""</span>
     <span class="k">if</span> <span class="n">FORK_INNER_HALF_WIDTH</span> <span class="o">&lt;=</span> <span class="n">WHEEL_HALF_WIDTH</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'the arms are </span><span class="si">{</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">FORK_INNER_HALF_WIDTH</span><span class="si">}</span><span class="s1"> mm apart: no room for the '</span>
@@ -6308,19 +6319,19 @@
     <span class="k">if</span> <span class="n">AXLE_Z</span> <span class="o">+</span> <span class="n">WHEEL_RADIUS</span> <span class="o">&gt;=</span> <span class="n">FORK_BRIDGE_BOTTOM</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'the bridge must clear the tread'</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L498-L509">base assembly</a> uses the same hole centres for the steel plate, screw heads and brass standoffs. The count of solids catches a bearing ball that has joined a neighbour or the plate.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">498</span>
-<span class="normal">499</span>
-<span class="normal">500</span>
-<span class="normal">501</span>
-<span class="normal">502</span>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L502-L513">base assembly</a> uses the same hole centres for the steel plate, screw heads and brass standoffs. The count of solids catches a bearing ball that has joined a neighbour or the plate.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">502</span>
 <span class="normal">503</span>
 <span class="normal">504</span>
 <span class="normal">505</span>
 <span class="normal">506</span>
 <span class="normal">507</span>
 <span class="normal">508</span>
-<span class="normal">509</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_base</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
+<span class="normal">509</span>
+<span class="normal">510</span>
+<span class="normal">511</span>
+<span class="normal">512</span>
+<span class="normal">513</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_base</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Assemble the fixed steel parts and the four brass standoffs."""</span>
     <span class="n">check_parameters</span><span class="p">()</span>
     <span class="n">holes</span> <span class="o">=</span> <span class="p">[(</span><span class="n">SWIVEL_AXIS_X</span> <span class="o">+</span> <span class="n">sx</span> <span class="o">*</span> <span class="n">PLATE_HOLES</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">sy</span> <span class="o">*</span> <span class="n">PLATE_HOLES</span><span class="o">.</span><span class="n">y</span><span class="p">)</span>
@@ -6333,30 +6344,30 @@
     <span class="n">brass</span> <span class="o">=</span> <span class="n">union_all</span><span class="p">([</span><span class="n">standoff</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">PLATE_TOP_Z</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">holes</span><span class="p">])</span>
     <span class="k">return</span> <span class="p">{</span><span class="s1">'steel'</span><span class="p">:</span> <span class="n">steel</span><span class="p">,</span> <span class="s1">'brass'</span><span class="p">:</span> <span class="n">brass</span><span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L477-L487">kingpin</a>, the pin through the swivel axis, has a rounded head. The caster and the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/tt_motor_wheel_65mm.py#L308">drive wheel</a> share a helper for rounding corners. A tangent arc joins two edges without a sudden change in direction.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L481-L491">kingpin</a>, the pin through the swivel axis, has a rounded head. The caster and the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/tt_motor_wheel_65mm.py#L308">drive wheel</a> share a helper for rounding corners. A tangent arc joins two edges without a sudden change in direction.</p>
 <details class="example">
 <summary>From the kingpin outline to the three points of the arc</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L482-L485">head profile</a> calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L349-L353"><code>round_corner()</code></a> where the side turns onto the top.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">482</span>
-<span class="normal">483</span>
-<span class="normal">484</span>
-<span class="normal">485</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">head</span> <span class="o">=</span> <span class="n">revolve_path</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">centre_top</span> <span class="o">-</span> <span class="n">JOIN_OVERLAP</span><span class="p">),</span> <span class="p">[</span>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L486-L489">head profile</a> calls <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L353-L357"><code>round_corner()</code></a> where the side turns onto the top.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">486</span>
+<span class="normal">487</span>
+<span class="normal">488</span>
+<span class="normal">489</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">head</span> <span class="o">=</span> <span class="n">revolve_path</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="n">centre_top</span> <span class="o">-</span> <span class="n">JOIN_OVERLAP</span><span class="p">),</span> <span class="p">[</span>
     <span class="n">line</span><span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">centre_top</span> <span class="o">-</span> <span class="n">JOIN_OVERLAP</span><span class="p">),</span>
     <span class="o">*</span><span class="n">round_corner</span><span class="p">((</span><span class="n">radius</span><span class="p">,</span> <span class="n">head_top</span><span class="p">),</span> <span class="n">KINGPIN_HEAD_ROUND</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
     <span class="n">line</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">head_top</span><span class="p">)])</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L349-L353"><code>round_corner()</code></a> adds a line to the start of the arc, then the arc through its middle and end points.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">349</span>
-<span class="normal">350</span>
-<span class="normal">351</span>
-<span class="normal">352</span>
-<span class="normal">353</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">round_corner</span><span class="p">(</span><span class="n">corner</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L353-L357"><code>round_corner()</code></a> adds a line to the start of the arc, then the arc through its middle and end points.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">353</span>
+<span class="normal">354</span>
+<span class="normal">355</span>
+<span class="normal">356</span>
+<span class="normal">357</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">round_corner</span><span class="p">(</span><span class="n">corner</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">radius</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
                  <span class="n">first</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">second</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">PathPiece</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Approach a corner along a straight edge and turn onto the next edge by a tangent arc."""</span>
     <span class="n">arc</span> <span class="o">=</span> <span class="n">fillet_arc</span><span class="p">(</span><span class="n">corner</span><span class="p">,</span> <span class="n">radius</span><span class="p">,</span> <span class="n">first</span><span class="p">,</span> <span class="n">second</span><span class="p">)</span>
     <span class="k">return</span> <span class="p">[</span><span class="n">PathPiece</span><span class="p">(</span><span class="n">PathKind</span><span class="o">.</span><span class="n">LINE</span><span class="p">,</span> <span class="n">arc</span><span class="o">.</span><span class="n">start</span><span class="p">),</span> <span class="n">PathPiece</span><span class="p">(</span><span class="n">PathKind</span><span class="o">.</span><span class="n">ARC</span><span class="p">,</span> <span class="n">arc</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">arc</span><span class="o">.</span><span class="n">middle</span><span class="p">)]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The shared <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/fillets.py#L17-L32"><code>fillet_arc()</code></a> returns the three points from the corner, radius and two edge directions.</p>
+<p>The shared <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/fillets.py#L17-L32"><code>fillet_arc()</code></a> returns the three points from the corner, radius and two edge directions.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">fillets.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">17</span>
 <span class="normal">18</span>
 <span class="normal">19</span>
@@ -6391,21 +6402,17 @@
 </code></pre></div></td></tr></tbody></table></div>
 </details>
 <h3 id="fork-and-axle">Fork and axle</h3>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L688-L691"><code>make_fork()</code></a> checks the dimensions, builds the steel and fits the axle.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">688</span>
-<span class="normal">689</span>
-<span class="normal">690</span>
-<span class="normal">691</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_fork</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L692-L695"><code>make_fork()</code></a> checks the dimensions, builds the steel and fits the axle.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">692</span>
+<span class="normal">693</span>
+<span class="normal">694</span>
+<span class="normal">695</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_fork</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Fit the axle through the tips of the pressed steel fork."""</span>
     <span class="n">check_parameters</span><span class="p">()</span>
     <span class="k">return</span> <span class="p">{</span><span class="s1">'steel'</span><span class="p">:</span> <span class="n">fork_steel</span><span class="p">(),</span> <span class="s1">'axle'</span><span class="p">:</span> <span class="n">make_axle</span><span class="p">()}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L672-L685"><code>fork_steel()</code></a> forms the bearing cup and checks the space for a ball. Follow the first arm through the mirror operation, the join to the bridge and the trim to the side outline. The last cuts open the holes for the kingpin and axle.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">672</span>
-<span class="normal">673</span>
-<span class="normal">674</span>
-<span class="normal">675</span>
-<span class="normal">676</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L676-L689"><code>fork_steel()</code></a> forms the bearing cup and checks the space for a ball. Follow the first arm through the mirror operation, the join to the bridge and the trim to the side outline. The last cuts open the holes for the kingpin and axle.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">676</span>
 <span class="normal">677</span>
 <span class="normal">678</span>
 <span class="normal">679</span>
@@ -6414,7 +6421,11 @@
 <span class="normal">682</span>
 <span class="normal">683</span>
 <span class="normal">684</span>
-<span class="normal">685</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fork_steel</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
+<span class="normal">685</span>
+<span class="normal">686</span>
+<span class="normal">687</span>
+<span class="normal">688</span>
+<span class="normal">689</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fork_steel</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Join the cup, arms and bridge and bore the swivel and axle holes."""</span>
     <span class="n">cup</span> <span class="o">=</span> <span class="n">sheet</span><span class="p">(</span><span class="n">FORK_CUP</span><span class="p">,</span> <span class="n">FORK_THICKNESS</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">volume</span><span class="p">(</span><span class="n">cup</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="n">ball</span><span class="p">(</span><span class="n">BALL_CIRCLE_RADIUS</span><span class="p">)))</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
@@ -6431,19 +6442,19 @@
 </code></pre></div></td></tr></tbody></table></div>
 <details class="example">
 <summary>The arm sections, side outline and axle</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L620-L631"><code>fork_arm()</code></a> joins a stack of cross sections in a loft. The sections change from the curved cup wall to the flat side of the fork.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">620</span>
-<span class="normal">621</span>
-<span class="normal">622</span>
-<span class="normal">623</span>
-<span class="normal">624</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L624-L635"><code>fork_arm()</code></a> joins a stack of cross sections in a loft. The sections change from the curved cup wall to the flat side of the fork.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">624</span>
 <span class="normal">625</span>
 <span class="normal">626</span>
 <span class="normal">627</span>
 <span class="normal">628</span>
 <span class="normal">629</span>
 <span class="normal">630</span>
-<span class="normal">631</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fork_arm</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
+<span class="normal">631</span>
+<span class="normal">632</span>
+<span class="normal">633</span>
+<span class="normal">634</span>
+<span class="normal">635</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">fork_arm</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the curved part of the +y arm between the cup and the folded sheet."""</span>
     <span class="n">top</span> <span class="o">=</span> <span class="n">FORK_CUP</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">z</span> <span class="o">+</span> <span class="n">FORK_ARM_OVERLAP</span>
     <span class="n">sections</span> <span class="o">=</span> <span class="p">[]</span>
@@ -6456,12 +6467,35 @@
     <span class="n">sections</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">arm_section</span><span class="p">(</span><span class="n">AXLE_Z</span> <span class="o">-</span> <span class="n">FORK_TIP_RADIUS</span> <span class="o">-</span> <span class="n">TOOL_MARGIN</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">))</span>
     <span class="k">return</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">(</span><span class="s1">'XY'</span><span class="p">)</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">cq</span><span class="o">.</span><span class="n">Solid</span><span class="o">.</span><span class="n">makeLoft</span><span class="p">(</span><span class="n">sections</span><span class="p">,</span> <span class="kc">True</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L533-L550"><code>arm_outline()</code></a> defines the trim shape. Find the <a href="#base-and-rounded-corners">tangent arc</a> where the cup rim meets the sloping edge.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">533</span>
-<span class="normal">534</span>
-<span class="normal">535</span>
-<span class="normal">536</span>
-<span class="normal">537</span>
+<p>At the cup rim, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L599-L611"><code>arm_section()</code></a> subtracts the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L207-L209">chosen 0.05 mm inset</a> from half the wall thickness. Each face of the arm starts inside the cup wall. The narrow strip left at the rim gives the triangles room to <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#fork-and-axle">close the mesh</a>.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">599</span>
+<span class="normal">600</span>
+<span class="normal">601</span>
+<span class="normal">602</span>
+<span class="normal">603</span>
+<span class="normal">604</span>
+<span class="normal">605</span>
+<span class="normal">606</span>
+<span class="normal">607</span>
+<span class="normal">608</span>
+<span class="normal">609</span>
+<span class="normal">610</span>
+<span class="normal">611</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">arm_section</span><span class="p">(</span><span class="n">z</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">share</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Wire</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Close the two face splines at height z inside the bend of the bridge."""</span>
+    <span class="n">rim</span> <span class="o">=</span> <span class="n">FORK_CUP</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+    <span class="n">offset</span> <span class="o">=</span> <span class="n">FORK_THICKNESS</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">FORK_ROOT_INSET</span>
+    <span class="n">flat_y</span> <span class="o">=</span> <span class="n">FORK_OUTER_WIDTH</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="c1"># Follow the cup across the top of the crease. Ease back to the flat arm over</span>
+    <span class="c1"># one outer bend radius below the rim, leaving the inside of the fold in place.</span>
+    <span class="n">cup_y</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">((</span><span class="n">rim</span><span class="o">.</span><span class="n">radius</span> <span class="o">+</span> <span class="n">offset</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">FORK_FOLD_X</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span>
+    <span class="n">depth</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span> <span class="nb">max</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="p">(</span><span class="n">rim</span><span class="o">.</span><span class="n">z</span> <span class="o">-</span> <span class="n">z</span><span class="p">)</span> <span class="o">/</span> <span class="n">FORK_BRIDGE_ROUND</span><span class="p">))</span>
+    <span class="n">fold_y</span> <span class="o">=</span> <span class="n">flat_y</span> <span class="o">+</span> <span class="p">(</span><span class="n">cup_y</span> <span class="o">-</span> <span class="n">flat_y</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">depth</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span>
+    <span class="n">outer</span> <span class="o">=</span> <span class="n">arm_face_points</span><span class="p">(</span><span class="n">flat_y</span><span class="p">,</span> <span class="n">rim</span><span class="o">.</span><span class="n">radius</span> <span class="o">+</span> <span class="n">offset</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">share</span><span class="p">,</span> <span class="n">fold_y</span><span class="p">)</span>
+    <span class="n">inner</span> <span class="o">=</span> <span class="n">arm_face_points</span><span class="p">(</span><span class="n">FORK_INNER_HALF_WIDTH</span><span class="p">,</span> <span class="n">rim</span><span class="o">.</span><span class="n">radius</span> <span class="o">-</span> <span class="n">offset</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">share</span><span class="p">,</span>
+                            <span class="n">FORK_INNER_HALF_WIDTH</span><span class="p">)</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L537-L554"><code>arm_outline()</code></a> defines the trim shape. Find the <a href="#base-and-rounded-corners">tangent arc</a> where the cup rim meets the sloping edge.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">537</span>
 <span class="normal">538</span>
 <span class="normal">539</span>
 <span class="normal">540</span>
@@ -6474,7 +6508,11 @@
 <span class="normal">547</span>
 <span class="normal">548</span>
 <span class="normal">549</span>
-<span class="normal">550</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">arm_outline</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
+<span class="normal">550</span>
+<span class="normal">551</span>
+<span class="normal">552</span>
+<span class="normal">553</span>
+<span class="normal">554</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">arm_outline</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return a prism that trims the arms to the side outline around the axle and bridge."""</span>
     <span class="n">rim</span> <span class="o">=</span> <span class="n">FORK_CUP</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
     <span class="n">front</span> <span class="o">=</span> <span class="n">SidePoint</span><span class="p">(</span><span class="n">FORK_FRONT_X</span><span class="p">,</span> <span class="n">rim</span><span class="o">.</span><span class="n">z</span><span class="p">)</span>
@@ -6493,12 +6531,8 @@
             <span class="o">.</span><span class="n">threePointArc</span><span class="p">(</span><span class="n">bottom</span><span class="p">,</span> <span class="n">rear_tip</span><span class="p">)</span><span class="o">.</span><span class="n">lineTo</span><span class="p">(</span><span class="o">*</span><span class="n">rear</span><span class="p">)</span>
             <span class="o">.</span><span class="n">lineTo</span><span class="p">(</span><span class="n">rear</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">close</span><span class="p">()</span><span class="o">.</span><span class="n">extrude</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">span</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L653-L669"><code>make_axle()</code></a> revolves a profile to form the shaft, washer and rolled end. The last operation joins the domed head, turns the shaft onto the y axis and moves the axle to its position in the fork.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">653</span>
-<span class="normal">654</span>
-<span class="normal">655</span>
-<span class="normal">656</span>
-<span class="normal">657</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L657-L673"><code>make_axle()</code></a> revolves a profile to form the shaft, washer and rolled end. The last operation joins the domed head, turns the shaft onto the y axis and moves the axle to its position in the fork.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">657</span>
 <span class="normal">658</span>
 <span class="normal">659</span>
 <span class="normal">660</span>
@@ -6510,7 +6544,11 @@
 <span class="normal">666</span>
 <span class="normal">667</span>
 <span class="normal">668</span>
-<span class="normal">669</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_axle</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span>
+<span class="normal">673</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_axle</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the axle with a shoulder and dome at -y and a recessed rolled rim at +y."""</span>
     <span class="n">outer</span> <span class="o">=</span> <span class="n">FORK_OUTER_WIDTH</span> <span class="o">/</span> <span class="mi">2</span>
     <span class="n">shoulder</span> <span class="o">=</span> <span class="o">-</span><span class="n">outer</span> <span class="o">-</span> <span class="n">AXLE_WASHER</span><span class="o">.</span><span class="n">thickness</span>
@@ -6530,15 +6568,11 @@
 </code></pre></div></td></tr></tbody></table></div>
 </details>
 <h3 id="wheel-and-files">Wheel and files</h3>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L711-L732"><code>make_wheel()</code></a> traces the projecting hub and recessed side, follows the tread and returns along the other side to the bore. The wheel stays centred at its own origin. The <a href="#wheel-centre-relative-to-the-axle">robot's wheel joint</a> supplies the translation.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L715-L736"><code>make_wheel()</code></a> traces the projecting hub and recessed side, follows the tread and returns along the other side to the bore. The wheel stays centred at its own origin. The <a href="#wheel-centre-relative-to-the-axle">robot's wheel joint</a> supplies the translation.</p>
 <details class="example">
 <summary>From the wheel cross section to a solid</summary>
-<p>Follow the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L711-L732">wheel profile</a> from the bore on the negative y side back to the bore on the positive y side.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">711</span>
-<span class="normal">712</span>
-<span class="normal">713</span>
-<span class="normal">714</span>
-<span class="normal">715</span>
+<p>Follow the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L715-L736">wheel profile</a> from the bore on the negative y side back to the bore on the positive y side.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">715</span>
 <span class="normal">716</span>
 <span class="normal">717</span>
 <span class="normal">718</span>
@@ -6555,7 +6589,11 @@
 <span class="normal">729</span>
 <span class="normal">730</span>
 <span class="normal">731</span>
-<span class="normal">732</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_wheel</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
+<span class="normal">732</span>
+<span class="normal">733</span>
+<span class="normal">734</span>
+<span class="normal">735</span>
+<span class="normal">736</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">make_wheel</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Turn the projecting hub, rounded dishes and crowned tread about y."""</span>
     <span class="n">check_parameters</span><span class="p">()</span>
     <span class="n">dish</span> <span class="o">=</span> <span class="n">WHEEL_DISH</span>
@@ -6578,12 +6616,8 @@
         <span class="n">line</span><span class="p">(</span><span class="n">WHEEL_BORE</span><span class="p">,</span> <span class="n">WHEEL_HALF_WIDTH</span><span class="p">)]</span>
     <span class="k">return</span> <span class="p">{</span><span class="s1">'wheel'</span><span class="p">:</span> <span class="n">revolve_path</span><span class="p">((</span><span class="n">WHEEL_BORE</span><span class="p">,</span> <span class="o">-</span><span class="n">WHEEL_HALF_WIDTH</span><span class="p">),</span> <span class="n">pieces</span><span class="p">,</span> <span class="n">plane</span><span class="o">=</span><span class="s1">'XY'</span><span class="p">)}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L694-L708"><code>tread_profile()</code></a> joins two rounded shoulders to the crown, the slight bow across the tread. The middle arc passes through the measured radius at y = 0 mm.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">694</span>
-<span class="normal">695</span>
-<span class="normal">696</span>
-<span class="normal">697</span>
-<span class="normal">698</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L698-L712"><code>tread_profile()</code></a> joins two rounded shoulders to the crown, the slight bow across the tread. The middle arc passes through the measured radius at y = 0 mm.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">698</span>
 <span class="normal">699</span>
 <span class="normal">700</span>
 <span class="normal">701</span>
@@ -6593,7 +6627,11 @@
 <span class="normal">705</span>
 <span class="normal">706</span>
 <span class="normal">707</span>
-<span class="normal">708</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tread_profile</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">PathPiece</span><span class="p">]:</span>
+<span class="normal">708</span>
+<span class="normal">709</span>
+<span class="normal">710</span>
+<span class="normal">711</span>
+<span class="normal">712</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">tread_profile</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">PathPiece</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Trace the two shoulders and their tangent crown from the -y side to the +y side."""</span>
     <span class="n">shoulder</span> <span class="o">=</span> <span class="n">tread_shoulder</span><span class="p">()</span>
     <span class="n">radius</span> <span class="o">=</span> <span class="n">shoulder</span><span class="o">.</span><span class="n">centre_radius</span>
@@ -6609,18 +6647,18 @@
         <span class="n">PathPiece</span><span class="p">(</span><span class="n">PathKind</span><span class="o">.</span><span class="n">ARC</span><span class="p">,</span> <span class="p">(</span><span class="n">contact_radius</span><span class="p">,</span> <span class="n">contact_y</span><span class="p">),</span> <span class="p">(</span><span class="n">WHEEL_RADIUS</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span>
         <span class="n">PathPiece</span><span class="p">(</span><span class="n">PathKind</span><span class="o">.</span><span class="n">ARC</span><span class="p">,</span> <span class="p">(</span><span class="n">radius</span><span class="p">,</span> <span class="n">TREAD_HALF_WIDTH</span><span class="p">),</span> <span class="p">(</span><span class="n">middle_radius</span><span class="p">,</span> <span class="n">middle_y</span><span class="p">))]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/swivel_caster_25mm.py#L356-L366"><code>revolve_path()</code></a> closes the profile and revolves the section drawn in the <code>XY</code> plane around the wheel's y axis.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">356</span>
-<span class="normal">357</span>
-<span class="normal">358</span>
-<span class="normal">359</span>
-<span class="normal">360</span>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/swivel_caster_25mm.py#L360-L370"><code>revolve_path()</code></a> closes the profile and revolves the section drawn in the <code>XY</code> plane around the wheel's y axis.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">360</span>
 <span class="normal">361</span>
 <span class="normal">362</span>
 <span class="normal">363</span>
 <span class="normal">364</span>
 <span class="normal">365</span>
-<span class="normal">366</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">revolve_path</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">pieces</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">PathPiece</span><span class="p">],</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">revolve_path</span><span class="p">(</span><span class="n">start</span><span class="p">:</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">float</span><span class="p">],</span> <span class="n">pieces</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">PathPiece</span><span class="p">],</span>
                  <span class="n">plane</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s1">'XZ'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Revolve a closed profile of (radius, position) about z in XZ or y in XY."""</span>
     <span class="n">wp</span> <span class="o">=</span> <span class="n">cq</span><span class="o">.</span><span class="n">Workplane</span><span class="p">(</span><span class="n">plane</span><span class="p">)</span><span class="o">.</span><span class="n">moveTo</span><span class="p">(</span><span class="o">*</span><span class="n">start</span><span class="p">)</span>
@@ -6633,7 +6671,7 @@
     <span class="k">return</span> <span class="n">wp</span><span class="o">.</span><span class="n">close</span><span class="p">()</span><span class="o">.</span><span class="n">revolve</span><span class="p">(</span><span class="mi">360</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/generation.py#L41-L51">export loop</a> receives the three meshes. Follow the file stem <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/generation.py#L43"><code>relative</code></a> through the three writers and into <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/generators/manifest.py#L105-L113"><code>file_facts()</code></a>, which reads the files back.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/generation.py#L41-L51">export loop</a> receives the three meshes. Follow the file stem <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/generation.py#L43"><code>relative</code></a> through the three writers and into <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/manifest.py#L105-L113"><code>file_facts()</code></a>, which reads the files back.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">generation.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">41</span>
 <span class="normal">42</span>
 <span class="normal">43</span>
@@ -6658,8 +6696,8 @@
 </code></pre></div></td></tr></tbody></table></div>
 <p>To compare fresh output with the checkout without rewriting the files, use the <a href="checks/#regenerate-meshes">regeneration check</a>.</p>
 <h2 id="pictures-of-a-part">Pictures of a part</h2>
-<p>Use the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/docs/images/frames/swivel_caster_25mm.png">frame picture</a> to find the mounting holes from above and the mounting plane from the side.</p>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_parts.py#L353-L365"><code>scripts/render_parts.py</code></a> draws each part and an <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/docs/images/all_parts.png">overview</a>. Its <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_parts.py#L64-L74"><code>caster_view()</code></a> places all three COLLADA files in the base frame. The wheel's x coordinate includes both the swivel offset and the trail.</p>
+<p>Use the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/docs/images/frames/swivel_caster_25mm.png">frame picture</a> to find the mounting holes from above and the mounting plane from the side.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_parts.py#L353-L365"><code>scripts/render_parts.py</code></a> draws each part and an <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/docs/images/all_parts.png">overview</a>. Its <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_parts.py#L64-L74"><code>caster_view()</code></a> places all three COLLADA files in the base frame. The wheel's x coordinate includes both the swivel offset and the trail.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">render_parts.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">64</span>
 <span class="normal">65</span>
 <span class="normal">66</span>
@@ -6682,7 +6720,7 @@
         <span class="n">Placement</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">_wheel.dae'</span><span class="p">,</span> <span class="p">(</span><span class="n">axle_x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">axle_z</span><span class="p">))]</span>
     <span class="k">return</span> <span class="n">PartView</span><span class="p">(</span><span class="n">caption</span><span class="p">,</span> <span class="n">placements</span><span class="p">,</span> <span class="o">-</span><span class="mf">60.0</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_frames.py#L483-L504"><code>scripts/render_frames.py</code></a> uses the same placements. Its <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_frames.py#L128-L150"><code>caster_figure()</code></a> supplies the top and side views, mounting plane and labels. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_frames.py#L131-L136">four hole positions</a> follow from both signs of each half spacing.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_frames.py#L483-L504"><code>scripts/render_frames.py</code></a> uses the same placements. Its <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_frames.py#L128-L150"><code>caster_figure()</code></a> supplies the top and side views, mounting plane and labels. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_frames.py#L131-L136">four hole positions</a> follow from both signs of each half spacing.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">render_frames.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
@@ -6695,7 +6733,7 @@
          <span class="k">for</span> <span class="n">x_sign</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="k">for</span> <span class="n">y_sign</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]</span>
 <span class="n">axle_x</span> <span class="o">=</span> <span class="n">swivel_x</span> <span class="o">+</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_X</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Register the views in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_parts.py#L77-L79"><code>PARTS</code></a>, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_parts.py#L109-L114"><code>OVERVIEW_ROWS</code></a> and <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0/scripts/render_frames.py#L276-L279"><code>FIGURES</code></a>. <a href="checks/">Component Model Checks</a> explains how the tests catch missing pictures, misplaced shapes and differences between the generated files.</p>
+<p>Register the views in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_parts.py#L77-L79"><code>PARTS</code></a>, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_parts.py#L109-L114"><code>OVERVIEW_ROWS</code></a> and <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/render_frames.py#L276-L279"><code>FIGURES</code></a>. <a href="checks/">Component Model Checks</a> explains how the tests catch missing pictures, misplaced shapes and differences between the generated files.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->
