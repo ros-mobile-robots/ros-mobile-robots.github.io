@@ -358,15 +358,27 @@ graph TD
 | ROS 1 Noetic with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L92-L96) | [`rospack find`]({{ component_models_src_url }}/.github/workflows/ci.yml#L97) |
 | ROS 2 Humble with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L98-L102) | [`ros2 pkg prefix`]({{ component_models_src_url }}/.github/workflows/ci.yml#L103) |
 
+The two Noetic builds install different files. Only the Noetic build with colcon lets [`check_install.py`]({{ component_models_src_url }}/scripts/check_install.py#L311-L343) check the package scripts and environment hooks that colcon installs for ROS 1. The hooks set search paths that help ROS find packages. These [colcon files]({{ component_models_src_url }}/scripts/check_install.py#L55-L68) are optional in a ROS 1 installation. Each file present [must be readable]({{ component_models_src_url }}/scripts/check_install.py#L204-L218).
+
 ??? example "The three build and lookup commands"
 
-    Each [matrix entry]({{ component_models_src_url }}/.github/workflows/ci.yml#L85-L103) pairs the build command with the lookup for that ROS version.
+    Each [matrix entry]({{ component_models_src_url }}/.github/workflows/ci.yml#L85-L103) pairs the build command with the lookup for that ROS version. Compare the three `setup` commands. Only the Noetic build with colcon needs an installer. The other two run `true`, which succeeds without changing the container.
 
     ```yaml title="ci.yml" linenums="85"
     --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:85:103"
     ```
 
-The [shared steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L111-L119) require the lookup to succeed. The workflow passes the fixed install prefix and ROS version to [`check_install.py`]({{ component_models_src_url }}/scripts/check_install.py#L311-L343). The workflow never compares the lookup output with the prefix.
+The [Noetic colcon setup]({{ component_models_src_url }}/.github/workflows/ci.yml#L95) runs [`install_noetic_colcon.sh`]({{ component_models_src_url }}/scripts/install_noetic_colcon.sh#L4-L20) before the build. Use the script only in the [disposable `ros:noetic-ros-base` container]({{ component_models_src_url }}/CONTRIBUTING.md#the-ros-package-check). The script replaces the container's ROS snapshot source with `packages.ros.org`.
+
+??? example "How the Noetic container gets colcon"
+
+    [`install_noetic_colcon.sh`]({{ component_models_src_url }}/scripts/install_noetic_colcon.sh#L4-L20) checks the SHA-256 checksum of the `ros-apt-source` package for Ubuntu Focal before removing the snapshot source. If the checksum matches, the script installs the new source, updates the package lists and installs `python3-colcon-common-extensions`.
+
+    ```bash title="install_noetic_colcon.sh" linenums="4"
+    --8<-- "{{ component_models_src_raw }}/scripts/install_noetic_colcon.sh:4:20"
+    ```
+
+The [shared steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L111-L119) run `matrix.setup` before sourcing ROS and building the package. The lookup must succeed. The workflow passes the fixed install prefix and ROS version to `check_install.py`. The workflow never compares the lookup output with the prefix.
 
 ```yaml title="ci.yml" linenums="111"
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:111:119"
@@ -377,6 +389,12 @@ The script reads the **installed manifest** under [`share/robot_component_models
 The [final checks]({{ component_models_src_url }}/scripts/check_install.py#L333-L343) require readable files, exact mesh checksums and byte-identical copies of the checkout's provenance pages. The [relative file links]({{ component_models_src_url }}/scripts/check_install.py#L282-L308) in those pages must resolve to readable installed files. The check skips external URLs and links within the same page.
 
 ??? example "The installed files and the links between them"
+
+    Both entries in [`BUILD_TOOL_FILES`]({{ component_models_src_url }}/scripts/check_install.py#L52-L68) allow the scripts in `COLCON_PACKAGE`. The ROS 1 entry also allows `COLCON_HOOKS_ROS1`. The ROS 2 entry also allows `AMENT_FILES`.
+
+    ```python title="check_install.py" linenums="52"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:52:68"
+    ```
 
     The [inventory and checks]({{ component_models_src_url }}/scripts/check_install.py#L316-L343) start with the installed manifest. Follow the set of readable paths to the checksum and link checks.
 
@@ -424,7 +442,7 @@ The [job steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L13
 
 ## Unit tests
 
-The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table groups all **267 cases** by test file in discovery order. Some rows link to the worked examples below, which are grouped by topic. The linked files explain the other cases through test names and docstrings.
+The [Mesh checks job](#mesh-checks) uses Python's [`unittest` discovery]({{ component_models_src_url }}/.github/workflows/ci.yml#L63-L64) to find tests in the package's `tests/` directory. The table groups all **268 cases** by test file in discovery order. Some rows link to the worked examples below, which are grouped by topic. The linked files explain the other cases through test names and docstrings.
 
 Each class contributes one case per test method, including inherited methods. All iterations of a [`subTest`]({{ component_models_src_url }}/tests/test_registrations.py#L44-L45) loop belong to one case.
 
@@ -444,7 +462,7 @@ Each class contributes one case per test method, including inherited methods. Al
 | 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): a view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#part-registrations) check placements and frame drawings. |
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): connector material order and rejection of a misspelled material key. |
 | 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a gap between the fork arms narrower than the hub. The two [axle clearance checks](#clearances-at-the-axle) use the 30 mm caster's own dimensions. |
-| 41 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): mounting, dimensions, frames, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
+| 42 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): mounting, dimensions, frames, axle position, interference and invalid geometry on the [25 mm caster](#the-25-mm-caster). |
 | 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
 
 ??? example "How 17 test methods give 21 generator command cases"
@@ -455,7 +473,7 @@ Each class contributes one case per test method, including inherited methods. Al
     --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:325:357"
     ```
 
-A fixture is the setup shared by tests. A probe is a point used to query a solid. A distance tolerance tells you how far the result may differ from the expected distance. Some tests use [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L76) for an absolute tolerance. Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L70) to round the difference before comparing with zero.
+A fixture is the setup shared by tests. A probe is a point used to query a solid. A distance tolerance tells you how far the result may differ from the expected distance. Some tests use [`delta`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L77) for an absolute tolerance. Others use [`places`]({{ component_models_src_url }}/tests/test_port_depths.py#L70) to round the difference before comparing with zero.
 
 ### Triangle comparisons
 
@@ -579,7 +597,7 @@ graph LR
 
 </div>
 
-The base stays at the origin. The fork moves along x to the swivel axis. For the wheel, add the swivel and axle x offsets before dividing by 1000. Divide the axle z offset by 1000 as well. For the [25 mm caster](index.md#the-25-mm-swivel-caster), the wheel centre in the base frame is at x = −0.017 m, y = 0 m and z = −0.01725 m.
+The base stays at the origin. The fork moves along x to the swivel axis. For the wheel, add the swivel and axle x offsets before dividing by 1000. Divide the axle z offset by 1000 as well. For the [25 mm caster](index.md#the-25-mm-swivel-caster), the wheel centre in the base frame is at x = −0.0153 m, y = 0 m and z = −0.01725 m.
 
 The [placement test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) reads the base, fork and wheel placements in order. The COLLADA paths must match the part directory and each mesh name in `FRAMES`, with the `.dae` extension. Each translation must match exactly in metres.
 
@@ -597,50 +615,51 @@ The [frame test]({{ component_models_src_url }}/tests/test_registrations.py#L54-
 
 A wheel built at its own origin can pass a diameter check while missing the axle. Use the [caster side view](index.md#the-25-mm-swivel-caster) to locate the three origins. The tests work on CadQuery solids in millimetres. The [picture registrations](#part-registrations) check the corresponding placements in the assembled view.
 
-The seven rows below group the cases for this caster by the feature or failure they check.
+The eight rows below group the cases for this caster by the feature or failure they check.
 
 | Cases | What the tests do | Expected result |
 |--:|:--|:--|
-| 8 | [Locate the standoffs, bores, plate, kingpin and screw heads]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L172) | Four centres at the inferred spacing, through holes in the lugs, blind bores in the standoffs, the specified outline, rounds and recesses. |
-| 3 | [Probe the stepped cap and the underside of the cup, then position the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L174-L208) | The cap leaves the lower head exposed. A wider step would reach steel. The single valid fork solid clears the fixed steel by more than 0.001 mm. |
-| 6 | [Read the placed wheel's bounds and probe both sides]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L280) | The diameter and overall height match the readings. The hub projects past the recessed faces. The crown falls away to the rounded shoulders. |
-| 7 | [Probe the arm faces, flares, folds, bridge faces and bends, then check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L282-L381) | The flat arms have the measured span and thickness. Points on opposite sides of the flared faces find steel and free space. The bridge clears the tread. |
-| 2 | [Probe both axle ends]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L383-L411) | The 9.3 mm end has a shoulder and dome on the negative y side. The 7 mm end has a recessed centre on the positive y side. The [side assignments and shapes are estimates]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle). |
-| 13 | [Substitute incompatible dimensions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L506) | The constructor or build rejects interference, misplaced arms, impossible bends, a cap too deep or wide, an oversized axle round or incompatible tread and dish shapes. Each case checks the error message. |
-| 2 | [Intersect the placed wheel with the steel and axle separately]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) | Both shared volumes are exactly zero. The distances must also match the design clearances. |
+| 8 | [Locate the standoffs, bores, plate, kingpin and screw heads]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L173) | Four centres at the inferred spacing, through holes in the lugs, blind bores in the standoffs, the specified outline, rounds and recesses. |
+| 3 | [Probe the stepped cap and the underside of the cup, then position the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L175-L209) | The cap leaves the lower head exposed. A wider step would reach steel. The single valid fork solid clears the fixed steel by more than 0.001 mm. |
+| 6 | [Read the placed wheel's bounds and probe both sides]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L211-L281) | The diameter and overall height match the readings. The hub projects past the recessed faces. The crown falls away to the rounded shoulders. |
+| 7 | [Probe the arm faces, flares, folds, bridge faces and bends, then check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L283-L385) | The flat arms have the measured span and thickness. Probes on opposite sides of each [flared face](index.md#fork-and-axle) find steel and free space. The bridge clears the tread. |
+| 1 | [Locate the axle centre along x]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) | The distance behind the swivel axis matches the [estimated trail of 14.3 mm](#axle-position-along-x) within 0.001 mm. |
+| 2 | [Probe both axle ends]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L394-L422) | The 9.3 mm end has a shoulder and dome on the negative y side. The 7 mm end has a recessed centre on the positive y side. The [side assignments and shapes are estimates]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle). |
+| 13 | [Substitute incompatible dimensions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L424-L517) | The constructor or build rejects interference, misplaced arms, impossible bends, a cap too deep or wide, an oversized axle round or incompatible tread and dish shapes. Each case checks the error message. |
+| 2 | [Intersect the placed wheel with the steel and axle separately]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527) | Both shared volumes are exactly zero. The distances must also match the design clearances. |
 
 ??? example "Shared measurements, design clearances and probe settings"
 
-    The [caliper readings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L33) supply the outside screw spans, the height from the standoffs to the tread, and the wheel and arm dimensions. The hole spacing and the gap between the arms are calculated from those readings.
+    The [caliper readings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34) include the span from the plate's front long edge to the back of the tread. The tests use the readings to estimate the trail and calculate the hole spacing and the gap between the arms.
 
     ```python title="test_swivel_caster_25mm.py" linenums="18"
-    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:18:33"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:18:34"
     ```
 
-    The [design clearances]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L37-L39) distinguish the gap beside the hub from the radial gap around the axle.
+    The [design clearances]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L38-L40) distinguish the gap beside the hub from the radial gap around the axle.
 
-    ```python title="test_swivel_caster_25mm.py" linenums="37"
-    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:37:39"
+    ```python title="test_swivel_caster_25mm.py" linenums="38"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:38:40"
     ```
 
-    The [probe settings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L48-L50) place a typical probe 0.2 mm outside an expected face. The allowed error in the distance is 0.001 mm. This tolerance applies to the solid geometry and says nothing about the caliper's accuracy.
+    The [probe settings]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L49-L51) place a typical probe 0.2 mm outside an expected face. The allowed error in the distance is 0.001 mm. This tolerance applies to the solid geometry and says nothing about the caliper's accuracy.
 
-    ```python title="test_swivel_caster_25mm.py" linenums="48"
-    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:48:50"
+    ```python title="test_swivel_caster_25mm.py" linenums="49"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:49:51"
     ```
 
-The [shared fixture]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L62-L70) builds the [base, fork and wheel](index.md#dimensions-and-build-order) once. The fixture moves the wheel to the axle in the **fork frame**. Selecting the largest fixed steel solid keeps the separate bearing balls out of the plate measurements.
+The [shared fixture]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L63-L71) builds the [base, fork and wheel](index.md#dimensions-and-build-order) once. The fixture moves the wheel to the axle in the **fork frame**. Selecting the largest fixed steel solid keeps the separate bearing balls out of the plate measurements.
 
-```python title="test_swivel_caster_25mm.py" linenums="62"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:62:70"
+```python title="test_swivel_caster_25mm.py" linenums="63"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:63:71"
 ```
 
 ??? example "Distance from a point and distance between solids"
 
-    The [distance helpers]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L72-L83) use different inputs. `assert_distance()` compares the distance from a point to the nearest surface with the expected distance. `distance()` returns the shortest distance between the placed wheel and the chosen group of fork solids.
+    The [distance helpers]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L73-L84) use different inputs. `assert_distance()` compares the distance from a point to the nearest surface with the expected distance. `distance()` returns the shortest distance between the placed wheel and the chosen group of fork solids.
 
-    ```python title="test_swivel_caster_25mm.py" linenums="72"
-    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:72:83"
+    ```python title="test_swivel_caster_25mm.py" linenums="73"
+    --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:73:84"
     ```
 
 Trace the two translations separately. The wheel moves to the axle for the [hub and bore checks](#clearances-at-the-axle). For the fixed steel check, the fork moves to the swivel axis in the **base frame**.
@@ -657,55 +676,65 @@ graph TD
 
 </div>
 
-The [fixed steel clearance test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L203-L208) translates the fork steel along x by the swivel offset. The result must be one valid solid. The gap to the fixed steel must be **strictly greater than 0.001 mm**. The test covers the wheel pointing straight back. Other swivel angles remain unchecked.
+The [fixed steel clearance test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L204-L209) translates the fork steel along x by the swivel offset. The result must be one valid solid. The gap to the fixed steel must be **strictly greater than 0.001 mm**. The test covers the wheel pointing straight back. Other swivel angles remain unchecked.
 
-```python title="test_swivel_caster_25mm.py" linenums="203"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:203:208"
+```python title="test_swivel_caster_25mm.py" linenums="204"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:204:209"
 ```
 
 #### Mounting pattern
 
 Using the outside screw spans as the hole spacing would put the standoffs too far apart. Subtract one 5 mm head diameter from each of the [measured spans](#the-25-mm-caster). The centres are 28.5 mm − 5 mm = **23.5 mm** apart along x and 34.5 mm − 5 mm = **29.5 mm** apart along y. Take both signs of each half spacing around the [swivel axis](index.md#the-25-mm-swivel-caster) to get the four expected centres.
 
-The [standoff test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L85-L95) requires four brass solids. For each bounding box, the length along z must be 10 mm and the [chosen top height]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132) must be z = 15 mm, each within 0.001 mm. After rounding the observed x and y coordinates in millimetres to three decimal places, the set of centres must match `POST_CENTRES` exactly.
+The [standoff test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) requires four brass solids. For each bounding box, the length along z must be 10 mm and the [chosen top height]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132) must be z = 15 mm, each within 0.001 mm. After rounding the observed x and y coordinates in millimetres to three decimal places, the set of centres must match `POST_CENTRES` exactly.
 
-```python title="test_swivel_caster_25mm.py" linenums="85"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:85:95"
+```python title="test_swivel_caster_25mm.py" linenums="86"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:86:96"
+```
+
+#### Axle position along x
+
+The [fixture](#the-25-mm-caster) places the wheel at the generator's [`AXLE_X`](index.md#dimensions-and-build-order). The wheel could line up with the axle even if both were too far back. The test therefore calculates the [estimated trail](index.md#the-25-mm-swivel-caster) from the tread span, plate width and wheel diameter in the test file.
+
+The [axle test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) rounds the trail to one decimal place and changes the sign because the axle lies behind the swivel axis. The test reads the bounding box of the solid that [`make_axle()`](index.md#fork-and-axle) placed in the fork. The midpoint between the smallest and largest x coordinates must be **−14.3 mm** within 0.001 mm.
+
+```python title="test_swivel_caster_25mm.py" linenums="387"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:387:392"
 ```
 
 #### Wheel height and bridge clearance
 
 The [placed wheel](#the-25-mm-caster) must span 25.5 mm along z. From the open standoff ends to the lowest point on the tread, the height must be 45 mm. Each comparison allows 0.001 mm. Checking both catches a wheel of the right diameter at the wrong height.
 
-The [wheel test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L210-L222) also probes the narrow flat on each side of the tread. The [12.71 mm tread width is tentative]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) because the caliper may have touched the hub. Each probe sits 0.2 mm beyond half that width. The nearest surface must be 0.2 mm from the probe, within 0.001 mm.
+The [wheel test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L211-L223) also probes the narrow flat on each side of the tread. The [12.71 mm tread width is tentative]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) because the caliper may have touched the hub. Each probe sits 0.2 mm beyond half that width. The nearest surface must be 0.2 mm from the probe, within 0.001 mm.
 
-```python title="test_swivel_caster_25mm.py" linenums="210"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:210:222"
+```python title="test_swivel_caster_25mm.py" linenums="211"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:211:223"
 ```
 
 The [axle height and tread radius](index.md#the-25-mm-swivel-caster) put the tread top at z = −17.25 mm + 12.75 mm = −4.5 mm. The [estimated underside of the bridge]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L199) is at z = −3.75 mm. The expected gap is −3.75 mm − (−4.5 mm) = **0.75 mm**.
 
-The [bridge test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L341-L345) places a probe at the tread top directly above the axle centre. The nearest fork steel must be 0.75 mm away, within 0.001 mm.
+The [bridge test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L345-L349) places a probe at the tread top directly above the axle centre. The nearest fork steel must be 0.75 mm away, within 0.001 mm.
 
-```python title="test_swivel_caster_25mm.py" linenums="341"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:341:345"
+```python title="test_swivel_caster_25mm.py" linenums="345"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:345:349"
 ```
 
-The [contact test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L413-L417) sets the bridge underside to the height of the tread top. With no gap left, [`make_fork()`](index.md#fork-and-axle) must raise `ValueError` with a message matching `bridge must clear the tread`.
+The [contact test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L424-L428) sets the bridge underside to the height of the tread top. With no gap left, [`make_fork()`](index.md#fork-and-axle) must raise `ValueError` with a message matching `bridge must clear the tread`.
 
-```python title="test_swivel_caster_25mm.py" linenums="413"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:413:417"
+```python title="test_swivel_caster_25mm.py" linenums="424"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:424:428"
 ```
 
 #### Clearances at the axle
 
 Trace the [placed wheel](#the-25-mm-caster) to the fork steel and the axle separately. Two solids can touch without overlapping. Their shared volume and nearest distance can then both be zero. The volume check alone would miss contact.
 
-- **Fork steel:** the [measured arm span and thickness]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that span minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L225) gives 7.6 mm − 7.2 mm = **0.4 mm** per side.
-- **Axle:** the [bore radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L233) exceeds the shaft radius by the [design clearance]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L215) of **0.1 mm**.
+- **Fork steel:** the [measured arm span and thickness]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) leave 18 mm − 2 × 1.4 mm = 15.2 mm between the arms. Half that span minus the [estimated hub half width]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L229) gives 7.6 mm − 7.2 mm = **0.4 mm** per side.
+- **Axle:** the [bore radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L237) exceeds the shaft radius by the [design clearance]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L219) of **0.1 mm**.
 
-The [two intersection tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L508-L516) each require a shared volume of exactly 0 mm³. The nearest distance must match the corresponding side or radial clearance within 0.001 mm.
+The [two intersection tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527) each require a shared volume of exactly 0 mm³. The nearest distance must match the corresponding side or radial clearance within 0.001 mm.
 
-```python title="test_swivel_caster_25mm.py" linenums="508"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:508:516"
+```python title="test_swivel_caster_25mm.py" linenums="519"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:519:527"
 ```

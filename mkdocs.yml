@@ -65,8 +65,8 @@ extra:
   diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8
   # Component Models compares the caster generator with DiffBot's description.
   # Check the excerpts and component_models_figures.py when updating either pair.
-  component_models_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/robot_component_models/ec29422d90913d8c82f2228c0c923206a88559f0
-  component_models_src_url: https://github.com/ros-mobile-robots/robot_component_models/blob/ec29422d90913d8c82f2228c0c923206a88559f0
+  component_models_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0
+  component_models_src_url: https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0
   caster_diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
   caster_diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
   # The interactive figure uses the test and geometry at motion_lab_figures.py's SOURCE_COMMIT.

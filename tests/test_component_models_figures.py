@@ -17,7 +17,7 @@ import figure_styles  # noqa: E402
 INCLUDE = Path('includes/component-models-caster.html')
 # The assembled positions in provenance/swivel_caster_25mm.md, in the base frame.
 FORK_X_MM = -1
-WHEEL_X_MM = -17
+WHEEL_X_MM = -15.3
 WHEEL_Z_MM = -17.25
 TREAD_DIAMETER_MM = 25.5
 OVERALL_HEIGHT_MM = 45

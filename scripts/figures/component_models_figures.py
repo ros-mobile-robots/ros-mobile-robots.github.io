@@ -16,7 +16,7 @@ from board_drawings import svg_element
 from board_drawings import Vector3
 from board_drawings import View
 
-# Millimetres, from the generator's parameter block, lines 131–153 and 210–213.
+# Millimetres, from the generator's parameter block, lines 131–153 and 212–217.
 SWIVEL_AXIS_X = -1.0
 STANDOFF_TOP_Z = 15.0
 STANDOFF_LENGTH = 10.0
@@ -28,8 +28,10 @@ SCREW_HEAD_DIAMETER = 5.0
 HALF_PITCH = (SCREW_HEAD_SPAN - SCREW_HEAD_DIAMETER) / 2
 CASTER_HEIGHT = 45.0
 WHEEL_RADIUS = 25.5 / 2
-AXLE_X = -16.0  # provisional, in the fork frame
+TREAD_SPAN = 43.0  # approximate span from the plate's front long edge to the back of the tread
 AXLE_Z = STANDOFF_TOP_Z - CASTER_HEIGHT + WHEEL_RADIUS
+# Assume the swivel axis is midway between the plate's long edges.
+AXLE_X = -round(TREAD_SPAN - PLATE_WIDTH / 2 - WHEEL_RADIUS, 1)
 WHEEL_X = SWIVEL_AXIS_X + AXLE_X
 
 # The side view looks along +y. SVG coordinates increase downwards.

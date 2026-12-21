@@ -2,7 +2,7 @@
 
 [`robot_component_models`]({{ component_models_src_url }}/README.md) supplies display models of parts such as wheels, laser scanners and boards. A mesh describes a part's surface with triangles. The robot's [Unified Robot Description Format (URDF) file](../../robot-description.md#robot-model) places that surface on the robot.
 
-To fit a part, locate the mesh origin and check which way the axes point. To contribute a part, you need to preserve those references when you generate the files. The [25 mm swivel caster](#the-25-mm-swivel-caster) illustrates both tasks. Substituting the caster meshes in DiffBot's URDF without adjusting the joints would put the wheel [below its axle](#wheel-centre-relative-to-the-axle).
+To fit a part, locate the mesh origin and check which way the axes point. To contribute a part, you need to preserve those references when you generate the files. The [25 mm swivel caster](#the-25-mm-swivel-caster) illustrates both tasks. Substituting the caster meshes in DiffBot's URDF without adjusting the joints would put the wheel centre [behind and below the axle](#wheel-centre-relative-to-the-axle).
 
 ## From dimensions to a visual
 
@@ -26,9 +26,7 @@ As the [package contribution guide]({{ component_models_src_url }}/CONTRIBUTING.
 
 ## Use a part in a URDF
 
-1. Follow [Adding the package to a workspace]({{ component_models_src_url }}/README.md#adding-the-package-to-a-workspace) for your version of ROS. The README example pins `1.0.0`, which lacks `meshes/swivel_caster_25mm/`. The 25 mm caster needs [version 1.1.0 or later]({{ component_models_src_url }}/CHANGELOG.rst#L5-L14).
-
-    At the [package revision used here]({{ component_models_src_url | replace('/blob/', '/tree/') }}), 1.1.0 is forthcoming. For this example, set `version` to `{{ component_models_src_url.split('/')[-1] }}`. Use the release tag when available.
+1. Follow [Adding the package to a workspace]({{ component_models_src_url }}/README.md#adding-the-package-to-a-workspace) for your version of ROS. The [README example]({{ component_models_src_url }}/README.md#L48-L52) pins version `1.1.0`, which [includes the 25 mm caster]({{ component_models_src_url }}/CHANGELOG.rst#L5-L15).
 
     After installation, check the package's share directory for [`meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae`]({{ component_models_src_url }}/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae). The installed files are ready to use without CadQuery.
 
@@ -46,13 +44,15 @@ In the [scanner example]({{ component_models_src_url }}/README.md#L108-L114), th
 
 The [caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) come from DiffBot's caster with the assembly removed from the robot. The nominal size is 25 mm. The jaws spanned **25.5 mm** across the tread at axle height and **45 mm** from the open ends of the brass standoffs to the bottom of the tread. The standoffs are the spacers between the caster's steel plate and the chassis.
 
-In the [assembled picture]({{ component_models_src_url }}/docs/images/swivel_caster_25mm.png), find the fork, the swivelling support that carries the axle. The distance from the swivel axis back to the axle is the [trail]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail). The generator uses a **provisional 16 mm** because the caliper reading did not identify which axle end the jaw touched.
+In the [assembled picture]({{ component_models_src_url }}/docs/images/swivel_caster_25mm.png), find the fork, the swivelling support that carries the axle. The distance from the swivel axis back to the axle is the [trail]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
+
+The [caliper span]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) from the plate's front long edge to the back of the tread was about 43 mm. The estimate assumes that the swivel axis lies midway between the plate's long edges and that the jaw touched the middle of the tread. Subtract half the plate width and the wheel radius to get 43 mm − 31.87 mm ÷ 2 − 25.5 mm ÷ 2 = 14.315 mm. The generator rounds the [estimated trail]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) to **14.3 mm**.
 
 Read the side view in the [base mesh's frame]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). Positive x points forward, z points up and the axle runs along y with the wheel straight back. Start at the base origin, move back 1 mm to the fork origin, then follow the arm down to the centre of the wheel.
 
 --8<-- "includes/component-models-caster.html"
 
-The [caster's manifest entry]({{ component_models_src_url }}/meshes/manifest.yaml#L109-L205) lists the three meshes and their frames.
+The [caster's manifest entry]({{ component_models_src_url }}/meshes/manifest.yaml#L109-L206) lists the three meshes and their frames.
 
 - **Base:** [`swivel_caster_25mm_base`]({{ component_models_src_url }}/meshes/manifest.yaml#L114-L118) includes the standoffs.
 - **Fork:** [`swivel_caster_25mm_wheel_support`]({{ component_models_src_url }}/meshes/manifest.yaml#L145-L149) includes the axle.
@@ -64,7 +64,7 @@ To build the package URI in this example, append the path in the [fork's COLLADA
 <mesh filename="package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"/>
 ```
 
-For links that share their [mesh frames]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L738-L749), fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes.
+For links that share their [mesh frames]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L742-L753), fix the base to the chassis, swivel the fork about z and roll the wheel about y. Take the mount frame at the centre of the mounting pattern at the standoff ends, with its axes parallel to the base axes.
 
 Each row locates the mesh origin in the named reference frame. All y offsets are zero in this arrangement and in [DiffBot's caster joints](#diffbots-caster-joints). Divide the offsets in millimetres by 1000 for the URDF's metres.
 
@@ -72,13 +72,13 @@ Each row locates the mesh origin in the named reference frame. All y offsets are
 |:--|--:|--:|
 | Base in mount | +1 | −15 |
 | Fork in base | −1 | 0 |
-| Wheel in fork | −16 | −17.25 |
+| Wheel in fork | −14.3 | −17.25 |
 
-The wheel has x = −16 mm in the fork frame. The drawing uses the base frame, where the fork is already 1 mm back. The wheel therefore has x = −1 mm − 16 mm = **−17 mm**.
+The wheel centre is at x = −14.3 mm in the fork frame. The drawing uses the base frame, where the fork is already 1 mm back. The wheel centre therefore has x = −1 mm − 14.3 mm = **−15.3 mm**.
 
-The [mounting pattern]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L498-L509) is centred on the swivel axis. The generator chooses the top of the standoffs at z = +15 mm relative to the bearing. The base origin is therefore 1 mm forward of the pattern centre and 15 mm below the mounting surface. Measure the chassis attachment point separately.
+The [mounting pattern]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) is centred on the swivel axis. The generator chooses the top of the standoffs at z = +15 mm relative to the bearing. The base origin is therefore 1 mm forward of the pattern centre and 15 mm below the mounting surface. Measure the chassis attachment point separately.
 
-The [wheel radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L210-L213) is 25.5 mm ÷ 2 = 12.75 mm. The tread ends at z = 15 mm − 45 mm = **−30 mm**. Adding the radius puts the axle at z = −30 mm + 12.75 mm = **−17.25 mm**.
+The [wheel radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) is 25.5 mm ÷ 2 = 12.75 mm. The tread ends at z = 15 mm − 45 mm = **−30 mm**. Adding the radius puts the axle at z = −30 mm + 12.75 mm = **−17.25 mm**.
 
 ## DiffBot's caster joints
 
@@ -191,17 +191,20 @@ The macro builds all three file paths under [`package://diffbot_description/mesh
 
 ### Wheel centre relative to the axle
 
-Suppose the 25 mm meshes replace DiffBot's visuals with all offsets unchanged. In the [rotation link]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L75-L84), the [fork's axle](#the-25-mm-swivel-caster) lies at z = −20 mm − 17.25 mm = **−37.25 mm**. The [wheel joint]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L30-L32) puts the wheel centre at z = −40 mm. The difference is −40 mm − (−37.25 mm) = −2.75 mm. The wheel would hang **2.75 mm below the axle**.
+Suppose the 25 mm meshes replace DiffBot's visuals with all offsets unchanged. The wheel centre would sit **1.7 mm behind and 2.75 mm below the axle**. Compare the [wheel joint]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L30-L32) with the [fork's axle](#the-25-mm-swivel-caster) in the [rotation link's frame]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L75-L84).
+
+- **Along x:** the fork visual has no offset along x, so the axle lies at −14.3 mm. The wheel centre is at −16 mm. The difference is −16 mm − (−14.3 mm) = **−1.7 mm**.
+- **Along z:** the fork visual puts the axle at −20 mm − 17.25 mm = −37.25 mm. The wheel centre is at −40 mm. The difference is −40 mm − (−37.25 mm) = **−2.75 mm**.
 
 If the visual offsets stayed the same, this calculated replacement for the [joint origin]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L165-L171) would centre the wheel on the axle. The example uses metres.
 
 ```xml
-<origin xyz="-0.016 0 -0.03725"/>
+<origin xyz="-0.0143 0 -0.03725"/>
 ```
 
 | Position in `xyz` | Axis | Value | Source |
 |--:|:--|--:|:--|
-| 1 | x | −0.016 m | Provisional 16 mm trail behind the swivel axis |
+| 1 | x | −0.0143 m | [Estimated 14.3 mm trail]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) behind the swivel axis |
 | 2 | y | 0 m | Wheel midway between the arms |
 | 3 | z | −0.03725 m | Fork visual offset plus the drop to the axle |
 
@@ -255,7 +258,7 @@ The footprint joint places [`base_link`]({{ caster_diffbot_src_url }}/urdf/inclu
 
 A faceted wheel need not have a vertex at the bottom of that circle. At zero roll, the lowest position in the [exported wheel's COLLADA file]({{ component_models_src_url }}/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel.dae) has z ≈ −12.73441 mm in the wheel frame. The lowest vertex therefore sits at **z ≈ 17.55 mm − 12.73441 mm = 4.81559 mm** above the footprint. The [manifest bounds]({{ component_models_src_url }}/meshes/manifest.yaml#L190-L197) round the file coordinates to six decimals in metres.
 
-With the **unchanged joint** at z = −40 mm, the circular profile would instead reach z = 50.3 mm + 4.5 mm − 40 mm − 12.75 mm = **2.05 mm** above the footprint. In that case the wheel would still sit below its axle.
+With the **unchanged joint** at z = −40 mm, the circular profile would instead reach z = 50.3 mm + 4.5 mm − 40 mm − 12.75 mm = **2.05 mm** above the footprint. The wheel centre would still sit [behind and below the axle](#wheel-centre-relative-to-the-axle).
 
 ### Standoffs at the acrylic plate
 
@@ -311,7 +314,7 @@ Follow [Regenerating the meshes]({{ component_models_src_url }}/README.md#regene
 --8<-- "{{ component_models_src_raw }}/generators/generation.py:76:78"
 ```
 
-[`generate_part()`]({{ component_models_src_url }}/generators/generation.py#L36-L41) imports the requested module, prepares its directory and calls [`build()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L757-L769).
+[`generate_part()`]({{ component_models_src_url }}/generators/generation.py#L36-L41) imports the requested module, prepares its directory and calls [`build()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773).
 
 ```python title="generation.py" linenums="36"
 --8<-- "{{ component_models_src_raw }}/generators/generation.py:36:41"
@@ -323,52 +326,58 @@ Importing [`swivel_caster_25mm.py`]({{ component_models_src_url }}/generators/sw
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:131:134"
 ```
 
-The [axle calculation]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L210-L213) uses the tread reading instead of the nominal size.
+The [plate dimensions]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L140) give the width along x between the two long edges.
 
-```python title="swivel_caster_25mm.py" linenums="210"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:210:213"
+```python title="swivel_caster_25mm.py" linenums="140"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:140:140"
 ```
 
-In [`build()` and `caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L757-L769), follow the calls from left to right. Each constructor checks its parameters before assembly. Each call to `caster_model()` converts the solid faces to triangles before the next constructor runs.
+In the [axle calculation]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217), the measured tread diameter sets `WHEEL_RADIUS`. The generator uses that radius to calculate the height `AXLE_Z` and to [estimate the trail](#the-25-mm-swivel-caster) from `TREAD_SPAN`. The minus sign puts `AXLE_X` behind the swivel axis.
 
-```python title="swivel_caster_25mm.py" linenums="757"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:757:769"
+```python title="swivel_caster_25mm.py" linenums="212"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
+```
+
+In [`build()` and `caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773), follow the calls from left to right. Each constructor checks its parameters before assembly. Each call to `caster_model()` converts the solid faces to triangles before the next constructor runs.
+
+```python title="swivel_caster_25mm.py" linenums="761"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"
 ```
 
 ### Base and rounded corners
 
-[`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L498-L509) calls [`check_parameters()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L331-L338) first, as do the fork and wheel constructors. The loop runs all five checks.
+[`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) calls [`check_parameters()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L335-L342) first, as do the fork and wheel constructors. The loop runs all five checks.
 
-```python title="swivel_caster_25mm.py" linenums="331"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:331:338"
+```python title="swivel_caster_25mm.py" linenums="335"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:335:342"
 ```
 
-For example, [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L278-L284) rejects a hub as wide as the gap between the arms or a tread that reaches the bridge above the wheel.
+For example, [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) rejects a hub as wide as the gap between the arms or a tread that reaches the bridge above the wheel.
 
-```python title="swivel_caster_25mm.py" linenums="278"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:278:284"
+```python title="swivel_caster_25mm.py" linenums="282"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:282:288"
 ```
 
-The [base assembly]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L498-L509) uses the same hole centres for the steel plate, screw heads and brass standoffs. The count of solids catches a bearing ball that has joined a neighbour or the plate.
+The [base assembly]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) uses the same hole centres for the steel plate, screw heads and brass standoffs. The count of solids catches a bearing ball that has joined a neighbour or the plate.
 
-```python title="swivel_caster_25mm.py" linenums="498"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:498:509"
+```python title="swivel_caster_25mm.py" linenums="502"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:502:513"
 ```
 
-The [kingpin]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L477-L487), the pin through the swivel axis, has a rounded head. The caster and the [drive wheel]({{ component_models_src_url }}/generators/tt_motor_wheel_65mm.py#L308) share a helper for rounding corners. A tangent arc joins two edges without a sudden change in direction.
+The [kingpin]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L481-L491), the pin through the swivel axis, has a rounded head. The caster and the [drive wheel]({{ component_models_src_url }}/generators/tt_motor_wheel_65mm.py#L308) share a helper for rounding corners. A tangent arc joins two edges without a sudden change in direction.
 
 ??? example "From the kingpin outline to the three points of the arc"
 
-    The [head profile]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L482-L485) calls [`round_corner()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L349-L353) where the side turns onto the top.
+    The [head profile]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L486-L489) calls [`round_corner()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L353-L357) where the side turns onto the top.
 
-    ```python title="swivel_caster_25mm.py" linenums="482"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:482:485"
+    ```python title="swivel_caster_25mm.py" linenums="486"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:486:489"
     ```
 
-    [`round_corner()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L349-L353) adds a line to the start of the arc, then the arc through its middle and end points.
+    [`round_corner()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L353-L357) adds a line to the start of the arc, then the arc through its middle and end points.
 
-    ```python title="swivel_caster_25mm.py" linenums="349"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:349:353"
+    ```python title="swivel_caster_25mm.py" linenums="353"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:353:357"
     ```
 
     The shared [`fillet_arc()`]({{ component_models_src_url }}/generators/fillets.py#L17-L32) returns the three points from the corner, radius and two edge directions.
@@ -379,60 +388,66 @@ The [kingpin]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L4
 
 ### Fork and axle
 
-[`make_fork()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L688-L691) checks the dimensions, builds the steel and fits the axle.
+[`make_fork()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L692-L695) checks the dimensions, builds the steel and fits the axle.
 
-```python title="swivel_caster_25mm.py" linenums="688"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:688:691"
+```python title="swivel_caster_25mm.py" linenums="692"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:692:695"
 ```
 
-[`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L672-L685) forms the bearing cup and checks the space for a ball. Follow the first arm through the mirror operation, the join to the bridge and the trim to the side outline. The last cuts open the holes for the kingpin and axle.
+[`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) forms the bearing cup and checks the space for a ball. Follow the first arm through the mirror operation, the join to the bridge and the trim to the side outline. The last cuts open the holes for the kingpin and axle.
 
-```python title="swivel_caster_25mm.py" linenums="672"
---8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:672:685"
+```python title="swivel_caster_25mm.py" linenums="676"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:676:689"
 ```
 
 ??? example "The arm sections, side outline and axle"
 
-    [`fork_arm()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L620-L631) joins a stack of cross sections in a loft. The sections change from the curved cup wall to the flat side of the fork.
+    [`fork_arm()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L624-L635) joins a stack of cross sections in a loft. The sections change from the curved cup wall to the flat side of the fork.
 
-    ```python title="swivel_caster_25mm.py" linenums="620"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:620:631"
+    ```python title="swivel_caster_25mm.py" linenums="624"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:624:635"
     ```
 
-    [`arm_outline()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L533-L550) defines the trim shape. Find the [tangent arc](#base-and-rounded-corners) where the cup rim meets the sloping edge.
+    At the cup rim, [`arm_section()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L599-L611) subtracts the [chosen 0.05 mm inset]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L207-L209) from half the wall thickness. Each face of the arm starts inside the cup wall. The narrow strip left at the rim gives the triangles room to [close the mesh]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle).
 
-    ```python title="swivel_caster_25mm.py" linenums="533"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:533:550"
+    ```python title="swivel_caster_25mm.py" linenums="599"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:599:611"
     ```
 
-    [`make_axle()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L653-L669) revolves a profile to form the shaft, washer and rolled end. The last operation joins the domed head, turns the shaft onto the y axis and moves the axle to its position in the fork.
+    [`arm_outline()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L537-L554) defines the trim shape. Find the [tangent arc](#base-and-rounded-corners) where the cup rim meets the sloping edge.
 
-    ```python title="swivel_caster_25mm.py" linenums="653"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:653:669"
+    ```python title="swivel_caster_25mm.py" linenums="537"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:537:554"
+    ```
+
+    [`make_axle()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L657-L673) revolves a profile to form the shaft, washer and rolled end. The last operation joins the domed head, turns the shaft onto the y axis and moves the axle to its position in the fork.
+
+    ```python title="swivel_caster_25mm.py" linenums="657"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:657:673"
     ```
 
 ### Wheel and files
 
-[`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L711-L732) traces the projecting hub and recessed side, follows the tread and returns along the other side to the bore. The wheel stays centred at its own origin. The [robot's wheel joint](#wheel-centre-relative-to-the-axle) supplies the translation.
+[`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) traces the projecting hub and recessed side, follows the tread and returns along the other side to the bore. The wheel stays centred at its own origin. The [robot's wheel joint](#wheel-centre-relative-to-the-axle) supplies the translation.
 
 ??? example "From the wheel cross section to a solid"
 
-    Follow the [wheel profile]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L711-L732) from the bore on the negative y side back to the bore on the positive y side.
+    Follow the [wheel profile]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) from the bore on the negative y side back to the bore on the positive y side.
 
-    ```python title="swivel_caster_25mm.py" linenums="711"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:711:732"
+    ```python title="swivel_caster_25mm.py" linenums="715"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:715:736"
     ```
 
-    [`tread_profile()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L694-L708) joins two rounded shoulders to the crown, the slight bow across the tread. The middle arc passes through the measured radius at y = 0 mm.
+    [`tread_profile()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L698-L712) joins two rounded shoulders to the crown, the slight bow across the tread. The middle arc passes through the measured radius at y = 0 mm.
 
-    ```python title="swivel_caster_25mm.py" linenums="694"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:694:708"
+    ```python title="swivel_caster_25mm.py" linenums="698"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:698:712"
     ```
 
-    [`revolve_path()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L356-L366) closes the profile and revolves the section drawn in the `XY` plane around the wheel's y axis.
+    [`revolve_path()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L360-L370) closes the profile and revolves the section drawn in the `XY` plane around the wheel's y axis.
 
-    ```python title="swivel_caster_25mm.py" linenums="356"
-    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:356:366"
+    ```python title="swivel_caster_25mm.py" linenums="360"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:360:370"
     ```
 
 The [export loop]({{ component_models_src_url }}/generators/generation.py#L41-L51) receives the three meshes. Follow the file stem [`relative`]({{ component_models_src_url }}/generators/generation.py#L43) through the three writers and into [`file_facts()`]({{ component_models_src_url }}/generators/manifest.py#L105-L113), which reads the files back.
