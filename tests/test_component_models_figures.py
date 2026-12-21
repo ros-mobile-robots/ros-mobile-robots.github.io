@@ -24,6 +24,7 @@ OVERALL_HEIGHT_MM = 45
 POST_CENTRES_MM = [-12.75, 10.75]
 STANDOFF_TOP_MM = 15
 PLATE_TOP_MM = 5
+WIDEST_PX = 480
 THEME_SVG = '<style>.md-typeset svg{max-width:100%;height:auto}</style>'
 
 
@@ -112,7 +113,7 @@ class CasterFigureTest(unittest.TestCase):
         for dark in (False, True):
             style = figure_styles.winning_declarations(rules, figure_styles.key_of(svg), dark)
             self.assertEqual(style['max-width'].value, 'var(--caster-max)')
-        self.assertIn('--caster-max:480px', parsed_caster_figure().attrib['style'])
+        self.assertIn(f'--caster-max:{WIDEST_PX}px', parsed_caster_figure().attrib['style'])
 
     def test_script_writes_the_repository_include_with_an_ascii_locale(self) -> None:
         """Compare the complete output with the repository include."""

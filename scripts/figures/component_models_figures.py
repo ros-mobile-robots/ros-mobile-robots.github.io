@@ -40,6 +40,7 @@ PIXELS_PER_MM = 5
 SIDE_VIEW = View(right=Vector3(1, 0, 0), up=Vector3(0, 0, 1), scale=PIXELS_PER_MM, origin=BASE)
 WIDTH = 360
 HEIGHT = 286
+GUIDE_END_X = 350  # right end of both height guides and of their labels
 
 FG = 'var(--md-default-fg-color)'
 RULES = (
@@ -65,7 +66,7 @@ def dimension(value_mm: float) -> str:
 
 
 def draw_mount(drawing: Drawing, fork: Point) -> None:
-    """Draw the two visible standoffs, the plate and a schematic bearing."""
+    """Draw the visible standoffs with their label, the plate and a schematic bearing."""
     top = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
     plate_y = top.y + STANDOFF_LENGTH * PIXELS_PER_MM
     post_width = STANDOFF_ACROSS_FLATS * PIXELS_PER_MM
@@ -80,8 +81,9 @@ def draw_mount(drawing: Drawing, fork: Point) -> None:
     drawing.rect(top.x - plate_width / 2, plate_y, plate_width, bearing_y - plate_y, 'fixed')
     drawing.rect(fork.x - bearing_width / 2, bearing_y, bearing_width,
                  fork.y - bearing_y, 'fixed', 7)
-    drawing.line(f'M85 {top.y} H350', 'guide')
-    drawing.text(350, top.y - 9, f'Standoff ends   z = {dimension(STANDOFF_TOP_Z)}', anchor='end')
+    drawing.line(f'M85 {top.y} H{GUIDE_END_X}', 'guide')
+    drawing.text(GUIDE_END_X, top.y - 9, f'Standoff ends z = {dimension(STANDOFF_TOP_Z)}',
+                 anchor='end')
 
 
 def draw_wheel(drawing: Drawing, wheel: Point) -> None:
@@ -89,8 +91,9 @@ def draw_wheel(drawing: Drawing, wheel: Point) -> None:
     radius = WHEEL_RADIUS * PIXELS_PER_MM
     drawing.circle(wheel.x, wheel.y, radius, 'rim')
     bottom = wheel.y + radius
-    drawing.line(f'M{wheel.x} {bottom} H350', 'guide')
-    drawing.text(350, bottom + 19, f'Tread   z = {dimension(AXLE_Z - WHEEL_RADIUS)}', anchor='end')
+    drawing.line(f'M{wheel.x} {bottom} H{GUIDE_END_X}', 'guide')
+    drawing.text(GUIDE_END_X, bottom + 19, f'Tread z = {dimension(AXLE_Z - WHEEL_RADIUS)}',
+                 anchor='end')
 
 
 def draw_fork(drawing: Drawing, fork: Point, wheel: Point) -> None:
@@ -125,14 +128,19 @@ def draw_origins(drawing: Drawing, fork: Point, wheel: Point) -> None:
     drawing.elements.append('</g>')
 
 
+def draw_axes(drawing: Drawing) -> None:
+    """Draw the directions of the base frame's x and z axes."""
+    drawing.line('M26 23 V63 H68 M21 29 L26 23 L31 29 M62 58 L68 63 L62 68', 'leader')
+    drawing.text(26, 16, '+z', anchor='middle')
+    drawing.text(74, 67, '+x')
+
+
 def caster_figure() -> str:
     """Return the side view of the straight caster and its caption."""
     drawing = Drawing()
     fork = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, 0))
     wheel = SIDE_VIEW.project(Vector3(WHEEL_X, 0, AXLE_Z))
-    drawing.line('M26 23 V63 H68 M21 29 L26 23 L31 29 M62 58 L68 63 L62 68', 'leader')
-    drawing.text(26, 16, '+z', anchor='middle')
-    drawing.text(74, 67, '+x')
+    draw_axes(drawing)
     draw_mount(drawing, fork)
     draw_wheel(drawing, wheel)
     draw_fork(drawing, fork, wheel)

@@ -91,7 +91,7 @@ As the [package contribution guide]({{ component_models_src_url }}/CONTRIBUTING.
 
     Choose [COLLADA (`.dae`)]({{ component_models_src_url }}/README.md#choosing-the-file) for the part's own colours and leave out material overrides. Use STL (`.stl`) for a single colour. Binary glTF (`.glb`) is for web viewers. The package's [mesh files use metres]({{ component_models_src_url }}/README.md#units), so omit the scale.
 
-3. Give each mesh its own link. For the caster, fix the base to the chassis, let the fork swivel on the base and let the wheel turn on the fork. Compare the mesh and link frames to decide whether to set the [visual's `<origin>`](#from-dimensions-to-a-visual).
+3. Give each mesh its own link. [The caster as links and joints](#the-caster-as-links-and-joints) shows the URDF for its base, fork and wheel. Compare the mesh and link frames to decide whether to set the [visual's `<origin>`](#from-dimensions-to-a-visual).
 
 The [scanner example in the README]({{ component_models_src_url }}/README.md#L108-L114) uses the file from the first check. The link and mesh frames coincide, so the visual needs no offset. In `filename`, look for `package://`, the package name and the path from `meshes/` to the file.
 
@@ -107,7 +107,7 @@ In the [assembled picture]({{ component_models_src_url }}/docs/images/swivel_cas
 
 The [caliper span]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) from the plate's front long edge to the back of the tread was about 43 mm. The estimate assumes that the swivel axis lies midway between the plate's long edges and that the jaw touched the middle of the tread. Subtract half the plate width and the wheel radius to get 43 mm − 31.87 mm ÷ 2 − 25.5 mm ÷ 2 = 14.315 mm. The generator rounds the [estimated trail]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) to **14.3 mm**.
 
-Read the side view in the [base mesh's frame]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). Positive x points forward, z points up and the axle runs along y with the wheel straight back. Start at the base origin, move back 1 mm to the fork origin, then follow the arm down to the centre of the wheel.
+Read the side view in the [base mesh's frame]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). Positive x points forward, z points up and the axle runs along y with the wheel straight back. The standoffs, the plate and the bearing outline under the plate mark the base. The arm over the wheel marks the fork. Start at the base origin, move back 1 mm to the fork origin, then follow the arm down to the centre of the wheel.
 
 --8<-- "includes/component-models-caster.html"
 
@@ -139,6 +139,72 @@ The [mounting pattern]({{ component_models_src_url }}/generators/swivel_caster_2
 
 The [wheel radius]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) is 25.5 mm ÷ 2 = 12.75 mm. The tread ends at z = 15 mm − 45 mm = **−30 mm**. Adding the radius puts the axle at z = −30 mm + 12.75 mm = **−17.25 mm**.
 
+### The caster as links and joints
+
+The example below writes the [three rows of offsets](#the-25-mm-swivel-caster) as URDF. Put its elements inside your robot's `<robot>` element. In the first joint's `<parent>`, replace `caster_mount_link` with a link of your robot whose frame matches the mount frame in position and direction. If your robot has no such link, add an empty link with this name and attach it to the chassis with a fixed joint. Measure that joint's position and rotation on your chassis.
+
+For each mesh, find the link that shows it, then the joint that places the link. The `fixed` joint holds the base. The two `continuous` joints let the fork swivel about z and the wheel roll about y. Two attributes are named `xyz`:
+
+- **In `<origin>`:** the offset of the child link in the parent link's frame. Each one holds a row of the table in metres.
+- **In `<axis>`:** the direction that the joint turns about. `0 0 1` points along z and `0 1 0` along y.
+
+Both list their three values in the same order.
+
+| Position | Axis | Positive |
+|--:|:--|:--|
+| 1 | x | Forward |
+| 2 | y | Left |
+| 3 | z | Up |
+
+```xml
+<link name="caster_base_link">
+  <visual>
+    <geometry>
+      <mesh filename="package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_base.dae"/>
+    </geometry>
+  </visual>
+</link>
+<joint name="caster_base_joint" type="fixed">
+  <parent link="caster_mount_link"/>
+  <child link="caster_base_link"/>
+  <origin xyz="0.001 0 -0.015"/>
+</joint>
+
+<link name="caster_fork_link">
+  <visual>
+    <geometry>
+      <mesh filename="package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae"/>
+    </geometry>
+  </visual>
+</link>
+<joint name="caster_swivel_joint" type="continuous">
+  <parent link="caster_base_link"/>
+  <child link="caster_fork_link"/>
+  <origin xyz="-0.001 0 0"/>
+  <axis xyz="0 0 1"/>
+</joint>
+
+<link name="caster_wheel_link">
+  <visual>
+    <geometry>
+      <mesh filename="package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_wheel.dae"/>
+    </geometry>
+  </visual>
+</link>
+<joint name="caster_wheel_joint" type="continuous">
+  <parent link="caster_fork_link"/>
+  <child link="caster_wheel_link"/>
+  <origin xyz="-0.0143 0 -0.01725"/>
+  <axis xyz="0 1 0"/>
+</joint>
+```
+
+RViz draws each link where the transforms between the robot's frames put it. [`robot_state_publisher`](../../packages/imu/robot_localization.md#the-robots-frames) reads the robot's URDF and publishes these transforms. The base needs no further data because its joint is fixed. The fork needs the swivel angle, and the wheel also needs its own angle.
+
+If no other node publishes the two angles, run [`joint_state_publisher_gui`](https://github.com/ros/joint_state_publisher). Its sliders set the angles, and it publishes them on the topic `joint_states`, which `robot_state_publisher` reads. DiffBot's [`view_diffbot.launch`]({{ caster_diffbot_src_url }}/launch/view_diffbot.launch#L3-L13) starts both nodes and RViz on ROS 1.
+
+The links have only visuals. A physics simulation also needs mass and inertia for the moving parts and a collision shape where the wheel touches the ground. [Robot Model](../../robot-description.md#robot-model) explains these parts of a link.
+
 ## DiffBot's caster joints
 
 DiffBot uses a different arrangement. In [DiffBot's URDF]({{ caster_diffbot_src_url }}/urdf/diffbot.urdf.xacro#L36-L49), the base link and the rotation link carrying the fork are both children of [`chassis_link`]({{ caster_diffbot_src_url }}/urdf/include/common_macros.urdf.xacro#L202-L207). Their visuals sit below the link origins. Trace both branches from the chassis. Only the wheel joint moves with the fork.
@@ -168,13 +234,7 @@ The macro sets [`locationright`]({{ caster_diffbot_src_url }}/urdf/include/diffb
 
 In [`caster_wheel.yaml`]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L32), the `hub` group describes the rotation link carrying the fork. The wheel's projecting hub belongs to the wheel mesh. Each joint multiplies the negative of its `dy` by `locationright`. The default cancels even the wheel's `dy: -1`.
 
-Read each origin's [`xyz`]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L166) in the order below. The directions assume the fork points straight back. Joint translations use the parent link's axes. Visual and collision translations use the link that contains the shape.
-
-| Position | Axis | Positive | Unit |
-|--:|:--|:--|:--|
-| 1 | x | Forward | m |
-| 2 | y | Left | m |
-| 3 | z | Up | m |
+Read each origin's [`xyz`]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L166) in metres, in [the order x, y, z](#the-caster-as-links-and-joints). The directions assume the fork points straight back. Joint translations use the parent link's axes. Visual and collision translations use the link that contains the shape.
 
 The table uses **Fork** for the rotation link. Each row locates the child link's origin in its parent link's frame.
 
@@ -210,10 +270,10 @@ The macro builds all three file paths under [`package://diffbot_description/mesh
 
 ??? example "The base and fork visuals and their joints"
 
-    The [base visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L30-L43) subtracts half the base height and assigns silver to the mesh.
+    The [base visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L30-L44) subtracts half the base height and assigns silver to the mesh.
 
     ```xml title="diffbot_caster_macro.urdf.xacro" linenums="30"
-    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:30:43"
+    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:30:44"
     ```
 
     The [`rear_caster_base_joint` definition]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L61-L68) fixes the base to the chassis.
@@ -222,10 +282,10 @@ The macro builds all three file paths under [`package://diffbot_description/mesh
     --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:61:68"
     ```
 
-    The [fork visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L82-L95) uses the hub height to place the support mesh.
+    The [fork visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L82-L96) uses the hub height to place the support mesh.
 
     ```xml title="diffbot_caster_macro.urdf.xacro" linenums="82"
-    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:82:95"
+    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:82:96"
     ```
 
     The [`rear_caster_rotation_joint` definition]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L113-L120) also starts at the chassis and turns about z.
@@ -236,10 +296,10 @@ The macro builds all three file paths under [`package://diffbot_description/mesh
 
 ??? example "The wheel visual, collision cylinder and joint"
 
-    The [wheel visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L134-L147) applies no translation and assigns black to the mesh.
+    The [wheel visual]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L134-L148) applies no translation and assigns black to the mesh.
 
     ```xml title="diffbot_caster_macro.urdf.xacro" linenums="134"
-    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:134:147"
+    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/diffbot_caster_macro.urdf.xacro:134:148"
     ```
 
     The [collision and `rear_caster_wheel_joint` definitions]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro#L158-L171) place the cylinder at the wheel link origin and the wheel link relative to the rotation link.
@@ -339,10 +399,10 @@ The chassis visual places [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/di
     --8<-- "{{ caster_diffbot_src_raw }}/urdf/diffbot.urdf.xacro:42:44"
     ```
 
-    The [visual block]({{ caster_diffbot_src_url }}/urdf/include/common_macros.urdf.xacro#L213-L225) inserts that origin and uses the mesh without a scale when the scale argument is empty.
+    The [visual block]({{ caster_diffbot_src_url }}/urdf/include/common_macros.urdf.xacro#L213-L227) inserts that origin and uses the mesh without a scale when the scale argument is empty.
 
     ```xml title="common_macros.urdf.xacro" linenums="213"
-    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/common_macros.urdf.xacro:213:225"
+    --8<-- "{{ caster_diffbot_src_raw }}/urdf/include/common_macros.urdf.xacro:213:227"
     ```
 
     The [collision block]({{ caster_diffbot_src_url }}/urdf/include/common_macros.urdf.xacro#L237-L242) uses the configured thickness for the box.
@@ -397,7 +457,7 @@ In the [axle calculation]({{ component_models_src_url }}/generators/swivel_caste
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
 ```
 
-In [`build()` and `caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773), follow the calls from left to right. Each constructor checks its parameters before assembly. Each call to `caster_model()` converts the solid faces to triangles before the next constructor runs.
+In [`build()` and `caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773), follow the three list entries of `build()` from top to bottom. In each entry the inner call runs first. For example, [`make_base()`](#base-and-rounded-corners) checks its parameters and assembles the solids of the base. Then `caster_model()` converts the faces of these solids to triangles, before the next entry starts.
 
 ```python title="swivel_caster_25mm.py" linenums="761"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"

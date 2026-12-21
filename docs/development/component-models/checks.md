@@ -329,10 +329,10 @@ The [workflow]({{ component_models_src_url }}/.github/workflows/ci.yml#L69-L76) 
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:69:76"
 ```
 
-[`validate.js`]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L11-L26) passes each file's bytes to the validator. Follow the error and warning counts from the report to the failure count. Each affected file adds one, however many issues the file has.
+[`validate.js`]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L11-L27) passes each file's bytes to the validator. Follow the error and warning counts from the report to the failure count. Each affected file adds one, however many issues the file has.
 
 ```javascript title="validate.js" linenums="11"
---8<-- "{{ component_models_src_raw }}/scripts/gltf-validator/validate.js:11:26"
+--8<-- "{{ component_models_src_raw }}/scripts/gltf-validator/validate.js:11:27"
 ```
 
 ## ROS builds
