@@ -10,71 +10,98 @@ import json
 from pathlib import Path
 import struct
 import sys
-from typing import Dict
 from typing import List
-from typing import Set
-from typing import Tuple
+from typing import NamedTuple
+from xml.etree import ElementTree
 
-Corner = Tuple[float, ...]  # x, y and z in millimetres
-Face = Tuple[Corner, ...]
+
+class Corner(NamedTuple):
+    """A corner of a triangle, in millimetres."""
+
+    x: float
+    y: float
+    z: float
+
+
+class Face(NamedTuple):
+    """A triangle with its corners in the order of the file."""
+
+    first: Corner
+    second: Corner
+    third: Corner
+
 
 STL_FILE = 'meshes/swivel_caster_25mm/swivel_caster_25mm_base.stl'
 DATA_FILE = Path('scripts/figures/data/caster-standoff-mesh.json')
-STL_HEADER_BYTES = 84
+STL_COUNT_OFFSET = 80
 STL_FACE = struct.Struct('<12fH')
-MIDDLE = (10.75, -14.75)  # of the standoff at the front right of the caster, x and y
-PLATE_TOP = 4.999  # just below the plate's upper face at z = 5 mm
-REACH = 3.0  # farther than the standoff's corners, nearer than its neighbours
+STANDOFF = Corner(10.75, -14.75, 5.0)  # the middle of its lower end, at the caster's front right
+REACH = 3.0  # farther than the standoff's edges, nearer than its neighbours
+ROUNDING = 0.001
 
 
 def read_stl(path: Path) -> List[Face]:
-    """Return the faces of a binary STL file in metres, with corners in millimetres."""
-    faces = []
-    for values in STL_FACE.iter_unpack(path.read_bytes()[STL_HEADER_BYTES:]):
-        corners = [values[start:start + 3] for start in (3, 6, 9)]
-        faces.append(tuple(tuple(round(1000 * value, 4) for value in corner)
-                           for corner in corners))
-    return faces
+    """Return the triangles of a binary STL file in metres, with corners in millimetres."""
+    data = path.read_bytes()
+    records = data[STL_COUNT_OFFSET + 4:]
+    count = int.from_bytes(data[STL_COUNT_OFFSET:STL_COUNT_OFFSET + 4], 'little')
+    if not records or len(records) != count * STL_FACE.size:
+        raise ValueError(f'{path} is no binary STL file with {count} triangles')
+    return [Face(*(Corner(*(round(1000 * value, 4) for value in values[start:start + 3]))
+                   for start in (3, 6, 9)))
+            for values in STL_FACE.iter_unpack(records)]
+
+
+def is_near_standoff(corner: Corner) -> bool:
+    """Return whether a corner lies around the standoff and not below its lower end."""
+    return (abs(corner.x - STANDOFF.x) < REACH and abs(corner.y - STANDOFF.y) < REACH
+            and corner.z > STANDOFF.z - ROUNDING)
 
 
 def standoff_faces(faces: List[Face]) -> List[Face]:
-    """Return the faces of the standoff around MIDDLE that lie above the plate."""
-    def belongs(corner: Corner) -> bool:
-        return (abs(corner[0] - MIDDLE[0]) < REACH
-                and abs(corner[1] - MIDDLE[1]) < REACH and corner[2] > PLATE_TOP)
-    near = [face for face in faces if all(belongs(corner) for corner in face)]
-    shell = upper_shell(near)
-    return [face for face in near if shell & set(face)]
+    """Return the standoff's triangles, all of whose corners lie around it."""
+    found = [face for face in faces if all(map(is_near_standoff, face))]
+    if not found:
+        raise ValueError(f'no triangle lies around the standoff at {STANDOFF}')
+    return found
 
 
-def upper_shell(faces: List[Face]) -> Set[Corner]:
-    """Return the corners that connect to the highest corner through shared corners."""
-    reached = {max((corner for face in faces for corner in face), key=lambda corner: corner[2])}
-    grown = True
-    while grown:
-        found = {corner for face in faces if reached & set(face) for corner in face}
-        grown = not found <= reached
-        reached |= found
-    return reached
+class IndexedMesh(NamedTuple):
+    """The corners once, and each triangle as three positions in their list."""
+
+    corners: List[Corner]
+    faces: List[List[int]]
 
 
-def indexed(faces: List[Face]) -> Dict[str, List]:
-    """Return the corners once and each face as three positions in the list of corners."""
+def indexed(faces: List[Face]) -> IndexedMesh:
+    """Return triangles as a list of corners and positions in it."""
     corners = sorted({corner for face in faces for corner in face})
     position = {corner: index for index, corner in enumerate(corners)}
-    return {'corners_mm': [list(corner) for corner in corners],
-            'faces': [[position[corner] for corner in face] for face in faces]}
+    return IndexedMesh(corners, [[position[corner] for corner in face] for face in faces])
+
+
+def package_version(checkout: Path) -> str:
+    """Return the version in the checkout's package.xml."""
+    version = ElementTree.parse(checkout / 'package.xml').getroot().findtext('version')
+    if not version:
+        raise ValueError(f'{checkout}/package.xml has no version')
+    return version
+
+
+def write_standoff(checkout: Path, target: Path) -> int:
+    """Write the standoff of a checkout's STL file, and return its number of triangles."""
+    mesh = indexed(standoff_faces(read_stl(checkout / STL_FILE)))
+    data = {'source': f'robot_component_models {package_version(checkout)}, {STL_FILE}, the '
+                      f'standoff at x = {STANDOFF.x} mm, y = {STANDOFF.y} mm',
+            'license': 'BSD-3-Clause, SPDX-FileCopyrightText: 2026 ROS Mobile Robots',
+            'corners_mm': mesh.corners, 'faces': mesh.faces}
+    target.write_text(json.dumps(data, separators=(',', ':')) + '\n', encoding='utf-8')
+    return len(mesh.faces)
 
 
 def main() -> None:
-    """Read the checkout's STL file and write the standoff."""
-    faces = standoff_faces(read_stl(Path(sys.argv[1]) / STL_FILE))
-    data = {'source': f'robot_component_models 1.1.0, {STL_FILE}, the standoff at '
-                      f'x = {MIDDLE[0]} mm, y = {MIDDLE[1]} mm',
-            'license': 'BSD-3-Clause, SPDX-FileCopyrightText: 2026 ROS Mobile Robots',
-            **indexed(faces)}
-    DATA_FILE.write_text(json.dumps(data, separators=(',', ':')) + '\n', encoding='utf-8')
-    print(len(faces), 'faces')
+    """Write the data file from the checkout named on the command line."""
+    print(write_standoff(Path(sys.argv[1]), DATA_FILE), 'faces')
 
 
 if __name__ == '__main__':

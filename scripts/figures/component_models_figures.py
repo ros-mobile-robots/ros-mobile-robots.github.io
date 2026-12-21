@@ -7,24 +7,24 @@ The DiffBot offsets come from diffbot_description at caster_diffbot_src_url.
 """
 
 import math
-from pathlib import Path
 from typing import List
 from typing import NamedTuple
 from typing import Sequence
-from typing import Tuple
 
 from board_drawings import arrowhead_marker
+from board_drawings import closed_path
 from board_drawings import convex_hull
 from board_drawings import Drawing
 from board_drawings import figure_element
 from board_drawings import PanelWidths
 from board_drawings import Point
-from board_drawings import style_element
 from board_drawings import svg_element
 from board_drawings import Vector3
 from board_drawings import View
+from board_drawings import view_from_behind
+from board_drawings import write_include
 
-# Millimetres, from the generator's parameter block, lines 131–153 and 187–237.
+# Millimetres, from the generator's parameter block, lines 131–237.
 SWIVEL_AXIS_X = -1.0
 STANDOFF_TOP_Z = 15.0
 STANDOFF_LENGTH = 10.0
@@ -62,9 +62,10 @@ class Ring(NamedTuple):
 
 
 # Half of the wheel's outline from the hole to the middle of the tread, without its small rounds.
-HALF_OUTLINE = (Ring(-HUB_HALF_WIDTH, BORE_RADIUS), Ring(-HUB_HALF_WIDTH, 4.5), Ring(-2.8, 4.5),
-                Ring(-2.8, 9.0), Ring(-6.355, 9.6), Ring(-6.355, 10.6), Ring(-4.6, 12.4),
-                Ring(0.0, WHEEL_RADIUS))
+BORE_EDGE, HUB_EDGE = Ring(-HUB_HALF_WIDTH, BORE_RADIUS), Ring(-HUB_HALF_WIDTH, 4.5)
+LIP_EDGE, SHOULDER = Ring(-6.355, 9.6), Ring(-6.355, 10.6)
+HALF_OUTLINE = (BORE_EDGE, HUB_EDGE, Ring(-2.8, 4.5), Ring(-2.8, 9.0), LIP_EDGE, SHOULDER,
+                Ring(-4.6, 12.4), Ring(0.0, WHEEL_RADIUS))
 OUTLINE = HALF_OUTLINE + tuple(Ring(-ring.y, ring.radius) for ring in reversed(HALF_OUTLINE[:-1]))
 
 # The side view looks along +y. SVG coordinates increase downwards.
@@ -75,7 +76,10 @@ WIDTH = 360
 HEIGHT = 286
 HEIGHT_READING_X = 344
 DIAMETER_READING_X = 14
+SMALLEST_DRAWN_AREA = 0.5  # twice a triangle's area, in square SVG units
 PULLED_APART_BY = 44  # SVG units between the pieces of the exploded view
+ARROW_STOPS_BEFORE = 9  # SVG units between an arrow's tip and the middle of a dot
+WHEEL_VIEW = view_from_behind(7.6, Point(114, 108), azimuth=55, elevation=18)
 
 FG = 'var(--md-default-fg-color)'
 RULES = (
@@ -230,18 +234,21 @@ JOINTS = (
 def draw_joint_labels(drawing: Drawing, x: float) -> None:
     """Write each joint's number, name, offset and motion."""
     for number, joint in enumerate(JOINTS, start=1):
+        drawing.elements.append('<g class="caster-joint">')
         drawing.number_disc(x, joint.y - 5, number, 'disc', 'disc-number')
         drawing.text(x + 17, joint.y, joint.name, 'code')
         drawing.text(x + 17, joint.y + 19, offset_text(joint.offset))
         drawing.text(x + 17, joint.y + 38, joint.motion)
+        drawing.elements.append('</g>')
 
 
 def draw_offset_arrow(drawing: Drawing, start: Point, end: Point, number: int) -> None:
     """Draw a numbered arrow that stops just before the dot at its end."""
     length = math.dist(start, end)
-    stop = Point(*(e - (e - s) * 9 / length for s, e in zip(start, end)))
-    drawing.line(f'M{start.x:g} {start.y:g} L{stop.x:.1f} {stop.y:.1f}',
-                 'arrow" marker-end="url(#caster-joints-head)')
+    reach = 1 - ARROW_STOPS_BEFORE / length
+    stop = Point(start.x + reach * (end.x - start.x), start.y + reach * (end.y - start.y))
+    drawing.pointer(f'M{start.x:g} {start.y:g} L{stop.x:.1f} {stop.y:.1f}', 'arrow',
+                    'caster-joints-head')
     drawing.number_disc((start.x + end.x) / 2 + 15, (start.y + end.y) / 2, number, 'disc',
                         'disc-number')
 
@@ -270,7 +277,8 @@ def joints_figure() -> str:
                         'The caster pulled apart, with a numbered arrow for each joint',
                         drawing.elements, markers=(arrowhead_marker('caster-joints-head'),))
     caption = ('The caster from the side, pulled apart. The square is the point where it meets '
-               'the robot. Each dot is the origin of a mesh.')
+               'the robot. Each dot is the origin of a mesh. The numbers hold for the caster put '
+               f'together, so arrow 2 goes {-SWIVEL_AXIS_X:g} mm back and not down.')
     return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=500))
 
 
@@ -323,14 +331,6 @@ def outline_panel() -> str:
                        "Half of the wheel's outline above the axle", drawing.elements, markers=())
 
 
-def wheel_view(scale: float) -> View:
-    """Return a view of the wheel from its side, a little from behind and above."""
-    turn, lift = math.radians(-125), math.radians(18)
-    return View(Vector3(-math.sin(turn), math.cos(turn), 0.0),
-                Vector3(-math.sin(lift) * math.cos(turn), -math.sin(lift) * math.sin(turn),
-                        math.cos(lift)), scale, Point(114, 108))
-
-
 def ring_point(view: View, ring: Ring, sector: int, sectors: int) -> Point:
     """Return a point on a ring as drawn."""
     angle = 2 * math.pi * sector / sectors
@@ -338,53 +338,65 @@ def ring_point(view: View, ring: Ring, sector: int, sectors: int) -> Point:
                                 ring.radius * math.sin(angle)))
 
 
-def polygon(points: Sequence[Point]) -> str:
-    """Return a closed path through points."""
-    return 'M' + ' L'.join(f'{point.x:.1f} {point.y:.1f}' for point in points) + ' Z'
-
-
 def solid_panel() -> str:
     """Return the turned wheel: its silhouette and the edges on the side facing the viewer."""
-    drawing, view, sectors = Drawing(), wheel_view(7.6), 72
+    drawing, view, sectors = Drawing(), WHEEL_VIEW, 72
     silhouette = convex_hull([ring_point(view, ring, sector, sectors)
                               for ring in OUTLINE for sector in range(sectors)])
-    drawing.line(polygon(silhouette), 'wheel')
-    for ring in (HALF_OUTLINE[5], HALF_OUTLINE[4], HALF_OUTLINE[1], HALF_OUTLINE[0]):
-        drawing.line(polygon([ring_point(view, ring, sector, sectors)
-                              for sector in range(sectors)]), 'leader')
+    drawing.line(closed_path(silhouette), 'wheel')
+    for ring in (SHOULDER, LIP_EDGE, HUB_EDGE, BORE_EDGE):
+        drawing.line(closed_path([ring_point(view, ring, sector, sectors)
+                                  for sector in range(sectors)]), 'leader')
     drawing.text(114, 232, '2. Turned around the axle', 'name', 'middle')
     return svg_element('wheel-solid', 'caster-view', (228, 244),
                        'The outline turned around the axle', drawing.elements, markers=())
 
 
-def surface_triangles(view: View, sectors: int) -> List[Tuple[float, str]]:
-    """Return the triangles that face the viewer, each with its depth and its path."""
+class DrawnTriangle(NamedTuple):
+    """A triangle of the wheel as drawn, and how far it lies toward the viewer."""
+
+    depth: float
+    corners: List[Point]
+
+
+def faces_viewer(corners: Sequence[Point]) -> bool:
+    """Return whether a drawn triangle shows its outside and is large enough to see."""
+    first, second, third = corners
+    twice_the_area = ((second.x - first.x) * (third.y - first.y)
+                      - (second.y - first.y) * (third.x - first.x))
+    return twice_the_area > SMALLEST_DRAWN_AREA
+
+
+def strip_triangles(view: View, near: Ring, far: Ring, sectors: int) -> List[DrawnTriangle]:
+    """Return the triangles between two neighbouring rings, two for each sector."""
     triangles = []
-    towards_viewer = OUTLINE[:len(HALF_OUTLINE) + 2]  # as far as the shoulder on the far side
-    for near, far in zip(towards_viewer, towards_viewer[1:]):
-        for sector in range(sectors):
-            corners = [ring_point(view, near, sector, sectors),
-                       ring_point(view, near, sector + 1, sectors),
-                       ring_point(view, far, sector + 1, sectors),
-                       ring_point(view, far, sector, sectors)]
-            angle = 2 * math.pi * (sector + 0.5) / sectors
-            radius = (near.radius + far.radius) / 2
-            depth = view.toward_viewer(Vector3(radius * math.cos(angle), (near.y + far.y) / 2,
-                                               radius * math.sin(angle)))
-            for second, third in ((corners[1], corners[2]), (corners[2], corners[3])):
-                face = (corners[0], second, third)
-                area = ((face[1].x - face[0].x) * (face[2].y - face[0].y)
-                        - (face[1].y - face[0].y) * (face[2].x - face[0].x))
-                if area > 0.5:
-                    triangles.append((depth, polygon(face)))
-    return sorted(triangles)
+    middle_y, radius = (near.y + far.y) / 2, (near.radius + far.radius) / 2
+    for sector in range(sectors):
+        angle = 2 * math.pi * (sector + 0.5) / sectors
+        depth = view.toward_viewer(Vector3(radius * math.cos(angle), middle_y,
+                                           radius * math.sin(angle)))
+        start, end = ring_point(view, near, sector, sectors), ring_point(view, far, sector + 1,
+                                                                         sectors)
+        triangles += [
+            DrawnTriangle(depth, [start, ring_point(view, near, sector + 1, sectors), end]),
+            DrawnTriangle(depth, [start, end, ring_point(view, far, sector, sectors)])]
+    return triangles
+
+
+def surface_triangles(view: View, sectors: int) -> List[DrawnTriangle]:
+    """Return the wheel's visible triangles, the farthest first."""
+    rings = OUTLINE[:len(HALF_OUTLINE) + 2]  # as far as the shoulder on the far side
+    triangles = [triangle for near, far in zip(rings, rings[1:])
+                 for triangle in strip_triangles(view, near, far, sectors)]
+    return sorted((triangle for triangle in triangles if faces_viewer(triangle.corners)),
+                  key=lambda triangle: triangle.depth)
 
 
 def triangles_panel() -> str:
     """Return the wheel cut into a few large triangles."""
     drawing = Drawing()
-    for _, path in surface_triangles(wheel_view(7.6), 24):
-        drawing.line(path, 'face')
+    for triangle in surface_triangles(WHEEL_VIEW, 24):
+        drawing.line(closed_path(triangle.corners), 'face')
     drawing.text(114, 232, '3. Cut into triangles', 'name', 'middle')
     return svg_element('wheel-triangles', 'caster-view', (228, 244),
                        'The wheel as a surface of triangles', drawing.elements, markers=())
@@ -398,29 +410,41 @@ def wheel_figure() -> str:
     return figure_element('wheel', panels, caption, PanelWidths(basis=200, widest=228))
 
 
+def draw_cut_fork(drawing: Drawing, axle: Point, scale: float) -> None:
+    """Draw the cut through the bridge and both arms, with the holes for the axle."""
+    inner, outer = (FORK_OUTER_WIDTH / 2 - FORK_THICKNESS) * scale, FORK_OUTER_WIDTH / 2 * scale
+    bridge_y = axle.y - (BRIDGE_BOTTOM_Z - AXLE_Z) * scale
+    hole, tip = BORE_RADIUS * scale, FORK_TIP_RADIUS * scale
+    drawing.line(closed_path([
+        Point(axle.x - outer, axle.y - hole),
+        Point(axle.x - outer, bridge_y - FORK_THICKNESS * scale),
+        Point(axle.x + outer, bridge_y - FORK_THICKNESS * scale),
+        Point(axle.x + outer, axle.y - hole), Point(axle.x + inner, axle.y - hole),
+        Point(axle.x + inner, bridge_y), Point(axle.x - inner, bridge_y),
+        Point(axle.x - inner, axle.y - hole)]), 'moving')
+    for left in (axle.x - outer, axle.x + inner):
+        drawing.rect(left, axle.y + hole, FORK_THICKNESS * scale, tip - hole, 'moving')
+
+
 def section_panel() -> str:
-    """Return a section through the axle, with the gap between the tread and the bridge."""
-    drawing, scale = Drawing(), 8.6
-    centre = Point(116, 158)
-    inner, outer = FORK_OUTER_WIDTH / 2 - FORK_THICKNESS, FORK_OUTER_WIDTH / 2
-    bridge_y = centre.y - (BRIDGE_BOTTOM_Z - AXLE_Z) * scale
-    tip_y = centre.y + FORK_TIP_RADIUS * scale
+    """Return a cut through the axle, with the gap between the tread and the bridge."""
+    drawing, scale, axle = Drawing(), 8.6, Point(116, 158)
+    half_length = (FORK_OUTER_WIDTH / 2 + 1.2) * scale
     for side in (1, -1):
-        drawing.line(outline_path(OUTLINE, centre, scale, side), 'wheel')
-    drawing.rect(centre.x - (outer + 1.2) * scale, centre.y - AXLE_RADIUS * scale,
-                 2 * (outer + 1.2) * scale, 2 * AXLE_RADIUS * scale, 'fixed solid', 3)
-    drawing.line(f'M{centre.x - outer * scale:.1f} {tip_y:.1f} '
-                 f'V{bridge_y - FORK_THICKNESS * scale:.1f} '
-                 f'h{2 * outer * scale:.1f} V{tip_y:.1f} h{-FORK_THICKNESS * scale:.1f} '
-                 f'V{bridge_y:.1f} h{-2 * inner * scale:.1f} V{tip_y:.1f} Z', 'moving')
-    drawing.line(f'M{centre.x} {bridge_y + 3} L222 {bridge_y + 3}', 'leader')
-    drawing.text(226, bridge_y + 8, gap_text(BRIDGE_BOTTOM_Z - AXLE_Z - WHEEL_RADIUS), 'name')
-    corner = Point(centre.x + inner * scale, centre.y - BORE_RADIUS * scale)
+        drawing.line(outline_path(OUTLINE, axle, scale, side), 'wheel')
+    drawing.rect(axle.x - half_length, axle.y - AXLE_RADIUS * scale, 2 * half_length,
+                 2 * AXLE_RADIUS * scale, 'fixed solid', 3)
+    draw_cut_fork(drawing, axle, scale)
+    above_tread = BRIDGE_BOTTOM_Z - AXLE_Z - WHEEL_RADIUS
+    gap_y = axle.y - (WHEEL_RADIUS + above_tread / 2) * scale
+    drawing.line(f'M{axle.x} {gap_y:.1f} H222', 'leader')
+    drawing.text(226, gap_y + 5, gap_text(above_tread), 'name')
+    corner = Point(axle.x + HUB_HALF_WIDTH * scale, axle.y - BORE_RADIUS * scale)
     drawing.circle(corner.x, corner.y, 13, 'rim')
     drawing.line(f'M{corner.x + 13} {corner.y} H222', 'leader')
     drawing.text(226, corner.y + 5, 'enlarged')
     return svg_element('gaps-section', 'caster-view', (300, 286),
-                       'Section through the axle, with the wheel between the arms of the fork',
+                       'Cut through the axle, with the wheel between the arms of the fork',
                        drawing.elements, markers=())
 
 
@@ -454,20 +478,13 @@ def gaps_figure() -> str:
                           PanelWidths(basis=244, widest=330))
 
 
-def write_include(name: str, figure: str) -> None:
-    """Write a figure with its styles to an include."""
-    comment = '<!-- Generated by scripts/figures/component_models_figures.py. -->'
-    Path(f'includes/component-models-{name}.html').write_text(
-        f'{comment}\n{style_element(RULES)}\n{figure}\n', encoding='utf-8')
-
-
 def main() -> None:
     """Write the caster's includes for the Component Models pages."""
-    write_include('joints', joints_figure())
-    write_include('diffbot', diffbot_figure())
-    write_include('readings', readings_figure())
-    write_include('wheel', wheel_figure())
-    write_include('gaps', gaps_figure())
+    for name, figure in (('joints', joints_figure()), ('diffbot', diffbot_figure()),
+                         ('readings', readings_figure()), ('wheel', wheel_figure()),
+                         ('gaps', gaps_figure())):
+        write_include(f'component-models-{name}.html', 'component_models_figures.py', RULES,
+                      figure)
 
 
 if __name__ == '__main__':

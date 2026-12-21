@@ -43,13 +43,13 @@
 <circle class="moving" cx="60.33" cy="199.775" r="10.14"/>
 <circle class="wheel" cx="60.33" cy="274.575" r="49.725"/>
 <path class="guide" d="M60.32999999999999 199.77499999999998 V274.575"/>
-<path class="arrow" marker-end="url(#caster-joints-head)" d="M116.1 30 L119.4 79.5"/>
+<path class="arrow" d="M116.1 30 L119.4 79.5" marker-end="url(#caster-joints-head)"/>
 <circle class="disc" cx="133.05" cy="59.25" r="8"/>
 <text class="disc-number" x="133.05" y="63.05" text-anchor="middle">1</text>
-<path class="arrow" marker-end="url(#caster-joints-head)" d="M120 88.5 L116.9 123.5"/>
+<path class="arrow" d="M120 88.5 L116.9 123.5" marker-end="url(#caster-joints-head)"/>
 <circle class="disc" cx="133.05" cy="110.5" r="8"/>
 <text class="disc-number" x="133.05" y="114.3" text-anchor="middle">2</text>
-<path class="arrow" marker-end="url(#caster-joints-head)" d="M116.1 132.5 L66.1 192.8"/>
+<path class="arrow" d="M116.1 132.5 L66.1 192.8" marker-end="url(#caster-joints-head)"/>
 <circle class="disc" cx="103.215" cy="166.137" r="8"/>
 <text class="disc-number" x="103.215" y="169.938" text-anchor="middle">3</text>
 <rect class="mount" x="111.1" y="25" width="10" height="10" rx="0"/>
@@ -57,22 +57,28 @@
 <circle class="origin" cx="116.1" cy="132.5" r="4"/>
 <circle class="origin" cx="60.33" cy="274.575" r="4"/>
 <text class="code" x="116.1" y="18" text-anchor="middle">caster_mount_link</text>
+<g class="caster-joint">
 <circle class="disc" cx="212" cy="57" r="8"/>
 <text class="disc-number" x="212" y="60.8" text-anchor="middle">1</text>
 <text class="code" x="229" y="62" text-anchor="start">caster_base_joint</text>
 <text x="229" y="81" text-anchor="start">1, 0, −15 mm</text>
 <text x="229" y="100" text-anchor="start">fixed</text>
+</g>
+<g class="caster-joint">
 <circle class="disc" cx="212" cy="135" r="8"/>
 <text class="disc-number" x="212" y="138.8" text-anchor="middle">2</text>
 <text class="code" x="229" y="140" text-anchor="start">caster_swivel_joint</text>
 <text x="229" y="159" text-anchor="start">−1, 0, 0 mm</text>
 <text x="229" y="178" text-anchor="start">fork turns about z</text>
+</g>
+<g class="caster-joint">
 <circle class="disc" cx="212" cy="213" r="8"/>
 <text class="disc-number" x="212" y="216.8" text-anchor="middle">3</text>
 <text class="code" x="229" y="218" text-anchor="start">caster_wheel_joint</text>
 <text x="229" y="237" text-anchor="start">−14.3, 0, −17.25 mm</text>
 <text x="229" y="256" text-anchor="start">wheel rolls about y</text>
+</g>
 </svg>
 </div>
-<figcaption markdown="span">The caster from the side, pulled apart. The square is the point where it meets the robot. Each dot is the origin of a mesh.</figcaption>
+<figcaption markdown="span">The caster from the side, pulled apart. The square is the point where it meets the robot. Each dot is the origin of a mesh. The numbers hold for the caster put together, so arrow 2 goes 1 mm back and not down.</figcaption>
 </figure>

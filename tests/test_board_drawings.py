@@ -351,6 +351,19 @@ class TestNormalValues(unittest.TestCase):
 class TestConvexHull(unittest.TestCase):
     """convex_hull() gives the corners of the outline around points, without the inner ones."""
 
+    def test_closed_path_goes_through_the_corners_and_back(self) -> None:
+        """Check the path of a triangle."""
+        corners = [board_drawings.Point(0, 0), board_drawings.Point(4, 0),
+                   board_drawings.Point(4, 3.25)]
+        self.assertEqual(board_drawings.closed_path(corners), 'M0.0 0.0 L4.0 0.0 L4.0 3.2 Z')
+
+    def test_pointer_ends_in_the_arrowhead_of_its_name(self) -> None:
+        """Read the line's three attributes."""
+        drawing = board_drawings.Drawing()
+        drawing.pointer('M0 0 H9', 'arrow', 'my-head')
+        self.assertEqual(drawing.elements,
+                         ['<path class="arrow" d="M0 0 H9" marker-end="url(#my-head)"/>'])
+
     def test_convex_hull_leaves_out_the_points_inside_and_on_an_edge(self) -> None:
         """Compare the hull of a rectangle's corners and of points inside it with the corners."""
         point = board_drawings.Point

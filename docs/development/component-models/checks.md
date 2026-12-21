@@ -2,27 +2,27 @@
 
 A wrong model can look right. The wheel sits a few millimetres too low. A triangle is missing on the far side. A file is in the repository but not in the installed package. On every pull request, the checks of [`robot_component_models`]({{ component_models_src_url }}/README.md) look for such mistakes.
 
-This page says what each check catches, how it works and what to do when it fails. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
+This page says what each check catches, how it works and what to do when it fails. [Component Models](index.md) shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
 
 ## Which check failed?
 
-The names in the first column are the ones on your pull request.
+The names in the first column are the ones on your pull request. Open the failed check there and look for the step that failed. Its message usually names the file or the test.
 
 | Check | The mistake it catches | What to do first |
 |:--|:--|:--|
-| [Regenerate meshes](#regenerate-meshes-do-the-files-come-from-the-generator) | The files in `meshes/` aren't the ones that the generators write. | Write all files again [in the container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container) and commit them with the manifest. |
-| [Mesh checks](#mesh-checks-is-every-file-a-sound-mesh) | A mesh is damaged, or a part has [the wrong size](#unit-tests-does-the-caster-have-the-right-size). | Read the file or the test that the log names, then correct the generator. |
-| [glTF validator](#gltf-validator) | A `.glb` file breaks the rules of its format. | Read the validator's message in the log. |
-| [ROS noetic, catkin](#ros-builds-is-everything-installed)<br>ROS noetic, colcon<br>ROS humble, colcon | A file is missing from the installed package, or one is there that shouldn't be. | Compare the names in the log with the install rules in [`CMakeLists.txt`]({{ component_models_src_url }}/CMakeLists.txt). |
-| [Code style](#code-style) | A line is too long, or a function has no types. | Run flake8 and mypy on your PC. |
+| [Regenerate meshes](#regenerate-meshes-do-the-files-come-from-the-generator) | The files in `meshes/` aren't the ones that the generators write. | Look which files differ. If you expected the change, write all files again [in the container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container) and commit them with the [manifest]({{ component_models_src_url }}/meshes/manifest.yaml). If not, find the cause in the generator first. |
+| [Mesh checks](#mesh-checks-is-every-file-a-sound-mesh) | A mesh is damaged, or a part has [the wrong size](#unit-tests-does-the-caster-have-the-right-size). | Run the failed script or test on your PC and follow the file or the comparison that it names. Change a reading in a test only if its source says so. |
+| [glTF validator](#gltf-validator) | A `.glb` file breaks the rules of its format. | Write the named file again. If the validator reports the same error or warning for the new file, look at the code that writes it. |
+| [ROS noetic, catkin](#ros-builds-is-everything-installed)<br>ROS noetic, colcon<br>ROS humble, colcon | The package doesn't build, or a file is missing from the installed package. | If the build failed, read its message. Otherwise compare the names in the log with the install rules in [`CMakeLists.txt`]({{ component_models_src_url }}/CMakeLists.txt). |
+| [Code style](#code-style) | The Python code breaks a style rule, or a function has no types. | Run [flake8 and mypy]({{ component_models_src_url }}/CONTRIBUTING.md#the-code-style-check) on your PC. |
 
-[Run CI's checks locally]({{ component_models_src_url }}/CONTRIBUTING.md#run-cis-checks-locally) has the command for each check. The [workflow file]({{ component_models_src_url }}/.github/workflows/ci.yml) defines them.
+[Run CI's checks locally]({{ component_models_src_url }}/CONTRIBUTING.md#run-cis-checks-locally) has the commands for most of them. The [workflow file]({{ component_models_src_url }}/.github/workflows/ci.yml) defines them all.
 
 ## Regenerate meshes: do the files come from the generator?
 
 It is easy to change a [generator](generators.md) and to forget to write its files again. It is just as easy to repair a file by hand. In both cases, the next run of the generator changes something that nobody expects.
 
-This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too.
+This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L31-L34) named "first run" and "second run" start the same command. The last three steps belong to the [files in millimetres](#files-in-millimetres).
 
 ```yaml title="ci.yml" linenums="28"
 --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:28:40"
@@ -30,7 +30,7 @@ This check therefore builds all parts from scratch and compares every file with 
 
 Only the files are compared, so a correct change can fail as well. Another operating system can cut a surface into slightly different triangles. For this reason, the check runs in [one fixed environment]({{ component_models_src_url }}/README.md#regenerating-the-meshes), and so should your last run before a pull request.
 
-After a failure, the workflow keeps the new files under the name `regenerated-meshes`. Download them to see the difference.
+After a failure, the workflow keeps the files that it has written under the name `regenerated-meshes`. Download them to see the difference.
 
 ??? example "How the files are compared"
 
@@ -48,7 +48,7 @@ After a failure, the workflow keeps the new files under the name `regenerated-me
 
 ### The check leaves your files alone
 
-A check that repairs what it finds would hide the mistake. A [unit test]({{ component_models_src_url }}/tests/test_generators_command.py#L244-L250) makes sure that this one doesn't. It changes a file on purpose and runs the check. The check must report the file, and the file must still have the changed text afterwards.
+A check that repairs what it finds would hide the mistake. A [unit test]({{ component_models_src_url }}/tests/test_generators_command.py#L244-L250) makes sure that this one doesn't. It changes a file on purpose, the license file beside a mesh, and runs the check. The check must report this file. Afterwards, all files must be exactly as they were before the check.
 
 ```python title="test_generators_command.py" linenums="244"
 --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:244:250"
@@ -70,6 +70,12 @@ A check that repairs what it finds would hide the mistake. A [unit test]({{ comp
 
 ??? example "How the test notices a changed file"
 
+    [`assert_reference_unchanged()`]({{ component_models_src_url }}/tests/test_generators_command.py#L137-L144) compares the files and the times of the folders with a record from before the check.
+
+    ```python title="test_generators_command.py" linenums="137"
+    --8<-- "{{ component_models_src_raw }}/tests/test_generators_command.py:137:144"
+    ```
+
     Compare the paths recorded by [`snapshot()` and `folder_times()`]({{ component_models_src_url }}/tests/test_generators_command.py#L59-L92). The snapshot maps relative paths to file checksums, directory markers or symbolic link targets. The times cover the root directory and its subdirectories. Creating and deleting a temporary file can change a directory's time even when the final snapshot matches.
 
     ```python title="test_generators_command.py" linenums="59"
@@ -78,11 +84,11 @@ A check that repairs what it finds would hide the mistake. A [unit test]({{ comp
 
 ### Files in millimetres
 
-Gazebo Classic can treat two corners as one if they are less than 0.001 apart, counted in the unit of the file. In a file in metres, that is a whole millimetre. Small holes then look deformed in a close-up. The [picture from the package]({{ component_models_src_url }}/README.md#millimetre-collada-files-for-close-ups-in-gazebo-classic) shows a hole in the camera board, first from the file in metres, then from a file in millimetres.
+Gazebo Classic can treat two corners as one if they are less than 0.001 apart in x, in y and in z, counted in the unit of the file. In a file in metres, that is a whole millimetre. Small holes then look deformed in a close-up. The [picture from the package]({{ component_models_src_url }}/README.md#millimetre-collada-files-for-close-ups-in-gazebo-classic) shows a hole in the camera board, first from the file in metres, then from a file in millimetres.
 
 ![The same mounting hole twice: ragged from the file in metres, round from the file in millimetres]({{ component_models_src_raw }}/docs/images/millimetre_collada_camera_hole.png){ width="900" height="518" loading="lazy" }
 
-The generators can write a second set of files in millimetres for this purpose. The [check]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Everything else in the file must be the same.
+The generators can write a second set of files in millimetres for this purpose. The [check]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Apart from the unit, everything else in the file must be the same.
 
 ??? example "How the two sets are compared"
 
@@ -118,7 +124,7 @@ The generators can write a second set of files in millimetres for this purpose. 
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:98:105"
     ```
 
-The option for these files writes only into a new folder, so it can't overwrite anything. [`check_millimetre_option.py`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L217) tries the folders that it has to refuse, such as one inside `meshes/`, a folder that exists already, or a link to one. Each attempt runs on a copy. The command must fail, and no file in the copy may have changed.
+The option for these files writes only into a new folder, so that it never replaces a file. [`check_millimetre_option.py`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L217) tries the folders that it has to refuse, such as one inside `meshes/`, a folder that exists already, or a link to one. Each attempt runs on a copy. The command must fail, and no file in the copy may have changed.
 
 ??? example "A folder that has to be refused"
 
@@ -136,29 +142,35 @@ The option for these files writes only into a new folder, so it can't overwrite 
 
 ## Mesh checks: is every file a sound mesh?
 
-This check reads the finished files again and looks for four kinds of damage. It uses other programs than the generators, so it doesn't repeat their mistakes.
+This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. All three files of a mesh can still agree on a wheel that misses its axle. The [unit tests](#unit-tests-does-the-caster-have-the-right-size) check that. These are the four most important kinds of damage that it finds.
 
-**A file is missing, left over or changed.** The [manifest]({{ component_models_src_url }}/meshes/manifest.yaml) lists every file with its size and checksum. The folder `meshes/` must hold exactly these files.
+**A file is missing, left over or changed.** The [manifest]({{ component_models_src_url }}/meshes/manifest.yaml) has the size and the checksum of every mesh file, and the names of the license files beside them. The folder `meshes/` must hold these files, the manifest and nothing else.
 
-**A triangle is missing.** The surface then has a hole. In a closed surface, two triangles meet at every edge. The check goes through all edges of the STL file and looks for one without a partner.
+**A triangle is missing.** The surface then has a hole. In a closed surface, every edge has a triangle on both sides. The check goes through all edges of the STL file and looks for one without a partner.
 
 **A triangle is flipped.** A triangle has a front and a back. The order of its corners decides which is which: seen from the front, they run counterclockwise.
 
 --8<-- "includes/component-models-winding.html"
 
-Some viewers draw only the front. A flipped triangle then looks like a hole, although all its numbers are right. So the check compares the three files of a mesh with each other. All three must have the same triangles with the same order of corners. It doesn't matter which corner comes first or in which order a file lists its triangles.
+Some viewers draw only the front. A flipped triangle then looks like a hole, although all its numbers are right. So the check compares the three files of a mesh with each other. All three must have the same triangles with the same order of corners, their **winding**. It doesn't matter which corner comes first or in which order a file lists its triangles.
 
-**The size is wrong.** A file in millimetres instead of metres makes a part a thousand times too large. The longest side of every part must be between 5 mm and 0.5 m. The outer dimensions must also match the manifest to about a thousandth of a millimetre.
+**The size is wrong.** A file in millimetres instead of metres makes a part a thousand times too large. The longest side of every STL file must be between 5 mm and 0.5 m. The outer dimensions must also match the manifest to about a thousandth of a millimetre.
 
 ??? example "Two tests of the comparison: another order, a flipped triangle"
 
-    The tests use a solid with only four triangles. In the [first test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74-L76), the triangles come in another order and start at another corner. The check must find no difference.
+    The tests use a [solid with only four triangles]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54). A second function flips one of them.
+
+    ```python title="test_check_meshes.py" linenums="31"
+    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:31:54"
+    ```
+
+    In the [first test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74-L76), the triangles come in another order and start at another corner. The check must find no difference.
 
     ```python title="test_check_meshes.py" linenums="74"
     --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:74:76"
     ```
 
-    In the [second test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84), one triangle is flipped. The check must report exactly this one.
+    In the [second test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84), one triangle is flipped. The check must report one flipped triangle and nothing else.
 
     ```python title="test_check_meshes.py" linenums="82"
     --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:82:84"
@@ -290,7 +302,13 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
 
 The `.glb` files have to follow the rules of their format, or a web page may refuse them. The [validator of the Khronos Group](https://github.com/KhronosGroup/glTF-Validator), which publishes the format, reads every file. A warning also fails the check. A mere note doesn't.
 
-??? example "How the results are counted"
+??? example "How the validator runs and how its results are counted"
+
+    The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L69-L76) install the validator and give it all `.glb` files.
+
+    ```yaml title="ci.yml" linenums="69"
+    --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:69:76"
+    ```
 
     [`validate.js`]({{ component_models_src_url }}/scripts/gltf-validator/validate.js#L11-L27) prints the errors and warnings of each file and counts the files that have any.
 
@@ -300,7 +318,7 @@ The `.glb` files have to follow the rules of their format, or a web page may ref
 
 ## ROS builds: is everything installed?
 
-A new file can be in the repository and still be missing on the robot, because ROS installs only what the build rules name. This check builds and installs the package in the three ways that people use, and then compares the installed files with the repository.
+A new file can be in the repository and still be missing on the robot, because ROS installs only what the build rules name. This check builds and installs the package in the three ways of the table. Then it goes through the installed files.
 
 | Environment | Build | Lookup after sourcing the install |
 |:--|:--|:--|
@@ -308,7 +326,7 @@ A new file can be in the repository and still be missing on the robot, because R
 | ROS 1 Noetic with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L92-L96) | [`rospack find`]({{ component_models_src_url }}/.github/workflows/ci.yml#L97) |
 | ROS 2 Humble with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L98-L102) | [`ros2 pkg prefix`]({{ component_models_src_url }}/.github/workflows/ci.yml#L103) |
 
-ROS must find the package. All meshes must be there with the right checksum, and so must the pages with their origins and sources. A link in one of these pages that leads to a missing file is an error too. So is a file that nobody expects.
+ROS must find the package. All meshes of the manifest must be there with the right checksum, and so must the pages with the origins and sources. A link from one of these pages to a file that wasn't installed is an error too. So is a file that is neither listed nor made by the build tool.
 
 ??? example "The three build and lookup commands"
 
@@ -350,7 +368,13 @@ ROS must find the package. All meshes must be there with the right checksum, and
 
 flake8 allows 99 characters in a line and checks the format of the Python files. mypy asks for the type of every parameter and every return value. Both have to pass.
 
-??? example "The settings"
+??? example "The two commands and their settings"
+
+    The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L131-L136) run both tools on the same three folders.
+
+    ```yaml title="ci.yml" linenums="131"
+    --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:131:136"
+    ```
 
     Read [`max-line-length` and `disallow_untyped_defs`]({{ component_models_src_url }}/setup.cfg#L8-L21) to identify the two checks.
 
@@ -360,9 +384,9 @@ flake8 allows 99 characters in a line and checks the format of the Python files.
 
 ## Unit tests: does the caster have the right size?
 
-The checks so far compare files with files. They would pass a caster whose wheel misses its axle, as long as all files agree. The unit tests compare the shapes with the measurements instead. They run as the last step of the check "Mesh checks".
+The checks so far compare files with files. They would pass a caster whose wheel misses its axle, as long as all files agree. The unit tests compare the shapes with the readings and the design instead. They run as the last step of the check "Mesh checks".
 
-Four examples show how. Each one starts with a mistake. The tests build the caster's three pieces once and put the wheel on the fork's axle. A result may differ by 0.001 mm.
+The next four examples check the caster's size, and a fifth checks its picture. Each one starts with a mistake. The tests build the caster's three pieces once and put the wheel on the fork's axle. A length may differ by 0.001 mm from the expected one.
 
 ### The screw holes are in the wrong place
 
@@ -394,7 +418,7 @@ The wheel needs room in its fork. The figure shows the three gaps.
 
 --8<-- "includes/component-models-gaps.html"
 
-A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. So the [two tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527) also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.
+The numbers are the gaps of the design, not readings. A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. So the overlap must be exactly zero, and the [two tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527) also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.
 
 ```python title="test_swivel_caster_25mm.py" linenums="519"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:519:527"
@@ -449,7 +473,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
     | 8 | [Locate the standoffs, bores, plate, kingpin and screw heads]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L173) | Four centres at the inferred spacing, through holes in the lugs, blind bores in the standoffs, the specified outline, rounds and recesses. |
     | 3 | [Probe the stepped cap and the underside of the cup, then position the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L175-L209) | The cap leaves the lower head exposed. A wider step would reach steel. The single valid fork solid clears the fixed steel by more than 0.001 mm. |
     | 6 | [Read the placed wheel's bounds and probe both sides]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L211-L281) | The diameter and overall height match the readings. The hub projects past the recessed faces. The crown falls away to the rounded shoulders. |
-    | 7 | [Probe the arm faces, flares, folds, bridge faces and bends, then check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L283-L385) | The flat arms have the measured span and thickness. Probes on opposite sides of each [flared face](generators.md#from-a-parameter-to-a-solid) find steel and free space. The bridge clears the tread. |
+    | 7 | [Probe the arm faces, flares, folds, bridge faces and bends, then check the trimmed outline]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L283-L385) | The flat arms have the measured span and thickness. Probes on opposite sides of each [flared face]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle) find steel and free space. The bridge clears the tread. |
     | 1 | [Locate the axle centre along x]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) | The distance behind the swivel axis matches the [estimated trail of 14.3 mm](#the-axle-is-too-far-back) within 0.001 mm. |
     | 2 | [Probe both axle ends]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L394-L422) | The 9.3 mm end has a shoulder and dome on the negative y side. The 7 mm end has a recessed centre on the positive y side. The [side assignments and shapes are estimates]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle). |
     | 13 | [Substitute incompatible dimensions]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L424-L517) | The constructor or build rejects interference, misplaced arms, impossible bends, a cap too deep or wide, an oversized axle round or incompatible tread and dish shapes. Each case checks the error message. |
@@ -457,7 +481,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#correct-or-add-a-part) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the places in the script with the generator's parameters, for both casters.
+The [pictures of the parts](generators.md#correct-or-add-a-part) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.
 
 ```python title="test_registrations.py" linenums="42"
 --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:42:52"
@@ -490,7 +514,7 @@ The package has **268 test cases** in 16 files. A method that two test classes i
 | 10 | [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py): distance to the first solid inside a port and the shape of the USB-C tongue. |
 | 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): a view, one overview entry, a frame figure, both pictures, a provenance page and a README link for each part. The [caster examples](#the-picture-shows-the-wrong-place) check placements and frame drawings. |
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): connector material order and rejection of a misspelled material key. |
-| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a gap between the fork arms narrower than the hub. The two [axle clearance checks](#the-wheel-scrapes) use the 30 mm caster's own dimensions. |
+| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the generator must reject a gap between the fork arms narrower than the hub. Two checks of the [wheel's gaps](#the-wheel-scrapes), to the fork's steel and to the axle, use the 30 mm caster's own dimensions. |
 | 42 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): mounting, dimensions, frames, axle position, interference and invalid geometry on the [25 mm caster](#unit-tests-does-the-caster-have-the-right-size). |
 | 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): hub, rim, fins and pin seats on the drive wheel, including detection of damaged features. |
 

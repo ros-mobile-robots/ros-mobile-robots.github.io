@@ -6,7 +6,7 @@ This page follows one number on its way into a mesh: the 25.5 mm that a caliper 
 
 ## Run a generator
 
-The generators need a few Python packages. The first command below installs them into a folder of their own, in a checkout of the package on your PC.
+The generators need a few Python packages. On your PC, in a checkout of the package, the [first of these commands]({{ component_models_src_url }}/README.md#L231-L234) installs them into a folder of their own. The other two write mesh files.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
@@ -14,7 +14,9 @@ python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
 .venv/bin/python -m generators                     # all parts and the list of files, at the end
 ```
 
-The files land in `meshes/`. Run the last command before you commit. Only a run without a part's name also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all files with their sizes, checksums and origins. The checks compare the files with this list.
+The files land in `meshes/` and replace the ones that are there. Only a run without a part's name also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all mesh files with their sizes, checksums and origins. The checks compare the files with this list. To compare without replacing the files in `meshes/`, add `--check` to the last command.
+
+The files for a pull request have to come from the [container in the contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container). Another system can cut the same surface into slightly different triangles.
 
 ## From a reading to a parameter
 
@@ -22,7 +24,7 @@ Two readings with a caliper settle where the wheel sits. The caster is 45 mm hig
 
 --8<-- "includes/component-models-readings.html"
 
-Start at the top of the figure. The generator puts the ends of the standoffs at z = +15 mm, so the wheel ends 45 mm lower, at −30 mm. The axle lies one wheel radius above that: −30 mm + 12.75 mm = −17.25 mm. This is the last number of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster).
+Start at the top of the figure. The generator puts the ends of the standoffs at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132), a free choice. So the wheel ends 45 mm lower, at −30 mm. The axle lies one wheel radius above that: −30 mm + 12.75 mm = −17.25 mm. This is the z value of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster).
 
 The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation. A comment behind each number says where it comes from.
 
@@ -30,7 +32,7 @@ The [parameters in the generator]({{ component_models_src_url }}/generators/swiv
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
 ```
 
-Not every dimension can be measured directly. How far the axle lies behind the swivel axis, `AXLE_X`, is an estimate from the reading of about 43 mm in `TREAD_SPAN`. The [caster's page]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
+Not every dimension can be measured directly. How far the axle lies behind the line around which the fork turns, `AXLE_X`, is an estimate. It comes from the reading of about 43 mm in `TREAD_SPAN`, half the plate's width and the wheel's radius. The [caster's page]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
 
 ## From a parameter to a solid
 
@@ -64,7 +66,7 @@ The other pieces of the caster take more steps. The box below has them for anyon
 
 ??? example "The base and the fork"
 
-    [`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) puts screws, standoffs and bearing balls on the plate. All of them use the same four hole centres. At the end it counts the solids, because a ball that touches its neighbour would melt into it.
+    [`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) joins the plate, the pin in its middle and a ring of bearing balls. Then it adds a screw head and a standoff at each of the four `holes`. The balls don't use the holes. They sit on a circle around the line on which the fork turns. Before the standoffs come, the function counts the solids, because a ball that touches its neighbour or the plate would become one piece with it.
 
     ```python title="swivel_caster_25mm.py" linenums="502"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:502:513"
@@ -76,7 +78,7 @@ The other pieces of the caster take more steps. The box below has them for anyon
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:692:695"
     ```
 
-    [`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) makes one arm and mirrors it. The bridge joins both arms, the side outline trims them, and the last cuts open the holes.
+    [`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) starts with the cup under the bearing balls. Then it makes one arm and mirrors it. The bridge joins both arms, the side outline trims them, and the last cuts open the holes.
 
     ```python title="swivel_caster_25mm.py" linenums="676"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:676:689"
@@ -100,7 +102,7 @@ A solid knows that the wheel is round. A mesh only knows [flat triangles](index.
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"
 ```
 
-Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. `LINEAR_DEFLECTION` limits how far a triangle may lie from the true surface, here 0.03 mm. `ANGULAR_DEFLECTION` limits the angle between two neighbours, here 0.3 rad. Smaller values give rounder parts and larger files.
+Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. [`tessellate_faces()`]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149) hands them to the program that cuts curved surfaces. `LINEAR_DEFLECTION` asks for triangles about 0.03 mm or less from the true surface. `ANGULAR_DEFLECTION` asks for a turn of about 0.3 rad or less from one piece of a curve to the next. Smaller values give rounder parts and larger files.
 
 The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L51) then writes each mesh three times. It converts millimetres to metres, the unit of ROS. `file_facts()` reads each file back for the manifest.
 
@@ -108,20 +110,27 @@ The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L5
 --8<-- "{{ component_models_src_raw }}/generators/generation.py:41:51"
 ```
 
-The 25.5 mm have arrived. In the file `swivel_caster_25mm_wheel.dae`, the corners of the tread lie about 0.01275 m from the wheel's origin.
+The 25.5 mm have arrived. In the file `swivel_caster_25mm_wheel.dae`, the corners in the middle of the tread lie about 0.01275 m from the axle.
 
 ## Correct or add a part
 
 To **correct** a dimension:
 
 1. Change the number and its comment in the generator, and the entry on the part's page in `provenance/`.
-2. Write the files, first for the part and at the end for all parts.
-3. Draw the pictures again and look at them.
+2. Change the same reading in the part's test file, for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). The tests keep their own copy, so that a wrong number in the generator can't hide.
+3. Write the files and draw the pictures again. Look at the part.
+4. Run the mesh check and the unit tests on your PC.
 
     ```bash
-    .venv/bin/python scripts/render_parts.py    # the part and the picture of all parts
-    .venv/bin/python -m scripts.render_frames   # the picture with the origin and the axes
+    .venv/bin/python -m generators swivel_caster_25mm
+    .venv/bin/python scripts/render_parts.py        # the part and the picture of all parts
+    .venv/bin/python -m scripts.render_frames       # the picture with the origin and the axes
+    .venv/bin/python -m generators                  # all parts and the manifest
+    .venv/bin/python scripts/check_meshes.py        # read the files back
+    .venv/bin/python -m unittest discover -s tests  # compare the shapes with the readings
     ```
+
+5. Write the final files once more in the [container](#run-a-generator), and raise the version as the [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) says.
 
 A change that moves the origin, turns the axes, or moves a hole or an axle needs a [new file name]({{ component_models_src_url }}/README.md#versioning), and the old file stays. Otherwise the part would shift on every robot that uses it.
 
@@ -129,9 +138,9 @@ To **add** a part, you also need:
 
 - **A generator:** a new file in `generators/`, with its name in the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L23).
 - **A page in `provenance/`:** the sources, the origin and the axes, and what the model leaves out.
-- **Three entries for the pictures:** in [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) and [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114) of `render_parts.py`, and in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279) of `render_frames.py`.
-- **A row in the README's [table of parts]({{ component_models_src_url }}/README.md#parts).**
+- **Three entries for the pictures:** in [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) and [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114) of `render_parts.py`, and in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279) of `render_frames.py`, with a function that draws the origin.
+- **The README:** a row in its [table of parts]({{ component_models_src_url }}/README.md#parts).
 
-The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through these steps with the laser scanner as the example. Write the final files in the [container that it describes]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container), because another system can cut a surface into slightly different triangles.
+The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through all steps with the laser scanner as the example.
 
 The files are written. Whether they are right is the subject of [Component Model Checks](checks.md).
