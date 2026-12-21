@@ -1,0 +1,137 @@
+# How a Part Is Made
+
+Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change one number and run the script again. A reviewer sees exactly this number in the pull request, not a changed file that nobody can read.
+
+This page follows one number on its way into a mesh: the 25.5 mm that a caliper showed across the caster's wheel. Read it before you correct a part or add one. To put a finished part on a robot, you only need [Component Models](index.md).
+
+## Run a generator
+
+The generators need a few Python packages. The first command below installs them into a folder of their own, in a checkout of the package on your PC.
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
+.venv/bin/python -m generators swivel_caster_25mm  # one part, while you work on it
+.venv/bin/python -m generators                     # all parts and the list of files, at the end
+```
+
+The files land in `meshes/`. Run the last command before you commit. Only a run without a part's name also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all files with their sizes, checksums and origins. The checks compare the files with this list.
+
+## From a reading to a parameter
+
+Two readings with a caliper settle where the wheel sits. The caster is 45 mm high, from the open ends of the standoffs to the bottom of the wheel. The wheel's diameter is 25.5 mm.
+
+--8<-- "includes/component-models-readings.html"
+
+Start at the top of the figure. The generator puts the ends of the standoffs at z = +15 mm, so the wheel ends 45 mm lower, at −30 mm. The axle lies one wheel radius above that: −30 mm + 12.75 mm = −17.25 mm. This is the last number of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster).
+
+The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation. A comment behind each number says where it comes from.
+
+```python title="swivel_caster_25mm.py" linenums="212"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
+```
+
+Not every dimension can be measured directly. How far the axle lies behind the swivel axis, `AXLE_X`, is an estimate from the reading of about 43 mm in `TREAD_SPAN`. The [caster's page]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
+
+## From a parameter to a solid
+
+A wheel is the simplest shape to make: draw half of its outline and turn it around the axle. The radius of 12.75 mm is the highest point of this outline.
+
+--8<-- "includes/component-models-wheel.html"
+
+The generators use [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Python library for solid shapes, and work in millimetres. [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) lists the pieces of the outline, from the hole over the hub and the tread to the other side. `revolve_path()` turns them into a solid.
+
+??? example "The outline of the wheel in code"
+
+    [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) goes along the outline from one side to the other. Each `round_corner()` replaces a sharp corner with a small round.
+
+    ```python title="swivel_caster_25mm.py" linenums="715"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:715:736"
+    ```
+
+    [`tread_profile()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L698-L712) draws the tread. Its middle arc passes through `WHEEL_RADIUS`.
+
+    ```python title="swivel_caster_25mm.py" linenums="698"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:698:712"
+    ```
+
+    [`revolve_path()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L360-L370) closes the outline and turns it around the y axis.
+
+    ```python title="swivel_caster_25mm.py" linenums="360"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:360:370"
+    ```
+
+The other pieces of the caster take more steps. The box below has them for anyone who has to change them.
+
+??? example "The base and the fork"
+
+    [`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) puts screws, standoffs and bearing balls on the plate. All of them use the same four hole centres. At the end it counts the solids, because a ball that touches its neighbour would melt into it.
+
+    ```python title="swivel_caster_25mm.py" linenums="502"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:502:513"
+    ```
+
+    [`make_fork()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L692-L695) builds the steel and fits the axle.
+
+    ```python title="swivel_caster_25mm.py" linenums="692"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:692:695"
+    ```
+
+    [`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) makes one arm and mirrors it. The bridge joins both arms, the side outline trims them, and the last cuts open the holes.
+
+    ```python title="swivel_caster_25mm.py" linenums="676"
+    --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:676:689"
+    ```
+
+## Dimensions that can't work
+
+One changed number can make a part impossible. With a hub wider than the space between the arms, the wheel would be stuck in the steel, and the picture might not show it. So the generator checks its parameters before it draws anything, and stops with a message. [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) is one of the caster's five checks.
+
+```python title="swivel_caster_25mm.py" linenums="282"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:282:288"
+```
+
+Add such a check when your part has pieces that must not touch.
+
+## From a solid to files
+
+A solid knows that the wheel is round. A mesh only knows [flat triangles](index.md#a-mesh-is-a-surface-of-triangles). [`caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773) therefore cuts the surface into triangles, and `build()` does this for each of the three pieces.
+
+```python title="swivel_caster_25mm.py" linenums="761"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"
+```
+
+Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. `LINEAR_DEFLECTION` limits how far a triangle may lie from the true surface, here 0.03 mm. `ANGULAR_DEFLECTION` limits the angle between two neighbours, here 0.3 rad. Smaller values give rounder parts and larger files.
+
+The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L51) then writes each mesh three times. It converts millimetres to metres, the unit of ROS. `file_facts()` reads each file back for the manifest.
+
+```python title="generation.py" linenums="41"
+--8<-- "{{ component_models_src_raw }}/generators/generation.py:41:51"
+```
+
+The 25.5 mm have arrived. In the file `swivel_caster_25mm_wheel.dae`, the corners of the tread lie about 0.01275 m from the wheel's origin.
+
+## Correct or add a part
+
+To **correct** a dimension:
+
+1. Change the number and its comment in the generator, and the entry on the part's page in `provenance/`.
+2. Write the files, first for the part and at the end for all parts.
+3. Draw the pictures again and look at them.
+
+    ```bash
+    .venv/bin/python scripts/render_parts.py    # the part and the picture of all parts
+    .venv/bin/python -m scripts.render_frames   # the picture with the origin and the axes
+    ```
+
+A change that moves the origin, turns the axes, or moves a hole or an axle needs a [new file name]({{ component_models_src_url }}/README.md#versioning), and the old file stays. Otherwise the part would shift on every robot that uses it.
+
+To **add** a part, you also need:
+
+- **A generator:** a new file in `generators/`, with its name in the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L23).
+- **A page in `provenance/`:** the sources, the origin and the axes, and what the model leaves out.
+- **Three entries for the pictures:** in [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) and [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114) of `render_parts.py`, and in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279) of `render_frames.py`.
+- **A row in the README's [table of parts]({{ component_models_src_url }}/README.md#parts).**
+
+The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through these steps with the laser scanner as the example. Write the final files in the [container that it describes]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container), because another system can cut a surface into slightly different triangles.
+
+The files are written. Whether they are right is the subject of [Component Model Checks](checks.md).

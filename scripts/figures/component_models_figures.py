@@ -1,12 +1,20 @@
-"""Draw the three origins on the Component Models page in the caster base frame.
+"""Draw the 25 mm swivel caster for the Component Models pages.
 
 Run python3 scripts/figures/component_models_figures.py from the repository root.
 When changing component_models_src_url in mkdocs.yml, compare the dimensions below
 with generators/swivel_caster_25mm.py and the frame tests with the part's provenance.
+The DiffBot offsets come from diffbot_description at caster_diffbot_src_url.
 """
 
+import math
 from pathlib import Path
+from typing import List
+from typing import NamedTuple
+from typing import Sequence
+from typing import Tuple
 
+from board_drawings import arrowhead_marker
+from board_drawings import convex_hull
 from board_drawings import Drawing
 from board_drawings import figure_element
 from board_drawings import PanelWidths
@@ -16,7 +24,7 @@ from board_drawings import svg_element
 from board_drawings import Vector3
 from board_drawings import View
 
-# Millimetres, from the generator's parameter block, lines 131–153 and 212–217.
+# Millimetres, from the generator's parameter block, lines 131–153 and 187–237.
 SWIVEL_AXIS_X = -1.0
 STANDOFF_TOP_Z = 15.0
 STANDOFF_LENGTH = 10.0
@@ -26,6 +34,10 @@ PLATE_THICKNESS = 1.3
 SCREW_HEAD_SPAN = 28.5
 SCREW_HEAD_DIAMETER = 5.0
 HALF_PITCH = (SCREW_HEAD_SPAN - SCREW_HEAD_DIAMETER) / 2
+FORK_THICKNESS = 1.4
+FORK_OUTER_WIDTH = 18.0
+BRIDGE_BOTTOM_Z = -3.75
+FORK_TIP_RADIUS = 4.75
 CASTER_HEIGHT = 45.0
 WHEEL_RADIUS = 25.5 / 2
 TREAD_SPAN = 43.0  # approximate span from the plate's front long edge to the back of the tread
@@ -33,6 +45,27 @@ AXLE_Z = STANDOFF_TOP_Z - CASTER_HEIGHT + WHEEL_RADIUS
 # Assume the swivel axis is midway between the plate's long edges.
 AXLE_X = -round(TREAD_SPAN - PLATE_WIDTH / 2 - WHEEL_RADIUS, 1)
 WHEEL_X = SWIVEL_AXIS_X + AXLE_X
+AXLE_RADIUS = 1.5
+BORE_RADIUS = AXLE_RADIUS + 0.1  # the generator's AXLE_CLEARANCE
+HUB_HALF_WIDTH = 7.2
+
+# DiffBot's rotation link: the fork visual's origin and the wheel joint, in millimetres.
+DIFFBOT_FORK_VISUAL_Z = -20.0
+DIFFBOT_WHEEL_JOINT = Vector3(-16.0, 0.0, -40.0)
+
+
+class Ring(NamedTuple):
+    """A circle on the wheel: its distance along the axle and its radius, in millimetres."""
+
+    y: float
+    radius: float
+
+
+# Half of the wheel's outline from the hole to the middle of the tread, without its small rounds.
+HALF_OUTLINE = (Ring(-HUB_HALF_WIDTH, BORE_RADIUS), Ring(-HUB_HALF_WIDTH, 4.5), Ring(-2.8, 4.5),
+                Ring(-2.8, 9.0), Ring(-6.355, 9.6), Ring(-6.355, 10.6), Ring(-4.6, 12.4),
+                Ring(0.0, WHEEL_RADIUS))
+OUTLINE = HALF_OUTLINE + tuple(Ring(-ring.y, ring.radius) for ring in reversed(HALF_OUTLINE[:-1]))
 
 # The side view looks along +y. SVG coordinates increase downwards.
 BASE = Point(176, 109)
@@ -40,23 +73,42 @@ PIXELS_PER_MM = 5
 SIDE_VIEW = View(right=Vector3(1, 0, 0), up=Vector3(0, 0, 1), scale=PIXELS_PER_MM, origin=BASE)
 WIDTH = 360
 HEIGHT = 286
-GUIDE_END_X = 350  # right end of both height guides and of their labels
+HEIGHT_READING_X = 344
+DIAMETER_READING_X = 14
+PULLED_APART_BY = 44  # SVG units between the pieces of the exploded view
 
 FG = 'var(--md-default-fg-color)'
 RULES = (
-    ('.md-typeset figure.caster-figure', 'width:100%;margin:1em auto;max-width:none'),
-    ('.caster-panels', 'display:flex;justify-content:center'),
-    ('.md-typeset .caster-view', 'width:100%;height:auto;max-width:var(--caster-max);'
-                                 '--fixed:#946000;--moving:#175fad'),
+    *((f'.md-typeset figure.{name}-figure', 'width:100%;margin:1em auto;max-width:none')
+      for name in ('caster', 'wheel', 'gaps')),
+    *((f'.{name}-panels', 'display:flex;flex-wrap:wrap;justify-content:center')
+      for name in ('caster', 'wheel', 'gaps')),
+    ('.md-typeset .caster-view', 'height:auto;min-width:0;--fixed:#946000;--moving:#175fad'),
+    ('.md-typeset .caster-figure .caster-view', 'width:100%;max-width:var(--caster-max)'),
+    ('.md-typeset .wheel-figure .caster-view',
+     'flex:1 1 var(--wheel-basis);max-width:var(--wheel-max)'),
+    ('.md-typeset .gaps-figure .caster-view',
+     'flex:1 1 var(--gaps-basis);max-width:var(--gaps-max)'),
     ('[data-md-color-scheme=slate] .caster-view', '--fixed:#ffca72;--moving:#91caff'),
     ('.caster-view text', f'fill:{FG};font-size:14px'),
     ('.caster-view .name', 'font-weight:bold'),
+    ('.caster-view .code', 'font-family:var(--md-code-font-family,monospace);font-size:13px'),
     ('.caster-view .fixed', 'stroke:var(--fixed);fill:var(--fixed);fill-opacity:.16'),
     ('.caster-view .moving', 'stroke:var(--moving);fill:var(--moving);fill-opacity:.16'),
+    ('.caster-view .solid', 'fill-opacity:.55'),
     ('.caster-view .rim', f'fill:none;stroke:{FG};stroke-width:1.6'),
+    ('.caster-view .wheel', f'fill:{FG};fill-opacity:.1;stroke:{FG};stroke-width:1.3'),
+    ('.caster-view .face', f'fill:var(--md-default-bg-color);stroke:{FG};stroke-width:.8;'
+                           'stroke-linejoin:round'),
     ('.caster-view .guide', f'fill:none;stroke:{FG};stroke-dasharray:4 3'),
     ('.caster-view .leader', f'fill:none;stroke:{FG};stroke-width:1.2'),
+    ('.caster-view .reading', f'fill:none;stroke:{FG};stroke-width:2.2'),
+    ('.caster-view .arrow', f'fill:none;stroke:{FG};stroke-width:2'),
     ('.caster-view .origin', f'fill:{FG}'),
+    ('.caster-view .arrow-head', f'fill:{FG}'),
+    ('.caster-view .mount', f'fill:var(--md-default-bg-color);stroke:{FG};stroke-width:2'),
+    ('.caster-view .disc', f'fill:{FG}'),
+    ('.caster-view .disc-number', 'fill:var(--md-default-bg-color);font-weight:bold'),
 )
 
 
@@ -65,98 +117,357 @@ def dimension(value_mm: float) -> str:
     return f'{value_mm:+g} mm'.replace('-', '−') if value_mm else '0 mm'
 
 
-def draw_mount(drawing: Drawing, fork: Point) -> None:
-    """Draw the visible standoffs with their label, the plate and a schematic bearing."""
-    top = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
-    plate_y = top.y + STANDOFF_LENGTH * PIXELS_PER_MM
-    post_width = STANDOFF_ACROSS_FLATS * PIXELS_PER_MM
-    plate_width = PLATE_WIDTH * PIXELS_PER_MM
-    bearing_y = plate_y + PLATE_THICKNESS * PIXELS_PER_MM
-    bearing_width = 98
+def offset_text(offset: Vector3) -> str:
+    """Format a joint's offset in millimetres, in the order of a URDF's xyz."""
+    return ', '.join(f'{value:g}' for value in offset).replace('-', '−') + ' mm'
+
+
+def gap_text(gap_mm: float) -> str:
+    """Format a small gap with two significant digits."""
+    return f'{gap_mm:.2g} mm'
+
+
+def draw_base(drawing: Drawing, view: View) -> None:
+    """Draw the visible standoffs, the plate and a schematic bearing."""
+    scale = view.scale
+    top = view.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
+    plate_y = top.y + STANDOFF_LENGTH * scale
+    bearing_y = plate_y + PLATE_THICKNESS * scale
+    bearing_bottom = view.project(Vector3(0, 0, 0)).y
+    bearing_width = 19.6 * scale
     drawing.elements.append('<g class="caster-posts">')
     for offset in (-HALF_PITCH, HALF_PITCH):
-        centre = top.x + offset * PIXELS_PER_MM
-        drawing.rect(centre - post_width / 2, top.y, post_width, plate_y - top.y, 'fixed')
+        left = top.x + (offset - STANDOFF_ACROSS_FLATS / 2) * scale
+        drawing.rect(left, top.y, STANDOFF_ACROSS_FLATS * scale, plate_y - top.y, 'fixed')
     drawing.elements.append('</g>')
-    drawing.rect(top.x - plate_width / 2, plate_y, plate_width, bearing_y - plate_y, 'fixed')
-    drawing.rect(fork.x - bearing_width / 2, bearing_y, bearing_width,
-                 fork.y - bearing_y, 'fixed', 7)
-    drawing.line(f'M85 {top.y} H{GUIDE_END_X}', 'guide')
-    drawing.text(GUIDE_END_X, top.y - 9, f'Standoff ends z = {dimension(STANDOFF_TOP_Z)}',
-                 anchor='end')
+    drawing.rect(top.x - PLATE_WIDTH * scale / 2, plate_y, PLATE_WIDTH * scale,
+                 bearing_y - plate_y, 'fixed')
+    drawing.rect(top.x - bearing_width / 2, bearing_y, bearing_width,
+                 bearing_bottom - bearing_y, 'fixed', 7)
 
 
-def draw_wheel(drawing: Drawing, wheel: Point) -> None:
-    """Draw the tread to scale and label its lowest point."""
-    radius = WHEEL_RADIUS * PIXELS_PER_MM
-    drawing.circle(wheel.x, wheel.y, radius, 'rim')
+def draw_fork(drawing: Drawing, fork: Point, axle: Point, scale: float) -> None:
+    """Draw the schematic arm from the fork's origin to the axle."""
+    width, collar, back = 24 * scale, 3.2 * scale, 6.2 * scale
+    left = fork.x - width / 2
+    drawing.line(f'M{left:g} {fork.y:g} h{width:g} v{collar:g} h{-back:g} '
+                 f'L{axle.x + 3 * scale:g} {axle.y + 3.2 * scale:g} '
+                 f'a{4.4 * scale:g} {4.4 * scale:g} 0 0 1 {-7.4 * scale:g} {-3.6 * scale:g} '
+                 f'L{axle.x:g} {fork.y + collar:g} H{left:g} Z', 'moving')
+    drawing.circle(axle.x, axle.y, 2.6 * scale, 'moving')
+
+
+def draw_height(drawing: Drawing, x: float, top_y: float, bottom_y: float) -> None:
+    """Draw a vertical length with a bar at both ends."""
+    drawing.line(f'M{x} {top_y} V{bottom_y} M{x - 5} {top_y} h10 M{x - 5} {bottom_y} h10',
+                 'reading')
+
+
+def draw_readings(drawing: Drawing, wheel: Point) -> None:
+    """Draw the wheel and the two caliper readings that give the axle's height."""
+    top = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z)).y
+    radius = WHEEL_RADIUS * SIDE_VIEW.scale
     bottom = wheel.y + radius
-    drawing.line(f'M{wheel.x} {bottom} H{GUIDE_END_X}', 'guide')
-    drawing.text(GUIDE_END_X, bottom + 19, f'Tread z = {dimension(AXLE_Z - WHEEL_RADIUS)}',
-                 anchor='end')
+    drawing.line(f'M{DIAMETER_READING_X} {bottom} H{HEIGHT_READING_X} M85 {top} '
+                 f'H{HEIGHT_READING_X} M{DIAMETER_READING_X} {wheel.y - radius} H{wheel.x}',
+                 'guide')
+    drawing.circle(wheel.x, wheel.y, radius, 'rim')
+    drawing.text(79, top + 5, f'z = {dimension(STANDOFF_TOP_Z)}', anchor='end')
+    draw_height(drawing, HEIGHT_READING_X, top, bottom)
+    drawing.text(HEIGHT_READING_X - 9, 70, f'{CASTER_HEIGHT:g} mm', 'name', 'end')
+    draw_height(drawing, DIAMETER_READING_X, wheel.y - radius, bottom)
+    drawing.text(DIAMETER_READING_X - 8, bottom + 20, f'{2 * WHEEL_RADIUS:g} mm', 'name')
 
 
-def draw_fork(drawing: Drawing, fork: Point, wheel: Point) -> None:
-    """Draw the schematic arm over the wheel."""
-    arm_width = 120
-    left = fork.x - arm_width / 2
-    drawing.line(f'M{left} {fork.y} h{arm_width} v16 h-31 '
-                 f'L{wheel.x + 15} {wheel.y + 16} a22 22 0 0 1 -37 -18 '
-                 f'L{wheel.x} {fork.y + 16} H{left} Z', 'moving')
-    drawing.circle(wheel.x, wheel.y, 13, 'moving')
-
-
-def draw_origins(drawing: Drawing, fork: Point, wheel: Point) -> None:
-    """Lead each label to its origin, with the two bearing labels on opposite sides."""
-    drawing.line(f'M81 {fork.y} H{fork.x} M{BASE.x} {BASE.y} H260', 'leader')
-    drawing.elements.append('<g class="caster-fork">')
-    drawing.circle(fork.x, fork.y, 2, 'origin')
-    drawing.text(75, fork.y - 5, 'Fork', 'name', 'end')
-    drawing.text(75, fork.y + 13, f'x = {dimension(SWIVEL_AXIS_X)}', anchor='end')
-    drawing.elements.append('</g>')
+def draw_heights(drawing: Drawing, wheel: Point) -> None:
+    """Label the heights of the base's origin and of the axle."""
+    drawing.line(f'M{BASE.x} {BASE.y} H260', 'leader')
     drawing.elements.append('<g class="caster-base">')
     drawing.rect(BASE.x - 2, BASE.y - 2, 4, 4, 'origin')
-    drawing.text(266, BASE.y - 5, 'Base', 'name')
-    drawing.text(266, BASE.y + 13, f'x = {dimension(0)}')
+    drawing.text(266, BASE.y + 5, f'z = {dimension(0)}')
     drawing.elements.append('</g>')
     drawing.elements.append('<g class="caster-wheel">')
     drawing.line(f'M{wheel.x} {wheel.y} H204', 'leader')
     drawing.circle(wheel.x, wheel.y, 3, 'origin')
-    drawing.text(211, wheel.y - 5, 'Wheel centre', 'name')
-    drawing.text(211, wheel.y + 14, f'x = {dimension(WHEEL_X)}')
-    drawing.text(211, wheel.y + 32, f'z = {dimension(AXLE_Z)}')
+    drawing.text(211, wheel.y - 5, 'Axle', 'name')
+    drawing.text(211, wheel.y + 14, f'z = {dimension(AXLE_Z)}')
     drawing.elements.append('</g>')
 
 
-def draw_axes(drawing: Drawing) -> None:
-    """Draw the directions of the base frame's x and z axes."""
-    drawing.line('M26 23 V63 H68 M21 29 L26 23 L31 29 M62 58 L68 63 L62 68', 'leader')
-    drawing.text(26, 16, '+z', anchor='middle')
-    drawing.text(74, 67, '+x')
-
-
-def caster_figure() -> str:
-    """Return the side view of the straight caster and its caption."""
+def readings_figure() -> str:
+    """Return the side view with two readings and the axle's height."""
     drawing = Drawing()
     fork = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, 0))
     wheel = SIDE_VIEW.project(Vector3(WHEEL_X, 0, AXLE_Z))
-    draw_axes(drawing)
-    draw_mount(drawing, fork)
-    draw_wheel(drawing, wheel)
-    draw_fork(drawing, fork, wheel)
-    draw_origins(drawing, fork, wheel)
-    panel = svg_element('caster-frames', 'caster-view', (WIDTH, HEIGHT),
-                        'Caster origins in the base frame', drawing.elements, markers=())
-    caption = ('Side view with the wheel straight back. The fork and base origins share '
-               f'z = {dimension(0)}. The fork and bearing outlines are schematic.')
+    draw_base(drawing, SIDE_VIEW)
+    draw_fork(drawing, fork, wheel, SIDE_VIEW.scale)
+    draw_readings(drawing, wheel)
+    draw_heights(drawing, wheel)
+    panel = svg_element('caster-readings', 'caster-view', (WIDTH, HEIGHT),
+                        "Two caliper readings and the axle's height", drawing.elements,
+                        markers=())
+    caption = ('The caster from the side. The two bold lengths are caliper readings. The fork '
+               'and the bearing are schematic.')
     return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=480))
 
 
-def main() -> None:
-    """Write the caster include for the Component Models page."""
+class JointLabel(NamedTuple):
+    """What the exploded view says about one joint."""
+
+    y: float
+    name: str
+    offset: Vector3
+    motion: str
+
+
+JOINTS = (
+    JointLabel(62, 'caster_base_joint', Vector3(-SWIVEL_AXIS_X, 0, -STANDOFF_TOP_Z), 'fixed'),
+    JointLabel(140, 'caster_swivel_joint', Vector3(SWIVEL_AXIS_X, 0, 0), 'fork turns about z'),
+    JointLabel(218, 'caster_wheel_joint', Vector3(AXLE_X, 0, AXLE_Z), 'wheel rolls about y'),
+)
+
+
+def draw_joint_labels(drawing: Drawing, x: float) -> None:
+    """Write each joint's number, name, offset and motion."""
+    for number, joint in enumerate(JOINTS, start=1):
+        drawing.number_disc(x, joint.y - 5, number, 'disc', 'disc-number')
+        drawing.text(x + 17, joint.y, joint.name, 'code')
+        drawing.text(x + 17, joint.y + 19, offset_text(joint.offset))
+        drawing.text(x + 17, joint.y + 38, joint.motion)
+
+
+def draw_offset_arrow(drawing: Drawing, start: Point, end: Point, number: int) -> None:
+    """Draw a numbered arrow that stops just before the dot at its end."""
+    length = math.dist(start, end)
+    stop = Point(*(e - (e - s) * 9 / length for s, e in zip(start, end)))
+    drawing.line(f'M{start.x:g} {start.y:g} L{stop.x:.1f} {stop.y:.1f}',
+                 'arrow" marker-end="url(#caster-joints-head)')
+    drawing.number_disc((start.x + end.x) / 2 + 15, (start.y + end.y) / 2, number, 'disc',
+                        'disc-number')
+
+
+def joints_figure() -> str:
+    """Return the caster pulled apart, with one arrow for each joint's offset."""
+    drawing = Drawing()
+    view = SIDE_VIEW._replace(scale=3.9, origin=Point(120, 88.5))
+    mount = view.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
+    base = view.project(Vector3(0, 0, 0))
+    fork = Point(mount.x, base.y + PULLED_APART_BY)
+    axle = Point(fork.x + AXLE_X * view.scale, fork.y - AXLE_Z * view.scale)
+    wheel = Point(axle.x, axle.y + 1.7 * PULLED_APART_BY)
+    draw_base(drawing, view)
+    draw_fork(drawing, fork, axle, view.scale)
+    drawing.circle(wheel.x, wheel.y, WHEEL_RADIUS * view.scale, 'wheel')
+    drawing.line(f'M{axle.x} {axle.y} V{wheel.y}', 'guide')
+    for number, (start, end) in enumerate(((mount, base), (base, fork), (fork, axle)), start=1):
+        draw_offset_arrow(drawing, start, end, number)
+    drawing.rect(mount.x - 5, mount.y - 5, 10, 10, 'mount')
+    for point in (base, fork, wheel):
+        drawing.circle(point.x, point.y, 4, 'origin')
+    drawing.text(mount.x, mount.y - 12, 'caster_mount_link', 'code', 'middle')
+    draw_joint_labels(drawing, 212)
+    panel = svg_element('caster-joints', 'caster-view', (WIDTH + 16, 328),
+                        'The caster pulled apart, with a numbered arrow for each joint',
+                        drawing.elements, markers=(arrowhead_marker('caster-joints-head'),))
+    caption = ('The caster from the side, pulled apart. The square is the point where it meets '
+               'the robot. Each dot is the origin of a mesh.')
+    return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=500))
+
+
+def diffbot_figure() -> str:
+    """Return the fork's axle beside the wheel's hole with DiffBot's joints unchanged."""
+    drawing, scale = Drawing(), 24
+    axle = Point(232, 84)
+    behind = DIFFBOT_WHEEL_JOINT.x - AXLE_X
+    below = DIFFBOT_WHEEL_JOINT.z - (DIFFBOT_FORK_VISUAL_Z + AXLE_Z)
+    hole = Point(axle.x + behind * scale, axle.y - below * scale)
+    drawing.circle(hole.x, hole.y, BORE_RADIUS * scale, 'rim')
+    drawing.circle(axle.x, axle.y, AXLE_RADIUS * scale, 'moving solid')
+    drawing.line(f'M{hole.x} {hole.y} H{axle.x + 78} M{axle.x} {axle.y} V{hole.y + 62} '
+                 f'M{axle.x} {axle.y} H{axle.x + 78} M{hole.x} {hole.y} V{hole.y + 62}', 'guide')
+    draw_height(drawing, axle.x + 70, axle.y, hole.y)
+    drawing.line(f'M{hole.x} {hole.y + 54} H{axle.x} M{hole.x} {hole.y + 49} v10 '
+                 f'M{axle.x} {hole.y + 49} v10', 'reading')
+    for point in (axle, hole):
+        drawing.circle(point.x, point.y, 3, 'origin')
+    drawing.text(axle.x + 80, (axle.y + hole.y) / 2 + 5, f'{-below:g} mm', 'name')
+    drawing.text((hole.x + axle.x) / 2, hole.y + 80, f'{-behind:.1f} mm', 'name', 'middle')
+    drawing.text(axle.x, axle.y - 46, "the fork's axle", anchor='middle')
+    drawing.text(hole.x - 46, hole.y + 5, "the wheel's hole", anchor='end')
+    panel = svg_element('caster-diffbot', 'caster-view', (WIDTH + 16, 240),
+                        "The axle lies completely beside the wheel's hole", drawing.elements,
+                        markers=())
+    caption = ("A close-up from the side, with the 25 mm meshes on DiffBot's present joints. The "
+               "robot's front is on the right.")
+    return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=460))
+
+
+def outline_path(rings: Sequence[Ring], centre: Point, scale: float, side: int) -> str:
+    """Return the wheel's outline above (side 1) or below (side -1) the axle, axle to the right."""
+    points = [f'{centre.x + ring.y * scale:.1f} {centre.y - side * ring.radius * scale:.1f}'
+              for ring in rings]
+    return 'M' + ' L'.join(points) + ' Z'
+
+
+def outline_panel() -> str:
+    """Return the half outline above the axle, with the wheel's radius."""
+    drawing, scale, centre = Drawing(), 11, Point(108, 186)
+    drawing.line(outline_path(OUTLINE, centre, scale, 1), 'wheel')
+    drawing.line(f'M8 {centre.y} H208', 'guide')
+    draw_height(drawing, 212, centre.y - WHEEL_RADIUS * scale, centre.y)
+    drawing.line(f'M{centre.x} {centre.y - WHEEL_RADIUS * scale} H212', 'guide')
+    drawing.text(204, 38, f'{WHEEL_RADIUS:g} mm', 'name', 'end')
+    drawing.text(10, centre.y + 18, 'axle')
+    drawing.text(114, 232, '1. The outline', 'name', 'middle')
+    return svg_element('wheel-outline', 'caster-view', (228, 244),
+                       "Half of the wheel's outline above the axle", drawing.elements, markers=())
+
+
+def wheel_view(scale: float) -> View:
+    """Return a view of the wheel from its side, a little from behind and above."""
+    turn, lift = math.radians(-125), math.radians(18)
+    return View(Vector3(-math.sin(turn), math.cos(turn), 0.0),
+                Vector3(-math.sin(lift) * math.cos(turn), -math.sin(lift) * math.sin(turn),
+                        math.cos(lift)), scale, Point(114, 108))
+
+
+def ring_point(view: View, ring: Ring, sector: int, sectors: int) -> Point:
+    """Return a point on a ring as drawn."""
+    angle = 2 * math.pi * sector / sectors
+    return view.project(Vector3(ring.radius * math.cos(angle), ring.y,
+                                ring.radius * math.sin(angle)))
+
+
+def polygon(points: Sequence[Point]) -> str:
+    """Return a closed path through points."""
+    return 'M' + ' L'.join(f'{point.x:.1f} {point.y:.1f}' for point in points) + ' Z'
+
+
+def solid_panel() -> str:
+    """Return the turned wheel: its silhouette and the edges on the side facing the viewer."""
+    drawing, view, sectors = Drawing(), wheel_view(7.6), 72
+    silhouette = convex_hull([ring_point(view, ring, sector, sectors)
+                              for ring in OUTLINE for sector in range(sectors)])
+    drawing.line(polygon(silhouette), 'wheel')
+    for ring in (HALF_OUTLINE[5], HALF_OUTLINE[4], HALF_OUTLINE[1], HALF_OUTLINE[0]):
+        drawing.line(polygon([ring_point(view, ring, sector, sectors)
+                              for sector in range(sectors)]), 'leader')
+    drawing.text(114, 232, '2. Turned around the axle', 'name', 'middle')
+    return svg_element('wheel-solid', 'caster-view', (228, 244),
+                       'The outline turned around the axle', drawing.elements, markers=())
+
+
+def surface_triangles(view: View, sectors: int) -> List[Tuple[float, str]]:
+    """Return the triangles that face the viewer, each with its depth and its path."""
+    triangles = []
+    towards_viewer = OUTLINE[:len(HALF_OUTLINE) + 2]  # as far as the shoulder on the far side
+    for near, far in zip(towards_viewer, towards_viewer[1:]):
+        for sector in range(sectors):
+            corners = [ring_point(view, near, sector, sectors),
+                       ring_point(view, near, sector + 1, sectors),
+                       ring_point(view, far, sector + 1, sectors),
+                       ring_point(view, far, sector, sectors)]
+            angle = 2 * math.pi * (sector + 0.5) / sectors
+            radius = (near.radius + far.radius) / 2
+            depth = view.toward_viewer(Vector3(radius * math.cos(angle), (near.y + far.y) / 2,
+                                               radius * math.sin(angle)))
+            for second, third in ((corners[1], corners[2]), (corners[2], corners[3])):
+                face = (corners[0], second, third)
+                area = ((face[1].x - face[0].x) * (face[2].y - face[0].y)
+                        - (face[1].y - face[0].y) * (face[2].x - face[0].x))
+                if area > 0.5:
+                    triangles.append((depth, polygon(face)))
+    return sorted(triangles)
+
+
+def triangles_panel() -> str:
+    """Return the wheel cut into a few large triangles."""
+    drawing = Drawing()
+    for _, path in surface_triangles(wheel_view(7.6), 24):
+        drawing.line(path, 'face')
+    drawing.text(114, 232, '3. Cut into triangles', 'name', 'middle')
+    return svg_element('wheel-triangles', 'caster-view', (228, 244),
+                       'The wheel as a surface of triangles', drawing.elements, markers=())
+
+
+def wheel_figure() -> str:
+    """Return the three steps from an outline to a mesh."""
+    caption = ("From one number to a mesh. The drawing leaves out the outline's small rounds and "
+               'uses far fewer triangles than the file.')
+    panels = '\n'.join((outline_panel(), solid_panel(), triangles_panel()))
+    return figure_element('wheel', panels, caption, PanelWidths(basis=200, widest=228))
+
+
+def section_panel() -> str:
+    """Return a section through the axle, with the gap between the tread and the bridge."""
+    drawing, scale = Drawing(), 8.6
+    centre = Point(116, 158)
+    inner, outer = FORK_OUTER_WIDTH / 2 - FORK_THICKNESS, FORK_OUTER_WIDTH / 2
+    bridge_y = centre.y - (BRIDGE_BOTTOM_Z - AXLE_Z) * scale
+    tip_y = centre.y + FORK_TIP_RADIUS * scale
+    for side in (1, -1):
+        drawing.line(outline_path(OUTLINE, centre, scale, side), 'wheel')
+    drawing.rect(centre.x - (outer + 1.2) * scale, centre.y - AXLE_RADIUS * scale,
+                 2 * (outer + 1.2) * scale, 2 * AXLE_RADIUS * scale, 'fixed solid', 3)
+    drawing.line(f'M{centre.x - outer * scale:.1f} {tip_y:.1f} '
+                 f'V{bridge_y - FORK_THICKNESS * scale:.1f} '
+                 f'h{2 * outer * scale:.1f} V{tip_y:.1f} h{-FORK_THICKNESS * scale:.1f} '
+                 f'V{bridge_y:.1f} h{-2 * inner * scale:.1f} V{tip_y:.1f} Z', 'moving')
+    drawing.line(f'M{centre.x} {bridge_y + 3} L222 {bridge_y + 3}', 'leader')
+    drawing.text(226, bridge_y + 8, gap_text(BRIDGE_BOTTOM_Z - AXLE_Z - WHEEL_RADIUS), 'name')
+    corner = Point(centre.x + inner * scale, centre.y - BORE_RADIUS * scale)
+    drawing.circle(corner.x, corner.y, 13, 'rim')
+    drawing.line(f'M{corner.x + 13} {corner.y} H222', 'leader')
+    drawing.text(226, corner.y + 5, 'enlarged')
+    return svg_element('gaps-section', 'caster-view', (300, 286),
+                       'Section through the axle, with the wheel between the arms of the fork',
+                       drawing.elements, markers=())
+
+
+def close_up_panel() -> str:
+    """Return the enlarged corner between the arm, the hub and the axle."""
+    drawing, scale = Drawing(), 62
+    left, arm_x, hole_y = 74, 176, 150  # the arm's inner face and the edge of the wheel's hole
+    beside_hub = FORK_OUTER_WIDTH / 2 - FORK_THICKNESS - HUB_HALF_WIDTH
+    around_axle = BORE_RADIUS - AXLE_RADIUS
+    hub_x, axle_y = arm_x - beside_hub * scale, hole_y + around_axle * scale
+    drawing.rect(left, 50, hub_x - left, hole_y - 50, 'wheel', 0)
+    drawing.rect(arm_x, 50, 60, hole_y - 50, 'moving', 0)
+    drawing.rect(left, axle_y, arm_x + 60 - left, 60, 'fixed solid', 0)
+    drawing.line(f'M{hub_x} 40 H{arm_x} M{hub_x} 35 v10 M{arm_x} 35 v10', 'reading')
+    drawing.text((hub_x + arm_x) / 2, 28, gap_text(beside_hub), 'name', 'middle')
+    draw_height(drawing, left - 9, hole_y, axle_y)
+    drawing.text(left - 18, (hole_y + axle_y) / 2 + 5, gap_text(around_axle), 'name', 'end')
+    drawing.text((left + hub_x) / 2, 106, 'hub', anchor='middle')
+    drawing.text(arm_x + 30, 106, 'arm', anchor='middle')
+    drawing.text((left + arm_x + 60) / 2, axle_y + 36, 'axle', anchor='middle')
+    return svg_element('gaps-close-up', 'caster-view', (244, 286),
+                       'Enlarged: the gaps beside the hub and around the axle', drawing.elements,
+                       markers=())
+
+
+def gaps_figure() -> str:
+    """Return the room that the wheel has in its fork."""
+    caption = ('A cut through the axle, seen from the front. The bold numbers are the gaps that '
+               'the tests check.')
+    return figure_element('gaps', f'{section_panel()}\n{close_up_panel()}', caption,
+                          PanelWidths(basis=244, widest=330))
+
+
+def write_include(name: str, figure: str) -> None:
+    """Write a figure with its styles to an include."""
     comment = '<!-- Generated by scripts/figures/component_models_figures.py. -->'
-    content = f'{comment}\n{style_element(RULES)}\n{caster_figure()}\n'
-    Path('includes/component-models-caster.html').write_text(content, encoding='utf-8')
+    Path(f'includes/component-models-{name}.html').write_text(
+        f'{comment}\n{style_element(RULES)}\n{figure}\n', encoding='utf-8')
+
+
+def main() -> None:
+    """Write the caster's includes for the Component Models pages."""
+    write_include('joints', joints_figure())
+    write_include('diffbot', diffbot_figure())
+    write_include('readings', readings_figure())
+    write_include('wheel', wheel_figure())
+    write_include('gaps', gaps_figure())
 
 
 if __name__ == '__main__':
