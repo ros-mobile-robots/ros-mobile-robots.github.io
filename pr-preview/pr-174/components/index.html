@@ -5323,6 +5323,8 @@
       
         
       
+        
+      
     
     
     
@@ -5375,6 +5377,34 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix="">
             
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/component-models/generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How a Part Is Made
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
               
             
               
@@ -6793,7 +6823,7 @@ Regarding speed, the Pi has a limited bus speed of approximately 20 MB/s (<a hre
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">DiffBot</label><label for="__tabbed_1_2">Remo</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
-<p>DiffBot is built on the acrylic plate of the <a href="https://joy-it.net/en/products/robot05">Robot Car Kit 2WD</a> from Joy-IT (article no.: robot05). The kit includes two drive wheels and a swivel caster. <a href="../development/component-models/#the-25-mm-swivel-caster">Component Models</a> shows how DiffBot's 25 mm caster was measured off the robot and how its three meshes fit together. DiffBot's motors run from four alkaline AA cells in series, in the kit's battery holder.</p>
+<p>DiffBot is built on the acrylic plate of the <a href="https://joy-it.net/en/products/robot05">Robot Car Kit 2WD</a> from Joy-IT (article no.: robot05). The kit includes two drive wheels and a swivel caster. <a href="../development/component-models/#a-part-with-moving-pieces-the-swivel-caster">Component Models</a> shows how the three pieces of this caster's 3D model fit together. DiffBot's motors run from four alkaline AA cells in series, in the kit's battery holder.</p>
 <p></p><figure>
     <a href="/pr-preview/pr-174/resources/components/car-kit05.jpg"><img src="/pr-preview/pr-174/resources/components/car-kit05.jpg"></a>
     <figcaption>Parts of the 2WD Robot Car Kit 05 from Joy-IT.</figcaption>
@@ -7170,6 +7200,10 @@ from Seeed Studio.</p>
       .consent-embed p { margin: 0; max-width: 32rem; }
       /* Getting Started: small robot photos that show the whole robot */
       .md-typeset .robot-cards img { display: block; width: 100%; height: 7rem; object-fit: contain; }
+      /* The parts on Component Models: pictures of one size, two to a row on a phone and four on a PC */
+      .md-typeset .part-gallery ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
+      .md-typeset .part-gallery ul > li { margin: 0 !important; font-size: .64rem; line-height: 1.4; }
+      .md-typeset .part-gallery img { display: block; width: 100%; height: auto; margin-bottom: .2rem; border-radius: .1rem; }
       /* Small tables that stay readable on a phone, with larger text, narrow cells and identifiers
          that don't break, for example on Geometry Test */
       .md-typeset .readable-table table { font-size: .8rem; }
