@@ -134,7 +134,8 @@ A page is for a reader who is new to its topic. They should be able to follow it
 
     Each step has its code excerpt, and each test has one picture: a time line, the robot from above, or the inputs next to the expected output. The "Code walkthrough" of [Simulation Test](https://ros-mobile-robots.com/development/simulation-test/#code-walkthrough) shows the form.
 
-- **Which features:** the walkthrough above covers diffbot's packages and robot tools, the firmware and the robot models, including `remo_description`. It also covers every check that `robot_component_models` runs outside its unit test suite. Two groups follow separate rules.
+- **Which features:** the walkthrough above covers diffbot's packages and robot tools, the firmware and the robot models, including `remo_description`. Three groups follow separate rules.
+- **Checks in `robot_component_models` outside its unit tests:** walk through each check in the order in which it runs, with its setup, inputs, action and result. Each step has its code excerpt, which may be folded. Add a picture where it makes something easier to understand.
 - **Unit tests in `robot_component_models`:** give each test file in `tests/` one table row in `unittest` discovery order. Link each file at the package revision the page uses. Give the case count, summarize what the cases check and link the worked examples. Count inherited cases each time they run. Give the total once.
 
     - **Which examples:** start with the instructions for using, changing and checking a part on the site's Component Models pages. Leave the test index out of this step. Cover which dimensions determine how a part mounts or fits, how frames and units place the part in an assembly or picture, and how to distinguish a gap from contact or overlap. For generated files, cover which mesh changes are allowed and whether a failed command preserves the reference files.
