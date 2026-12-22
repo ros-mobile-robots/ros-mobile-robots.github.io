@@ -71,11 +71,11 @@ This exercise drives the simulated Remo through a left turn and shows both paths
 
     RViz reports "File is empty" for Remo's STL files. This is expected, because the public files are [empty placeholders](../remo_description.md#stl-files).
 
-2. Find the robot in RViz. At first it is a small group of colored axes with names, the robot's frames. Move the view with Shift and the left mouse button, and zoom with the wheel. In the **Displays** panel, tick **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** under RobotModel to see a simplified body:
+2. Find the robot in RViz. At first it is a small tangle of colored axes and names in the lower part of the view: the frames of the robot's parts. Hold Shift and drag with the left mouse button until the robot is in the middle. Then release Shift and zoom in with the wheel. In the **Displays** panel, untick **[TF](#what-rviz-shows-with-the-ekf)**, the display that draws the frames. Then tick **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** under RobotModel to see a simplified body:
 
     <figure markdown="span">
-    ![Two zoomed RViz views of the simulated Remo. Left: colored axes with the names of the frames, and the small sphere of the caster. Right: dark boxes and round wheels add a simplified body.](images/localization-rviz-start.png){ width="720" }
-    <figcaption>Left: the robot after the start. Right: the same robot with Collision Enabled. Both views are zoomed in.</figcaption>
+    ![Zoomed RViz view of the simulated Remo from behind and above: a simplified body of dark boxes with a green band, a round laser scanner on top and a round black wheel.](images/localization-rviz-start.png){ width="420" }
+    <figcaption>The simulated Remo with TF off and Collision Enabled on, zoomed in.</figcaption>
     </figure>
 
 3. Add the EKF's path. In the **Displays** panel, click **Add**, select **Odometry** on the tab **By display type**, enter the name `EKF` and click **OK**. Set the display's **[Topic](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/message_filter_display.h#L58)** to [`/diffbot/odometry/filtered`](#the-two-outputs) and its color, under **[Shape](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L68-L74)**, to green.
@@ -95,7 +95,7 @@ This exercise drives the simulated Remo through a left turn and shows both paths
 
 <figure markdown="span">
 ![RViz view from above at an angle. The simulated Remo drove straight, then a left arc, then straight. Blue and green arrows lie on the same curve up to the robot.](images/localization-rviz-two-displays.png){ width="420" }
-<figcaption>Wheel odometry in blue and the EKF in green, with Remo's own wheel separation. For the picture, the TF display is off and the grid's cells are 0.1 m wide. diffbot commit <code>27d72a4</code>.</figcaption>
+<figcaption>Wheel odometry in blue and the EKF in green, with Remo's own wheel separation. For the picture, the grid's cells are 0.1 m wide. diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
 **What the overlap doesn't show:** an EKF without the IMU's samples follows the wheels, and its path overlaps too. The four checks under "Does the EKF get the IMU's samples?" follow the route that the samples take to the EKF. The [Gazebo test](robot_localization/tests/gazebo.md) checks with a wrong wheel separation that the EKF's turn follows the robot and not the wheels.
