@@ -1,3 +1,16 @@
+---
+title: "DG01D-E Motor with Wheel Encoder"
+description: "The DG01D-E hobby motor with Hall encoder: specifications, terminal pin layout, encoder resolution, oscilloscope measurements and a video of the ROS setup."
+---
+
+# DG01D-E Motor with Wheel Encoder
+
+DiffBot and Remo use a [DG01D-E gear motor](components.md#motor-and-wheel-encoder) on each of their two drive wheels. Each motor has a magnetic encoder that produces two signals as the motor turns. A pulse has a rising edge and a falling edge. The Teensy microcontroller [counts both edges on both signals](packages/diffbot_base/pid.md#the-feedback-loop-of-one-wheel).
+
+The Teensy uses the configured number of counts per wheel revolution to [convert changes in the count to wheel angles]({{ diffbot_src_url }}/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L50-L54). Each wheel's [angular velocity]({{ diffbot_src_url }}/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L24-L31) tells you how fast the wheel turns and in which direction. The Teensy sends the wheel angles and angular velocities to ROS as [measured joint states]({{ diffbot_src_url }}/diffbot_base/scripts/base_controller/lib/base_controller/base_controller.h#L511-L519). [Wheel odometry](theory/modeling-control/odometry.md) estimates the robot's motion from changes in the two wheel angles.
+
+Use the [connector pin layout](#terminal-pin-layout) to wire the motor and the [oscilloscope measurements](#wheel-encoder-measurements) to check the encoder signals. Compare your count for one full turn of the wheel with the setting in [`diffbot_base`](packages/diffbot_base/index.md). The package sets [`encoder_resolution`]({{ diffbot_src_url }}/diffbot_base/config/base.yaml#L5) to 542 counts per wheel revolution.
+
 ## Motor with Wheel Encoder
 
 The [DG01D-E](https://www.sparkfun.com/products/16413) is a single hobby motor with a hall speed encoder. 

@@ -25,8 +25,27 @@ The `meshes` folder keeps the `meshes` that are included in the `urdf` file, and
 
 ### Robot Model
 
-To model the two wheeled differential drive robot we follow [REP-120](https://www.ros.org/reps/rep-0120.html#base-link).
-It states to use a `base_link` and a `base_footprint`. The resulting description files can be found in the [`diffbot_description`]({{ diffbot_repo_url }}/diffbot_control) package.
+A URDF describes a robot as a tree of [**links**](https://wiki.ros.org/urdf/XML/link) connected by **joints**. Each link has a **frame**, a coordinate system with an origin and three axes. A link can also describe a rigid part. Its visual shape tells RViz what to draw, often a mesh of triangles. Its collision shape tells a simulator where to check for contact. Its inertial values describe the mass, the center of mass and how the mass is distributed.
+
+In the illustrated [`diffbot_description` package](https://github.com/ros-mobile-robots/diffbot/tree/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description), [`base_footprint`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L261-L269) lies on the ground directly below the midpoint of the drive axle. [`base_link`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L201-L206) lies straight above that point at chassis height. Both links serve only as frames. Neither has a shape or mass.
+
+[Wheel Dynamics in Simulation](theory/modeling-control/wheel-dynamics-simulation.md#representing-a-wheel) explains why a wheel needs different shapes for different jobs. [Geometry Test](development/geometry-test.md#what-it-compares) shows how the robot tests compare the wheel radius and separation with the controller settings and check which joints the controller drives.
+
+#### Explore DiffBot
+
+Open the 3D view and select the left drive wheel. Follow the four steps to compare the treaded tire, the sphere that determines contact and the box that represents the mass distribution. Then turn the wheel and follow its axes.
+
+In **What you see**, choose **Top** and look through the clear plate at the caster's four spacers. Choose **Side**, then **What collides**. Compare the pale caster wheel with the orange cylinder ahead of it.
+
+On a wide drawing with a mouse, look for the cube in the top right corner. Click a face to look from that side or drag the cube to turn freely. When only one face is visible, drag the cube to reveal another. The camera turns around the current target, the point at the center of the view.
+
+If parts move out of sight, choose **Whole robot** to fit all of DiffBot back on screen without changing the viewing direction. Choose **3D** to return to the opening view. Both keep your step, wheel angle and selected link.
+
+The explorer uses [DiffBot's URDF at `f5f282e`](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/diffbot.urdf.xacro#L66-L70). This URDF has no [`imu_link`](packages/imu/simulation/position-and-axes.md#the-two-frames-and-their-fixed-joint) for the simulated inertial measurement unit. [DiffBot's URDF at `1e8955f`](https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/diffbot.urdf.xacro#L4-L10) gives that frame a provisional position.
+
+The [`check_urdf` example under Required Tools](#required-tools) shows a different link tree. If your browser cannot show 3D graphics, open **All DiffBot links** below the picture for each link's parent, joint type, mass and shapes.
+
+--8<-- "includes/urdf-explorer.html"
 
 
 ### Required Tools

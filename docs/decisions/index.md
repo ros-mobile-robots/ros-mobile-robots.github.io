@@ -9,6 +9,7 @@ A record says why something is as it is. How the code works is explained on the 
 | Record | Status | Applies to | Last updated |
 |:--|:--|:--|:--|
 | [ADR-0001: Record architecture decisions](0001-record-architecture-decisions.md) | Accepted | All repositories | 2026-11-23 |
+| [ADR-0002: Keep interactive figures usable without JavaScript](0002-interactive-figures.md) | Accepted | ros-mobile-robots.github.io on `main` | 2026-12-13 |
 
 ## When a change gets a record
 

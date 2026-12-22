@@ -1,3 +1,7 @@
+---
+description: "What odometry is and how a differential drive robot estimates its pose from wheel encoders: the equations, dead reckoning, wheel slip and why calibration matters."
+---
+
 # Odometry
 
 As robots move in the world to reach an objective or avoid an obstacle,

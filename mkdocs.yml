@@ -63,6 +63,8 @@ extra:
   # changes, and check the excerpts' line ranges and highlighted lines against the new commit
   diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/7190c9a902d2205133967d32db5ce3548f24f0a8
   diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8
+  # The interactive figure uses the test and geometry at motion_lab_figures.py's SOURCE_COMMIT.
+  motion_lab_src_url: https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d
   # The diffbot commit that the code excerpts and file links on the Robot Container pages show. Update both
   # when that code changes, and check the excerpts' line ranges against the new commit
   robot_container_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/7044c2beef568d2372e49f74705c8f992d473c59
@@ -224,13 +226,21 @@ plugins:
         projects/diffbot/components.md: components.md
         diffbot_base.md: packages/diffbot_base/index.md
         ros-network-setup.md: processing_units/ros-network-setup.md
+        jetson-nano-setup.md: processing_units/jetson-nano-setup.md
         processing_units/git-setup.md: getting-started/git-and-github.md
         technical_requirements.md: getting-started/index.md
         hardware_setup/overview.md: hardware/index.md
 
+# Stub pages that `mkdocs build` leaves out of the published site until they are written.
+# `mkdocs serve` still shows them.
+draft_docs: |
+  /theory/preliminaries/linear-algebra.md
+  /theory/preliminaries/programming.md
+  /theory/robot-vision/pinhole-camera-model.md
+  /theory/state-estimation/recursive-state-estimation.md
+
 nav:
-  # Seven tabs, see the docs structure review. Only the menu changed: every page keeps its file
-  # and its URL. Pages that aren't listed (the nearly empty theory pages) are still built.
+  # The menu has seven tabs. Pages outside the menu are still built unless listed in draft_docs.
   - Home: index.md
   - Getting Started:
     - getting-started/index.md
@@ -320,7 +330,6 @@ nav:
         - The Transform's Publisher: packages/imu/robot_localization/tests/odom-tf.md
   - Robotics Theory:
     - theory/index.md
-    # Hidden until written: Linear Algebra, Programming, Pinhole Camera Model, Recursive State Estimation
     - Preliminaries:
       - Probability: theory/preliminaries/probability.md
       - Coordinate Frames and Rotation Matrices: theory/preliminaries/coordinate-frames-and-rotation-matrices.md
@@ -367,12 +376,14 @@ nav:
   - Contributing:
     - development/index.md
     - Testing and CI: development/ci.md
+    - Interactive Figures: development/interactive-figures.md
     - Firmware Unit Tests: development/firmware-unit-tests.md
     - Geometry Test: development/geometry-test.md
     - Simulation Test: development/simulation-test.md
     - Decisions:
       - decisions/index.md
       - "ADR-0001: Record architecture decisions": decisions/0001-record-architecture-decisions.md
+      - "ADR-0002: Keep interactive figures usable without JavaScript": decisions/0002-interactive-figures.md
   - Insiders: insiders/index.md
 
 # Fail the strict build on links that MkDocs can check: missing pages, missing #anchors,

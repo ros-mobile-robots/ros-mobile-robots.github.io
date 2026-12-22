@@ -1,7 +1,7 @@
 ## Mobile Robot Localization: Markov and Gaussian
 
 Mobile robot localization is the problem of determining the pose of a robot relative to a given map of the environment.
-It is also referred to as [position estimation](../state-estimation/recursive-state-estimation.md).
+It is also referred to as position estimation.
 
 
 
