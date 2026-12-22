@@ -3,6 +3,8 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Why a robot in Gazebo Classic 11 turns less than its odometry says, jitters or explodes: wheel contact, contact forces, the simulated motor and their parameters.">
+      
       
       
         <link rel="canonical" href="https://ros-mobile-robots.com/pr-preview/pr-122/theory/modeling-control/wheel-dynamics-simulation/">
@@ -18,7 +20,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -93,7 +95,7 @@
       
     
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -223,6 +225,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -5077,6 +5084,8 @@
       
         
       
+        
+      
     
     
     
@@ -5146,6 +5155,34 @@
     
   
     Testing and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../development/interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
   
 
     
@@ -5258,6 +5295,8 @@
       
         
       
+        
+      
     
     
     
@@ -5271,7 +5310,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5293,14 +5332,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5327,6 +5366,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5719,16 +5786,16 @@
 <p>Comparing them narrows down where to look; it doesn't prove a single cause. Wheel speeds that miss their commands point first to the motor loop and the contact load. Wheels that follow their commands while the true pose differs from the odometry point first to the geometry and the contacts. And a wheel that sinks into the ground at rest points to the contact settings, whatever the motion does.</p>
 <p>The next sections follow the chain: <a href="#representing-a-wheel">Representing a wheel</a> and <a href="#modeling-ground-contact">Modeling ground contact</a> explain the wheel and the contact, <a href="#turning-a-wheel-speed-command-into-torque">Turning a wheel-speed command into torque</a> the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr>, and <a href="#why-the-time-step-matters">Why the time step matters</a> how often they act on each other. The robot body's inertia, the caster's contacts and the solver's settings affect the motion too, but the diagram doesn't show them separately. It describes the simulated motor, not the electrical dynamics of the real one.</p>
 <h2 id="representing-a-wheel">Representing a wheel</h2>
-<p>A <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> link has three separate descriptions (<a href="https://wiki.ros.org/urdf/XML/link"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> link specification</a>):</p>
+<p>A <a href="https://wiki.ros.org/urdf/XML/link"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> link</a> can serve just as a coordinate frame. A drive wheel uses three more parts of the link description.</p>
 <ul>
-<li><strong>Visual:</strong> what you see in RViz and Gazebo, often a mesh. The physics engine doesn't use it.</li>
+<li><strong>Visual:</strong> the shape RViz draws, often a mesh of triangles.</li>
 <li><strong>Collision:</strong> the geometry that the physics engine checks for contacts. Its shape decides where the wheel touches the ground.</li>
 <li><strong>Inertial:</strong> the mass, the center of mass and the inertia tensor. They decide how the wheel accelerates under a torque.</li>
 </ul>
-<p>They don't have to agree. DiffBot's and Remo's wheels look like their mesh, collide as a sphere and are modeled with a solid cylinder's inertia.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70">DiffBot</a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71">Remo</a> URDFs give each drive wheel a spherical collision shape and the inertia of a solid cylinder. In <a href="../../../robot-description/#explore-diffbot">Explore DiffBot</a>, compare the treaded tire with the collision sphere and the box that has the same mass and inertia as the wheel.</p>
 <h3 id="where-does-a-wheel-push-on-the-ground">Where does a wheel push on the ground?</h3>
 <p>The <a href="../modeling-differential-drive-robot/">kinematic model</a> assumes that each wheel pushes on the ground in its center plane. With the wheel separation <span class="arithmatex">\(b\)</span> between the wheel centers, the robot then turns at <span class="arithmatex">\(\omega = (v_r - v_l) / b\)</span>, and the odometry uses the same <span class="arithmatex">\(b\)</span>. (The kinematic model and <a href="../odometry/">odometry</a> pages write this distance as <span class="arithmatex">\(2L\)</span>.) If the wheels push at an effective separation <span class="arithmatex">\(b_\text{eff}\)</span> instead, the same wheel speeds turn the robot <span class="arithmatex">\(b / b_\text{eff}\)</span> of what its odometry reports: less, if <span class="arithmatex">\(b_\text{eff}\)</span> is larger than <span class="arithmatex">\(b\)</span>.</p>
-<p>On flat ground, a sphere with the wheel's radius touches at one point in the wheel's center plane. A cylinder touches along a line across its width, which the physics engine reduces to a few contact points. Where the resulting forces act depends on the contact solver, and the experiment below measures only their effect on the turn. One explanation to test is that a cylinder pushes at its outer edges. DiffBot's wheels are 0.138 m apart, center to center, and 0.025 m wide (<a href="../../../diffbot_gazebo/#geometry-and-mass">measured</a>). If each wheel pushed at its outer edge, half a width farther out, the contacts would be <span class="arithmatex">\(b_\text{eff} = 0.138 + 2 \cdot 0.0125 = 0.163\)</span> m apart, and the robot would turn <span class="arithmatex">\(0.138 / 0.163 = 0.847\)</span> of what its odometry reports, about 15 % less. The front-view sketch below shows this outer-edge hypothesis next to the sphere's single contact.</p>
+<p>On flat ground, the sphere touches at one point directly below the hub, in the upright wheel's center plane. A cylinder touches along a line across its width, which the physics engine reduces to a few contact points. Where the resulting forces act depends on the contact solver, and the experiment below measures only their effect on the turn. One explanation to test is that a cylinder pushes at its outer edges. DiffBot's wheels are 0.138 m apart, center to center, and 0.025 m wide (<a href="../../../diffbot_gazebo/#geometry-and-mass">measured</a>). If each wheel pushed at its outer edge, half a width farther out, the contacts would be <span class="arithmatex">\(b_\text{eff} = 0.138 + 2 \cdot 0.0125 = 0.163\)</span> m apart, and the robot would turn <span class="arithmatex">\(0.138 / 0.163 = 0.847\)</span> of what its odometry reports, about 15 % less. The front-view sketch below shows this outer-edge hypothesis next to the sphere's single contact.</p>
 <p><strong>Experiment E1</strong> changes only the drive wheels' collision, cylinder or sphere, on both robots. Each robot turns 1.5 rad on the spot (0.5 rad/s for 3 s), to the left and then to the right, in three runs per shape. The E1 turn-ratio plot below the sketch shows each turn as the angle the robot really turned in Gazebo divided by the angle its odometry reports, both as magnitudes: at 1 they agree, below 1 the robot turned less than its odometry says, above 1 more.</p>
 <style>
 .md-typeset figure.wd-figure{margin:1em auto;width:100%;max-width:500px}
@@ -5934,7 +6001,7 @@
 <li><strong>Spheres:</strong> the true turn is 0.98 to 0.99 of the odometry's on DiffBot, and 1.000 on Remo.</li>
 <li><strong>Cylinders:</strong> DiffBot turns about 0.847 of its odometry's angle in all six turns, the outer-edge ratio. Remo turns 0.852 to the left, again its outer-edge ratio, <span class="arithmatex">\(0.144 / 0.169\)</span>, but 0.87 to the right in these runs, and once 1.21, the point at the plot's right edge.</li>
 </ul>
-<p>So the cylinders behave as if they pushed at their outer edges, or less predictably; the experiment shows this effect, not where the contact forces act. On flat ground, a sphere puts the effective contact where the kinematic model assumes it.</p>
+<p>The cylinders sometimes behave as if they pushed at their outer edges. The experiment measures the effect on the turn and leaves the locations of the contact forces unknown. On flat ground, the sphere puts the contact point directly below the hub, as the kinematic model assumes.</p>
 <p>A sphere has limits too. It doesn't reproduce the tire's width, deformation or contact patch, and it only represents an upright wheel on flat ground: on a slope or an edge, it can touch the ground beside the real tire. Other tasks may need another shape.</p>
 <h3 id="how-does-the-mass-distribution-enter">How does the mass distribution enter?</h3>
 <p>How fast a wheel spins up depends on its moment of inertia <span class="arithmatex">\(J\)</span> about the axle: its resistance to angular acceleration, which grows with its mass and with how far that mass is from the axle. A solid cylinder of mass <span class="arithmatex">\(m\)</span> and radius <span class="arithmatex">\(r\)</span> has</p>
@@ -6872,6 +6939,9 @@ e_{k+1} = \left( 1 - \frac{P h}{J} \right) e_k .
 
 
 
+
+  
+  
 
 
 

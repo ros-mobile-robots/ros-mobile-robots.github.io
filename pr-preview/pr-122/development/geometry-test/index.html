@@ -18,7 +18,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -73,7 +73,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -203,6 +203,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -4815,6 +4820,8 @@
       
         
       
+        
+      
     
     
     
@@ -4887,6 +4894,34 @@
     
   
     Testing and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
   
 
     
@@ -5201,6 +5236,8 @@
       
         
       
+        
+      
     
     
     
@@ -5217,7 +5254,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5239,14 +5276,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5273,6 +5310,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5589,7 +5654,7 @@
 <p>Each robot's wheel radius and wheel separation are written down twice: in its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, the robot's model, and in the controller's <code>geometry.yaml</code>. <a href="https://github.com/ros-mobile-robots/diffbot/blob/332c95fd10d83aadd52ea32656a917a2efd4b885/diffbot_gazebo/test/test_geometry_consistency.py"><code>test_geometry_consistency.py</code></a> checks that the two agree, for DiffBot and Remo, without starting Gazebo or the robot. It also checks the wheel joints that the controller drives by name. <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> runs it on every pull request, with the other <a href="../ci/#tests">tests</a>.</p>
 <p>The <a href="../simulation-test/">simulation test</a> drives the robots in Gazebo and would notice large differences only: a wheel separation that's off by less than about 7 % can pass its turn. Neither test can show that the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> matches the real wheels. That needs a measurement on the robot (<a href="https://github.com/ros-mobile-robots/diffbot/issues/138">diffbot#138</a> for Remo, <a href="https://github.com/ros-mobile-robots/diffbot/issues/161">diffbot#161</a> for DiffBot).</p>
 <h2 id="what-it-compares">What it compares</h2>
-<p>The test protects against a change on one side without the other:</p>
+<p>The test catches mismatched drive-wheel dimensions and joint lists in the wrong order.</p>
 <ul>
 <li><strong>A length that differs:</strong> <a href="../../packages/imu/robot_localization/#how-it-fits-together">diff_drive_controller</a> computes the odometry and the wheel commands from <a href="../../packages/imu/robot_localization/#how-it-fits-together"><code>wheel_radius</code></a> and <a href="../../packages/imu/robot_localization/tests/gazebo/#why-a-wrong-wheel-separation"><code>wheel_separation</code></a>. With a value that differs from the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, these calculations no longer fit the robot that the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> describes and that Gazebo simulates.</li>
 <li><strong>A joint list in the wrong order:</strong> on the real robot, the hardware interface sends the wheel commands in the order of its <a href="#the-hardware-interfaces-joint-order"><code>joints</code></a> list. In the wrong order, the left wheel's command drives the right motor. Gazebo doesn't use this list.</li>

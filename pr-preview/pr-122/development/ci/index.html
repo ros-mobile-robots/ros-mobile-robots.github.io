@@ -11,14 +11,14 @@
         <link rel="prev" href="../">
       
       
-        <link rel="next" href="../firmware-unit-tests/">
+        <link rel="next" href="../interactive-figures/">
       
       
         
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -73,7 +73,7 @@
       
     
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -203,6 +203,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -4815,6 +4820,8 @@
       
         
       
+        
+      
     
     
     
@@ -5181,6 +5188,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../firmware-unit-tests/" class="md-nav__link">
         
   
@@ -5273,6 +5308,8 @@
       
         
       
+        
+      
     
     
     
@@ -5289,7 +5326,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5311,14 +5348,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5345,6 +5382,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5989,7 +6054,7 @@
 <tr>
 <td style="text-align: left;">Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr></td>
 <td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/.github/workflows/ci.yml"><code>.github/workflows/ci.yml</code></a></td>
-<td style="text-align: left;">Runs the unit tests in <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests"><code>tests/</code></a> and builds the site with <code>mkdocs build --strict</code>, which fails on any warning (<a href="https://www.mkdocs.org/user-guide/configuration/#strict">strict mode</a>), such as a broken link or anchor (<a href="https://www.mkdocs.org/user-guide/configuration/#validation">link validation</a>). It runs for pull requests into <code>main</code> and for pushes to <code>main</code>. On a push to <code>main</code> it also publishes the site to the <code>gh-pages</code> branch, which GitHub Pages serves at ros-mobile-robots.com.</td>
+<td style="text-align: left;">On pull requests into <code>main</code> and pushes to <code>main</code>, <code>build</code> runs the <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests">unit tests</a> and builds the site in <a href="https://www.mkdocs.org/user-guide/configuration/#strict">strict mode</a>. Any warning fails the build, including a <a href="https://www.mkdocs.org/user-guide/configuration/#validation">broken link or anchor</a>. The <code>browser</code> job builds the site separately and runs <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests/browser"><code>tests/browser/</code></a> in headless Chromium. <a href="../interactive-figures/#what-the-tests-check">Interactive Figures</a> lists the checks. On pushes to <code>main</code> only, <code>deploy</code> publishes to <code>gh-pages</code> after both jobs pass. GitHub Pages serves that branch at ros-mobile-robots.com.</td>
 </tr>
 <tr>
 <td style="text-align: left;">Lint</td>
@@ -6003,16 +6068,13 @@
 </tr>
 </tbody>
 </table>
-<p>A pull request into another branch than <code>main</code>, a stacked pull request, therefore gets the preview, but no unit tests and no spelling check. A pull request from a fork into such a branch gets none of the three. A maintainer can start Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> and Lint by hand on a branch or a tag of this repository. <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#checks-on-a-pull-request">Checks on a pull request</a> in this site's AGENTS.md lists the four cases and says what to do in each.</p>
-<p>Run the same checks on your PC, in the repository's root, with Python 3.12 as in <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>:</p>
+<p>A stacked pull request targets a branch other than <code>main</code>. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run. For a stacked pull request from a fork, Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> and Lint by hand on a branch or tag of this repository. <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#checks-on-a-pull-request">Checks on a pull request</a> lists the four cases.</p>
+<p>On your PC, create the Python 3.12 environment in the repository root and check spelling.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
-<span class="normal">2</span>
-<span class="normal">3</span>
-<span class="normal">4</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">python3.12 -m venv venv &amp;&amp; venv/bin/pip install -r requirements.txt codespell</span>
-<span class="go">venv/bin/python -m unittest discover -s tests -v</span>
-<span class="go">venv/bin/mkdocs build --strict</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">python3.12 -m venv venv &amp;&amp; venv/bin/pip install -r requirements.txt codespell</span>
 <span class="go">venv/bin/codespell</span>
 </code></pre></div></td></tr></tbody></table></div>
+<p>Then <a href="../interactive-figures/#run-the-tests">run the unit tests, strict build and browser tests</a>. Discovering tests in <code>tests/</code> alone leaves out <code>tests/browser/</code>.</p>
 <p>While you write, <code>venv/bin/mkdocs serve</code> shows the site at <code>http://127.0.0.1:8000</code> and rebuilds it when a file changes. The command runs until you stop it.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
@@ -6125,13 +6187,13 @@
         
         
           
-          <a href="../firmware-unit-tests/" class="md-footer__link md-footer__link--next" aria-label="Next: Firmware Unit Tests">
+          <a href="../interactive-figures/" class="md-footer__link md-footer__link--next" aria-label="Next: Interactive Figures">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Firmware Unit Tests
+                Interactive Figures
               </div>
             </div>
             <div class="md-footer__button md-icon">

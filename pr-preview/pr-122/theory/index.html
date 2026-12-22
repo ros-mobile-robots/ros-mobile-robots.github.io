@@ -18,7 +18,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -73,7 +73,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -203,6 +203,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -4836,6 +4841,8 @@
       
         
       
+        
+      
     
     
     
@@ -4905,6 +4912,34 @@
     
   
     Testing and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
   
 
     
@@ -5017,6 +5052,8 @@
       
         
       
+        
+      
     
     
     
@@ -5030,7 +5067,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5052,14 +5089,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5086,6 +5123,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5327,7 +5392,7 @@ engineering text books of choice.</p>
 <h2 id="resources">Resources</h2>
 <ul>
 <li><strong>Books:</strong><ul>
-<li><em>Probabilistic Robotics</em> by Sebastian Thrun, Wolfram Burgard and Dieter Fox, MIT Press 2005 (<a href="https://www.amazon.com/dp/0262201623?tag=fjp033-20">Amazon.com</a>, <a href="https://www.amazon.de/dp/0262201623?tag=fjp-21">Amazon.de</a>, affiliate links): the standard book on state estimation, localization and <abbr title="Simultaneous localization and mapping. Building a map of an unknown environment while estimating the robot's pose in it.">SLAM</abbr> for mobile robots. <a href="preliminaries/probability/">Probability</a>, <a href="state-estimation/recursive-state-estimation/">Recursive State Estimation</a> (chapter 2), <a href="state-estimation/nonparametric-filters/">Nonparametric Filters</a> (chapter 4), <a href="state-estimation/robot-motion/">Robot Motion</a> (chapter 5), <a href="localization/markov-and-gaussian-localization/">Markov and Gaussian Localization</a> (chapter 7) and <a href="slam/slam-overview/"><abbr title="Simultaneous localization and mapping. Building a map of an unknown environment while estimating the robot's pose in it.">SLAM</abbr> Overview</a> cite it. Robot Motion shows where DiffBot's ROS packages use its two motion models: diff_drive_controller's odometry follows the velocity motion model, and amcl moves its particles with the odometry motion model.</li>
+<li><em>Probabilistic Robotics</em> by Sebastian Thrun, Wolfram Burgard and Dieter Fox, MIT Press 2005 (<a href="https://www.amazon.com/dp/0262201623?tag=fjp033-20">Amazon.com</a>, <a href="https://www.amazon.de/dp/0262201623?tag=fjp-21">Amazon.de</a>, affiliate links): the standard book on state estimation, localization and <abbr title="Simultaneous localization and mapping. Building a map of an unknown environment while estimating the robot's pose in it.">SLAM</abbr> for mobile robots. <a href="preliminaries/probability/">Probability</a>, <a href="state-estimation/nonparametric-filters/">Nonparametric Filters</a> (chapter 4), <a href="state-estimation/robot-motion/">Robot Motion</a> (chapter 5), <a href="localization/markov-and-gaussian-localization/">Markov and Gaussian Localization</a> (chapter 7) and <a href="slam/slam-overview/"><abbr title="Simultaneous localization and mapping. Building a map of an unknown environment while estimating the robot's pose in it.">SLAM</abbr> Overview</a> cite it. Robot Motion shows where DiffBot's ROS packages use its two motion models: diff_drive_controller's odometry follows the velocity motion model, and amcl moves its particles with the odometry motion model.</li>
 <li><em>Feedback Systems: An Introduction for Scientists and Engineers</em> by Karl Johan Åström and Richard M. Murray, 2nd edition, Princeton University Press 2021 (<a href="https://fbsbook.org">free online at fbsbook.org</a>; <a href="https://www.amazon.com/dp/0691193983?tag=fjp033-20">Amazon.com</a>, <a href="https://www.amazon.de/dp/0691193983?tag=fjp-21">Amazon.de</a>, affiliate links): feedback, stability and <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> control. <a href="modeling-control/wheel-dynamics-simulation/">Wheel Dynamics in Simulation</a> cites chapter 11 for the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> and integral windup.</li>
 <li><em>Modern Robotics: Mechanics, Planning, and Control</em> by Kevin M. Lynch and Frank C. Park, Cambridge University Press 2017 (<a href="http://modernrobotics.org">free preprint and videos at modernrobotics.org</a>; <a href="https://www.amazon.com/dp/1107156300?tag=fjp033-20">Amazon.com</a>, <a href="https://www.amazon.de/dp/1107156300?tag=fjp-21">Amazon.de</a>, affiliate links): rigid-body motion and dynamics, and wheeled mobile robots in chapter 13. <a href="modeling-control/wheel-dynamics-simulation/">Wheel Dynamics in Simulation</a> cites section 8.2 for a wheel's inertia.</li>
 </ul>

@@ -3,6 +3,8 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="Parts list (BOM) for Remo, a 3D-printed differential drive robot for ROS, with Raspberry Pi 4 B, Teensy, RPLiDAR and DG01D-E motors. The page also covers DiffBot's hardware.">
+      
       
       
         <link rel="canonical" href="https://ros-mobile-robots.com/pr-preview/pr-122/components/">
@@ -18,7 +20,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -73,7 +75,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -203,6 +205,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -5215,6 +5222,8 @@
       
         
       
+        
+      
     
     
     
@@ -5284,6 +5293,34 @@
     
   
     Testing and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
   
 
     
@@ -5396,6 +5433,8 @@
       
         
       
+        
+      
     
     
     
@@ -5409,7 +5448,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5431,14 +5470,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5465,6 +5504,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5961,6 +6028,9 @@
 
   <h1>Components (BOM)</h1>
 
+<p>Use this page to choose parts for Remo or DiffBot. Remo is a mobile robot with a 3D-printed frame you can modify. <a href="https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/README.md">Remo's design</a> is based on <a href="https://github.com/NVIDIA-AI-IOT/jetbot">NVIDIA's JetBot</a>. DiffBot uses the acrylic plate from a robot car kit. <a href="#robot-base">Robot Base</a> compares the two frames.</p>
+<p>Both robots use <a href="../theory/modeling-control/modeling-differential-drive-robot/">differential drive</a>. Each drive wheel has its own <a href="#motor-and-wheel-encoder">DG01D-E motor with an encoder</a>. Each robot turns when one drive wheel rolls faster than the other or when the wheels roll in opposite directions.</p>
+<p>The bill of materials (<abbr title="Bill of materials. The list of all parts needed to build a robot, with quantities and where to buy them.">BOM</abbr>) lists the main parts and quantities for one Remo, including a Raspberry Pi 4 B and a Teensy microcontroller. Choose <strong>one</strong> of the two RPLiDAR laser scanners in the table. <a href="#assembly-hardware">Assembly Hardware</a> lists the screws and threaded inserts separately. The <a href="#components">Components table</a> covers both robots and includes parts from older designs.</p>
 <h2 id="bom-for-remo-robot"><abbr title="Bill of materials. The list of all parts needed to build a robot, with quantities and where to buy them.">BOM</abbr> for REMO Robot</h2>
 <div class="admonition info">
 <p class="admonition-title">Affiliate links</p>

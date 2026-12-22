@@ -3,6 +3,8 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
+        <meta name="description" content="The DG01D-E hobby motor with Hall encoder: specifications, terminal pin layout, encoder resolution, oscilloscope measurements and a video of the ROS setup.">
+      
       
       
         <link rel="canonical" href="https://ros-mobile-robots.com/pr-preview/pr-122/DG01D-E-motor-with-encoder/">
@@ -18,11 +20,11 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
-        <title>Motor and Encoder - DiffBot Differential Drive Mobile Robot</title>
+        <title>DG01D-E Motor with Wheel Encoder - DiffBot Differential Drive Mobile Robot</title>
       
     
     
@@ -73,7 +75,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
     <!--
       Consent comes from the European regulations message in AdSense (Privacy & messaging),
@@ -203,6 +205,11 @@
     <script async="" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-2214309606626131" crossorigin="anonymous"></script>
 
     
+    
+    
+    <meta name="robots" content="noindex">
+    
+
   <link href="../assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="../assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
             html.glightbox-open { overflow: initial; height: 100%; }
             .gslide-title { margin-top: 0px; user-select: text; }
@@ -232,7 +239,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#motor-with-wheel-encoder" class="md-skip">
+        <a href="#dg01d-e-motor-with-wheel-encoder" class="md-skip">
           Skip to content
         </a>
       
@@ -266,7 +273,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Motor and Encoder
+              DG01D-E Motor with Wheel Encoder
             
           </span>
         </div>
@@ -1771,6 +1778,8 @@
       <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
       
       
+        
+      
       
         <label class="md-nav__link md-nav__link--active" for="__toc">
           
@@ -1812,6 +1821,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -4939,6 +4950,8 @@
       
         
       
+        
+      
     
     
     
@@ -5008,6 +5021,34 @@
     
   
     Testing and CI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive Figures
   
 
     
@@ -5120,6 +5161,8 @@
       
         
       
+        
+      
     
     
     
@@ -5133,7 +5176,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_6">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5155,14 +5198,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_6" id="__nav_6_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5189,6 +5232,34 @@
     
   
     ADR-0001: Record architecture decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../decisions/0002-interactive-figures/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-0002: Keep interactive figures usable without JavaScript
   
 
     
@@ -5260,6 +5331,8 @@
 <nav class="md-nav md-nav--secondary" aria-label="Table of contents">
   
   
+  
+    
   
   
     <label class="md-nav__title" for="__toc">
@@ -5423,8 +5496,10 @@
   
 
 
-  <h1>Motor and Encoder</h1>
-
+<h1 id="dg01d-e-motor-with-wheel-encoder">DG01D-E Motor with Wheel Encoder</h1>
+<p>DiffBot and Remo use a <a href="../components/#motor-and-wheel-encoder">DG01D-E gear motor</a> on each of their two drive wheels. Each motor has a magnetic encoder that produces two signals as the motor turns. A pulse has a rising edge and a falling edge. The Teensy microcontroller <a href="../packages/diffbot_base/pid/#the-feedback-loop-of-one-wheel">counts both edges on both signals</a>.</p>
+<p>The Teensy uses the configured number of counts per wheel revolution to <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L50-L54">convert changes in the count to wheel angles</a>. Each wheel's <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/encoder/encoder_diffbot.cpp#L24-L31">angular velocity</a> tells you how fast the wheel turns and in which direction. The Teensy sends the wheel angles and angular velocities to ROS as <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/scripts/base_controller/lib/base_controller/base_controller.h#L511-L519">measured joint states</a>. <a href="../theory/modeling-control/odometry/">Wheel odometry</a> estimates the robot's motion from changes in the two wheel angles.</p>
+<p>Use the <a href="#terminal-pin-layout">connector pin layout</a> to wire the motor and the <a href="#wheel-encoder-measurements">oscilloscope measurements</a> to check the encoder signals. Compare your count for one full turn of the wheel with the setting in <a href="../packages/diffbot_base/"><code>diffbot_base</code></a>. The package sets <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_base/config/base.yaml#L5"><code>encoder_resolution</code></a> to 542 counts per wheel revolution.</p>
 <h2 id="motor-with-wheel-encoder">Motor with Wheel Encoder</h2>
 <p>The <a href="https://www.sparkfun.com/products/16413">DG01D-E</a> is a single hobby motor with a hall speed encoder. 
 This motor requires a voltage between 3-9V, has a gearbox ratio of 1:48 and a speed of 90RPM at 4.5V. 
@@ -5537,6 +5612,9 @@ To download and install Pico Scope software on Linux refer to the <a href="https
 
 
 
+
+  
+  
 
 
 
