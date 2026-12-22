@@ -22,15 +22,23 @@ The names in the first column are the ones on your pull request. Open the failed
 
 It is easy to change a [generator](generators.md) and to forget to write its files again. It is just as easy to repair a file by hand. In both cases, the next run of the generator changes something that nobody expects.
 
-This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L31-L34) named "first run" and "second run" start the same command. The last three steps belong to the [files in millimetres](#files-in-millimetres).
+This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L31-L34) named "first run" and "second run" start the same command:
 
-```yaml title="ci.yml" linenums="28"
---8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:28:40"
+```yaml title="ci.yml" linenums="31"
+--8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:31:34"
 ```
 
 Only the files are compared, so a correct change can fail as well. Another operating system can cut a surface into slightly different triangles. For this reason, the check runs in [one fixed environment]({{ component_models_src_url }}/README.md#regenerating-the-meshes), and so should your last run before a pull request.
 
 After a failure, the workflow keeps the files that it has written under the name `regenerated-meshes`. Download them to see the difference.
+
+??? example "All steps of the check"
+
+    The [whole check]({{ component_models_src_url }}/.github/workflows/ci.yml#L21-L46) starts with the fixed environment, a container image with its checksum. After the two runs, three steps check the [files in millimetres](#files-in-millimetres). The last step runs only after a failure and keeps the files.
+
+    ```yaml title="ci.yml" linenums="21"
+    --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:21:46"
+    ```
 
 ??? example "How the files are compared"
 
@@ -44,6 +52,12 @@ After a failure, the workflow keeps the files that it has written under the name
 
     ```python title="__main__.py" linenums="158"
     --8<-- "{{ component_models_src_raw }}/generators/__main__.py:158:170"
+    ```
+
+    [`check()`]({{ component_models_src_url }}/generators/__main__.py#L186-L189) prints every difference. A single one is enough for the exit code 1, which makes the step fail.
+
+    ```python title="__main__.py" linenums="186"
+    --8<-- "{{ component_models_src_raw }}/generators/__main__.py:186:189"
     ```
 
 ### The check leaves your files alone
@@ -92,6 +106,12 @@ The generators can write a second set of files in millimetres for this purpose. 
 
 ??? example "How the two sets are compared"
 
+    The [runner]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L194-L210) first reports files that are missing or that have no counterpart in `meshes/`. Then it reads each file together with the one that has the same path in `meshes/` and applies three checks to the pair: the unit, the positions and the rest. One problem makes the check fail.
+
+    ```python title="check_millimetre_collada.py" linenums="194"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:194:210"
+    ```
+
     The [unit definitions]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L44-L51) set the scale factor and the tolerance for rounding to seven significant digits.
 
     ```python title="check_millimetre_collada.py" linenums="44"
@@ -104,10 +124,10 @@ The generators can write a second set of files in millimetres for this purpose. 
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:111:144"
     ```
 
-    In [`check_positions()`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L146-L162), follow the scaled values through the length check, the finite check and the relative tolerance.
+    In [`check_positions()`]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L145-L162), follow the scaled values through the length check, the finite check and the relative tolerance.
 
-    ```python title="check_millimetre_collada.py" linenums="146"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:146:162"
+    ```python title="check_millimetre_collada.py" linenums="145"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:145:162"
     ```
 
 ??? example "How everything else is compared"
@@ -124,11 +144,43 @@ The generators can write a second set of files in millimetres for this purpose. 
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_collada.py:98:105"
     ```
 
-The option for these files writes only into a new folder, so that it never replaces a file. [`check_millimetre_option.py`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L217) tries the folders that it has to refuse, such as one inside `meshes/`, a folder that exists already, or a link to one. Each attempt runs on a copy. The command must fail, and no file in the copy may have changed.
+The option for these files writes only into a new folder, so that it never replaces a file. [`check_millimetre_option.py`]({{ component_models_src_url }}/scripts/check_millimetre_option.py) tries the folders that it has to refuse, such as one inside `meshes/`, a folder that exists already, or a link to one. Each attempt runs on a copy of the generators and the meshes, with a work folder beside them. For a refused folder, the command must exit with code 2 and leave the copied meshes and the work folder unchanged.
 
-??? example "A folder that has to be refused"
+??? example "The cases and the copy for each case"
 
-    [`check_refusal()`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L223-L236) records all files before and after the command and compares both records.
+    All cases use the [part with the fewest triangles]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L42-L48), the camera. A refusal must return exit code 2. A successful command must return 0 and print the line in `WRITTEN_ONE_FILE`.
+
+    ```python title="check_millimetre_option.py" linenums="42"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:42:48"
+    ```
+
+    The list [`REFUSED`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L204-L217) names the folders that the command has to refuse. Each name is a function that prepares its folder. The last lines name what the command may create in a new folder.
+
+    ```python title="check_millimetre_option.py" linenums="204"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:204:217"
+    ```
+
+    [`main()`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L279-L296) makes a case of every folder in the list and adds three cases with a new folder. In the last one, the command names the part twice. One failed case makes the check fail.
+
+    ```python title="check_millimetre_option.py" linenums="279"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:279:296"
+    ```
+
+    Each case gets a [fresh copy]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L269-L276) of the generators and the meshes, beside an empty work folder.
+
+    ```python title="check_millimetre_option.py" linenums="269"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:269:276"
+    ```
+
+??? example "What the command has to do in a case"
+
+    [`run_option()`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L69-L78) runs the command in the copy, with the folder of the case.
+
+    ```python title="check_millimetre_option.py" linenums="69"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:69:78"
+    ```
+
+    [`check_refusal()`]({{ component_models_src_url }}/scripts/check_millimetre_option.py#L223-L236) compares the exit code with 2. It also compares snapshots of `meshes/` and the work folder from before and after the command.
 
     ```python title="check_millimetre_option.py" linenums="223"
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:223:236"
@@ -156,67 +208,15 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
 
 **The size is wrong.** A file in millimetres instead of metres makes a part a thousand times too large. The longest side of every STL file must be between 5 mm and 0.5 m. The outer dimensions must also match the manifest to about a thousandth of a millimetre.
 
-??? example "Two tests of the comparison: another order, a flipped triangle"
-
-    The tests use a [solid with only four triangles]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54). A second function flips one of them.
-
-    ```python title="test_check_meshes.py" linenums="31"
-    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:31:54"
-    ```
-
-    In the [first test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74-L76), the triangles come in another order and start at another corner. The check must find no difference.
-
-    ```python title="test_check_meshes.py" linenums="74"
-    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:74:76"
-    ```
-
-    In the [second test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84), one triangle is flipped. The check must report one flipped triangle and nothing else.
-
-    ```python title="test_check_meshes.py" linenums="82"
-    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:82:84"
-    ```
-
-??? example "How missing and flipped triangles are found"
-
-    [`check_same_triangles()`]({{ component_models_src_url }}/scripts/check_meshes.py#L277-L290) selects the STL for the same mesh as the reference for each comparison.
-
-    ```python title="check_meshes.py" linenums="277"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:277:290"
-    ```
-
-    The [nearest vertex search and counts]({{ component_models_src_url }}/scripts/check_meshes.py#L253-L274) assign STL vertex numbers, count triangles and look for missing faces that reappear with the opposite winding.
-
-    ```python title="check_meshes.py" linenums="253"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:274"
-    ```
-
-    The [closure check]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for repeated corners, then compares forward and backward edge counts.
-
-    ```python title="check_meshes.py" linenums="293"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
-    ```
-
-??? example "How the size is checked"
-
-    The [readers]({{ component_models_src_url }}/scripts/check_meshes.py#L119-L141) return triangle corners in the mesh frame. Look for the rotation applied to glTF coordinates.
-
-    ```python title="check_meshes.py" linenums="119"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:119:141"
-    ```
-
-    The [tolerances]({{ component_models_src_url }}/scripts/check_meshes.py#L66-L74) allow for rounding in the manifest and in the files.
-
-    ```python title="check_meshes.py" linenums="66"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:66:74"
-    ```
-
-    The [geometry comparisons]({{ component_models_src_url }}/scripts/check_meshes.py#L191-L219) count the triangles, find the extremes on each axis and test the largest STL dimension.
-
-    ```python title="check_meshes.py" linenums="191"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:191:219"
-    ```
+The examples follow the script in the order in which it runs.
 
 ??? example "How the script goes through the files"
+
+    The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L58-L64) install the Python packages of the generators and start the script. The last step runs the [unit tests](#unit-tests-does-the-caster-have-the-right-size). The check has a container of its own, from the same image as [Regenerate meshes](#regenerate-meshes-do-the-files-come-from-the-generator).
+
+    ```yaml title="ci.yml" linenums="58"
+    --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:58:64"
+    ```
 
     The [runner]({{ component_models_src_url }}/scripts/check_meshes.py#L627-L635) reads the manifest, loads the schema and checks the folder before visiting each file. Any problem makes the job fail.
 
@@ -276,19 +276,25 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:322:339"
     ```
 
-    The [input checks]({{ component_models_src_url }}/scripts/check_meshes.py#L470-L484) require a vertex input at offset 0 and a normal input at offset 1.
+    The [input checks]({{ component_models_src_url }}/scripts/check_meshes.py#L459-L484) count the positions and the normals of a mesh. Both numbers must be equal. Then they require a vertex input at offset 0 and a normal input at offset 1.
 
-    ```python title="check_meshes.py" linenums="470"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:470:484"
+    ```python title="check_meshes.py" linenums="459"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:459:484"
     ```
 
-    The [corner comparison]({{ component_models_src_url }}/scripts/check_meshes.py#L372-L382) separates alternating indices and checks both their range and their equality.
+    The [corner comparison]({{ component_models_src_url }}/scripts/check_meshes.py#L361-L382) reads the indices of the triangles. There must be two for each corner, one for the position and one for the normal. It separates the alternating indices and checks both their range and their equality.
 
-    ```python title="check_meshes.py" linenums="372"
-    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:372:382"
+    ```python title="check_meshes.py" linenums="361"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:361:382"
     ```
 
 ??? example "The structure of the glTF files"
+
+    [`gltf_document()`]({{ component_models_src_url }}/scripts/check_meshes.py#L492-L500) checks the first bytes of the file: the format, its version and the length. It returns the description of the scene that follows them.
+
+    ```python title="check_meshes.py" linenums="492"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:492:500"
+    ```
 
     The [root rotation check]({{ component_models_src_url }}/scripts/check_meshes.py#L503-L517) compares the four components of a quaternion, a representation of rotation. The following comparisons check the names of the child nodes and materials.
 
@@ -297,6 +303,66 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
     ```
 
     For each dimensionless component, `np.allclose` allows an absolute difference up to `atol` + `rtol` × the magnitude of the expected value. The second and third components are both zero in the expected rotation, so only the absolute tolerance of 10⁻⁸ applies to them.
+
+??? example "How the size is checked"
+
+    The [readers]({{ component_models_src_url }}/scripts/check_meshes.py#L119-L141) return triangle corners in the mesh frame. Look for the rotation applied to glTF coordinates.
+
+    ```python title="check_meshes.py" linenums="119"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:119:141"
+    ```
+
+    The [tolerances]({{ component_models_src_url }}/scripts/check_meshes.py#L66-L74) allow for rounding in the manifest and in the files.
+
+    ```python title="check_meshes.py" linenums="66"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:66:74"
+    ```
+
+    The [geometry comparisons]({{ component_models_src_url }}/scripts/check_meshes.py#L191-L219) count the triangles, find the extremes on each axis and test the largest STL dimension.
+
+    ```python title="check_meshes.py" linenums="191"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:191:219"
+    ```
+
+??? example "How missing and flipped triangles are found"
+
+    [`check_same_triangles()`]({{ component_models_src_url }}/scripts/check_meshes.py#L277-L290) selects the STL for the same mesh as the reference for each comparison.
+
+    ```python title="check_meshes.py" linenums="277"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:277:290"
+    ```
+
+    The [nearest vertex search and counts]({{ component_models_src_url }}/scripts/check_meshes.py#L253-L274) assign STL vertex numbers, count triangles and look for missing faces that reappear with the opposite winding.
+
+    ```python title="check_meshes.py" linenums="253"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:274"
+    ```
+
+    The [closure check]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for repeated corners, then compares forward and backward edge counts.
+
+    ```python title="check_meshes.py" linenums="293"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
+    ```
+
+??? example "Two tests of the comparison: another order, a flipped triangle"
+
+    The tests use a [solid with only four triangles]({{ component_models_src_url }}/tests/test_check_meshes.py#L31-L54). A second function flips one of them.
+
+    ```python title="test_check_meshes.py" linenums="31"
+    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:31:54"
+    ```
+
+    In the [first test]({{ component_models_src_url }}/tests/test_check_meshes.py#L74-L76), the triangles come in another order and start at another corner. The check must find no difference.
+
+    ```python title="test_check_meshes.py" linenums="74"
+    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:74:76"
+    ```
+
+    In the [second test]({{ component_models_src_url }}/tests/test_check_meshes.py#L82-L84), one triangle is flipped. The check must report one flipped triangle and nothing else.
+
+    ```python title="test_check_meshes.py" linenums="82"
+    --8<-- "{{ component_models_src_raw }}/tests/test_check_meshes.py:82:84"
+    ```
 
 ## glTF validator
 
@@ -326,7 +392,7 @@ A new file can be in the repository and still be missing on the robot, because R
 | ROS 1 Noetic with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L92-L96) | [`rospack find`]({{ component_models_src_url }}/.github/workflows/ci.yml#L97) |
 | ROS 2 Humble with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L98-L102) | [`ros2 pkg prefix`]({{ component_models_src_url }}/.github/workflows/ci.yml#L103) |
 
-ROS must find the package. All meshes of the manifest must be there with the right checksum, and so must the pages with the origins and sources. A link from one of these pages to a file that wasn't installed is an error too. So is a file that is neither listed nor made by the build tool.
+ROS must find the package. All meshes must be there, with the checksums from the installed manifest. The pages with the origins and sources must be there too, and they must match the ones in the repository byte for byte. A link from one of these pages to a file that wasn't installed is an error too. So is a file that is neither listed nor made by the build tool.
 
 ??? example "The three build and lookup commands"
 
@@ -334,6 +400,20 @@ ROS must find the package. All meshes of the manifest must be there with the rig
 
     ```yaml title="ci.yml" linenums="85"
     --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:85:103"
+    ```
+
+    The [steps]({{ component_models_src_url }}/.github/workflows/ci.yml#L107-L119) are the same for all three. They run `setup`, `build` and `find` from the matrix entry, then the script that checks the installed files. `source` makes ROS known to the shell before the build, and the installed package before the lookup.
+
+    ```yaml title="ci.yml" linenums="107"
+    --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:107:119"
+    ```
+
+??? example "How the Noetic container gets colcon"
+
+    [`install_noetic_colcon.sh`]({{ component_models_src_url }}/scripts/install_noetic_colcon.sh#L4-L20) checks the SHA-256 checksum of the `ros-apt-source` package for Ubuntu Focal before removing the snapshot source. If the checksum matches, the script installs the new source, updates the package lists and installs `python3-colcon-common-extensions`.
+
+    ```bash title="install_noetic_colcon.sh" linenums="4"
+    --8<-- "{{ component_models_src_raw }}/scripts/install_noetic_colcon.sh:4:20"
     ```
 
 ??? example "How the installed files are compared"
@@ -350,18 +430,28 @@ ROS must find the package. All meshes of the manifest must be there with the rig
     --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:316:343"
     ```
 
+    The [first two checks]({{ component_models_src_url }}/scripts/check_install.py#L204-L218) compare the names of the files and look for entries that can't be read as a file.
+
+    ```python title="check_install.py" linenums="204"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:204:218"
+    ```
+
+    Every installed mesh must have the [checksum from the manifest]({{ component_models_src_url }}/scripts/check_install.py#L229-L242).
+
+    ```python title="check_install.py" linenums="229"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:229:242"
+    ```
+
+    The [pages with the origins and sources]({{ component_models_src_url }}/scripts/check_install.py#L264-L279) must be the same as in the checkout, byte for byte.
+
+    ```python title="check_install.py" linenums="264"
+    --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:264:279"
+    ```
+
     The [link filter]({{ component_models_src_url }}/scripts/check_install.py#L298-L308) drops the fragment after `#`, skips empty paths and URL schemes, then resolves the remaining paths relative to the installed page.
 
     ```python title="check_install.py" linenums="298"
     --8<-- "{{ component_models_src_raw }}/scripts/check_install.py:298:308"
-    ```
-
-??? example "How the Noetic container gets colcon"
-
-    [`install_noetic_colcon.sh`]({{ component_models_src_url }}/scripts/install_noetic_colcon.sh#L4-L20) checks the SHA-256 checksum of the `ros-apt-source` package for Ubuntu Focal before removing the snapshot source. If the checksum matches, the script installs the new source, updates the package lists and installs `python3-colcon-common-extensions`.
-
-    ```bash title="install_noetic_colcon.sh" linenums="4"
-    --8<-- "{{ component_models_src_raw }}/scripts/install_noetic_colcon.sh:4:20"
     ```
 
 ## Code style
