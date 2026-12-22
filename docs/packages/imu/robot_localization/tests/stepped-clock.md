@@ -519,7 +519,7 @@ The method turns each output's header stamp into the index of its wheel period. 
 
     - **When the filter predicts without a measurement:** in each update, the filter fuses the measurements that have arrived up to the ROS time. With no measurement in its queue, the filter predicts to the ROS time only when the ROS time is at least [`sensor_timeout`](../../robot_localization.md#the-other-settings), 0.1 s, past its last measurement. 0.1 s is also the wheel odometry's period.
     - **The stamp of an output:** the filter's last measurement time, which a prediction moves to the ROS time.
-    - **No second output with the same stamp:** the filter publishes an output only when its stamp is later than the stamp of the output before, also when it held that output back. [`ekf.yaml`]({{ ekf_test_src_url }}/diffbot_control/config/ekf.yaml) doesn't set [`permit_corrected_publication`](https://docs.ros.org/en/noetic/api/robot_localization/html/state_estimation_nodes.html#permit-corrected-publication), which would allow it.
+    - **No second output with the same stamp:** the filter publishes an output only when its stamp is later than the stamp of the previous output, even if the filter skipped publishing that one. [`ekf.yaml`]({{ ekf_test_src_url }}/diffbot_control/config/ekf.yaml) doesn't set [`permit_corrected_publication`](https://docs.ros.org/en/noetic/api/robot_localization/html/state_estimation_nodes.html#permit-corrected-publication), which would allow it.
     - **A measurement older than the filter's time:** the filter corrects its state with it but doesn't predict and doesn't move its time back.
 
     **The code in robot_localization 2.7.7:**
@@ -542,7 +542,7 @@ The method turns each output's header stamp into the index of its wheel period. 
     --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp:1975:1980"
     ```
 
-    The function publishes only an output that isn't `corrected_data`. After that, it sets `lastPublishedStamp_` to the output's stamp in both cases, also for an output that it held back. After the ROS time goes back, only the first output is held back for that reason. The excerpt shows both steps, from [lines 2048–2055 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L2048-L2055):
+    The function publishes only an output that isn't `corrected_data`. After that, it sets `lastPublishedStamp_` to the output's stamp, even if it skipped publishing that output. After the ROS time goes back, only the first output is skipped for that reason. The excerpt shows both steps, from [lines 2048–2055 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L2048-L2055):
 
     ```cpp title="ros_filter.cpp: publishing the output" linenums="2048"
     --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp:2048:2055"
