@@ -895,7 +895,7 @@ def order_check() -> Tuple[Figure, Tuple[Sample, ...]]:
     samples = (
         Sample('E', ORDER_LAST_X - step, False,
                'an older stamp. The sample arrived out of order'),
-        Sample('F', ORDER_LAST_X, False, 'the same stamp. The sample came twice'),
+        Sample('F', ORDER_LAST_X, False, 'the same stamp again, not a later one'),
         Sample('G', ORDER_LAST_X + step, True, 'the next stamp, 0.02 s later'),
     )
     for sample in samples:

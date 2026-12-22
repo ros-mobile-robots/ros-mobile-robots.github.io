@@ -835,7 +835,7 @@ def order_tests(layout: Layout) -> Tuple[Figure, Tuple[Sample, ...]]:
     samples = (
         Sample('E', ORDER_LAST_X - 1000 * SHORTLY_BEFORE_S * ORDER_PIXELS_PER_MS, False,
                f'stamped {SHORTLY_BEFORE_S} s before {NOW_S} s. The sample arrived out of order'),
-        Sample('F', ORDER_LAST_X, False, f'stamped {NOW_S} s again. The sample came twice'),
+        Sample('F', ORDER_LAST_X, False, f'stamped {NOW_S} s again, not later'),
         Sample('G', ORDER_LAST_X + figure.fixed(ORDER_APART), True,
                f'stamped {ORDER_LATER_NS} ns after {NOW_S} s, the smallest step of a stamp'),
         Sample('H', ORDER_FAR_AHEAD_X, False,

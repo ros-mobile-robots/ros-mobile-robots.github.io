@@ -109,7 +109,7 @@ Where the IMU sensor sits and how it's turned comes from the joint's origin in t
 
     Gazebo converts the robot's URDF model into a model in its own format, SDF, before it simulates the robot. This SDF model has no `imu_link`. Gazebo merges links that are joined by fixed joints into one link, and `imu_link` hangs on a fixed joint.
 
-    The IMU sensor is still there, at the same place. In the SDF model, the IMU sensor belongs to the link that remains, [`base_footprint`](../robot_localization.md#localization-wheel-odometry-and-imu-ekf) for DiffBot, and the sensor's pose in that link is `imu_link`'s position and rotation. `gz sdf -p` prints the SDF model when you [convert the robot's URDF model as on the Gazebo Package page](../../../diffbot_gazebo.md#troubleshooting).
+    The IMU sensor is still there, at the same place. In the SDF model, the IMU sensor belongs to the link that remains, [`base_footprint`](../robot_localization.md#where-the-odom-frame-sits) for DiffBot, and the sensor's pose in that link is `imu_link`'s position and rotation. `gz sdf -p` prints the SDF model when you [convert the robot's URDF model as on the Gazebo Package page](../../../diffbot_gazebo.md#troubleshooting).
 
     For ROS nothing changes. `imu_link` stays the IMU's frame, in the message's header and in the transforms.
 
