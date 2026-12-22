@@ -5,22 +5,41 @@ description: "How to configure the optional robot_localization EKF for DiffBot a
 
 # Localization: Wheel Odometry and IMU (EKF)
 
-DiffBot and Remo estimate their **pose**, which is their position and their heading $\theta$, relative to where they started. They count how far their wheels turned. This estimate, the **odometry**, goes wrong when a wheel slips, or when the distance $b$ between the wheels, the **wheel separation**, isn't exactly the configured one. A small error in the estimated turn sends the estimated path off in the wrong direction.
+DiffBot and Remo have to know where they are on the floor and which way they face. They estimate both from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns. This page shows what the EKF changes, how to start it, what to check when the result looks wrong, and then how it works.
 
-An **extended Kalman filter (EKF)** can combine the wheels with the IMU. It takes the forward speed $v_x$ from the wheels. It takes the **yaw rate** $\omega_z$, the speed of the turn, mostly from the IMU's gyroscope, which measures without the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels. This page shows what the EKF changes, how to start it, what to check when the pose looks wrong, and then how it works.
+The robot's position and heading together are its **pose**. Here, the pose is measured from the place where the robot started and from the direction that it faced there. Both stay fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:
+
+- **$x$ (m):** how far the robot is ahead of its start, in the direction that it faced there. Behind the start, $x$ is negative.
+- **$y$ (m):** how far the robot is to the left of that direction. On the right, $y$ is negative.
+- **The heading $\theta$ (rad):** the angle from that direction to the direction that the robot faces at the end, positive to the left.
+
+--8<-- "includes/localization-pose.html"
+
+The drive controller, the software that commands the wheels, also reads how far each wheel turns. At each step, it uses the two wheels' movements to update the robot's position and heading. The result is the [**odometry**](../../theory/modeling-control/odometry.md). It has two parts:
+
+- **The pose:** the estimated $x$, $y$ and $\theta$.
+- **The velocity:** the forward speed $v_x$ (m/s), negative when the robot drives backward, and the **yaw rate** $\omega_z$ (rad/s), which says how fast the heading changes, positive to the left.
+
+The turn is the weak part of the odometry. The drive controller calculates from each wheel's rotation how far the wheel rolled. It subtracts the left wheel's distance from the right wheel's and divides the difference by the configured **wheel separation** $b_c$ (m). The real wheel separation $b$ (m) is the distance between the middles of the two tires. The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. With a configured value that is too large, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](#the-robots-pose-in-the-odom-frame).
+
+The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels and the yaw rate $\omega_z$ from both. The gyroscope's yaw rate [gets more weight](#why-these-values-and-no-others), and it doesn't depend on the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
 !!! warning "Not tested on the robot yet"
-    The EKF runs in the simulation and in the tests that [How it's tested](#how-its-tested) lists. On Remo, the IMU's rate, axes and noise passed the [bench checks](driver-bno055.md#bench-checks), but the EKF itself hasn't run on a robot yet. On DiffBot, the IMU's mounting and the firmware still need checking. The variances and time limits for the robot are [starting values](#limits), not measurements.
+    The EKF has run in Gazebo and in an automated test with a simulated clock. [How it's tested](#how-its-tested) lists the tests. On Remo, the IMU's rate, axes and noise passed the [bench checks](driver-bno055.md#bench-checks), but the EKF itself hasn't run on a robot yet. On DiffBot, the IMU's mounting and the firmware still need checking. The settings for how uncertain the readings of the wheels and of the IMU are, and the time limits for the IMU's samples, are [starting values](#limits), not measurements.
 
 ## What the EKF changes
 
-In the normal simulation, the EKF changes almost nothing: the wheels' path and the EKF's path lie nearly on top of each other. The difference shows when the wheels report a wrong turn.
+On a short drive in the simulation with the right wheel separation, the EKF changes almost nothing: the wheels' path and the EKF's path lie nearly on top of each other. The difference shows when the wheels report a wrong turn.
 
-For the picture, the drive controller was given a wrong wheel separation on purpose: the configured value $b_c$ was 0.180 m, although the wheels of the simulated Remo are $b$ = 0.144 m apart. The robot drove straight, turned left and drove straight again. The white band is the robot's true path in Gazebo. It comes from an extra script and doesn't appear when you start the simulation yourself. Start at [`odom`](#where-the-odom-frame-sits), the point where the odometry started, and follow the blue and the green arrows through the turn:
+For the picture, the simulated Remo drove straight, turned left and drove straight again in the simulator [Gazebo](../../diffbot_gazebo.md). The drive controller was given a wrong wheel separation on purpose: the configured value $b_c$ was 0.180 m, although the wheels are [$b$ = 0.144 m]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L9-L15) apart. [RViz](#what-rviz-shows-with-the-ekf), the program that draws the robot's data, shows the drive from above. The white band is the robot's true path in Gazebo. It comes from an extra script and doesn't appear when you start the simulation yourself.
+
+Start at the bottom left, where a red and a green line meet. The label below them, [`odom`](#the-robots-pose-in-the-odom-frame), is the name of the fixed coordinate system, the **frame**, in which the pose is given. The red line points along $x$, to the right in the picture. The green line points along $y$, up in the picture and to Remo's left at the start.
+
+Each arrow stands at an estimated position $x$, $y$ and points in the estimated heading $\theta$. Follow the white band through the left turn. The thin blue arrows, the wheels' estimate, leave the band to the outside. The thicker green arrows, the EKF's estimate, stay on it. RViz draws Remo at the EKF's last pose:
 
 <figure markdown="span">
 ![RViz seen from above. The simulated Remo drove straight, turned left through nearly half a circle and drove straight again. A white band marks the true path. Green arrows, the EKF's estimate, follow the band closely up to the robot. Blue arrows, the wheel odometry, leave the band in the curve and end about 0.4 m away from the robot.](images/localization-rviz-odometries.png){ width="520" }
-<figcaption>RViz from above after the drive. The grid cells are 0.1 m wide. The legend was added to the screenshot. The simulation used the dev container image and diffbot commit <code>ead3402</code>.</figcaption>
+<figcaption>RViz from above after the drive. The grid cells are 0.1 m wide. The legend was added to the screenshot. The simulation used the dev container image and diffbot commit <a href="https://github.com/ros-mobile-robots/diffbot/tree/ead34027a9507c65d7415f93817177340d60d549"><code>ead3402</code></a>.</figcaption>
 </figure>
 
 - **The wheels alone:** the blue path leaves the true path in the turn. The wheels report a turn that is 0.62 rad too small. At the end, the blue path is 0.40 m away from the true position.
@@ -105,7 +124,7 @@ Run these checks while the simulation or the robot is running, in a second termi
 |:--|:--|:--|
 | The wheels' path bends more or less than the robot really turned | A wrong wheel separation, or a wheel that slips | `rosparam get /diffbot/mobile_base_controller/wheel_separation` prints the loaded value in m. It has to be the distance between the middles of the two tires: [0.144 m for Remo]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L15) and [0.138 m for DiffBot]({{ ekf_src_url }}/diffbot_control/config/diffbot/geometry.yaml#L15). If it is, a wheel may slip |
 | The EKF's path turns the wrong way, the wheels' path the right way | The IMU's axes don't match the robot's URDF model | Start `rostopic echo /diffbot/imu/data_raw/angular_velocity/z`, then turn the robot to the left. During the turn, the values have to be positive, as in the [bench checks](driver-bno055.md#bench-checks). If they are negative, check that the IMU's z axis points up. If they are positive, compare the yaw rates of the wheels and of the EKF [in two terminals](#comparing-the-two-odometries). If only the EKF's has the wrong sign, compare the rotation that `rosrun tf tf_echo base_footprint imu_link` prints with [the mounting on each robot](simulation/position-and-axes.md#the-mounting-on-each-robot) |
-| In RViz with the Fixed Frame `odom`, the robot jumps between two poses | Two nodes publish `odom → base_footprint` | With the EKF on, `rosparam get /diffbot/mobile_base_controller/enable_odom_tf` has to print `false`, as [What the launch files do with `ekf`](#what-the-launch-files-do-with-ekf) explains. If it does, look for a second bringup or simulation |
+| In RViz with the Fixed Frame [`odom`](#where-the-odom-frame-sits), the robot jumps between two poses | Two nodes publish [`odom → base_footprint`](#the-two-outputs), the robot's pose in `odom` | With the EKF on, `rosparam get /diffbot/mobile_base_controller/enable_odom_tf` has to print `false`, as [What the launch files do with `ekf`](#what-the-launch-files-do-with-ekf) explains. If it does, look for a second bringup or simulation |
 | The two paths always nearly overlap | Normal with the right wheel separation and no slip. Otherwise both displays may show the same topic, or the EKF doesn't get the IMU's samples | Compare the **Topic** of the two displays. Then go through [Does the EKF get the IMU's samples?](#does-the-ekf-get-the-imus-samples) |
 | The two paths separate after `/gazebo/reset_simulation` | The reset clears the EKF's pose, but not the wheel odometry's | Stop the launch file and start it again. [Limits](#limits) explains the reset |
 
@@ -124,30 +143,20 @@ The checks look at the route with tools of their own. Even when all four pass, t
 
 ## The robot's pose in the `odom` frame
 
-The drive controller computes the odometry from the wheel encoders' angles. The odometry has two parts:
+The odometry uses two **frames**, which are coordinate systems with a name. <a id="where-the-odom-frame-sits"></a>The figure shows where they sit on the floor, seen from above. It is the scene of the first figure on this page, with the names that ROS uses:
 
-- **A pose in the [`odom`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L19) frame:** the position $x$, $y$ and the heading $\theta$.
-- **A velocity in the robot's own frame, [`base_footprint`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L20):** the forward speed $v_x$ and the **yaw rate** $\omega_z$, the angular velocity about the upward axis.
+- **The [`odom`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L19) frame:** holds the pose, the position $x$, $y$ and the heading $\theta$. The frame stays at one place. After a fresh start, its origin is where the robot stood when the odometry started.
+- **The robot's own frame, [`base_footprint`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L20):** holds the velocity, the forward speed $v_x$ and the yaw rate $\omega_z$, the angular velocity about the upward axis. The frame moves with the robot. Its origin lies on the floor below the middle of the wheel axle. Its x axis points forward and its y axis to the left, as [REP 103's axis orientation](https://www.ros.org/reps/rep-0103.html#axis-orientation) says for a robot's body.
 
-<a id="where-the-odom-frame-sits"></a>The figure shows where the two frames sit on the floor, seen from above. A frame is a coordinate system with a name:
-
-- **The `odom` frame:** stays at one place. After a fresh start, its origin is where the robot stood when the odometry started.
-- **The frame `base_footprint`:** moves with the robot. Its origin lies on the floor below the middle of the wheel axle. Its x axis points forward and its y axis to the left, as [REP 103's axis orientation](https://www.ros.org/reps/rep-0103.html#axis-orientation) says for a robot's body.
-
-The position $x$, $y$ says where `base_footprint` lies along the two axes of `odom`. The heading $\theta$ is the angle from the x axis of `odom` to the robot's forward direction. The transform [`odom → base_footprint`](#the-two-outputs) holds this pose.
+The position $x$, $y$ says where `base_footprint` lies along the two axes of `odom`. The heading $\theta$ is the angle from the x axis of `odom` to the robot's forward direction. A **transform** gives the position and the orientation of one frame relative to another. The transform [`odom → base_footprint`](#the-two-outputs) holds this pose.
 
 --8<-- "includes/localization-odom-frame.html"
 
 [REP 105's `odom` frame](https://www.ros.org/reps/rep-0105.html#odom) is ROS's convention for such a frame: the robot's pose in the `odom` frame changes smoothly, without jumps, but drifts over time. The `odom` frame itself is fixed in the world. What drifts is the estimate: the odometry's small errors add up, so the estimated pose moves away from the robot's true pose. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, adjusts the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) to make up for this error. [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18) is the frame of that map. The EKF alone doesn't publish `map → odom`. REP 105's section on the [relationship between the frames](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) has a diagram of how the frames `map` and `odom` and the robot's base frame are attached to each other.
 
-The IMU's gyroscope measures the turn directly. The yaw rate $\tilde\omega_z$ that the gyroscope reports doesn't depend on the wheels. The tilde marks an IMU reading, as [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) explains.
+The EKF gets two yaw rates, one from the wheels and one from the gyroscope. A [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) $\sigma^2$ measures how far the readings spread around the expected reading. The filter gives the gyroscope more weight because its yaw-rate variance is smaller than the wheels'. The gyroscope's yaw rate is written $\tilde\omega_z$. The tilde marks an IMU reading, as [The noise of one value](../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) explains.
 
-With [`ekf:=true`](#what-the-launch-files-do-with-ekf), an **extended Kalman filter (EKF)** from the [`robot_localization`](http://docs.ros.org/en/noetic/api/robot_localization/html/index.html) package combines both sensors:
-
-- **The forward speed $v_x$:** the filter takes the forward speed from the wheels.
-- **The yaw rate $\omega_z$:** the filter takes the yaw rate mostly from the gyroscope. A [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) $\sigma^2$ measures how far the readings spread around the expected reading. The filter gives the gyroscope more weight because its yaw-rate variance is smaller than the wheels'.
-
-The filter publishes its estimate in two forms, which navigation and RViz use:
+The EKF is a node of the [`robot_localization`](http://docs.ros.org/en/noetic/api/robot_localization/html/index.html) package. With [`ekf:=true`](#what-the-launch-files-do-with-ekf), it runs and publishes its estimate in two forms, which navigation and RViz use:
 
 - on the topic `/diffbot/odometry/filtered`
 - as the transform `odom → base_footprint` on the topic `/tf`
@@ -1192,7 +1201,7 @@ These tests don't show four things:
         The statements follow from the functions [`RosFilter::reset()`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L161) and [`FilterBase::reset()`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/filter_base.cpp#L78) of robot_localization 2.7.7, the class [`Odometry`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/include/diff_drive_controller/odometry.h#L59) of [ros_controllers](https://github.com/ros-controls/ros_controllers/tree/0.22.0) 0.22.0 with its methods in [`odometry.cpp`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/diff_drive_controller/src/odometry.cpp), and [`GazeboRosControlPlugin::Reset()`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_ros_control/src/gazebo_ros_control_plugin.cpp#L261) of [gazebo_ros_pkgs](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3) 2.9.3.
 
 - **Starting values:** the robot's variances and the validator's time limits are not measured yet. These are the variances that the firmware and the drive controller publish on the robot, and the IMU sample validator's [`max_age`](#check-4-the-stamp-against-the-ros-time) and `max_future`. The [bench checks](driver-bno055.md#bench-checks) measured the IMU's noise at rest only, and measurements while driving still have to show the values that the EKF should use. So on the robot, the filter's weights of the two inputs are a first choice. In the simulation, the IMU's variance describes the Gaussian noise that the [robots' Gazebo plugin](simulation/measurement-to-message.md) adds.
-- **Drift:** the pose drifts over time, as with any odometry. The gyroscope helps with the heading, but no input measures the position independently of the wheels, so the position's drift remains. A map-based localization such as amcl corrects the drift in the [`map`](#where-the-odom-frame-sits) frame.
+- **Drift:** the pose drifts over time, as with any odometry. The gyroscope helps with the heading, but no input measures the position independently of the wheels, so the position's drift remains. A map-based localization such as amcl corrects the drift in the [`map`](#the-robots-pose-in-the-odom-frame) frame.
 
 ## More about robot_localization
 

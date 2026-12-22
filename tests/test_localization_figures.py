@@ -1,6 +1,6 @@
 """Tests for the figure scripts of the Localization chapter, scripts/figures/localization_*.py.
 
-localization_figures.py writes the figures of the Localization page as thirteen includes.
+localization_figures.py writes the figures of the Localization page as fourteen includes.
 localization_control_test_figures.py and localization_gazebo_test_figures.py write the figures
 of the chapter's test pages as twelve and three includes.
 
@@ -59,8 +59,9 @@ INCLUDE_NAMES = {
     'localization_figures.py': [
         'localization-covariances.html', 'localization-distance.html',
         'localization-frames.html', 'localization-fused-values.html', 'localization-loop.html',
-        'localization-odom-frame.html', 'localization-stamp-check.html',
-        'localization-time-step.html', 'localization-validator-frame.html',
+        'localization-odom-frame.html', 'localization-pose.html',
+        'localization-stamp-check.html', 'localization-time-step.html',
+        'localization-validator-frame.html',
         'localization-validator-order.html', 'localization-validator-time.html',
         'localization-validator-values.html', 'localization-validator-variances.html'],
     'localization_control_test_figures.py': [
@@ -96,6 +97,11 @@ TWO_LAYOUT_DRAWINGS = {
 }
 # A viewBox as the scripts write it: the origin, then the width and the height
 VIEW_BOX = re.compile(r'0 0 (\d+) (\d+)')
+# How far a drawn arrow's direction may differ from the drawn robot's, in degrees. The positions
+# in the SVG are rounded to 0.1 px, on arrows of about 60 px
+DRAWN_ANGLE_TOLERANCE = 0.5
+# The heading of the robot of small_robot() before its group is turned, in degrees: it faces up
+UNTURNED_ROBOT_HEADING = 90
 # The measured data that the scripts read, from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
 LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization.md'
@@ -1023,6 +1029,219 @@ def label_between(root: ElementTree.Element, top: float, bottom: float) -> str:
     """Return the label lines whose baselines lie between two heights, joined by spaces."""
     return ' '.join(text.content for text in drawn_texts(root)
                     if text.css_class != 'mono strong' and top < text.y < bottom)
+
+
+class DrawnRobot(NamedTuple):
+    """A robot seen from above in a drawing: its place, the heading it is drawn with, its look."""
+
+    place: DrawnPoint
+    heading: float  # degrees, from the drawing's x direction to the left
+    body_class: str
+
+
+def drawn_robots(root: ElementTree.Element) -> List[DrawnRobot]:
+    """Return the robots of a drawing in drawing order. small_robot() draws each as a group."""
+    robots = []
+    for group in root.iter('g'):
+        found = re.match(r'translate\((-?[\d.]+),(-?[\d.]+)\) rotate\((-?[\d.]+)\)',
+                         group.attrib.get('transform', ''))
+        if found is not None:
+            axle_x, axle_y, rotation = map(float, found.groups())
+            robots.append(DrawnRobot(DrawnPoint(axle_x, axle_y),
+                                     UNTURNED_ROBOT_HEADING - rotation,
+                                     group.findall('rect')[-1].attrib['class']))
+    return robots
+
+
+class DrawnLine(NamedTuple):
+    """The two ends of a drawn arrow or arc."""
+
+    start: DrawnPoint
+    end: DrawnPoint
+
+
+def drawn_arrows(root: ElementTree.Element, series: str) -> List[DrawnLine]:
+    """Return a series' arrows in drawing order, each up to its head's tip."""
+    starts, tips = ([path_start(path) for path in root.iter('path')
+                     if path.get('class') == f'{series}-{part}'] for part in ('line', 'head'))
+    if len(starts) != len(tips):
+        raise AssertionError(f'{len(starts)} lines and {len(tips)} heads')
+    return [DrawnLine(start, tip) for start, tip in zip(starts, tips)]
+
+
+def direction_of(line: DrawnLine) -> float:
+    """Return a line's direction in degrees, from the drawing's x direction to the left."""
+    return math.degrees(math.atan2(line.start.y - line.end.y, line.end.x - line.start.x))
+
+
+class DrawnArc(NamedTuple):
+    """An arc of a circle, drawn the short way, with its directions at both ends in degrees."""
+
+    ends: DrawnLine
+    start_direction: float
+    end_direction: float
+
+
+def drawn_arc(root: ElementTree.Element, css_class: str) -> DrawnArc:
+    """Return the one arc of a drawing with this class, and fail for an arc the long way round.
+
+    An arc that turns to the left by an angle starts half the angle right of its chord's
+    direction and ends half the angle left of it.
+    """
+    number = r'(-?[\d.]+)'
+    arcs = [found for path in root.iter('path') if path.get('class') == css_class
+            for found in [re.fullmatch(rf'M{number},{number} A{number},{number} 0 ([01]) ([01]) '
+                                       rf'{number},{number}', path.attrib['d'])] if found]
+    if len(arcs) != 1:
+        raise AssertionError(f'{len(arcs)} arcs of the class {css_class}')
+    start_x, start_y, radius, radius_y, takes_long_way, turns_right, end_x, end_y = map(
+        float, arcs[0].groups())
+    if radius != radius_y or takes_long_way:
+        raise AssertionError(f'no short arc of a circle: {arcs[0].group()}')
+    ends = DrawnLine(DrawnPoint(start_x, start_y), DrawnPoint(end_x, end_y))
+    half_turn = math.degrees(math.asin(math.dist(*ends) / (2 * radius)))
+    if turns_right:
+        half_turn = -half_turn
+    return DrawnArc(ends, direction_of(ends) - half_turn, direction_of(ends) + half_turn)
+
+
+class TestPoseFigure(unittest.TestCase):
+    """The opening's figure draws x, y and the heading from the robot's start to its place."""
+
+    def setUp(self) -> None:
+        self.figures = load_script()
+        self.root = ElementTree.fromstring(self.figures.pose_figure().svg())
+        self.start, self.robot = drawn_robots(self.root)
+        self.ahead, self.left, self.heading = drawn_arrows(self.root, 'frame-axis')
+
+    def assert_same_direction(self, direction: float, expected: float) -> None:
+        """Assert that two directions in degrees agree, but for the rounding in the SVG."""
+        self.assertAlmostEqual(direction, expected, delta=DRAWN_ANGLE_TOLERANCE)
+
+    def test_robot_at_the_start_faces_the_x_direction(self) -> None:
+        self.assertEqual(self.start.body_class, 'start-robot')
+        self.assertEqual(self.start.heading, direction_of(self.ahead))
+
+    def test_only_the_robot_at_the_start_is_a_dashed_outline(self) -> None:
+        """Check the strokes and the fill of both robots' parts, in each look."""
+        html = include_text('localization-pose.html')
+        for css_class, is_start in (('start-robot', True), ('pose-body', False)):
+            parts = elements_with_class(html, 'rect', css_class)
+            self.assertTrue(parts, css_class)
+            for part in parts:
+                styles = drawn_styles(html, part)
+                self.assertEqual({look.dark for look in styles}, {False, True}, css_class)
+                for look, style in styles.items():
+                    self.assertTrue(stroke_shows(style), f'{css_class}, {look}')
+                    self.assertEqual(bool(dash_pattern(style)), is_start, f'{css_class}, {look}')
+                    self.assertEqual(style['fill'] == 'none', is_start, f'{css_class}, {look}')
+
+    def test_driven_curve_turns_left_from_the_start_to_the_robot(self) -> None:
+        """Check the curve's ends, and that it leaves and arrives in the robots' directions."""
+        curve = drawn_arc(self.root, 'driven')
+        self.assertEqual(curve.ends, DrawnLine(self.start.place, self.robot.place))
+        self.assert_same_direction(curve.start_direction, self.start.heading)
+        self.assert_same_direction(curve.end_direction, self.robot.heading)
+
+    def test_x_and_y_arrows_lead_from_the_start_to_the_robot(self) -> None:
+        """Check that x runs ahead of the start and that y goes on to the left, up to the robot."""
+        corner = DrawnPoint(self.robot.place.x, self.start.place.y)
+        self.assertEqual(self.ahead, DrawnLine(self.start.place, corner))
+        self.assertEqual(self.left, DrawnLine(corner, self.robot.place))
+        self.assertGreater(corner.x, self.start.place.x)
+        self.assertLess(self.robot.place.y, corner.y)
+
+    def test_heading_arrow_points_where_the_robot_faces(self) -> None:
+        """Compare the arrow's direction with the robot's, a turn to the left from the start."""
+        self.assertEqual(self.heading.start, self.robot.place)
+        self.assert_same_direction(direction_of(self.heading), self.robot.heading)
+        self.assertGreater(self.robot.heading, self.start.heading)
+
+    def test_heading_arc_runs_around_the_robot_from_the_x_direction_to_the_arrow(self) -> None:
+        """Check the arc's ends as seen from the robot, and that it curves around the robot."""
+        arc = drawn_arc(self.root, 'angle')
+        for end, direction, along in ((arc.ends.start, 0, arc.start_direction),
+                                      (arc.ends.end, self.robot.heading, arc.end_direction)):
+            self.assert_same_direction(direction_of(DrawnLine(self.robot.place, end)), direction)
+            self.assert_same_direction(along, direction + 90)
+
+    def test_pose_is_the_pose_of_the_figure_with_the_frames(self) -> None:
+        """Compare how far the robot is from its start, and its heading, in the two drawings."""
+        start, robot = drawn_robots(ElementTree.fromstring(
+            self.figures.odom_frame_figure().svg()))
+        self.assertAlmostEqual(robot.place.x - start.place.x,
+                               self.robot.place.x - self.start.place.x)
+        self.assertAlmostEqual(robot.place.y - start.place.y,
+                               self.robot.place.y - self.start.place.y)
+        self.assertEqual(robot.heading, self.robot.heading)
+
+    def test_labels_name_the_three_values_without_the_frames(self) -> None:
+        labels = ' '.join(text.content for text in drawn_texts(self.root))
+        for label in ('x: ahead of the start', 'y: to the left', 'θ : heading'):
+            self.assertIn(label, labels)
+        for frame in ('odom', 'base_footprint'):
+            self.assertNotIn(frame, labels)
+
+    def test_drawing_is_labelled_by_its_own_title(self) -> None:
+        label = self.root.get('aria-labelledby')
+        self.assertTrue(label)
+        titles = [title.text for title in self.root.iter('title') if title.get('id') == label]
+        self.assertEqual(titles, ['Position and heading of a robot after a left turn'])
+
+
+def grid_lines(root: ElementTree.Element) -> List[DrawnLine]:
+    """Return the lines of a drawing's floor grid, and fail for a path that has other parts."""
+    grid, = (path.attrib['d'] for path in root.iter('path') if path.get('class') == 'floor-grid')
+    lines = []
+    for segment in re.split(r' (?=M)', grid):
+        found = re.fullmatch(r'M(-?[\d.]+),(-?[\d.]+) ([HV])(-?[\d.]+)', segment)
+        if found is None:
+            raise AssertionError(f'no line of a grid: "{segment}"')
+        start = DrawnPoint(float(found.group(1)), float(found.group(2)))
+        end = float(found.group(4))
+        lines.append(DrawnLine(start, DrawnPoint(end, start.y) if found.group(3) == 'H'
+                               else DrawnPoint(start.x, end)))
+    return lines
+
+
+class TestFloorFromAbove(unittest.TestCase):
+    """floor_from_above() draws a floor whose grid ends at its edges."""
+
+    def test_grid_has_lines_in_both_directions_that_stay_inside_the_floor(self) -> None:
+        figures = load_script()
+        for figure in (figures.pose_figure(), figures.odom_frame_figure()):
+            root = ElementTree.fromstring(figure.svg())
+            floor, = (element for element in root.iter('rect') if element.get('class') == 'floor')
+            left, top, width, height = (float(floor.attrib[name])
+                                        for name in ('x', 'y', 'width', 'height'))
+            lines = grid_lines(root)
+            self.assertEqual({line.start.x == line.end.x for line in lines}, {False, True},
+                             figure.name)
+            for point in (point for line in lines for point in line):
+                self.assertTrue(left < point.x < left + width, f'{figure.name}, {point}')
+                self.assertTrue(top < point.y < top + height, f'{figure.name}, {point}')
+
+
+class TestPoseFiguresOnThePage(unittest.TestCase):
+    """The page shows the pose in plain words first, and with the frames' names further down."""
+
+    def assert_included_once_between(self, include_name: str, before: str, after: str) -> None:
+        """Assert that the page includes a figure once, between two of its texts."""
+        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
+        include = f'--8<-- "includes/{include_name}"'
+        self.assertEqual(page.count(include), 1)
+        self.assertLess(page.index(before), page.index(include))
+        self.assertLess(page.index(include), page.index(after))
+
+    def test_pose_figure_stands_between_the_definitions_of_the_pose_and_the_odometry(
+            self) -> None:
+        self.assert_included_once_between('localization-pose.html', 'its **pose**',
+                                          '[**odometry**]')
+
+    def test_frames_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
+        self.assert_included_once_between('localization-odom-frame.html',
+                                          '<a id="where-the-odom-frame-sits"></a>',
+                                          '## What goes in and what comes out')
 
 
 class TestFramesFigure(unittest.TestCase):

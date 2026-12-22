@@ -3,6 +3,8 @@
 The page is docs/packages/imu/robot_localization.md. The script writes these includes, which
 follow the site's light and dark colors:
 
+- includes/localization-pose.html: what a pose is. The floor from above with the start and the
+  robot, and its x, y and heading θ, in plain words and without the frames' names.
 - includes/localization-odom-frame.html: where the odom frame sits. The floor from above, with
   the odom frame where the robot started, the robot's frame base_footprint, and the pose x, y
   and θ between the two.
@@ -57,6 +59,8 @@ from typing import NamedTuple
 from typing import Sequence
 from typing import Tuple
 
+from board_drawings import Box
+from board_drawings import Point
 from imu_sim_robot_figures import DIFFBOT_IMU_YAW
 from imu_sim_robot_figures import format_degrees
 from imu_sim_robot_figures import IMU_YAW
@@ -413,6 +417,12 @@ ODOM_RULES = (
     ('.lv-odom .lv-fig .projection', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.2;'
                                      'stroke-dasharray:1.5 3'),
     ('.lv-odom .lv-fig .foot', f'fill:none;stroke:{FG};stroke-width:1.4'),
+)
+# The opening's figure of the pose: the floor from above, in the look of the odom frame's figure
+POSE_FLOOR = Box(x=6, y=6, width=360, height=206)
+POSE_ARC_RADIUS = 40  # of the heading's arc
+POSE_RULES = (
+    ('.lv-pose .lv-fig .driven', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.6'),
 )
 # The figures of the filter's checks and of the covariances: symbols in the formulas' fonts
 # (DRAWING_RULES), and the series colors of the wheels, the IMU and the estimate
@@ -1921,7 +1931,60 @@ def write_loop() -> None:
                       f'{tab_set("lv-loop", tabs)}\n')
 
 
-def odom_frame() -> Figure:
+def floor_from_above(figure: Figure, floor: Box, title: str) -> None:
+    """Add the floor with its grid and a title in its upper left corner."""
+    figure.rect(floor.x, floor.y, floor.width, floor.height, 'floor', corner_radius=5)
+    grid = [f'M{grid_x},{floor.y + 1} V{floor.bottom - 1}'
+            for grid_x in range(int(floor.x) + 26, int(floor.right), 30)]
+    grid += [f'M{floor.x + 1},{grid_y} H{floor.right - 1}'
+             for grid_y in range(int(floor.y) + 14, int(floor.bottom), 30)]
+    figure.path(' '.join(grid), 'floor-grid')
+    figure.text(floor.x + 10, floor.y + 18, title, 'strong')
+
+
+def start_on(floor: Box) -> Point:
+    """Return where the robot starts on a floor, near the floor's lower left corner."""
+    return Point(floor.x + 56, floor.bottom - 54)
+
+
+def pose_figure() -> Figure:
+    """Return the drawing of a pose in plain words: ahead, to the left, and the heading.
+
+    The scene is the one of odom_frame_figure(), which adds the frames' names.
+    """
+    figure = Figure('lv-pose', 'Position and heading of a robot after a left turn',
+                    int(POSE_FLOOR.bottom + POSE_FLOOR.y), int(POSE_FLOOR.right + POSE_FLOOR.x))
+    floor_from_above(figure, POSE_FLOOR, 'The pose: x, y and θ')
+    start = start_on(POSE_FLOOR)
+    small_robot(figure, start.x, start.y, 0, 'start-robot', 'start-robot')
+    figure.text(start.x - 30, start.y + 40, 'start', 'quiet')
+    pose = pose_from(start.x, start.y)
+    figure.path(f'M{start.x:.1f},{start.y:.1f} A{PATH_RADIUS},{PATH_RADIUS} 0 0 0 '
+                f'{pose.robot_x:.1f},{pose.robot_y:.1f}', 'driven')
+    small_robot(figure, pose.robot_x, pose.robot_y, POSE_HEADING)
+    figure.arrow(start.x, start.y, pose.robot_x, start.y, 'frame-axis')
+    figure.arrow(pose.robot_x, start.y, pose.robot_x, pose.robot_y, 'frame-axis')
+    figure.rich_text((start.x + pose.robot_x) / 2, start.y + 17,
+                     X + (Span(': ahead of the start'),), 'middle')
+    figure.rich_text(pose.robot_x + 8, start.y - 9, Y + (Span(': to the left'),))
+    heading_angle(figure, pose, POSE_ARC_RADIUS)
+    figure.text(pose.robot_x + POSE_ARC_RADIUS + 14, pose.robot_y - 7, ': heading')
+    heading = math.radians(POSE_HEADING)
+    figure.arrow(pose.robot_x, pose.robot_y, pose.robot_x + 60 * math.cos(heading),
+                 pose.robot_y - 60 * math.sin(heading), 'frame-axis')
+    return figure
+
+
+def write_pose() -> None:
+    """Write the include with the opening's drawing of the pose."""
+    write_parts(
+        'includes/localization-pose.html', [pose_figure().svg()],
+        'The floor from above. The pose says where the robot is and which way it faces, seen '
+        'from its start.',
+        RULES + DRAWING_RULES + ODOM_RULES + POSE_RULES, 'lv-drawing lv-odom lv-pose')
+
+
+def odom_frame_figure() -> Figure:
     """Return the drawing of where the odom frame sits: the floor from above with both frames.
 
     The odom frame's origin is where the robot started, drawn as a dashed outline. The robot's
@@ -1932,17 +1995,14 @@ def odom_frame() -> Figure:
                     'The robot has driven a left curve. Its frame base_footprint lies at x and '
                     'y in the odom frame and is turned by the heading θ', ODOM_HEIGHT,
                     ODOM_WIDTH)
-    left, right, top, bottom = BLOCK_START, BLOCK_END, 6, ODOM_HEIGHT - 6
-    figure.rect(left, top, right - left, bottom - top, 'floor', corner_radius=5)
-    grid = [f'M{x},{top + 1} V{bottom - 1}' for x in range(left + 26, right, 30)]
-    grid += [f'M{left + 1},{line_y} H{right - 1}' for line_y in range(top + 14, bottom, 30)]
-    figure.path(' '.join(grid), 'floor-grid')
-    figure.text(left + 10, top + 18, 'The floor from above', 'strong')
+    floor = Box(BLOCK_START, 6, BLOCK_END - BLOCK_START, ODOM_HEIGHT - 12)
+    floor_from_above(figure, floor, 'The floor from above')
 
-    pose = pose_from(left + 56, bottom - 54)
+    start = start_on(floor)
+    pose = pose_from(start.x, start.y)
     # Where the robot started: its outline, and the odom frame at the middle of its wheel axle
     small_robot(figure, pose.origin_x, pose.origin_y, 0, 'start-robot', 'start-robot')
-    figure.text(left + 10, pose.origin_y + 42, 'the robot at the start', 'quiet')
+    figure.text(floor.x + 10, pose.origin_y + 42, 'the robot at the start', 'quiet')
     # The position's two parts: from the robot to the odom frame's axes
     figure.path(f'M{pose.robot_x:.1f},{pose.robot_y:.1f} V{pose.origin_y} '
                 f'M{pose.robot_x:.1f},{pose.robot_y:.1f} H{pose.origin_x}', 'projection')
@@ -1966,7 +2026,7 @@ def odom_frame() -> Figure:
 def write_odom_frame() -> None:
     """Write the include with the drawing of where the odom frame sits."""
     write_parts(
-        'includes/localization-odom-frame.html', [odom_frame().svg()],
+        'includes/localization-odom-frame.html', [odom_frame_figure().svg()],
         "In this setup, after a fresh start, the origin of <code>odom</code> is where the robot's "
         'frame <code>base_footprint</code> was at the start, with its x axis in the direction '
         "that the robot faced. The pose (x, y, θ) is the robot's estimated position and heading "
@@ -2177,6 +2237,7 @@ def write_frames() -> None:
 
 def main() -> None:
     """Write the includes of the Localization page."""
+    write_pose()
     write_odom_frame()
     write_loop()
     write_frames()
