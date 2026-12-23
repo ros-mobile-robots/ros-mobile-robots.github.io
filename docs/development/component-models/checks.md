@@ -2,6 +2,8 @@
 
 A wrong model can look right. The wheel sits a few millimetres too low. A triangle is missing on the far side. A file is in the repository but not in the installed package. On every pull request, the checks of [`robot_component_models`]({{ component_models_src_url }}/README.md) look for such mistakes.
 
+The checks are scripts and tests in the package, next to the generators. Most of them cover a new part without any change. The tests of its dimensions are the exception: whoever [adds the part](generators.md#correct-or-add-a-part) writes them, with the numbers from the data sheet or the caliper.
+
 This page says what each check catches, how it works and what to do when it fails. [Component Models](index.md) shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
 
 ## Which check failed?

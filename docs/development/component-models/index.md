@@ -39,6 +39,8 @@ Version 1.1.0 has eleven parts. Select a picture to enlarge it. A part's name le
 
 If you want DiffBot's caster, take the one with the 25 mm wheel. Its main dimensions were [measured on the real part]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements).
 
+If your part isn't among them, you can [add it to the package](generators.md#correct-or-add-a-part).
+
 Each of these parts comes as a file that RViz can draw. The next section shows what is in such a file.
 
 ## A mesh is a surface of triangles
@@ -244,4 +246,4 @@ The height stays an open question. By calculation, the wheel would hang 4.8 mm a
 - **The path for newer Gazebo versions:** RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, draws no mesh unless you [add the package to its resource path]({{ component_models_src_url }}/README.md#gazebo-gz-sim-the-resource-path).
 - **Your offsets:** they stay valid when you take a newer version. A file name [keeps its origin, its axes and its attachment points]({{ component_models_src_url }}/README.md#versioning). If one of them has to change, the mesh gets a new name. A new version can still add detail, so look at tight places again.
 
-If a dimension is wrong or your part is missing, [How a Part Is Made](generators.md) shows how to correct a part or add one.
+If a dimension is wrong or your part is missing, [Correct or add a part](generators.md#correct-or-add-a-part) has the steps.

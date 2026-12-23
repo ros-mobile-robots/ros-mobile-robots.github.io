@@ -2,7 +2,7 @@
 
 Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change one number and run the script again. A reviewer sees exactly this number in the pull request, not a changed file that nobody can read.
 
-This page follows one number on its way into a mesh: the 25.5 mm that a caliper showed across the caster's wheel. Read it before you correct a part or add one. To put a finished part on a robot, you only need [Component Models](index.md).
+This page follows one number on its way into a mesh: the 25.5 mm that a caliper showed across the caster's wheel. The steps to [correct or add a part](#correct-or-add-a-part) are at the end. To put a finished part on a robot, you only need [Component Models](index.md).
 
 ## Run a generator
 
@@ -138,8 +138,11 @@ To **add** a part, you also need:
 
 - **A generator:** a new file in `generators/`, with its name in the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L23).
 - **A page in `provenance/`:** the sources, the origin and the axes, and what the model leaves out.
+- **A test of the dimensions:** a new file in `tests/`, such as [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py). Its numbers come from the data sheet or the caliper, not from the generator.
 - **Three entries for the pictures:** in [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) and [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114) of `render_parts.py`, and in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279) of `render_frames.py`, with a function that draws the origin.
 - **The README:** a row in its [table of parts]({{ component_models_src_url }}/README.md#parts).
+
+Choose the origin with care, because it can't move later. Good places are the mounting surface of a fixed part, the axle of a wheel and the scan plane of a laser scanner.
 
 The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through all steps with the laser scanner as the example.
 
