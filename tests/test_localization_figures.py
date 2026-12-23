@@ -1,6 +1,6 @@
 """Tests for the figure scripts of the Localization chapter, scripts/figures/localization_*.py.
 
-localization_figures.py writes the figures of the Localization page as fourteen includes.
+localization_figures.py writes the figures of the Localization pages as fourteen includes.
 localization_control_test_figures.py and localization_gazebo_test_figures.py write the figures
 of the chapter's test pages as twelve and three includes.
 
@@ -105,6 +105,8 @@ UNTURNED_ROBOT_HEADING = 90
 # The measured data that the scripts read, from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
 LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization.md'
+POSE_ESTIMATION_PAGE = LOCALIZATION_PAGE.with_suffix('') / 'pose-estimation.md'
+CONFIGURATION_PAGE = LOCALIZATION_PAGE.with_suffix('') / 'configuration.md'
 QUATERNIONS_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'quaternions.md'
 POSITION_AND_AXES_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'simulation' / 'position-and-axes.md'
 # The joint origin of DiffBot's IMU as Position and Axes gives it: its rpy
@@ -1222,12 +1224,13 @@ class TestFloorFromAbove(unittest.TestCase):
                 self.assertTrue(top < point.y < top + height, f'{figure.name}, {point}')
 
 
-class TestPoseFiguresOnThePage(unittest.TestCase):
-    """The page shows the pose in plain words first, and with the frames' names further down."""
+class TestPoseFiguresOnThePages(unittest.TestCase):
+    """The overview shows the pose in plain words, the page behind it with the frames' names."""
 
-    def assert_included_once_between(self, include_name: str, before: str, after: str) -> None:
-        """Assert that the page includes a figure once, between two of its texts."""
-        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
+    def assert_included_once_between(self, page_path: Path, include_name: str, before: str,
+                                     after: str) -> None:
+        """Assert that a page includes a figure once, between two of its texts."""
+        page = page_path.read_text(encoding='utf-8')
         include = f'--8<-- "includes/{include_name}"'
         self.assertEqual(page.count(include), 1)
         self.assertLess(page.index(before), page.index(include))
@@ -1235,11 +1238,11 @@ class TestPoseFiguresOnThePage(unittest.TestCase):
 
     def test_pose_figure_stands_between_the_definitions_of_the_pose_and_the_odometry(
             self) -> None:
-        self.assert_included_once_between('localization-pose.html', 'its **pose**',
-                                          '[**odometry**]')
+        self.assert_included_once_between(LOCALIZATION_PAGE, 'localization-pose.html',
+                                          'its **pose**', '[**odometry**]')
 
     def test_frames_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
-        self.assert_included_once_between('localization-odom-frame.html',
+        self.assert_included_once_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
                                           '<a id="where-the-odom-frame-sits"></a>',
                                           '## What goes in and what comes out')
 
@@ -1248,7 +1251,7 @@ class TestFramesFigure(unittest.TestCase):
     """The tree of the robots' frames: the URDF models' frames and who publishes each transform.
 
     A dotted arrow is a transform on /tf that can change, a solid one a fixed joint on
-    /tf_static. The page shows the figure once, on the Localization page.
+    /tf_static. The EKF's Configuration page shows the figure once.
     """
 
     def test_each_layout_draws_the_frames_from_odom_to_the_imu_and_the_wheels(self) -> None:
@@ -1404,7 +1407,7 @@ class TestFramesFigure(unittest.TestCase):
         self.assertIn('Solid arrows are fixed joints on /tf_static: base_footprint to '
                       'base_link; base_link to chassis_link; chassis_link to imu_link', title)
 
-    def test_localization_page_shows_the_frames_figure_once_right_after_its_anchor(
+    def test_configuration_page_shows_the_frames_figure_once_right_after_its_anchor(
             self) -> None:
         """Check that the figure stands once on the page and that its anchor leads to it.
 
@@ -1414,8 +1417,8 @@ class TestFramesFigure(unittest.TestCase):
         pages = localization_includes_by_page()
         showing = {page: names.count('localization-frames.html')
                    for page, names in pages.items() if 'localization-frames.html' in names}
-        self.assertEqual(showing, {str(LOCALIZATION_PAGE.relative_to(ROOT)): 1})
-        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
+        self.assertEqual(showing, {str(CONFIGURATION_PAGE.relative_to(ROOT)): 1})
+        page = CONFIGURATION_PAGE.read_text(encoding='utf-8')
         anchor = page.index('<a id="the-robots-frames"></a>')
         include = page.index('--8<-- "includes/localization-frames.html"')
         self.assertLess(anchor, include)

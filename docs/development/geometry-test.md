@@ -8,7 +8,7 @@ The [simulation test](simulation-test.md) drives the robots in Gazebo and would 
 
 The test catches mismatched drive-wheel dimensions and joint lists in the wrong order.
 
-- **A length that differs:** [diff_drive_controller](../packages/imu/robot_localization.md#how-it-fits-together) computes the odometry and the wheel commands from [`wheel_radius`](../packages/imu/robot_localization.md#how-it-fits-together) and [`wheel_separation`](../packages/imu/robot_localization/tests/gazebo.md#why-a-wrong-wheel-separation). With a value that differs from the URDF, these calculations no longer fit the robot that the URDF describes and that Gazebo simulates.
+- **A length that differs:** [diff_drive_controller](../packages/imu/robot_localization/pose-estimation.md#how-it-fits-together) computes the odometry and the wheel commands from [`wheel_radius`](../packages/imu/robot_localization/pose-estimation.md#how-it-fits-together) and [`wheel_separation`](../packages/imu/robot_localization/tests/gazebo.md#why-a-wrong-wheel-separation). With a value that differs from the URDF, these calculations no longer fit the robot that the URDF describes and that Gazebo simulates.
 - **A joint list in the wrong order:** on the real robot, the hardware interface sends the wheel commands in the order of its [`joints`](#the-hardware-interfaces-joint-order) list. In the wrong order, the left wheel's command drives the right motor. Gazebo doesn't use this list.
 
 The figure shows what goes into the test, what the test compares, and what comes out.

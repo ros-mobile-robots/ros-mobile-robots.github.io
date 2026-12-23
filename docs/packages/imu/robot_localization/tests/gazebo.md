@@ -79,7 +79,7 @@ A failure names the test and the check. The turn test checks four things in a fi
 ??? note "The details"
 
     - **The real gyroscope:** the simulated IMU adds random noise to the true yaw rate and reports the matching variance $\sigma^2$. It has no bias and no mounting error. [IMU: Simulation](../../simulation/index.md) describes the sensor.
-    - **The real robot's rates and delays:** in the simulation, the wheel odometry and the IMU are both configured for 50 Hz and stamped with simulation time. The saved DiffBot run measured 49.7 Hz of validated IMU samples. On the robot, the wheel odometry arrives at most 10 times per second, as [The other settings](../../robot_localization.md#the-other-settings) on the Localization page explains. [How it's tested](../../robot_localization.md#how-its-tested) on the same page lists what the tests don't show about the robot's rates and delays.
+    - **The real robot's rates and delays:** in the simulation, the wheel odometry and the IMU are both configured for 50 Hz and stamped with simulation time. The saved DiffBot run measured 49.7 Hz of validated IMU samples. On the robot, the wheel odometry arrives at most 10 times per second, as [The other settings](../configuration.md#the-other-settings) on the EKF's Configuration page explains. [What the tests don't show](index.md#what-the-tests-dont-show) lists what is still open about the robot's rates and delays.
     - **Other errors of the wheels:** the test's error is one constant factor on a turn on the spot. The test has no slip that comes and goes and no driving forward.
     - **The position:** the test compares the three turns only, not the positions $x$ and $y$.
     - **Turns of more than $\pi$:** [`turned()`](#reading-the-three-headings) returns a change of the heading between $-\pi$ and $\pi$.
@@ -96,7 +96,7 @@ A failure names the test and the check. The turn test checks four things in a fi
     --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/sim_ekf_diffbot.test:9:21"
     ```
 
-    - **[`sim_drive.launch`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_drive.launch):** starts the simulation that the other simulation tests use too. [`ekf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) set to `true` switches the EKF on.
+    - **[`sim_drive.launch`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_drive.launch):** starts the simulation that the other simulation tests use too. [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf) set to `true` switches the EKF on.
     - **[`gazebo_port`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test#L11):** is the port of this test file's Gazebo server. Each simulation test file has a port of its own, because catkin runs the test files at the same time.
     - **[`wheel_separation`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test#L15):** the `<param>` line comes after the include, so its value replaces the value that the included files loaded from the robot's [`geometry.yaml`]({{ ekf_src_url }}/diffbot_control/config/diffbot/geometry.yaml). 0.1725 m is 1.25 times DiffBot's 0.138 m. `sim_ekf_remo.test` sets 0.18 m, 1.25 times Remo's 0.144 m.
     - **The test node:** [`ekf_diffbot`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test#L17) runs [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py). The node's private parameter [`model`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test#L20) names the robot whose `geometry.yaml` the test reads.
@@ -107,7 +107,7 @@ A failure names the test and the check. The turn test checks four things in a fi
     --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/sim_drive.launch:15:25"
     ```
 
-    [`diffbot_view.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch) starts Gazebo's server and spawns the robot from its URDF model. [`diffbot_control.launch`]({{ ekf_src_url }}/diffbot_control/launch/diffbot_control.launch) loads the drive controller's configuration, with the robot's `geometry.yaml`, and starts the controllers. With `ekf` true, `diffbot_control.launch` also sets the controller's [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) to `false` and includes [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), which starts the IMU sample validator and the EKF, as [Which launch file starts what](../../robot_localization.md#which-launch-file-starts-what) shows.
+    [`diffbot_view.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch) starts Gazebo's server and spawns the robot from its URDF model. [`diffbot_control.launch`]({{ ekf_src_url }}/diffbot_control/launch/diffbot_control.launch) loads the drive controller's configuration, with the robot's `geometry.yaml`, and starts the controllers. With `ekf` true, `diffbot_control.launch` also sets the controller's [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) to `false` and includes [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), which starts the IMU sample validator and the EKF, as [Which launch file starts what](../configuration.md#which-launch-file-starts-what) shows.
 
 ## Why a wrong wheel separation
 
@@ -178,7 +178,7 @@ The class [`HeadingObserver`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#
     --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/test_ekf.py:136:155"
     ```
 
-    - **[`on_wheel_odometry()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L136-L139) and [`on_filtered_odometry()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L141-L144):** both topics carry [`nav_msgs/Odometry`](../../robot_localization.md#the-messages-and-their-fields) messages. Each callback stores the heading of the message's pose, `yaw(message.pose.pose)`.
+    - **[`on_wheel_odometry()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L136-L139) and [`on_filtered_odometry()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L141-L144):** both topics carry [`nav_msgs/Odometry`](../configuration.md#the-messages-and-their-fields) messages. Each callback stores the heading of the message's pose, `yaw(message.pose.pose)`.
     - **[`on_model_states()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L146-L150):** Gazebo publishes the poses of all models in one message. The callback takes the pose of the model named [`MODEL_NAME`](#the-constants). Gazebo's model of the robot is named `diffbot` for DiffBot and for Remo.
     - **[`on_validated_imu()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L152-L155):** counts a sample that the IMU sample validator forwarded.
     - **`with self.lock`:** each callback takes the lock before it changes its value and gives the lock back at the end of the `with` block. While another thread holds the lock, the callback waits.
@@ -281,7 +281,7 @@ Both messages end with `measurement.report()`, the three turns, so a failure sho
 
 ## Who publishes the transform
 
-With the EKF on, the EKF has to publish the transform `odom → base_footprint`, and the drive controller must not. The test counts the transform's publishers on `/tf` for 3 s and expects only `/diffbot/ekf_localization`, and the controller's [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) false.
+With the EKF on, the EKF has to publish the transform `odom → base_footprint`, and the drive controller must not. The test counts the transform's publishers on `/tf` for 3 s and expects only `/diffbot/ekf_localization`, and the controller's [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) false.
 
 ??? example "The test"
 
@@ -294,6 +294,6 @@ With the EKF on, the EKF has to publish the transform `odom → base_footprint`,
     1. The test waits until `self.odom_tf_observer` has seen a first transform `odom → base_footprint`, at most [`STARTUP_TIMEOUT`](#the-constants).
     2. It waits [`OBSERVE`](odom-tf.md#the-observer), 3 s of simulation time, while the observer keeps counting.
     3. It expects exactly one publishing node in the observer's counts, [`EKF_NODE`](#the-constants), which is `/diffbot/ekf_localization`.
-    4. It expects the controller's parameter [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf), which [`ODOM_TF_PARAMETER`](#the-constants) names, to be `false`.
+    4. It expects the controller's parameter [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf), which [`ODOM_TF_PARAMETER`](#the-constants) names, to be `false`.
 
     This observer counts from [`setUpClass()`](#waiting-until-everything-runs) on. unittest runs a class's test methods in alphabetical order, so the turn test runs first, and the count covers the turn too. In the saved run, the observer counted 375 transforms for DiffBot and 371 for Remo, all from `/diffbot/ekf_localization`. [The Transform's Publisher](odom-tf.md) explains the observer and the same check without the EKF.

@@ -2,7 +2,7 @@
 
 This page belongs to [Localization: Wheel Odometry and IMU (EKF)](../../robot_localization.md). [Tests of the Localization](index.md) lists the five tests by the question that each answers. This page walks through [`test_odom_tf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_odom_tf.py) and its helper [`odom_tf_observer.py`]({{ ekf_src_url }}/diffbot_gazebo/test/odom_tf_observer.py).
 
-The transform `odom → base_footprint` says where the robot is in the `odom` frame. Exactly one node may publish it on the topic `/tf`. With two publishers, the robot's pose would jump between their two estimates. Without the EKF, the drive controller publishes the transform. With the EKF, the EKF publishes it and the drive controller doesn't, as [How it fits together](../../robot_localization.md#how-it-fits-together) explains. The test proves in the simulation that exactly the expected node publishes the transform while the test watches. It doesn't check the transform's values, and it doesn't run on the real robot. [What the test doesn't show](#what-the-test-doesnt-show) lists the limits.
+The transform `odom → base_footprint` says where the robot is in the `odom` frame. Exactly one node may publish it on the topic `/tf`. With two publishers, the robot's pose would jump between their two estimates. Without the EKF, the drive controller publishes the transform. With the EKF, the EKF publishes it and the drive controller doesn't, as [How it fits together](../pose-estimation.md#how-it-fits-together) explains. The test proves in the simulation that exactly the expected node publishes the transform while the test watches. It doesn't check the transform's values, and it doesn't run on the real robot. [What the test doesn't show](#what-the-test-doesnt-show) lists the limits.
 
 The check runs in two simulations:
 
@@ -23,7 +23,7 @@ The simulation test files run [`test_odom_tf.py`]({{ ekf_src_url }}/diffbot_gaze
 --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/sim_drive_diffbot.test:41:51"
 ```
 
-- **This simulation runs without the EKF:** `sim_drive_diffbot.test` doesn't pass [`ekf`](../../robot_localization.md#what-the-launch-files-do-with-ekf), so the drive controller's [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) is `true`.
+- **This simulation runs without the EKF:** `sim_drive_diffbot.test` doesn't pass [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf), so the drive controller's [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is `true`.
 - **[`publisher`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_drive_diffbot.test#L50):** the private parameter names the node that the test expects. In the simulation, the drive controller is not a node of its own. [`gazebo_ros_control`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_ros_control) loads the controller into Gazebo's process, whose node name is `/gazebo`.
 - **A simulation of its own:** rostest starts the simulation again for each test node of the file, as [the test file on Simulation Test](../../../../development/simulation-test.md#1-the-test-file) explains. So the test sees the transforms of a fresh simulation.
 
@@ -74,7 +74,7 @@ The excerpt shows the test class of [`test_odom_tf.py`]({{ ekf_src_url }}/diffbo
 4. It waits [`OBSERVE`](#the-observer), 3 s of simulation time, while the observer keeps counting.
 5. It compares the names of the nodes in the counts with the expected one. [`assertEqual([expected], list(counts))`](https://docs.python.org/3/library/unittest.html#unittest.TestCase.assertEqual) passes only when the counts have exactly this one node. A second publisher fails the test, and so does a different one.
 
-[`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#who-publishes-the-transform) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) does the same in the simulation with the EKF. It expects `/diffbot/ekf_localization`, and it also expects the controller's parameter [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) to be `false`. [Who publishes the transform](gazebo.md#who-publishes-the-transform) on the Gazebo test's page shows this test.
+[`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#who-publishes-the-transform) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) does the same in the simulation with the EKF. It expects `/diffbot/ekf_localization`, and it also expects the controller's parameter [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) to be `false`. [Who publishes the transform](gazebo.md#who-publishes-the-transform) on the Gazebo test's page shows this test.
 
 The table lists what the observer counted in a run in the dev container's image, at the commit `3ef4a91` of [diffbot#154](https://github.com/ros-mobile-robots/diffbot/pull/154):
 
@@ -113,4 +113,4 @@ odom → base_footprint published by: {'/gazebo': 155}
 - **Transforms from before the test node started:** rostest starts the test node after the simulation's nodes, and the topic `/tf` doesn't repeat old messages. The observer doesn't count a transform that was published before it subscribed. The drive controller and the EKF usually start seconds later, after Gazebo has spawned the robot, but nothing guarantees this order.
 - **A publisher that starts late:** the observer watches for [`OBSERVE`](#the-observer), 3 s of simulation time, after the first transform. The test doesn't see a node that starts to publish the transform after that.
 - **The transform's values:** the test counts who publishes. [The test in Gazebo](gazebo.md) compares the EKF's heading with the robot's true heading.
-- **The real robot:** on the robot, the drive controller runs in the hardware interface's node, not in `/gazebo`. This test runs in the simulation only. The [switch test](switch.md) checks that the robot's launch files set [`enable_odom_tf`](../../robot_localization.md#what-the-launch-files-do-with-ekf) for both positions of [`ekf`](../../robot_localization.md#what-the-launch-files-do-with-ekf).
+- **The real robot:** on the robot, the drive controller runs in the hardware interface's node, not in `/gazebo`. This test runs in the simulation only. The [switch test](switch.md) checks that the robot's launch files set [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) for both positions of [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf).

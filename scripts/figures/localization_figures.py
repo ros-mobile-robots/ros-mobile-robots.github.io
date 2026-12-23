@@ -1,7 +1,8 @@
-"""Generate the figures of the Localization page as inline SVG with HTML legends.
+"""Generate the figures of the Localization pages as inline SVG with HTML legends.
 
-The page is docs/packages/imu/robot_localization.md. The script writes these includes, which
-follow the site's light and dark colors:
+The pages are docs/packages/imu/robot_localization.md and pose-estimation.md, configuration.md
+and validator.md in the folder robot_localization next to it. The script writes these includes,
+which follow the site's light and dark colors:
 
 - includes/localization-pose.html: what a pose is. The floor from above with the start and the
   robot, and its x, y and heading θ, in plain words and without the frames' names.
@@ -257,7 +258,7 @@ RULES = (
     ('.lv-fig .hatch', f'fill:none;stroke:{FG_LIGHT};stroke-width:.9'),
     ('.lv-fig .subscript', 'font-size:7.5px'),
 )
-# The figures of the Localization page itself: larger text in narrower drawings, and the long
+# The figures of the Localization pages themselves: larger text in narrower drawings, and the long
 # explanations as HTML lists. A drawing (DRAWING_RULES) has a width and a monospace size of its
 # own, and the large rules leave it out. Their order doesn't decide then: a preview of a section,
 # which the theme shows over a link, adds that section's rules after the page's own
@@ -2236,7 +2237,7 @@ def write_frames() -> None:
 
 
 def main() -> None:
-    """Write the includes of the Localization page."""
+    """Write the includes of the Localization pages."""
     write_pose()
     write_odom_frame()
     write_loop()

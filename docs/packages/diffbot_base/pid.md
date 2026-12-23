@@ -80,7 +80,7 @@ So the measured 5.56 rad/s (7) is the result of the previous motor command, and 
 The example takes each interval as the nominal 50 ms.
 Follow the values around the loop:
 
-1. **Target wheel speed:** On the Raspberry Pi, [`diff_drive_controller`](../imu/robot_localization.md#how-it-fits-together) converts the commanded robot velocity into a target angular velocity for each wheel. With Remo's wheel radius of 0.033 m, 0.2 m/s is $\dot{\phi}_\text{target}$ = 0.2 m/s / 0.033 m = 6.06 rad/s. The hardware interface publishes both targets on the topic [`wheel_cmd_velocities`](../../development/simulation-test.md#on-the-real-robot). The firmware stores the left one in [`wheel_cmd_velocity_left_`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L244-L248).
+1. **Target wheel speed:** On the Raspberry Pi, [`diff_drive_controller`](../imu/robot_localization/pose-estimation.md#how-it-fits-together) converts the commanded robot velocity into a target angular velocity for each wheel. With Remo's wheel radius of 0.033 m, 0.2 m/s is $\dot{\phi}_\text{target}$ = 0.2 m/s / 0.033 m = 6.06 rad/s. The hardware interface publishes both targets on the topic [`wheel_cmd_velocities`](../../development/simulation-test.md#on-the-real-robot). The firmware stores the left one in [`wheel_cmd_velocity_left_`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L244-L248).
 
 2. **Error:** [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L16-L43) starts with the comparison. Its variable [`error`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L21) is the error $e$, the target minus the measured speed:
 

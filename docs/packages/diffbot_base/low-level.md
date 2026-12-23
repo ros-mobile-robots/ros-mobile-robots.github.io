@@ -433,7 +433,7 @@ subscribes to [`wheel_cmd_velocities`]({{ low_level_src_url }}/diffbot_firmware/
 - **Zero speeds:** Every valid command counts, also one with zero speeds. While
   the [bringup](../../diffbot_bringup.md) runs, a robot that stands still keeps getting commands and doesn't
   time out.
-  So the timeout doesn't tell how old the last velocity command on [`cmd_vel`](../imu/robot_localization.md#how-it-fits-together) is.
+  So the timeout doesn't tell how old the last velocity command on [`cmd_vel`](../imu/robot_localization/pose-estimation.md#how-it-fits-together) is.
   When `cmd_vel` stops,
   `diff_drive_controller` requests
   zero velocity after its [`cmd_vel_timeout`](https://github.com/ros-controls/ros_controllers/blob/c2348e85abf35cf33cf654a84d61db206abe9a73/diff_drive_controller/src/diff_drive_controller.cpp#L237-L239), [0.5 s by default](https://github.com/ros-controls/ros_controllers/blob/c2348e85abf35cf33cf654a84d61db206abe9a73/diff_drive_controller/src/diff_drive_controller.cpp#L149-L159).
@@ -774,7 +774,7 @@ Each port consists of these functions:
 `BaseController` still mixes control logic with hardware access and calls Arduino functions such as [`millis()`](#timing-with-the-mcus-clock) directly. The firmware on `noetic-devel`, which this page shows, keeps rosserial and receives fixes only. [diffbot#148](https://github.com/ros-mobile-robots/diffbot/issues/148) plans the firmware's new structure for the ROS 2 branch, where a new link replaces rosserial, with [diffbot#165](https://github.com/ros-mobile-robots/diffbot/issues/165) for the IMU sampler and [diffbot#166](https://github.com/ros-mobile-robots/diffbot/issues/166) for the settings.
 
 ??? info "Comparison with ros_control on the robot's computer"
-    On the robot's computer, [ros_control](../../development/simulation-test.md#what-runs-in-the-simulation) separates the controllers from the hardware in a similar way, although it doesn't use these words. [`diff_drive_controller`](../imu/robot_localization.md#how-it-fits-together) works on wheel joint handles, which a hardware interface registers: [`DiffBotHWInterface`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot) on the robot, [`DefaultRobotHWSim`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/include/gazebo_ros_control/default_robot_hw_sim.h) in Gazebo. Both derive from `RobotHW`, which lets the controller manager find the joint interfaces. So the same controller runs on the robot and in the simulation, as `WheelControl` runs on the microcontroller and in the unit tests. The separation is weaker, though: the controller and its manager still depend on ROS, while `WheelControl` needs only C++.
+    On the robot's computer, [ros_control](../../development/simulation-test.md#what-runs-in-the-simulation) separates the controllers from the hardware in a similar way, although it doesn't use these words. [`diff_drive_controller`](../imu/robot_localization/pose-estimation.md#how-it-fits-together) works on wheel joint handles, which a hardware interface registers: [`DiffBotHWInterface`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot) on the robot, [`DefaultRobotHWSim`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/include/gazebo_ros_control/default_robot_hw_sim.h) in Gazebo. Both derive from `RobotHW`, which lets the controller manager find the joint interfaces. So the same controller runs on the robot and in the simulation, as `WheelControl` runs on the microcontroller and in the unit tests. The separation is weaker, though: the controller and its manager still depend on ROS, while `WheelControl` needs only C++.
 
     An outer loop transfers the states and commands. On the robot, [`diffbot_base.cpp`]({{ low_level_src_url }}/diffbot_base/src/diffbot_base.cpp) calls `read()`, updates the controller manager and calls `write()`. In Gazebo, the [plugin](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/src/gazebo_ros_control_plugin.cpp) calls `readSim()`, updates the manager and calls `writeSim()`. The simulation path ends in Gazebo and doesn't send commands to the MCU.
 
@@ -838,7 +838,7 @@ its control loop:
 
 6. Then the pass runs the control loop's steps: read, update and write. The
    [`read()`]({{ low_level_src_url }}/diffbot_base/src/diffbot_hw_interface.cpp#L136-L161) method is here to get sensor values, while [`write()`]({{ low_level_src_url }}/diffbot_base/src/diffbot_hw_interface.cpp#L163-L262) writes commands
-   that were computed by [`diff_drive_controller`](../imu/robot_localization.md#how-it-fits-together) during the [`update()`]({{ low_level_src_url }}/diffbot_base/src/diffbot_base.cpp#L43) step:
+   that were computed by [`diff_drive_controller`](../imu/robot_localization/pose-estimation.md#how-it-fits-together) during the [`update()`]({{ low_level_src_url }}/diffbot_base/src/diffbot_base.cpp#L43) step:
 
     ```cpp
       ...
