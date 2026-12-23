@@ -234,11 +234,13 @@ The [settings]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23
 
 The 37.25 mm are the 17.25 mm of the package's joint plus 20 mm, because the macro draws the fork 20 mm below its link. The joint also moves the wheel's collision shape.
 
-The height stays an open question. By calculation, the wheel would hang 4.8 mm above the URDF's ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. These values come from the URDF and the models. The height of the plate above the floor hasn't been measured on the robot yet. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets) shows how the offsets and the 4.8 mm follow from DiffBot's URDF.
+The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the URDF's ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. No height of the caster's joint solves both, because the lower face of the plate is 47.5 mm above the URDF's ground and the caster is only 45 mm high. On the real robot, a caliper showed 44.8 mm next to the caster. The plate in the URDF is about 2.7 mm too high there. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets) shows how the offsets and the 4.8 mm follow from DiffBot's URDF.
 
-??? note "Where the 2.3 mm come from"
+??? note "Where the 2.3 mm, the 47.5 mm and the 44.8 mm come from"
 
     All heights are relative to `chassis_link`. The caster's base joint lies [4.5 mm above it]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L10), and the base's visual 20 mm below that joint. The standoffs end 15 mm above the base's origin, so they reach 4.5 − 20 + 15 = −0.5 mm. The lower face of the plate in [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/diffbot/chassis.stl) lies at about −2.8 mm near the caster. The difference is 2.3 mm. This says nothing about whether the screw holes line up.
+
+    In the URDF, `chassis_link` lies 50.3 mm above the ground, and the lower face of the plate at 50.3 − 2.8 = 47.5 mm. On the real robot, the upper face of the plate was 47.78 mm above the floor next to the caster. The real plate is 3 mm thick, which leaves 44.78 mm.
 
 ## What stays in your robot's URDF
 
