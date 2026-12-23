@@ -7765,7 +7765,7 @@ t - \texttt{max\_age} \le t_s \le t + \texttt{max\_future}
 <text class="name" x="110.0" y="70.0" text-anchor="middle">100 s: the last valid stamp</text>
 <text class="note" x="254.0" y="70.0" text-anchor="middle">105 s</text>
 <g><title>Sample E: dropped. stamped 0.01 s before 100 s. The sample arrived out of order</title><circle class="drop-mark" cx="90.0" cy="42.0" r="7.5"></circle><text class="letter" x="90.0" y="45.8" text-anchor="middle">E</text></g>
-<g><title>Sample F: dropped. stamped 100 s again. The sample came twice</title><circle class="drop-mark" cx="110.0" cy="42.0" r="7.5"></circle><text class="letter" x="110.0" y="45.8" text-anchor="middle">F</text></g>
+<g><title>Sample F: dropped. stamped 100 s again, not later</title><circle class="drop-mark" cx="110.0" cy="42.0" r="7.5"></circle><text class="letter" x="110.0" y="45.8" text-anchor="middle">F</text></g>
 <g><title>Sample G: forwarded. stamped 1 ns after 100 s, the smallest step of a stamp</title><circle class="pass-mark" cx="128.0" cy="42.0" r="7.5"></circle><text class="letter" x="128.0" y="45.8" text-anchor="middle">G</text></g>
 <g><title>Sample H: dropped. stamped 105 s. Check 4 drops it as too far ahead</title><circle class="drop-mark" cx="254.0" cy="42.0" r="7.5"></circle><text class="letter" x="254.0" y="45.8" text-anchor="middle">H</text></g>
 <g><title>Sample I: forwarded. sent after H, stamped 100.02 s. The validator compares the stamp with 100 s, not with the stamp of H</title><circle class="pass-mark" cx="150.0" cy="42.0" r="7.5"></circle><text class="letter" x="150.0" y="45.8" text-anchor="middle">I</text></g>
@@ -7790,7 +7790,7 @@ t - \texttt{max\_age} \le t_s \le t + \texttt{max\_future}
 <text class="name" x="198.0" y="70.0" text-anchor="middle">100 s: the last valid stamp</text>
 <text class="note" x="457.2" y="70.0" text-anchor="middle">105 s</text>
 <g><title>Sample E: dropped. stamped 0.01 s before 100 s. The sample arrived out of order</title><circle class="drop-mark" cx="162.0" cy="42.0" r="7.5"></circle><text class="letter" x="162.0" y="45.8" text-anchor="middle">E</text></g>
-<g><title>Sample F: dropped. stamped 100 s again. The sample came twice</title><circle class="drop-mark" cx="198.0" cy="42.0" r="7.5"></circle><text class="letter" x="198.0" y="45.8" text-anchor="middle">F</text></g>
+<g><title>Sample F: dropped. stamped 100 s again, not later</title><circle class="drop-mark" cx="198.0" cy="42.0" r="7.5"></circle><text class="letter" x="198.0" y="45.8" text-anchor="middle">F</text></g>
 <g><title>Sample G: forwarded. stamped 1 ns after 100 s, the smallest step of a stamp</title><circle class="pass-mark" cx="216.0" cy="42.0" r="7.5"></circle><text class="letter" x="216.0" y="45.8" text-anchor="middle">G</text></g>
 <g><title>Sample H: dropped. stamped 105 s. Check 4 drops it as too far ahead</title><circle class="drop-mark" cx="457.2" cy="42.0" r="7.5"></circle><text class="letter" x="457.2" y="45.8" text-anchor="middle">H</text></g>
 <g><title>Sample I: forwarded. sent after H, stamped 100.02 s. The validator compares the stamp with 100 s, not with the stamp of H</title><circle class="pass-mark" cx="270.0" cy="42.0" r="7.5"></circle><text class="letter" x="270.0" y="45.8" text-anchor="middle">I</text></g>
@@ -7799,7 +7799,7 @@ t - \texttt{max\_age} \le t_s \le t + \texttt{max\_future}
 </svg>
 <ul class="lv-legend">
 <li><span class="lv-mark lv-drop">E</span><strong>✕ dropped:</strong> stamped 0.01 s before 100 s. The sample arrived out of order</li>
-<li><span class="lv-mark lv-drop">F</span><strong>✕ dropped:</strong> stamped 100 s again. The sample came twice</li>
+<li><span class="lv-mark lv-drop">F</span><strong>✕ dropped:</strong> stamped 100 s again, not later</li>
 <li><span class="lv-mark">G</span><strong>✓ forwarded:</strong> stamped 1 ns after 100 s, the smallest step of a stamp</li>
 <li><span class="lv-mark lv-drop">H</span><strong>✕ dropped:</strong> stamped 105 s. Check 4 drops it as too far ahead</li>
 <li><span class="lv-mark">I</span><strong>✓ forwarded:</strong> sent after H, stamped 100.02 s. The validator compares the stamp with 100 s, not with the stamp of H</li>
