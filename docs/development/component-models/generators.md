@@ -20,19 +20,31 @@ The files for a pull request have to come from the [container in the contributio
 
 ## From a reading to a parameter
 
-Two readings with a caliper settle where the wheel sits. The caster is 45 mm high, from the open ends of the standoffs to the bottom of the wheel. The wheel's diameter is 25.5 mm.
+A caliper across the wheel of DiffBot's caster showed 25.5 mm. The wheel has a mesh of its own, with the origin on the axle. The generator therefore needs the distance from the axle to the tread, which is half of the reading. This [line of the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L213) calculates the 12.75 mm, and its comment says where the number comes from.
+
+```python title="swivel_caster_25mm.py" linenums="213"
+--8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:213:213"
+```
+
+The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) says where the caliper touched the wheel. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
+
+### Where the wheel sits under the robot
+
+The wheel also has to hang at the right height. This takes a second reading: the caster is 45 mm high, from the open ends of the standoffs to the bottom of the wheel.
 
 --8<-- "includes/component-models-readings.html"
 
-Start at the top of the figure. The generator puts the ends of the standoffs at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132), a free choice. So the wheel ends 45 mm lower, at −30 mm. The axle lies one wheel radius above that: −30 mm + 12.75 mm = −17.25 mm. This is the z value of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster).
+The heights count from z = 0 in the middle of the figure, where the fork joins the ball bearing. The ends of the standoffs touch the robot. They lie above that point, at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132). This height is a choice, not a reading. The [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) has the same one, and a robot can change from one caster to the other without moving the base.
 
-The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation. A comment behind each number says where it comes from.
+The wheel ends 45 mm below the ends of the standoffs, at 15 mm − 45 mm = −30 mm. The axle lies one wheel radius above that, at −30 mm + 12.75 mm = −17.25 mm. This is the z value of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster). Another choice than 15 mm would change this value, but not the caster: the axle always lies 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
+
+The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation in `AXLE_Z`.
 
 ```python title="swivel_caster_25mm.py" linenums="212"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
 ```
 
-Not every dimension can be measured directly. How far the axle lies behind the line around which the fork turns, `AXLE_X`, is an estimate. It comes from the reading of about 43 mm in `TREAD_SPAN`, half the plate's width and the wheel's radius. The [caster's page]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
+Not every dimension can be measured directly. How far the axle lies behind the line around which the fork turns, `AXLE_X`, is an estimate. It comes from the reading of about 43 mm in `TREAD_SPAN`, half the plate's width and the wheel's radius. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it.
 
 ## From a parameter to a solid
 

@@ -490,7 +490,7 @@ The caliper measured 28.5 mm and 34.5 mm over the outside of two screw heads. So
 
 ### The axle is too far back
 
-Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the measurement shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) calculates the [14.3 mm](generators.md#from-a-reading-to-a-parameter) again from the caliper readings and compares them with the axle in the finished fork.
+Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the measurement shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) calculates the [14.3 mm](generators.md#where-the-wheel-sits-under-the-robot) again from the caliper readings and compares them with the axle in the finished fork.
 
 ```python title="test_swivel_caster_25mm.py" linenums="387"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:387:392"
