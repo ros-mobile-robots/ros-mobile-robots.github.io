@@ -1,47 +1,47 @@
 # Component Models
 
-In RViz, ROS's 3D viewer, a robot made of plain boxes doesn't show you much. With the real shapes, you see whether something stands in front of the laser scanner or which way a board's sockets point. The package [`robot_component_models`]({{ component_models_src_url }}/README.md) supplies such shapes for parts of DiffBot and Remo: a wheel, a gear motor, casters, laser scanners, a camera and boards. You name a part's file in your robot's [URDF](../../robot-description.md#robot-model), and RViz or Gazebo draws the part at its real size.
+RViz, ROS's 3D viewer, can show your robot with the real shapes of its parts instead of plain boxes. You then see whether something stands in front of the laser scanner, or which way a board's sockets point. The package [`robot_component_models`]({{ component_models_src_url }}/README.md) supplies such shapes for parts of DiffBot and Remo: a wheel, a gear motor, casters, laser scanners, a camera and boards. To use one, you name its file in your robot's [URDF](../../robot-description.md#robot-model). RViz or Gazebo then draws the part at its real size.
 
-The models are made to be looked at. They aren't designs for manufacturing a part, and your robot's URDF still describes the joints, the masses and the shapes for collisions.
+The models only show what a part looks like. They aren't meant for manufacturing it, and your robot's URDF still describes the joints, the masses and the shapes for collisions.
 
-This page shows the parts and puts two of them on a robot. [How a Part Is Made](generators.md) explains the scripts behind the models. [Component Model Checks](checks.md) explains the tests.
+This page shows the parts and puts two of them on a robot: a laser scanner, which is one rigid piece, and a caster, which has moving pieces. [How a Part Is Made](generators.md) explains the scripts behind the models. [Component Model Checks](checks.md) explains the tests.
 
 ## The parts
 
-Version 1.1.0 has eleven parts. Select a picture to enlarge it. A part's name leads to its page in the package, which lists the sources of the dimensions and what the model leaves out. The [picture of all parts together]({{ component_models_src_url }}/docs/images/all_parts.png) compares their sizes.
+Version 1.1.0 has eleven parts. Select a picture to enlarge it. The link under a picture opens a page about the part, with the sources of its dimensions and a list of what the model leaves out. The last line, such as `rplidar_a2`, is the name of the part's folder. You need it when you [add the part to your robot](#add-a-part-to-your-robot). In the [picture of all parts together]({{ component_models_src_url }}/docs/images/all_parts.png), you can compare their sizes.
 
 <div class="part-gallery" markdown>
 
 - ![Black tire on a yellow wheel with five spokes]({{ component_models_src_raw }}/docs/images/tt_motor_wheel_65mm.png){ width="800" height="600" loading="lazy" }
-  [Wheel, 65 mm, for TT gear motors]({{ component_models_src_url }}/provenance/tt_motor_wheel_65mm.md)
+  [Wheel, 65 mm, for TT gear motors]({{ component_models_src_url }}/provenance/tt_motor_wheel_65mm.md)<br>`tt_motor_wheel_65mm`
 - ![Light blue gear motor with a flat-sided shaft]({{ component_models_src_raw }}/docs/images/dg01d_e_gearmotor.png){ width="800" height="600" loading="lazy" }
-  [Gear motor with hall encoder, DG01D-E size]({{ component_models_src_url }}/provenance/dg01d_e_gearmotor.md)
+  [Gear motor with hall encoder, DG01D-E size]({{ component_models_src_url }}/provenance/dg01d_e_gearmotor.md)<br>`dg01d_e_gearmotor`
 - ![Caster with a white wheel, a steel fork and four brass standoffs]({{ component_models_src_raw }}/docs/images/swivel_caster_25mm.png){ width="800" height="600" loading="lazy" }
-  [Swivel caster, 25 mm wheel]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md)
+  [Swivel caster, 25 mm wheel]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md)<br>`swivel_caster_25mm`
 - ![Caster with a slightly larger white wheel and four brass standoffs]({{ component_models_src_raw }}/docs/images/swivel_caster_30mm.png){ width="800" height="600" loading="lazy" }
-  [Swivel caster, 30 mm wheel, the earlier estimate]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md)
+  [Swivel caster, 30 mm wheel]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md)<br>`swivel_caster_30mm`
 - ![Black round scanner head on a base with a motor beside it]({{ component_models_src_raw }}/docs/images/rplidar_a1.png){ width="800" height="600" loading="lazy" }
-  [Laser scanner, RPLIDAR A1 size]({{ component_models_src_url }}/provenance/rplidar_a1.md)
+  [Laser scanner, RPLIDAR A1 size]({{ component_models_src_url }}/provenance/rplidar_a1.md)<br>`rplidar_a1`
 - ![Black cylindrical scanner with two dark windows in a copper-coloured frame]({{ component_models_src_raw }}/docs/images/rplidar_a2.png){ width="800" height="600" loading="lazy" }
-  [Laser scanner, RPLIDAR A2 size]({{ component_models_src_url }}/provenance/rplidar_a2.md)
+  [Laser scanner, RPLIDAR A2 size]({{ component_models_src_url }}/provenance/rplidar_a2.md)<br>`rplidar_a2`
 - ![Small green board with a square camera in the middle]({{ component_models_src_raw }}/docs/images/raspberry_pi_camera_v2.png){ width="800" height="600" loading="lazy" }
-  [Raspberry Pi Camera Module v2]({{ component_models_src_url }}/provenance/raspberry_pi_camera_v2.md)
+  [Raspberry Pi Camera Module v2]({{ component_models_src_url }}/provenance/raspberry_pi_camera_v2.md)<br>`raspberry_pi_camera_v2`
 - ![Green single-board computer with USB and network sockets]({{ component_models_src_raw }}/docs/images/raspberry_pi_4b.png){ width="800" height="600" loading="lazy" }
-  [Raspberry Pi 4 Model B]({{ component_models_src_url }}/provenance/raspberry_pi_4b.md)
+  [Raspberry Pi 4 Model B]({{ component_models_src_url }}/provenance/raspberry_pi_4b.md)<br>`raspberry_pi_4b`
 - ![Single-board computer under a large black heat sink]({{ component_models_src_raw }}/docs/images/jetson_nano_dev_kit_b01.png){ width="800" height="600" loading="lazy" }
-  [Jetson Nano Developer Kit B01]({{ component_models_src_url }}/provenance/jetson_nano_dev_kit_b01.md)
+  [Jetson Nano Developer Kit B01]({{ component_models_src_url }}/provenance/jetson_nano_dev_kit_b01.md)<br>`jetson_nano_dev_kit_b01`
 - ![Narrow microcontroller board with two rows of pins]({{ component_models_src_raw }}/docs/images/teensy_4_0.png){ width="800" height="600" loading="lazy" }
-  [Teensy 4.0 with two 14-pin headers]({{ component_models_src_url }}/provenance/teensy_4_0.md)
+  [Teensy 4.0 with two 14-pin headers]({{ component_models_src_url }}/provenance/teensy_4_0.md)<br>`teensy_4_0`
 - ![White breadboard with red and blue lines along its rails]({{ component_models_src_raw }}/docs/images/breadboard_400_point.png){ width="800" height="600" loading="lazy" }
-  [400-point solderless breadboard]({{ component_models_src_url }}/provenance/breadboard_400_point.md)
+  [400-point solderless breadboard]({{ component_models_src_url }}/provenance/breadboard_400_point.md)<br>`breadboard_400_point`
 
 </div>
 
-If you want DiffBot's caster, take the one with the 25 mm wheel. Its main dimensions were [measured on the real part]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements).
+Two of the parts are models of DiffBot's caster. Take the one with the 25 mm wheel. Its main dimensions were [measured on the real caster]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements), while the model with the 30 mm wheel is an older estimate.
 
-If your part isn't among them, you can [add it to the package](generators.md#add-a-part).
+If your part is missing, you can [add it to the package](generators.md#add-a-part).
 
-Each of these parts comes as a file that RViz can draw. The next section shows what is in such a file.
+The next section shows what is inside a part's file.
 
 ## A mesh is a surface of triangles
 
@@ -53,19 +53,21 @@ Look at the marked triangle and its corners A, B and C. The file stores each cor
 
 ## Where a part sits: its origin
 
-A part appears on your robot where its origin is, and the origin isn't always at the bottom. Take the laser scanner of the RPLIDAR A2's size, the one with two dark windows. Its origin lies inside, on the axis of rotation and [29.85 mm above the bottom]({{ component_models_src_url }}/provenance/rplidar_a2.md#frame).
+RViz places a part by its origin, and the origin isn't always at the bottom of the part. Take the laser scanner `rplidar_a2`. Its origin lies inside the scanner, [29.85 mm above the bottom]({{ component_models_src_url }}/provenance/rplidar_a2.md#frame), on the axis around which the real scanner turns.
 
-Suppose a link of your robot sits on top of the mounting plate, and you add the scanner to it. RViz puts the scanner's origin on the link's origin, so the scanner sinks 29.85 mm into the plate. An `<origin>` element in the link's `<visual>`, the part of the URDF that names the mesh, lifts it again.
+Suppose the scanner should stand on a plate of your robot. You add a link to the URDF, with its origin on top of the plate, and let this link show the scanner. RViz then puts the scanner's origin exactly on the link's origin. The bottom of the scanner is 29.85 mm lower, so the scanner sinks into the plate. The first drawing shows this.
+
+To correct this, you raise the scanner by 29.85 mm. The URDF has the element `<origin>` for this purpose. It belongs in the link's `<visual>`, the element that also names the mesh. In the second drawing, the scanner stands on the plate.
 
 --8<-- "includes/component-models-origin.html"
 
-The directions matter as well. Each mesh has its own x, y and z axes. The scanner's window looks along +x, and its cable leaves at −x. If your link's x axis points elsewhere, turn the scanner with `rpy`, the second attribute of `<origin>`. Its three values are angles in radians around x, y and z.
+A part also has a front and a back. The scanner's window looks along the x axis of its mesh, and the cable leaves on the opposite side. If the window should look another way on your robot, turn the scanner with `rpy`, the second attribute of `<origin>`. Its three values are angles in radians around x, y and z. For example, `rpy="0 0 1.5708"` turns the scanner by 90° to the left, seen from above.
 
-Each part's page in the package has a section with a picture of the origin and the axes, such as the [scanner's]({{ component_models_src_url }}/provenance/rplidar_a2.md#frame). Look at it before you place a part.
+The origin and the front are different for each part. To find them, open the part's page with the link under its picture. It has a drawing of the origin and the axes.
 
 ## Add a part to your robot
 
-These steps put the laser scanner on a robot and end in RViz. You need:
+This example adds the laser scanner to your robot and shows it in RViz. You need:
 
 - a ROS workspace with a `src` folder on your PC,
 - [vcstool](https://github.com/dirk-thomas/vcstool), which fetches repositories from a list,
@@ -74,19 +76,19 @@ These steps put the laser scanner on a robot and end in RViz. You need:
 
 Then go through six steps:
 
-1. **Name the package that you depend on.** Add the [dependency from the README]({{ component_models_src_url }}/README.md#L42) to the `package.xml` of the package with your URDF. Whoever installs your robot's package then knows that it needs the meshes.
+1. **Declare the dependency.** Add this line to the `package.xml` of the package with your URDF. It tells ROS that your robot needs the package with the meshes.
 
     ```xml title="package.xml"
     --8<-- "{{ component_models_src_raw }}/README.md:42:42"
     ```
 
-2. **List the repository.** Save the [entry from the README]({{ component_models_src_url }}/README.md#L48-L52) as `my_robot.repos` in the root of your workspace. If you have such a file already, add only the entry `robot_component_models` to it. The version fixes the release, so the models don't change until you choose a newer one.
+2. **Say where to download the package.** Save these lines as `my_robot.repos` in the root of your workspace. If you have such a file already, add only the entry `robot_component_models` to it. The models stay as they are until you write a newer version number here.
 
     ```yaml title="my_robot.repos"
     --8<-- "{{ component_models_src_raw }}/README.md:48:52"
     ```
 
-3. **Fetch and build.** Run the commands in a shell in which your ROS version is already set up. The last line of each block makes the workspace known to this shell. Change the path if your workspace is elsewhere.
+3. **Download and build the package.** Run the three commands for your ROS version, in a terminal in which ROS is already set up. The first command downloads the package into `src`. The second one builds it. The third one makes it known to this terminal. Change the path if your workspace is in another folder.
 
     === "ROS 1 Noetic"
 
@@ -94,7 +96,7 @@ Then go through six steps:
         --8<-- "{{ component_models_src_raw }}/README.md:60:62"
         ```
 
-        This command prints the path of the scanner's file if everything worked:
+        If everything worked, this command prints the path of the scanner's file:
 
         ```bash
         --8<-- "{{ component_models_src_raw }}/README.md:76:76"
@@ -106,23 +108,21 @@ Then go through six steps:
         --8<-- "{{ component_models_src_raw }}/README.md:68:70"
         ```
 
-        This command prints the path of the scanner's file if everything worked:
+        If everything worked, this command prints the path of the scanner's file:
 
         ```bash
         --8<-- "{{ component_models_src_raw }}/README.md:82:82"
         ```
 
-    The [README]({{ component_models_src_url }}/README.md#adding-the-package-to-a-workspace) explains the commands and how to update an older checkout.
-
-4. **Add a link with the mesh.** The [example from the README]({{ component_models_src_url }}/README.md#L119-L128) lifts the scanner, as in the drawing "With `<origin>`" above. Put it inside the `<robot>` element of your URDF.
+4. **Add a link that shows the scanner.** Copy this link into the `<robot>` element of your URDF. The third number of `xyz` raises the scanner by 0.02985 m, which is 29.85 mm, so that it stands on the plate and doesn't sink in.
 
     ```xml title="your robot's URDF"
     --8<-- "{{ component_models_src_raw }}/README.md:120:127"
     ```
 
-    The address in `filename` always has the same form: `package://robot_component_models/meshes/`, the part's folder and the file. The [table of parts in the README]({{ component_models_src_url }}/README.md#parts) has the names.
+    For another part, write its name from [The parts](#the-parts) in place of `rplidar_a2`. The name occurs twice in `filename`: it is the folder and the file. Only the casters have [more than one file](#a-part-with-moving-pieces-the-swivel-caster). The values in `<origin>` are different for each part.
 
-5. **Attach the link to your robot.** Put this joint next to the link. Replace `chassis_link` with the link that carries the scanner, and the example values of `xyz` with the place where the middle of the scanner's bottom sits on it. The unit is metres.
+5. **Attach the link to your robot.** The link needs a joint that says where the scanner stands. Put this joint next to the link and change two things. Replace `chassis_link` with the name of the link that carries the scanner. Replace the three numbers in `xyz` with the place of the scanner: the middle of its bottom, in metres, measured from the origin of the link that carries it.
 
     ```xml title="your robot's URDF"
     <joint name="scanner_mount_joint" type="fixed">
@@ -132,27 +132,33 @@ Then go through six steps:
     </joint>
     ```
 
-6. **Look at the result.** Start your robot's description and RViz again from the shell of step 3, so that they load the changed URDF. The scanner stands on its plate. If it sinks in or floats, compare its origin with your link. If it is missing, run the last command of step 3 again.
+6. **Look at the result.** Start your robot's description and RViz again in the terminal of step 3, so that they load the changed URDF. The scanner should stand on its plate. If it sinks in or floats, check the heights in steps 4 and 5. If it is missing, run the last command of step 3 again.
 
-Take the `.dae` file of a part, as in the example. It brings the part's own colours, so leave out `<material>`, also in the link's `<gazebo>` element. The `.stl` file has no colours and takes the one that you give it. The `.glb` files are for web pages. All of them are in metres, so none needs a `scale`. [Choosing the file]({{ component_models_src_url }}/README.md#choosing-the-file) has the details.
+The example uses the scanner's `.dae` file. Every mesh comes in three formats:
 
-The scanner is one rigid piece. A swivel caster isn't: its fork turns and its wheel rolls.
+- **`.dae`:** the file for a URDF. It has the colours of the part, so don't add a `<material>`, neither to the link's `<visual>` nor to its `<gazebo>` element.
+- **`.stl`:** a file without colours. You choose one colour for the whole part in the URDF.
+- **`.glb`:** the file for web pages.
+
+All files are in metres, the unit of ROS, so you don't need a `scale`.
 
 ## A part with moving pieces: the swivel caster
 
-A mesh is rigid, so each piece of the caster that moves has a file of its own.
+The scanner needs one file and one link. A swivel caster needs more, because its fork turns and its wheel rolls. A mesh can't move in itself, so the caster comes as three files:
 
 - **Base:** the steel plate with the four brass standoffs, which is screwed to the robot. Its file is `swivel_caster_25mm_base.dae`.
 - **Fork:** the bracket with two arms that turns under the base and holds the axle, `swivel_caster_25mm_wheel_support.dae`.
 - **Wheel:** `swivel_caster_25mm_wheel.dae`.
 
-In the URDF, each piece becomes a link, and a joint connects it to the piece above. Each joint has to know how far the next origin lies from the last one. Follow the arrows from top to bottom. They are the three joints, in the same order as in the URDF below.
+In the URDF, each piece is a link of its own, and three joints hold them together. The first joint fixes the base to the robot. The second one lets the fork turn. The third one lets the wheel roll. Each joint also says where its piece sits: how far it is from the last origin to the next one. The numbered arrows in the figure show these three distances. Follow them from top to bottom.
 
 --8<-- "includes/component-models-joints.html"
 
-The first arrow starts in the middle between the upper ends of the four standoffs, where the caster meets the robot. The first two joints go 1 mm forward and 1 mm back, because the fork turns around a line 1 mm behind the [base's origin]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). The 14.3 mm of the third joint is an [estimate from three caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
+- **Arrow 1:** it starts where the caster meets the robot, in the middle between the upper ends of the four standoffs. The base's origin lies 15 mm lower and 1 mm further forward.
+- **Arrow 2:** the fork turns around a vertical line that lies [1 mm behind the base's origin]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). The arrow therefore leads 1 mm back.
+- **Arrow 3:** the wheel's axle lies 14.3 mm behind this line and 17.25 mm lower than the fork's origin. The 14.3 mm are an [estimate from three caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
 
-Copy the example into your URDF. Replace `caster_mount_link` in the first joint with your own link at that point. Its x axis must point to the front and its z axis up. If you have no such link, add an empty one with this name and attach it to the chassis, like the scanner in step 5.
+Copy the three links and joints into your URDF. The first joint attaches the caster to `caster_mount_link`. Replace this name with a link of your robot whose origin lies at the start of arrow 1, with its x axis to the front and its z axis up. If you have no such link, add `<link name="caster_mount_link"/>` and attach it to the chassis with a joint, as in step 5 of the scanner.
 
 ```xml
 <link name="caster_base_link">
@@ -197,7 +203,7 @@ Copy the example into your URDF. Replace `caster_mount_link` in the first joint 
 </joint>
 ```
 
-The two attributes named `xyz` mean different things. In `<origin>`, they are the offsets from the figure, in metres and along the axes of the parent link. In `<axis>`, they are the direction around which the joint turns, so `0 0 1` is z and `0 1 0` is y. The order is the same in both:
+The attribute `xyz` occurs in two places and means something different in each. In `<origin>`, it holds the distances from the figure, in metres. In `<axis>`, it names the axis around which the joint turns: `0 0 1` is the z axis and `0 1 0` is the y axis. The three numbers always come in this order:
 
 | Position | Axis | Direction while the fork is straight |
 |--:|:--|:--|
@@ -205,51 +211,67 @@ The two attributes named `xyz` mean different things. In `<origin>`, they are th
 | 2 | y | To the left |
 | 3 | z | Up |
 
-The wheel's y axis belongs to the fork. When the fork turns, this axis turns with it.
+When the fork turns, the wheel's axle turns with it.
 
-Don't be surprised by the first look in RViz. The base is in its place, but the fork and the wheel may be white and somewhere else, as in the left picture from ROS 1 Noetic. The program [`robot_state_publisher`](../../packages/imu/robot_localization.md#the-robots-frames) can place a turning link only when it knows the angle, and nobody has told it one yet.
+At the first look in RViz, the fork and the wheel may be white and in the wrong place, as in the left picture. This doesn't mean that your URDF is wrong. The program [`robot_state_publisher`](../../packages/imu/robot_localization.md#the-robots-frames) tells RViz where each link is. For a fork that turns and a wheel that rolls, it first needs their angles, and no program has sent them yet.
 
 <figure markdown="span">
   ![Left: the base alone, with a white fork and a white wheel beside it. Right: the complete caster]({{ asset_dir }}/rviz_caster_joint_angles.png){ width="1012" height="330" loading="lazy" }
-  <figcaption>The example in RViz on Noetic: without the angles of the two joints, and with them.</figcaption>
+  <figcaption>The caster in RViz on ROS 1 Noetic. Left: the angles of the two joints are missing. Right: they are there.</figcaption>
 </figure>
 
-If no program on your robot sends these angles, start [`joint_state_publisher_gui`](https://github.com/ros/joint_state_publisher). It opens a window with a slider for each joint that can move. DiffBot's [`view_diffbot.launch`]({{ caster_diffbot_src_url }}/launch/view_diffbot.launch#L3-L13) starts both programs together with RViz on ROS 1.
+To send the angles by hand, start [`joint_state_publisher_gui`](https://github.com/ros/joint_state_publisher). It opens a window with a slider for each joint that can move. On ROS 1, DiffBot's [`view_diffbot.launch`]({{ caster_diffbot_src_url }}/launch/view_diffbot.launch#L3-L13) starts both programs together with RViz.
 
 ## Example: the caster on DiffBot
 
-On a finished robot, the joints exist already, and they were made for another mesh. DiffBot is an example. Its URDF shows the robot's own caster meshes. To show the 25 mm caster instead, you would change three things for a first look in the [caster's macro]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro) and its [settings]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml):
+A robot often has a caster in its URDF already, with joints that were made for another mesh. Then it isn't enough to change the file names. DiffBot shows why. Its URDF draws the caster with meshes of its own. This section lists what you would change to see the 25 mm caster there.
 
-- **The files:** the macro puts the folder of DiffBot's own meshes in front of each file name. Change the macro itself, so that it uses the full `package://robot_component_models/…` addresses.
-- **The colours:** the macro paints the meshes silver and black. Without its materials, the meshes show their own colours.
-- **The wheel's joint:** it was made for another fork. The wheel would sit 1.7 mm behind and 2.75 mm below the axle, so the axle wouldn't even reach the wheel's hole.
+DiffBot's caster is described in two files: the [caster macro]({{ caster_diffbot_src_url }}/urdf/include/diffbot_caster_macro.urdf.xacro), which writes the links and joints, and the [caster settings]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml), which hold the numbers. Three things need a change:
+
+- **The file names:** the macro looks for each mesh in DiffBot's own folder. Replace these addresses in the macro with the ones that start with `package://robot_component_models/`.
+- **The colours:** the macro paints the caster silver and black. Remove its `<material>` elements, and the meshes show their own colours.
+- **The place of the wheel:** the wheel's joint was made for a fork with another shape. In the new fork, the wheel would sit 1.7 mm too far back and 2.75 mm too low. The axle would miss the hole in the wheel, as the figure shows.
 
 --8<-- "includes/component-models-diffbot.html"
 
-The [settings]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23-L32) hold the joint's offsets as `dx` and `dz` of the wheel. With `dx: -0.0143` and `dz: -0.03725`, the macro writes this origin, and the wheel sits on the axle:
+To put the wheel on the axle, change two numbers in the [settings of the wheel]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23-L32):
 
-```xml
-<origin xyz="-0.0143 0 -0.03725"/>
+```yaml title="caster_wheel.yaml"
+dx: -0.0143
+dz: -0.03725
 ```
 
-The 37.25 mm are the 17.25 mm of the package's joint plus 20 mm, because the macro draws the fork 20 mm below its link. The joint also moves the wheel's collision shape.
+In the 25 mm caster, the axle lies 14.3 mm behind the line around which the fork turns. This is `dx`. For `dz`, two heights add up: the axle lies 17.25 mm below the fork's origin, and the macro draws the fork 20 mm below its link. The joint also moves the wheel's collision shape.
 
-The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the URDF's ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. Moving the whole caster up or down can't solve both. In the URDF, the lower face of the plate lies 47.5 mm above the ground, and the caster is only 45 mm high.
+The caster is then complete, but it doesn't fit under DiffBot yet. In the URDF, the lower face of the chassis plate lies 47.5 mm above the ground, and the caster is only 45 mm high. It can't touch the plate and the ground at the same time. On the real robot, the plate is lower: about 44.8 mm above the floor next to the caster. The URDF draws the plate about 2.7 mm too high there, so its heights would have to change as well.
 
-On the real robot, the plate lies lower. Next to the caster, a caliper measured 47.78 mm from the floor to the top of the plate. The plate is 3 mm thick, so its lower face lies about 44.8 mm above the floor. The URDF puts this face about 2.7 mm higher there. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets) shows how the offsets and the 4.8 mm follow from DiffBot's URDF.
+??? note "How these heights are calculated"
 
-??? note "Where the 2.3 mm, the 47.5 mm and the 44.8 mm come from"
+    **47.5 mm, the plate in the URDF:** the link `chassis_link` lies [50.3 mm above the ground]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets). Near the caster, the lower face of the plate in [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/diffbot/chassis.stl) lies about 2.8 mm below this link. The result is 50.3 − 2.8 = 47.5 mm.
 
-    **The 2.3 mm:** these heights count from `chassis_link`. The caster's base joint lies [4.5 mm above it]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L10), and the base's visual 20 mm below that joint. The standoffs end 15 mm above the base's origin, so they reach 4.5 − 20 + 15 = −0.5 mm. The lower face of the plate in [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/diffbot/chassis.stl) lies at about −2.8 mm near the caster. The difference is 2.3 mm. This says nothing about whether the screw holes line up.
+    **44.8 mm, the plate on the real robot:** a caliper showed 47.78 mm from the floor to the top of the plate, next to the caster. The plate is 3 mm thick, so its lower face lies at 47.78 − 3 = 44.78 mm. At the front of the robot, the plate stands about 3 mm lower, so this number holds only next to the caster.
 
-    **The 47.5 mm:** this height counts from the ground. In the URDF, `chassis_link` lies 50.3 mm above the ground, and the lower face of the plate at 50.3 − 2.8 = 47.5 mm.
+    With DiffBot's joints, the caster ends up between the two: the wheel hangs in the air, and the standoffs reach into the plate.
 
-    **The 44.8 mm:** this height counts from the real floor. The top of the plate was 47.78 mm above the floor, and the lower face lies one plate thickness below it, at 47.78 − 3 = 44.78 mm. At the front of the robot, the plate stands about 3 mm lower, so the comparison holds only next to the caster.
+    **4.8 mm, from the ground to the wheel:** the caster's joints lie [4.5 mm above `chassis_link`]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L10), which is 50.3 + 4.5 = 54.8 mm above the ground. The axle lies 37.25 mm lower, and the bottom of the wheel another 12.75 mm, the wheel's radius. The result is 54.8 − 37.25 − 12.75 = 4.8 mm.
 
-## What stays in your robot's URDF
+    **2.3 mm, from the lower face of the plate to the ends of the standoffs:** the bottom of the wheel is at 4.8 mm, and the caster is 45 mm high. The standoffs therefore end 49.8 mm above the ground, and the lower face of the plate is at 47.5 mm. The result is 49.8 − 47.5 = 2.3 mm.
 
-- **Mass and collision shapes:** a mesh only shows a part. A simulation also needs the part's [mass, inertia and collision shape](../../robot-description.md#robot-model). Simple boxes and cylinders are enough for most parts.
-- **The path for newer Gazebo versions:** RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, draws no mesh unless you [add the package to its resource path]({{ component_models_src_url }}/README.md#gazebo-gz-sim-the-resource-path).
-- **Your offsets:** they stay valid when you take a newer version. A file name [keeps its origin, its axes and its attachment points]({{ component_models_src_url }}/README.md#versioning). If one of them has to change, the mesh gets a new name. A new version can still add detail, so look at tight places again.
+## In a simulation
+
+A mesh only shows a part. Gazebo needs two more things:
+
+- **Mass and collision shape:** the simulation calculates with the part's [mass, inertia and collision shape](../../robot-description.md#robot-model), which you write into the URDF yourself. A simple box or cylinder is enough for most parts.
+- **The folder of the meshes:** RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, doesn't, and draws no mesh. Run this command in the terminal of step 3 before you start gz-sim there:
+
+    ```bash
+    --8<-- "{{ component_models_src_raw }}/README.md:165:165"
+    ```
+
+    In Gazebo Fortress, the version for ROS 2 Humble, write `IGN_GAZEBO_RESOURCE_PATH` in place of `GZ_SIM_RESOURCE_PATH`.
+
+## When you take a newer version
+
+The numbers in your URDF stay right. Under the same name, a file keeps its origin, its axes and the places where the part is attached, such as its mounting holes. If one of them has to change, the part gets a file with a new name. A newer version can still show more detail, so look again at places where two parts are close together.
 
 If a dimension is wrong, follow the steps in [Correct a dimension](generators.md#correct-a-dimension). If your part is missing, follow the ones in [Add a part](generators.md#add-a-part).

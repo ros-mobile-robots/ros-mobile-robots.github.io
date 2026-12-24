@@ -276,9 +276,10 @@ def joints_figure() -> str:
     panel = svg_element('caster-joints', 'caster-view', (WIDTH + 16, 328),
                         'The caster pulled apart, with a numbered arrow for each joint',
                         drawing.elements, markers=(arrowhead_marker('caster-joints-head'),))
-    caption = ('The caster from the side, pulled apart. The square is the point where it meets '
-               'the robot. Each dot is the origin of a mesh. The numbers hold for the caster put '
-               f'together, so arrow 2 goes {-SWIVEL_AXIS_X:g} mm back and not down.')
+    caption = ('The caster from the side, pulled apart to show its three pieces. The square is '
+               'the point where it meets the robot. Each dot is the origin of a mesh. The numbers '
+               'are the distances on the assembled caster. Arrow 2 therefore stands for '
+               f'{-SWIVEL_AXIS_X:g} mm to the back, although it is drawn downwards.')
     return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=500))
 
 
@@ -305,8 +306,8 @@ def diffbot_figure() -> str:
     panel = svg_element('caster-diffbot', 'caster-view', (WIDTH + 16, 240),
                         "The axle lies completely beside the wheel's hole", drawing.elements,
                         markers=())
-    caption = ("A close-up from the side, with the 25 mm meshes on DiffBot's present joints. The "
-               "robot's front is on the right.")
+    caption = ("A close-up of the 25 mm caster from the side. The wheel's joint still has "
+               "DiffBot's own numbers. The robot's front is on the right.")
     return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=460))
 
 

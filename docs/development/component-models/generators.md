@@ -1,14 +1,14 @@
 # How a Part Is Made
 
-Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change it there and run the script again. The files that the script writes are hard to read. The changed dimension stands next to them in the pull request, so a reviewer sees what changed.
+Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change it there and run the script again. The files that the script writes hold thousands of numbers, and nobody can see in them what changed. In the script, a reviewer sees the one line with the new dimension.
 
-This page follows one number on its way into a [mesh](index.md#a-mesh-is-a-surface-of-triangles), a surface made of triangles. The number is 25.5 mm, which a caliper showed across the wheel of DiffBot's [swivel caster](index.md#a-part-with-moving-pieces-the-swivel-caster).
+This page follows one dimension from the caliper to the finished file. It is the diameter of the wheel on DiffBot's [swivel caster](index.md#a-part-with-moving-pieces-the-swivel-caster), 25.5 mm. The finished file is a [mesh](index.md#a-mesh-is-a-surface-of-triangles), a surface made of triangles.
 
 If you want to change the package, the steps are at the end: [Correct a dimension](#correct-a-dimension) and [Add a part](#add-a-part). To put a finished part on a robot, you only need [Component Models](index.md).
 
 ## Run a generator
 
-The generators need a few Python packages. On your PC, in a checkout of the package, the [first of these commands]({{ component_models_src_url }}/README.md#L231-L234) installs them into a folder of their own. The other two write mesh files.
+Clone the repository to your PC and run these commands in its folder. The first command installs the Python packages that the generators need into the folder `.venv`. The other two write mesh files.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
@@ -16,9 +16,9 @@ python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
 .venv/bin/python -m generators                     # all parts and the list of files, at the end
 ```
 
-The files land in `meshes/` and replace the ones that are there. Only a run without a part's name also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all mesh files with their sizes, checksums and origins. The checks compare the files with this list. To compare without replacing the files in `meshes/`, add `--check` to the last command.
+The files land in `meshes/` and replace the ones that are there. The last command also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all mesh files with their sizes, checksums and origins. The checks compare the files with this list. If you only want to know whether the files in `meshes/` are up to date, add `--check` to the last command. It then compares and replaces nothing.
 
-The files for a pull request have to come from the [container in the contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container). Another system can cut the same surface into slightly different triangles.
+Before a pull request, write the files once more in the [generator container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container). On another system, the same surface can be cut into slightly different triangles, and the check on your pull request would report them.
 
 ## From a reading to a parameter
 
@@ -28,7 +28,7 @@ A caliper across the wheel of DiffBot's caster showed 25.5 mm. The wheel has a m
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:213:213"
 ```
 
-The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements) says where the caliper touched the wheel. Every part has such a page. It lists the sources and says what is measured, estimated or chosen.
+Every part also has a page that lists its sources and says what is measured, estimated or chosen. The page of the caster has a [table of the caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements), with the places where the caliper touched.
 
 ### Where the wheel sits under the robot
 
@@ -48,14 +48,20 @@ The [parameters in the generator]({{ component_models_src_url }}/generators/swiv
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
 ```
 
-That z = 0 lies at the bearing, 15 mm below the ends of the standoffs, is a choice and not a reading. It has two advantages:
+The height z = 0 isn't a reading. Whoever writes a generator can put it where it is useful. Here it lies at the bearing, 15 mm below the ends of the standoffs, for two reasons:
 
-- **The base and the fork have the same z = 0:** both meet at the bearing, so the second joint, which turns the fork, has no offset in height.
-- **Both casters have the same z = 0:** the [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) has it at the bearing too. In both casters, the fork turns around a line 1 mm behind the base's origin. The first joint, from the robot to the base, is therefore the same for both. If you change from one caster to the other, only the wheel's joint gets other numbers. This holds for the drawing. The screw holes of the 30 mm caster are 0.5 mm further apart, so it may not fit the holes in your robot.
+- **The base and the fork meet there:** both have their z = 0 at the bearing. The joint between them, which turns the fork, therefore needs no offset in height.
+- **The other caster has it there too:** the [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) also has z = 0 at the bearing, and its fork also turns 1 mm behind the base's origin. If you change from one caster to the other, only the numbers of the wheel's joint change. Check the screw holes before you do this with a real caster. On the model of the 30 mm caster, they are 0.5 mm further apart.
 
-The choice doesn't change the caster's shape. With z = 0 at another height, every z value would change by the same amount. The axle would still lie 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
+If z = 0 were at another height, all z values would change by the same amount, and the caster would look the same. The axle would still lie 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
 
-Not every dimension can be measured directly. `AXLE_X` is the axle's place along x, counted from the line around which the fork turns. The value is an estimate. A caliper showed about 43 mm from the front edge of the plate to the back of the tread. The fork is assumed to turn around the middle of the plate, which is 31.87 mm wide. The distance is then 43 mm − 31.87 mm / 2 − 25.5 mm / 2 ≈ 14.3 mm. The axle lies behind the line and x points to the front, so `AXLE_X` is −14.3 mm. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names all assumptions behind it.
+`AXLE_X` says how far the axle lies behind the line around which the fork turns. This distance wasn't measured directly. It is an estimate in three steps:
+
+1. **The reading:** a caliper showed about 43 mm from the front edge of the plate to the back of the tread.
+2. **From the front edge to the line:** the fork is assumed to turn around the middle of the plate. The plate is 31.87 mm wide, so the line lies 31.87 mm / 2 behind the front edge.
+3. **From the axle to the back of the tread:** this is half the wheel's diameter, 25.5 mm / 2.
+
+What remains is the distance from the line to the axle: 43 mm − 31.87 mm / 2 − 25.5 mm / 2 ≈ 14.3 mm. In the script, x points to the front and the axle lies behind the line, so `AXLE_X` is −14.3 mm. The caster's page names [all assumptions of this estimate]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
 
 ## From a parameter to a solid
 
@@ -109,7 +115,7 @@ The base and the fork take more steps. The box below explains them for anyone wh
 
 ## Dimensions that can't work
 
-One changed number can make a part impossible. With a hub wider than the space between the arms, the wheel would be stuck in the steel, and the picture might not show it. The generator therefore checks its parameters before it draws anything. If a check fails, the generator stops and its message names the problem. [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) is one of the caster's five checks.
+One changed number can make a part impossible. If the hub is wider than the space between the arms, the wheel is stuck in the steel, and you might not notice it in the picture. The generator therefore checks its parameters before it draws anything. If a check fails, the generator stops with a message that names the problem. [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) is one of the caster's five checks.
 
 ```python title="swivel_caster_25mm.py" linenums="282"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:282:288"
@@ -119,13 +125,13 @@ Add such a check when your part has pieces that must not touch.
 
 ## From a solid to files
 
-A solid knows that the wheel is round. A mesh only knows [flat triangles](index.md#a-mesh-is-a-surface-of-triangles). [`caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773) therefore cuts the surface into triangles, and `build()` does this for each of the three pieces.
+The solid in CadQuery is exactly round. A mesh consists of [flat triangles](index.md#a-mesh-is-a-surface-of-triangles) and can only come close to a round shape. [`caster_model()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L761-L773) therefore cuts the surface into triangles, and `build()` does this for each of the three pieces.
 
 ```python title="swivel_caster_25mm.py" linenums="761"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"
 ```
 
-Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. [`tessellate_faces()`]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149) hands them to the program that cuts curved surfaces. `LINEAR_DEFLECTION` asks for triangles about 0.03 mm or less from the true surface. `ANGULAR_DEFLECTION` asks for a turn of about 0.3 rad or less from one piece of a curve to the next. Smaller values give rounder parts and larger files.
+Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. [`tessellate_faces()`]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149) passes them to the program that cuts the surface. `LINEAR_DEFLECTION` says how far a triangle may lie from the true surface, about 0.03 mm. `ANGULAR_DEFLECTION` says how much the direction may change from one triangle to the next along a curve, about 0.3 rad or 17°. With smaller values, the parts get rounder and the files larger.
 
 The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L51) then writes each mesh three times. It converts millimetres to metres, the unit of ROS. `file_facts()` reads each file back for the manifest.
 
@@ -141,9 +147,9 @@ Both ways end with the same commands, which write the files, draw the pictures a
 
 ### Correct a dimension
 
-1. **Decide about the file name:** a change that moves the origin, turns the axes, changes the units, or moves an attachment point needs a [new file name]({{ component_models_src_url }}/README.md#versioning). Attachment points are the places where the part meets the robot or another part, such as a mounting hole, an axle or a board's header pins. The generator then writes the old file as well as the new one, so that the robots that use the old file stay as they are. Every other change keeps the name.
+1. **Find out whether the file needs a new name:** robots use the file with fixed offsets in their URDF. If the origin, the axes or the units change, or a place where the part is attached, these offsets become wrong. Such places are a mounting hole, an axle or a board's header pins. In this case, give the changed part a new file name and let the generator write both files. Robots with the old file then stay as they are. After any other change, keep the name.
 2. **Change the number:** in the generator with its comment, and on the part's page in `provenance/`.
-3. **Change or add a check:** if a test already compares this dimension with its source, correct the number there too. For the caster, this is for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). The caster's tests keep their own copy of the readings, so that a wrong number in the generator can't hide. If no test fails with the old dimension, add one that does.
+3. **Change or add a check:** the caster's tests have their own copy of the caliper readings, for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). A test can therefore notice a wrong number in the generator. If a test holds the dimension that you correct, change it there too. If no test fails with the old dimension, add one that does.
 4. [Write the files and check them](#write-the-files-and-check-them).
 
 ### Add a part
@@ -156,7 +162,7 @@ The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-o
 4. **Write the part's page:** a new file in `provenance/` with the sources, the origin and the axes, and what the model leaves out.
 5. **Write a check of the part itself:** compare at least one property that a reader can see, such as a diameter, with its source. The source can be a data sheet, a drawing, a standard, a caliper reading or a choice that the part's page explains. The expected number never comes from the written files. If the check is about a reading, write the reading into the test once more instead of taking it from the generator. A test file of its own is a good place, such as [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) for the caster.
 6. **Register the pictures:** add the part to [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) in `render_parts.py` and to one of the two rows in [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114). In `render_frames.py`, add a function that returns a `FrameFigure`: the two views, the mounting holes and the mounting plane. [`scanner_figure()`]({{ component_models_src_url }}/scripts/render_frames.py#L153-L163) is the scanner's. The script adds the origin and the axes to every picture itself. Then add the function to [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279).
-7. **Add the part to the README:** a row in its [table of parts]({{ component_models_src_url }}/README.md#parts), with the picture and the link to the part's page. A test looks for this link. The numbers of triangles and the file sizes come later, when the files exist.
+7. **Add the part to the list of parts:** the package's README has a [table with one row per part]({{ component_models_src_url }}/README.md#parts). Add a row with the picture and the link to the part's page. A test looks for this link. Leave the number of triangles and the file sizes empty until the files exist.
 8. [Write the files and check them](#write-the-files-and-check-them).
 
 ### Write the files and check them
@@ -176,7 +182,7 @@ Four things are left:
 
 1. **Look at the result:** compare the pictures with the part's sources, for example the drawing in its data sheet, your readings or photos. Load the mesh in a robot's URDF model and look at it in RViz and Gazebo.
 2. **Write the final files:** write all files once more in the [container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container), so that the check on your pull request gets the same bytes.
-3. **Fill in the README's table:** the numbers of triangles and the file sizes, from the new `meshes/manifest.yaml`.
+3. **Complete the table of parts:** copy the number of triangles and the file sizes from the new `meshes/manifest.yaml`.
 4. **Prepare the pull request:** the [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) says how to raise the version and what goes into the changelog. A new part also needs a page or an update on this site.
 
 The files are written. Whether they are right is the subject of [Component Model Checks](checks.md).
