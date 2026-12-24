@@ -24,7 +24,6 @@ Run from the repository root after changing the figures:
 """
 
 from enum import Enum
-import html
 from typing import List
 from typing import NamedTuple
 from typing import Optional
@@ -32,6 +31,8 @@ from typing import Sequence
 from typing import Tuple
 from typing import Union
 
+from board_drawings import breakable_name
+from board_drawings import code
 from board_drawings import Drawing
 from board_drawings import escape
 from board_drawings import NUMBER_DISC_RADIUS
@@ -250,21 +251,6 @@ class Picture(NamedTuple):
     phases: Tuple[Phase, ...]
     checks: Tuple[Check, ...]
     kind: PictureKind = PictureKind.TEST
-
-
-def code(text: str) -> str:
-    """Return text as inline code in HTML."""
-    return f'<code>{html.escape(text)}</code>'
-
-
-def breakable_name(name: str) -> str:
-    """Return a test's name as inline code that may break before each capital and slash."""
-    pieces: List[str] = []
-    for character in name:
-        if (character.isupper() or character == '/') and pieces:
-            pieces.append('<wbr>')
-        pieces.append(html.escape(character))
-    return f'<code>{"".join(pieces)}</code>'
 
 
 def register_write(address: int, register: int, value: int,

@@ -3085,27 +3085,42 @@ class TestPage(unittest.TestCase):
                 'at most'):
             self.assertIn(expected, self.page)
 
-    def test_the_on_and_off_counts_are_those_of_a_nonzero_command_only(self) -> None:
-        """Read which commands the two counts are given for, and what the zero command gets."""
-        box = box_text(self.page, REMO_BOX_START)
-        # Every sentence that gives the count 0 for switching on names the commands it is for
-        edges = [line for line in self.page.splitlines()
-                 if 'on at count 0' in line or 'high at count 0' in line]
-        self.assertEqual(len(edges), 2)
-        for line in edges:
-            sentence = only(sentence for sentence in line.split('. ') if 'at count 0' in sentence)
+    def test_the_on_and_off_counts_are_given_for_a_nonzero_command_only(self) -> None:
+        """Read which commands the sentences about the count 0 for switching on are for."""
+        # One sentence in the passage on the counts, and one in the box on Remo
+        expected_sentences = 2
+        sentences = [sentence for line in self.page.splitlines() for sentence in line.split('. ')
+                     if 'on at count 0' in sentence or 'high at count 0' in sentence]
+        self.assertEqual(len(sentences), expected_sentences)
+        for sentence in sentences:
             self.assertIn('For a command other than zero', sentence)
-        # The zero command has its own bullet: the library passes the same count twice
-        zero = only(line for line in box.splitlines() if '**Zero command:**' in line)
-        self.assertEqual((0, figures.pulse_of(0).counts), (0, 0))
-        self.assertIn('`setSpeed(0)` passes 0 for both counts', zero)
-        self.assertIn('[should never be the same]', zero)
-        self.assertIn("isn't measured", zero)
-        # A nonzero command switches off later than it switches on
+
+    def test_every_nonzero_command_switches_off_later_than_it_switches_on(self) -> None:
+        """Calculate the count for switching off for each magnitude."""
         self.assertTrue(all(figures.pulse_of(command).counts > 0
                             for command in range(1, figures.MAX_COMMAND + 1)))
-        # The duty table has no row for zero
+
+    def test_the_duty_table_has_no_row_for_the_zero_command(self) -> None:
+        """Read the commands of the table's rows."""
         self.assertNotIn(0, [int(row['command']) for row in DUTY_ROW.finditer(self.page)])
+
+    def test_the_zero_command_requests_the_full_off_before_the_release(self) -> None:
+        """Read the order of the two calls in the zero command's own bullet."""
+        zero = self.zero_command_bullet()
+        self.assertLess(zero.index('`fullOff()`'), zero.index('`run(RELEASE)`'))
+
+    def test_the_zero_command_says_why_the_duty_is_not_set_to_zero(self) -> None:
+        """Read the library's two equal counts, NXP's rule about them, and what isn't measured."""
+        zero = self.zero_command_bullet()
+        self.assertEqual(figures.pulse_of(0).counts, 0)
+        self.assertIn('`setSpeed(0)` would pass 0 for both counts', zero)
+        self.assertIn('[should never be the same]', zero)
+        self.assertIn("isn't measured", zero)
+
+    def zero_command_bullet(self) -> str:
+        """Return the bullet on the zero command in the box on Remo."""
+        box = box_text(self.page, REMO_BOX_START)
+        return only(line for line in box.splitlines() if '**Zero command:**' in line)
 
     def test_the_command_range_is_that_of_the_highest_command(self) -> None:
         self.assertIn(f'a signed motor command $u$ from −{figures.MAX_COMMAND} to '

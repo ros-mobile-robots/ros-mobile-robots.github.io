@@ -1,0 +1,81 @@
+<!-- Written by scripts/figures/pid_test_figures.py -->
+<div class="pidt-grid">
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 192" role="img" aria-labelledby="pidt-OutputHasOnlyPAndDWhenTheTargetBecomesZero-title"><title id="pidt-OutputHasOnlyPAndDWhenTheTargetBecomesZero-title">The test OutputHasOnlyPAndDWhenTheTargetBecomesZero</title>
+<text class="head" x="8" y="14" text-anchor="start">Parts and output (PWM units)</text>
+<text class="note" x="48" y="31" text-anchor="start">target 0 rad/s, wheel at 10 rad/s</text>
+<rect class="bar" x="48" y="50" width="26" height="42.5455" rx="0"/>
+<text class="note" x="61" y="104.545" text-anchor="middle">−6</text>
+<text class="head" x="61" y="156" text-anchor="middle">P</text>
+<rect class="bar" x="80" y="50" width="26" height="0" rx="0"/>
+<text class="note" x="93" y="46" text-anchor="middle">0</text>
+<text class="head" x="93" y="156" text-anchor="middle">I</text>
+<rect class="bar" x="112" y="50" width="26" height="35.4545" rx="0"/>
+<text class="note" x="125" y="97.4545" text-anchor="middle">−5</text>
+<text class="head" x="125" y="156" text-anchor="middle">D</text>
+<rect class="output-bar" x="144" y="50" width="26" height="78" rx="0"/>
+<text class="on-bar" x="157" y="124" text-anchor="middle">−11</text>
+<text class="head" x="157" y="156" text-anchor="middle">output</text>
+<circle class="badge" cx="181" cy="89" r="8"/>
+<text class="badge-number" x="181" y="92.8" text-anchor="middle">1</text>
+<path class="axis" d="M44,50 H332"/>
+<circle class="badge" cx="16" cy="180" r="8"/>
+<text class="badge-number" x="16" y="183.8" text-anchor="middle">1</text>
+<text x="30" y="184" text-anchor="start">the output is −11, within 0.0001</text>
+</svg>
+<figcaption><code>Output<wbr>Has<wbr>Only<wbr>P<wbr>And<wbr>D<wbr>When<wbr>The<wbr>Target<wbr>Becomes<wbr>Zero</code>: the bar I is zero, and the output is directed against the rotation.</figcaption>
+</figure>
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 146" role="img" aria-labelledby="pidt-IntegralStaysZeroWhileTheTargetIsZero-title"><title id="pidt-IntegralStaysZeroWhileTheTargetIsZero-title">The test IntegralStaysZeroWhileTheTargetIsZero</title>
+<text class="head" x="135.8" y="16" text-anchor="middle">100</text>
+<text class="head" x="179.4" y="16" text-anchor="middle">101</text>
+<text class="head" x="223" y="16" text-anchor="middle">102</text>
+<text class="head" x="266.6" y="16" text-anchor="middle">103</text>
+<text class="head" x="310.2" y="16" text-anchor="middle">104</text>
+<path class="rule" d="M8,22 H332"/>
+<text class="note" x="8" y="37" text-anchor="start">target (rad/s)</text>
+<text x="135.8" y="37" text-anchor="middle">10</text>
+<text x="179.4" y="37" text-anchor="middle">0</text>
+<text x="223" y="37" text-anchor="middle">0</text>
+<text x="266.6" y="37" text-anchor="middle">0</text>
+<text x="310.2" y="37" text-anchor="middle">0</text>
+<path class="rule" d="M8,44 H332"/>
+<text class="note" x="8" y="59" text-anchor="start">wheel (rad/s)</text>
+<text x="135.8" y="59" text-anchor="middle">0.2</text>
+<text x="179.4" y="59" text-anchor="middle">1000</text>
+<text x="223" y="59" text-anchor="middle">−1000</text>
+<text x="266.6" y="59" text-anchor="middle">0.2</text>
+<text x="310.2" y="59" text-anchor="middle">−0.2</text>
+<path class="rule" d="M8,66 H332"/>
+<text class="note" x="8" y="81" text-anchor="start">output (PWM units)</text>
+<text x="135.8" y="81" text-anchor="middle">255</text>
+<text x="179.4" y="81" text-anchor="middle">−255</text>
+<text x="223" y="81" text-anchor="middle">255</text>
+<text x="266.6" y="81" text-anchor="middle">−255</text>
+<text x="310.2" y="81" text-anchor="middle">0.32</text>
+<path class="rule" d="M8,88 H332"/>
+<text class="note" x="8" y="103" text-anchor="start">sum (rad/s)</text>
+<text x="135.8" y="103" text-anchor="middle">823.2</text>
+<rect class="checked" x="159.6" y="90" width="39.6" height="18" rx="3"/>
+<circle class="badge" cx="166.6" cy="99" r="8"/>
+<text class="badge-number" x="166.6" y="102.8" text-anchor="middle">1</text>
+<text x="183.4" y="103" text-anchor="middle">0</text>
+<rect class="checked" x="203.2" y="90" width="39.6" height="18" rx="3"/>
+<circle class="badge" cx="210.2" cy="99" r="8"/>
+<text class="badge-number" x="210.2" y="102.8" text-anchor="middle">1</text>
+<text x="227" y="103" text-anchor="middle">0</text>
+<rect class="checked" x="246.8" y="90" width="39.6" height="18" rx="3"/>
+<circle class="badge" cx="253.8" cy="99" r="8"/>
+<text class="badge-number" x="253.8" y="102.8" text-anchor="middle">1</text>
+<text x="270.6" y="103" text-anchor="middle">0</text>
+<rect class="checked" x="290.4" y="90" width="39.6" height="18" rx="3"/>
+<circle class="badge" cx="297.4" cy="99" r="8"/>
+<text class="badge-number" x="297.4" y="102.8" text-anchor="middle">1</text>
+<text x="314.2" y="103" text-anchor="middle">0</text>
+<circle class="badge" cx="16" cy="134" r="8"/>
+<text class="badge-number" x="16" y="137.8" text-anchor="middle">1</text>
+<text x="30" y="138" text-anchor="start">the sum is exactly 0 after each of the 4 steps</text>
+</svg>
+<figcaption><code>Integral<wbr>Stays<wbr>Zero<wbr>While<wbr>The<wbr>Target<wbr>Is<wbr>Zero</code>: the columns are control steps. Step 100 is the last one with a nonzero target. The outputs aren't checked.</figcaption>
+</figure>
+</div>

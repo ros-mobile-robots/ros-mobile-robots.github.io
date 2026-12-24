@@ -92,7 +92,7 @@ WIDE_MOTOR = Box(500, 204, 176, 84)
 WIDE_ENCODER = Box(500, WIDE_BACK - 28, 176, 56)
 
 # The firmware's values, from the diffbot repository (https://github.com/ros-mobile-robots/diffbot)
-# at commit f5f282e, which pid_src_raw and pid_src_url in mkdocs.yml pin for the page as well.
+# at commit 0c1fc75, which pid_src_raw and pid_src_url in mkdocs.yml pin for the page as well.
 # diffbot_firmware/lib/config/diffbot_base_config.h
 K_P = 0.6
 K_I = 0.3
