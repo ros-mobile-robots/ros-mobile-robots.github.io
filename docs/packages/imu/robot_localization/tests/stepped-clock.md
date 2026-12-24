@@ -77,7 +77,7 @@ Each `.test` file includes [`ekf_synthetic.launch`]({{ ekf_test_src_url }}/diffb
     - **[`use_sim_time`]({{ ekf_test_src_url }}/diffbot_control/test/ekf_synthetic.launch#L7):** every node takes the ROS time from the topic `/clock`. No simulator runs here, so the only publisher of that topic is the test.
     - **[`diffbot/robot_description`]({{ ekf_test_src_url }}/diffbot_control/test/ekf_synthetic.launch#L8-L9):** DiffBot's URDF model, which xacro builds from [`diffbot.urdf.xacro`]({{ ekf_test_src_url }}/diffbot_description/urdf/diffbot.urdf.xacro).
     - **`robot_state_publisher`:** publishes the fixed joints of this URDF model, the joint `imu_joint` among them. From them, TF knows where the IMU's frame `imu_link` sits on `base_footprint`, as on the robot. The EKF needs this transform to use the IMU's samples.
-    - **`ekf.launch`:** starts the nodes `/diffbot/imu_validator` and `/diffbot/ekf_localization` with the parameters of the robot: the validator's [`max_age`](../validator.md#check-4-the-stamp-against-the-ros-time) and `max_future`, and [`ekf.yaml`]({{ ekf_test_src_url }}/diffbot_control/config/ekf.yaml) for the filter.
+    - **[`ekf.launch`]({{ ekf_test_src_url }}/diffbot_control/launch/ekf.launch):** starts the nodes `/diffbot/imu_validator` and `/diffbot/ekf_localization` with the parameters of the robot: the validator's [`max_age`](../validator.md#check-4-the-stamp-against-the-ros-time) and `max_future`, and [`ekf.yaml`]({{ ekf_test_src_url }}/diffbot_control/config/ekf.yaml) for the filter.
 
     The first `.test` file runs the scenario [`invalid_imu_samples`](#the-seven-phases-of-invalid_imu_samples), the second the scenario [`robot_rates`](#the-robots-rates-robot_rates).
 

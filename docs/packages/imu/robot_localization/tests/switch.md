@@ -209,7 +209,7 @@ Without the argument, the planner has to read [`WHEEL_ODOMETRY_TOPIC`](#reading-
 
     - **Three files with `move_base`:** [`move_base.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/move_base.launch), [`diffbot_navigation.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_navigation.launch) and [`diffbot_hw.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_hw.launch) of `diffbot_navigation` start the planner `/move_base`, the test's `MOVE_BASE_NODE`.
     - **One file with Move Base Flex:** [`amcl_demo.launch`]({{ ekf_switch_src_url }}/diffbot_mbf/launch/amcl_demo.launch) of `diffbot_mbf` starts the planner `/move_base_flex`, the test's `MOVE_BASE_FLEX_NODE`.
-    - **An explicit topic wins:** `move_base.launch` has an `odom_topic` argument. Its default is the EKF's topic with `ekf:=true` and the controller's topic without it. With `odom_topic:=/other/odom` and `ekf:=true`, the planner reads `/other/odom`.
+    - **An explicit topic wins:** `move_base.launch` has an [`odom_topic`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/move_base.launch#L8) argument. Its default is the EKF's topic with `ekf:=true` and the controller's topic without it. With `odom_topic:=/other/odom` and `ekf:=true`, the planner reads `/other/odom`.
 
     These launch files start no EKF, so the test checks nothing else in them.
 

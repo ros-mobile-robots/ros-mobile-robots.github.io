@@ -57,9 +57,9 @@ graph TB
 
 This command also starts the following nodes, which the figure leaves out:
 
-- **rosserial:** `minimal.launch` also starts rosserial, the connection to the Teensy.
-- **The hardware interface:** `diffbot_base/launch/diffbot.launch` also starts the hardware interface `diffbot_base`, which runs the drive controller.
-- **The lidar:** [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch) does the same as `bringup.launch` and also starts the lidar.
+- **rosserial:** [`minimal.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/minimal.launch) also starts rosserial, the connection to the Teensy.
+- **The hardware interface:** [`diffbot_base/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_base/launch/diffbot.launch) also starts the hardware interface `diffbot_base`, which runs the drive controller.
+- **The lidar:** [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch) does the same as [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch) and also starts the lidar.
 
 `minimal.launch` takes the `ekf` argument because the bringup files pass `ekf` through `minimal.launch`. Starting `minimal.launch` on its own with `ekf:=true` doesn't read the bringup file, so nothing starts `robot_state_publisher`. Without another publisher that provides the transform between `imu_link` and `base_footprint`, the EKF can't use the IMU's samples, and the EKF's estimate follows the wheels.
 
