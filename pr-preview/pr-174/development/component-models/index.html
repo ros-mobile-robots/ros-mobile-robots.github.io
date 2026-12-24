@@ -5426,10 +5426,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-stays-in-your-robots-urdf" class="md-nav__link">
+  <a href="#in-a-simulation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        What stays in your robot's URDF
+        In a simulation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#when-you-take-a-newer-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When you take a newer version
       
     </span>
   </a>
@@ -5531,40 +5542,39 @@
 
 
 <h1 id="component-models">Component Models</h1>
-<p>In RViz, ROS's 3D viewer, a robot made of plain boxes doesn't show you much. With the real shapes, you see whether something stands in front of the laser scanner or which way a board's sockets point. The package <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md"><code>robot_component_models</code></a> supplies such shapes for parts of DiffBot and Remo: a wheel, a gear motor, casters, laser scanners, a camera and boards. You name a part's file in your robot's <a href="../../robot-description/#robot-model"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr></a>, and RViz or Gazebo draws the part at its real size.</p>
-<p>The models are made to be looked at. They aren't designs for manufacturing a part, and your robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> still describes the joints, the masses and the shapes for collisions.</p>
-<p>This page shows the parts and puts two of them on a robot. <a href="generators/">How a Part Is Made</a> explains the scripts behind the models. <a href="checks/">Component Model Checks</a> explains the tests.</p>
+<p>RViz, ROS's 3D viewer, can show your robot with the real shapes of its parts instead of plain boxes. You then see whether something stands in front of the laser scanner, or which way a board's sockets point. The package <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md"><code>robot_component_models</code></a> supplies such shapes for parts of DiffBot and Remo: a wheel, a gear motor, casters, laser scanners, a camera and boards. Your robot's <a href="../../robot-description/#robot-model"><abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr></a> describes the robot as rigid pieces, its <strong>links</strong>, and the <strong>joints</strong> between them. To use a model, you name its file in a link. RViz or the simulator Gazebo then draws the part at its real size.</p>
+<p>The models only show what a part looks like. They aren't meant for manufacturing it, and your robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> still describes the joints, the masses and the shapes for collisions.</p>
+<p>This page shows the parts and puts two of them on a robot: a laser scanner, which is one rigid piece, and a caster, which has moving pieces. <a href="generators/">How a Part Is Made</a> explains the scripts behind the models. <a href="checks/">Component Model Checks</a> explains the tests.</p>
 <h2 id="the-parts">The parts</h2>
-<p>Version 1.1.0 has eleven parts. Select a picture to enlarge it. A part's name leads to its page in the package, which lists the sources of the dimensions and what the model leaves out. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/docs/images/all_parts.png">picture of all parts together</a> compares their sizes.</p>
+<p>Version 1.1.0 has eleven parts. Select a picture to enlarge it. The link under a picture opens a page about the part, with the sources of its dimensions and a list of what the model leaves out. The name in the last line, such as <code>rplidar_a2</code>, is the part's folder. You need this name when you <a href="#add-a-part-to-your-robot">add the part to your robot</a>. In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/docs/images/all_parts.png">picture of all parts together</a>, you can compare their sizes.</p>
 <div class="part-gallery">
 <ul>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Black tire on a yellow wheel with five spokes" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/tt_motor_wheel_65mm.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/tt_motor_wheel_65mm.md">Wheel, 65 mm, for TT gear motors</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/tt_motor_wheel_65mm.md">Wheel, 65 mm, for TT gear motors</a><br><code>tt_motor_wheel_65mm</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Light blue gear motor with a flat-sided shaft" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/dg01d_e_gearmotor.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/dg01d_e_gearmotor.md">Gear motor with hall encoder, DG01D-E size</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/dg01d_e_gearmotor.md">Gear motor with hall encoder, DG01D-E size</a><br><code>dg01d_e_gearmotor</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Caster with a white wheel, a steel fork and four brass standoffs" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/swivel_caster_25mm.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md">Swivel caster, 25 mm wheel</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md">Swivel caster, 25 mm wheel</a><br><code>swivel_caster_25mm</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Caster with a slightly larger white wheel and four brass standoffs" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/swivel_caster_30mm.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_30mm.md">Swivel caster, 30 mm wheel, the earlier estimate</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_30mm.md">Swivel caster, 30 mm wheel</a><br><code>swivel_caster_30mm</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Black round scanner head on a base with a motor beside it" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/rplidar_a1.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a1.md">Laser scanner, RPLIDAR A1 size</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a1.md">Laser scanner, RPLIDAR A1 size</a><br><code>rplidar_a1</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Black cylindrical scanner with two dark windows in a copper-coloured frame" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/rplidar_a2.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a2.md">Laser scanner, RPLIDAR A2 size</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a2.md">Laser scanner, RPLIDAR A2 size</a><br><code>rplidar_a2</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Small green board with a square camera in the middle" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/raspberry_pi_camera_v2.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/raspberry_pi_camera_v2.md">Raspberry Pi Camera Module v2</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/raspberry_pi_camera_v2.md">Raspberry Pi Camera Module v2</a><br><code>raspberry_pi_camera_v2</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Green single-board computer with USB and network sockets" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/raspberry_pi_4b.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/raspberry_pi_4b.md">Raspberry Pi 4 Model B</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/raspberry_pi_4b.md">Raspberry Pi 4 Model B</a><br><code>raspberry_pi_4b</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Single-board computer under a large black heat sink" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/jetson_nano_dev_kit_b01.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/jetson_nano_dev_kit_b01.md">Jetson Nano Developer Kit B01</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/jetson_nano_dev_kit_b01.md">Jetson Nano Developer Kit B01</a><br><code>jetson_nano_dev_kit_b01</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Narrow microcontroller board with two rows of pins" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/teensy_4_0.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/teensy_4_0.md">Teensy 4.0 with two 14-pin headers</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/teensy_4_0.md">Teensy 4.0 with two 14-pin headers</a><br><code>teensy_4_0</code></li>
 <li><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="White breadboard with red and blue lines along its rails" height="600" loading="lazy" src="../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/breadboard_400_point.png" width="800"></a>
-  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/breadboard_400_point.md">400-point solderless breadboard</a></li>
+  <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/breadboard_400_point.md">400-point solderless breadboard</a><br><code>breadboard_400_point</code></li>
 </ul>
 </div>
-<p>If you want DiffBot's caster, take the one with the 25 mm wheel. Its main dimensions were <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#measurements">measured on the real part</a>.</p>
-<p>If your part isn't among them, you can <a href="generators/#add-a-part">add it to the package</a>.</p>
-<p>Each of these parts comes as a file that RViz can draw. The next section shows what is in such a file.</p>
+<p>Two of the parts are models of DiffBot's caster. For DiffBot, take the one with the 25 mm wheel. Its main dimensions were <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#measurements">measured on the real caster</a>, while the model with the 30 mm wheel is an older estimate.</p>
+<p>If your part is missing, you can <a href="generators/#add-a-part">add it to the package</a>.</p>
 <h2 id="a-mesh-is-a-surface-of-triangles">A mesh is a surface of triangles</h2>
 <p>A <strong>mesh</strong> is a surface put together from flat triangles. The figure shows one of the four brass standoffs, the spacers on top of the 25 mm caster. Two triangles are enough for a flat side. A round hole has no flat sides, so many narrow triangles follow its edge.</p>
 <!-- Generated by scripts/figures/mesh_figures.py. -->
@@ -5876,10 +5886,11 @@
 </div>
 <figcaption>One of the caster's four brass standoffs, with the 212 triangles that it has in the released file. One triangle is marked.</figcaption>
 </figure>
-<p>Look at the marked triangle and its corners A, B and C. The file stores each corner as three numbers. They say how far the corner lies from one fixed point, along the directions x, y and z. This point is the <strong>origin</strong> of the mesh.</p>
+<p>Look at the marked triangle and its corners A, B and C. The file stores each corner as three numbers. They say how far the corner lies from one fixed point, along the directions x, y and z. This point is the <strong>origin</strong> of the mesh. Corner A, for example, lies 9.31 mm from it in the direction of x and 14.70 mm in the direction of z. Its number for y is −17.25 mm. The minus sign means that the corner lies on the opposite side, against the direction of y.</p>
 <h2 id="where-a-part-sits-its-origin">Where a part sits: its origin</h2>
-<p>A part appears on your robot where its origin is, and the origin isn't always at the bottom. Take the laser scanner of the RPLIDAR A2's size, the one with two dark windows. Its origin lies inside, on the axis of rotation and <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a2.md#frame">29.85 mm above the bottom</a>.</p>
-<p>Suppose a link of your robot sits on top of the mounting plate, and you add the scanner to it. RViz puts the scanner's origin on the link's origin, so the scanner sinks 29.85 mm into the plate. An <code>&lt;origin&gt;</code> element in the link's <code>&lt;visual&gt;</code>, the part of the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> that names the mesh, lifts it again.</p>
+<p>RViz places a part by its origin, and the origin isn't always at the bottom of the part. Take the laser scanner <code>rplidar_a2</code>. Its origin lies inside the scanner, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a2.md#frame">29.85 mm above the bottom</a>, on the axis around which the real scanner turns.</p>
+<p>Suppose the scanner should stand on a plate of your robot. You add a link to the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, with its origin on top of the plate, and let this link show the scanner. RViz then puts the scanner's origin exactly on the link's origin. The bottom of the scanner is 29.85 mm lower, so the scanner sinks into the plate. The first drawing shows this: the dot, which is the scanner's origin, lies on the square, which is the link's origin.</p>
+<p>To correct this, you raise the scanner by 29.85 mm. The <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> has the element <code>&lt;origin&gt;</code> for this purpose. It belongs in the link's <code>&lt;visual&gt;</code>, the element that also names the mesh. In the second drawing, the dot lies 29.85 mm above the square, and the scanner stands on the plate.</p>
 <!-- Generated by scripts/figures/mesh_figures.py. -->
 <style>
 .md-typeset .mesh-view{height:auto;min-width:0;--brass:#946000;--mark:#175fad}
@@ -5945,10 +5956,10 @@
 </div>
 <figcaption>The laser scanner (RPLIDAR A2 size) from the side. The square is the origin of your link, the dot is the origin of the mesh.</figcaption>
 </figure>
-<p>The directions matter as well. Each mesh has its own x, y and z axes. The scanner's window looks along +x, and its cable leaves at −x. If your link's x axis points elsewhere, turn the scanner with <code>rpy</code>, the second attribute of <code>&lt;origin&gt;</code>. Its three values are angles in radians around x, y and z.</p>
-<p>Each part's page in the package has a section with a picture of the origin and the axes, such as the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/rplidar_a2.md#frame">scanner's</a>. Look at it before you place a part.</p>
+<p>A part also has a front and a back. The scanner's window points in the direction of x. The cable of the real scanner leaves on the opposite side, but the model doesn't show it. If the window should look another way on your robot, turn the scanner with the attribute <code>rpy</code> of <code>&lt;origin&gt;</code>. Its three values are the angles around x, y and z, in radians. For example, <code>rpy="0 0 1.5708"</code> turns the scanner around z by 90°. Seen from above, this is a turn to the left.</p>
+<p>The origin and the front are different for each part. To find them, open the part's page with the link under its picture. It has a drawing of the origin and the axes.</p>
 <h2 id="add-a-part-to-your-robot">Add a part to your robot</h2>
-<p>These steps put the laser scanner on a robot and end in RViz. You need:</p>
+<p>This example adds the laser scanner to your robot and shows it in RViz. You need:</p>
 <ul>
 <li>a ROS workspace with a <code>src</code> folder on your PC,</li>
 <li><a href="https://github.com/dirk-thomas/vcstool">vcstool</a>, which fetches repositories from a list,</li>
@@ -5958,12 +5969,12 @@
 <p>Then go through six steps:</p>
 <ol>
 <li>
-<p><strong>Name the package that you depend on.</strong> Add the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#L42">dependency from the README</a> to the <code>package.xml</code> of the package with your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. Whoever installs your robot's package then knows that it needs the meshes.</p>
+<p><strong>Declare the dependency:</strong> add this line to the <code>package.xml</code> of the package with your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. It tells ROS that your robot needs the package with the meshes.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">package.xml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">&lt;exec_depend&gt;</span>robot_component_models<span class="nt">&lt;/exec_depend&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
 </li>
 <li>
-<p><strong>List the repository.</strong> Save the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#L48-L52">entry from the README</a> as <code>my_robot.repos</code> in the root of your workspace. If you have such a file already, add only the entry <code>robot_component_models</code> to it. The version fixes the release, so the models don't change until you choose a newer one.</p>
+<p><strong>Say where to download the package:</strong> save these lines as <code>my_robot.repos</code> in the root of your workspace. If your workspace has a <code>.repos</code> file already, add only the entry <code>robot_component_models</code> to it, and use the name of your file in step 3. The last line names the version of the package.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">my_robot.repos</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
@@ -5976,7 +5987,7 @@
 </code></pre></div></td></tr></tbody></table></div>
 </li>
 <li>
-<p><strong>Fetch and build.</strong> Run the commands in a shell in which your ROS version is already set up. The last line of each block makes the workspace known to this shell. Change the path if your workspace is elsewhere.</p>
+<p><strong>Download and build the package:</strong> run the three commands for your ROS version, in a terminal in which ROS is already set up. The first command downloads the package into <code>src</code>. The second one builds it. The third one makes it known to this terminal. Change the path if your workspace is in another folder.</p>
 <div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio"><input id="__tabbed_1_2" name="__tabbed_1" type="radio"><div class="tabbed-labels"><label for="__tabbed_1_1">ROS 1 Noetic</label><label for="__tabbed_1_2">ROS 2</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
@@ -5986,7 +5997,7 @@
 catkin<span class="w"> </span>build<span class="w"> </span>robot_component_models
 <span class="nb">source</span><span class="w"> </span>devel/setup.bash
 </code></pre></div></td></tr></tbody></table></div>
-<p>This command prints the path of the scanner's file if everything worked:</p>
+<p>If everything worked, this command prints the path of the scanner's file:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code>ls<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>rospack<span class="w"> </span>find<span class="w"> </span>robot_component_models<span class="k">)</span><span class="s2">/meshes/rplidar_a2/rplidar_a2.dae"</span>
 </code></pre></div></td></tr></tbody></table></div>
 </div>
@@ -5997,16 +6008,15 @@ catkin<span class="w"> </span>build<span class="w"> </span>robot_component_model
 colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span class="w"> </span>robot_component_models
 <span class="nb">source</span><span class="w"> </span>install/setup.bash
 </code></pre></div></td></tr></tbody></table></div>
-<p>This command prints the path of the scanner's file if everything worked:</p>
+<p>If everything worked, this command prints the path of the scanner's file:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code>ls<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>--share<span class="w"> </span>robot_component_models<span class="k">)</span><span class="s2">/meshes/rplidar_a2/rplidar_a2.dae"</span>
 </code></pre></div></td></tr></tbody></table></div>
 </div>
 </div>
 </div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#adding-the-package-to-a-workspace">README</a> explains the commands and how to update an older checkout.</p>
 </li>
 <li>
-<p><strong>Add a link with the mesh.</strong> The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#L119-L128">example from the README</a> lifts the scanner, as in the drawing "With <code>&lt;origin&gt;</code>" above. Put it inside the <code>&lt;robot&gt;</code> element of your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>.</p>
+<p><strong>Add a link that shows the scanner:</strong> copy this link into the <code>&lt;robot&gt;</code> element of your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. Its origin is the spot on the plate where the scanner stands. The third number of <code>xyz</code> raises the scanner by 0.02985 m, which is 29.85 mm, so that it stands on the plate and doesn't sink in.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">your robot's URDF</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
@@ -6023,10 +6033,10 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 <span class="w">  </span><span class="nt">&lt;/visual&gt;</span>
 <span class="nt">&lt;/link&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The address in <code>filename</code> always has the same form: <code>package://robot_component_models/meshes/</code>, the part's folder and the file. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#parts">table of parts in the README</a> has the names.</p>
+<p>For another part, write its name from <a href="#the-parts">The parts</a> in place of <code>rplidar_a2</code>. The name occurs twice in <code>filename</code>, as the folder and as the file. Each part needs its own values in <code>&lt;origin&gt;</code>. The two casters are an exception. They consist of three pieces, and each piece has its own file name. The <a href="#a-part-with-moving-pieces-the-swivel-caster">example of the caster</a> lists these names.</p>
 </li>
 <li>
-<p><strong>Attach the link to your robot.</strong> Put this joint next to the link. Replace <code>chassis_link</code> with the link that carries the scanner, and the example values of <code>xyz</code> with the place where the middle of the scanner's bottom sits on it. The unit is metres.</p>
+<p><strong>Attach the link to your robot:</strong> the link needs a joint that says where the scanner stands. Put this joint next to the link and change two things. Replace <code>chassis_link</code> with the name of the link that carries the scanner. Replace the three numbers in <code>xyz</code> with the place of the scanner: the middle of its bottom, in metres, measured from the origin of the link that carries it. In the example, this place is 50 mm in front of the origin and 100 mm above it.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">your robot's URDF</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>
@@ -6039,19 +6049,24 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 </code></pre></div></td></tr></tbody></table></div>
 </li>
 <li>
-<p><strong>Look at the result.</strong> Start your robot's description and RViz again from the shell of step 3, so that they load the changed <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. The scanner stands on its plate. If it sinks in or floats, compare its origin with your link. If it is missing, run the last command of step 3 again.</p>
+<p><strong>Look at the result:</strong> in ROS 2, first build the package with your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> again, because ROS 2 usually reads an installed copy. Then start your robot's description and RViz again in the terminal of step 3. The scanner should stand on its plate. If it sinks in or floats, check the two heights: the 0.02985 m in the link and the third number in the joint. If it is missing, check with the <code>ls</code> command of step 3 whether ROS finds the file.</p>
 </li>
 </ol>
-<p>Take the <code>.dae</code> file of a part, as in the example. It brings the part's own colours, so leave out <code>&lt;material&gt;</code>, also in the link's <code>&lt;gazebo&gt;</code> element. The <code>.stl</code> file has no colours and takes the one that you give it. The <code>.glb</code> files are for web pages. All of them are in metres, so none needs a <code>scale</code>. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#choosing-the-file">Choosing the file</a> has the details.</p>
-<p>The scanner is one rigid piece. A swivel caster isn't: its fork turns and its wheel rolls.</p>
+<p>The example uses the scanner's <code>.dae</code> file. Every mesh comes in three formats:</p>
+<ul>
+<li><strong><code>.dae</code>:</strong> the file for a <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. It has the colours of the part. Don't give the link a <code>&lt;material&gt;</code>, because that colour could replace them.</li>
+<li><strong><code>.stl</code>:</strong> a file without colours. You choose one colour for each file in the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. RViz takes it from the <code>&lt;material&gt;</code> in the <code>&lt;visual&gt;</code> that names the file, and Gazebo Classic from the <code>&lt;material&gt;</code> in the link's <code>&lt;gazebo&gt;</code> element.</li>
+<li><strong><code>.glb</code>:</strong> the file for web pages.</li>
+</ul>
+<p>All files are in metres, the unit of ROS, so you don't need a <code>scale</code>.</p>
 <h2 id="a-part-with-moving-pieces-the-swivel-caster">A part with moving pieces: the swivel caster</h2>
-<p>A mesh is rigid, so each piece of the caster that moves has a file of its own.</p>
+<p>The scanner needs one file and one link. A swivel caster needs more, because its fork turns and its wheel rolls. The triangles of one mesh can't move against each other, so the caster comes as three files:</p>
 <ul>
 <li><strong>Base:</strong> the steel plate with the four brass standoffs, which is screwed to the robot. Its file is <code>swivel_caster_25mm_base.dae</code>.</li>
 <li><strong>Fork:</strong> the bracket with two arms that turns under the base and holds the axle, <code>swivel_caster_25mm_wheel_support.dae</code>.</li>
 <li><strong>Wheel:</strong> <code>swivel_caster_25mm_wheel.dae</code>.</li>
 </ul>
-<p>In the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, each piece becomes a link, and a joint connects it to the piece above. Each joint has to know how far the next origin lies from the last one. Follow the arrows from top to bottom. They are the three joints, in the same order as in the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> below.</p>
+<p>In the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, each piece is a link of its own, and three joints hold them together. The first joint fixes the base to the robot. The second one lets the fork turn. The third one lets the wheel roll. Each joint also says where its piece sits, measured from the origin of the piece before it. The numbered arrows in the figure show these three distances. Follow them from top to bottom.</p>
 <!-- Generated by scripts/figures/component_models_figures.py. -->
 <style>
 .md-typeset figure.caster-figure{width:100%;margin:1em auto;max-width:none}
@@ -6134,10 +6149,14 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 </g>
 </svg>
 </div>
-<figcaption>The caster from the side, pulled apart. The square is the point where it meets the robot. Each dot is the origin of a mesh. The numbers hold for the caster put together, so arrow 2 goes 1 mm back and not down.</figcaption>
+<figcaption>The caster from the side, pulled apart to show its three pieces. The square is the point where it meets the robot. Each dot is the origin of a mesh. The numbers are the distances on the assembled caster. Arrow 2 therefore stands for 1 mm to the back, although it is drawn downwards.</figcaption>
 </figure>
-<p>The first arrow starts in the middle between the upper ends of the four standoffs, where the caster meets the robot. The first two joints go 1 mm forward and 1 mm back, because the fork turns around a line 1 mm behind the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#frames">base's origin</a>. The 14.3 mm of the third joint is an <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#trail">estimate from three caliper readings</a>.</p>
-<p>Copy the example into your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. Replace <code>caster_mount_link</code> in the first joint with your own link at that point. Its x axis must point to the front and its z axis up. If you have no such link, add an empty one with this name and attach it to the chassis, like the scanner in step 5.</p>
+<ul>
+<li><strong>Arrow 1:</strong> it starts where the caster meets the robot, in the middle between the upper ends of the four standoffs. The base's origin lies 15 mm lower and 1 mm further forward.</li>
+<li><strong>Arrow 2:</strong> the fork turns around a vertical line that lies <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#frames">1 mm behind the base's origin</a>. The arrow therefore leads 1 mm back.</li>
+<li><strong>Arrow 3:</strong> the wheel's axle lies 14.3 mm behind the line around which the fork turns, and 17.25 mm lower than the fork's origin. The 14.3 mm are an <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#trail">estimate from three caliper readings</a>.</li>
+</ul>
+<p>Copy the three links and joints into your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>. The first joint attaches the caster to <code>caster_mount_link</code>. Replace this name with a link of your robot whose origin lies at the start of arrow 1, with its x axis to the front and its z axis up. If you have no such link, add <code>&lt;link name="caster_mount_link"/&gt;</code> and attach it to the chassis with a fixed joint. The <code>&lt;origin&gt;</code> of this joint says where arrow 1 starts, measured from the origin of the chassis link. For the 30 mm caster, write <code>30mm</code> in place of <code>25mm</code> in the file names and use <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_30mm.md#frames">its own distances</a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 1</span>
 <span class="normal"> 2</span>
 <span class="normal"> 3</span>
@@ -6218,7 +6237,7 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 <span class="w">  </span><span class="nt">&lt;axis</span><span class="w"> </span><span class="na">xyz=</span><span class="s">"0 1 0"</span><span class="nt">/&gt;</span>
 <span class="nt">&lt;/joint&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The two attributes named <code>xyz</code> mean different things. In <code>&lt;origin&gt;</code>, they are the offsets from the figure, in metres and along the axes of the parent link. In <code>&lt;axis&gt;</code>, they are the direction around which the joint turns, so <code>0 0 1</code> is z and <code>0 1 0</code> is y. The order is the same in both:</p>
+<p>The attribute <code>xyz</code> occurs in two places and means something different in each. In <code>&lt;origin&gt;</code>, it holds the distances from the figure, in metres. In <code>&lt;axis&gt;</code>, it names the axis around which the joint turns: <code>0 0 1</code> is the z axis and <code>0 1 0</code> is the y axis. The three numbers always come in this order:</p>
 <table>
 <thead>
 <tr>
@@ -6245,20 +6264,21 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 </tr>
 </tbody>
 </table>
-<p>The wheel's y axis belongs to the fork. When the fork turns, this axis turns with it.</p>
-<p>Don't be surprised by the first look in RViz. The base is in its place, but the fork and the wheel may be white and somewhere else, as in the left picture from ROS 1 Noetic. The program <a href="../../packages/imu/robot_localization/#the-robots-frames"><code>robot_state_publisher</code></a> can place a turning link only when it knows the angle, and nobody has told it one yet.</p>
+<p>When the fork turns, the wheel's axle turns with it.</p>
+<p>At the first look in RViz, the fork and the wheel may be white and in the wrong place, as in the left picture. Your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> can still be right. RViz learns from the program <a href="../../packages/imu/robot_localization/#the-robots-frames"><code>robot_state_publisher</code></a> where each link is. The place of the fork and of the wheel depends on how far they have turned. As long as no program sends these two angles, <code>robot_state_publisher</code> can't say where the two links are.</p>
 <figure>
   <a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Left: the base alone, with a white fork and a white wheel beside it. Right: the complete caster" height="330" loading="lazy" src="../../resources/rviz_caster_joint_angles.png" width="1012"></a>
 <br>
-<figcaption>The example in RViz on Noetic: without the angles of the two joints, and with them.</figcaption>
+<figcaption>The caster in RViz on ROS 1 Noetic. Left: no program sends the angles of the two joints. Right: a program sends them.</figcaption>
 </figure>
-<p>If no program on your robot sends these angles, start <a href="https://github.com/ros/joint_state_publisher"><code>joint_state_publisher_gui</code></a>. It opens a window with a slider for each joint that can move. DiffBot's <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/launch/view_diffbot.launch#L3-L13"><code>view_diffbot.launch</code></a> starts both programs together with RViz on ROS 1.</p>
+<p>To send the angles by hand, start <a href="https://github.com/ros/joint_state_publisher"><code>joint_state_publisher_gui</code></a>. It opens a window with a slider for each joint that can move. On ROS 1, DiffBot's <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/launch/view_diffbot.launch#L3-L13"><code>view_diffbot.launch</code></a> starts the window with the sliders and <code>robot_state_publisher</code> together with RViz.</p>
 <h2 id="example-the-caster-on-diffbot">Example: the caster on DiffBot</h2>
-<p>On a finished robot, the joints exist already, and they were made for another mesh. DiffBot is an example. Its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> shows the robot's own caster meshes. To show the 25 mm caster instead, you would change three things for a first look in the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro">caster's macro</a> and its <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml">settings</a>:</p>
+<p>A robot often has a caster in its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> already, with joints that were made for another mesh. Then it isn't enough to change the file names. DiffBot is an example. Its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> draws the caster with meshes of its own. To see the 25 mm caster there, you would change three things.</p>
+<p>The changes are in two files. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro">caster macro</a> is a template that writes the caster's links and joints. The <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml">caster settings</a> hold the numbers for it.</p>
 <ul>
-<li><strong>The files:</strong> the macro puts the folder of DiffBot's own meshes in front of each file name. Change the macro itself, so that it uses the full <code>package://robot_component_models/…</code> addresses.</li>
-<li><strong>The colours:</strong> the macro paints the meshes silver and black. Without its materials, the meshes show their own colours.</li>
-<li><strong>The wheel's joint:</strong> it was made for another fork. The wheel would sit 1.7 mm behind and 2.75 mm below the axle, so the axle wouldn't even reach the wheel's hole.</li>
+<li><strong>The file names:</strong> the macro looks for each mesh in DiffBot's own folder. In the macro, write the address of the new file into the <code>filename</code> of each <code>&lt;mesh&gt;</code>, such as <code>package://robot_component_models/meshes/swivel_caster_25mm/swivel_caster_25mm_base.dae</code> for the base. Leave the three <code>mesh</code> entries in the settings as they are. If one is empty, the macro draws a simple red shape instead.</li>
+<li><strong>The colours:</strong> the macro paints the caster silver and black in RViz and grey in Gazebo. Remove the <code>&lt;material&gt;</code> elements for both, and the meshes show their own colours.</li>
+<li><strong>The place of the wheel:</strong> the wheel's joint was made for a fork with another shape. In the new fork, the wheel would sit 1.7 mm too far back and 2.75 mm too low. The axle would miss the hole in the wheel, as the figure shows.</li>
 </ul>
 <!-- Generated by scripts/figures/component_models_figures.py. -->
 <style>
@@ -6308,27 +6328,39 @@ colcon<span class="w"> </span>build<span class="w"> </span>--packages-up-to<span
 <text x="145.2" y="155" text-anchor="end">the wheel's hole</text>
 </svg>
 </div>
-<figcaption>A close-up from the side, with the 25 mm meshes on DiffBot's present joints. The robot's front is on the right.</figcaption>
+<figcaption>A close-up of the 25 mm caster from the side. The wheel's joint still has DiffBot's own numbers. The robot's front is on the right.</figcaption>
 </figure>
-<p>The <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L23-L32">settings</a> hold the joint's offsets as <code>dx</code> and <code>dz</code> of the wheel. With <code>dx: -0.0143</code> and <code>dz: -0.03725</code>, the macro writes this origin, and the wheel sits on the axle:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nt">&lt;origin</span><span class="w"> </span><span class="na">xyz=</span><span class="s">"-0.0143 0 -0.03725"</span><span class="nt">/&gt;</span>
+<p>To put the wheel on the axle, change <code>dx</code> and <code>dz</code> in the <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L23-L32">settings of the wheel</a>, under <code>wheel</code>. The base and the fork have entries with the same names, which stay as they are.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">caster_wheel.yaml, under wheel</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
+<span class="normal">2</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="w">  </span><span class="nt">dx</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-0.0143</span>
+<span class="w">  </span><span class="nt">dz</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">-0.03725</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The 37.25 mm are the 17.25 mm of the package's joint plus 20 mm, because the macro draws the fork 20 mm below its link. The joint also moves the wheel's collision shape.</p>
-<p>The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>'s ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. Moving the whole caster up or down can't solve both. In the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, the lower face of the plate lies 47.5 mm above the ground, and the caster is only 45 mm high.</p>
-<p>On the real robot, the plate lies lower. Next to the caster, a caliper measured 47.78 mm from the floor to the top of the plate. The plate is 3 mm thick, so its lower face lies about 44.8 mm above the floor. The <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> puts this face about 2.7 mm higher there. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#diffbot-joint-offsets">caster's page in the package</a> shows how the offsets and the 4.8 mm follow from DiffBot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>.</p>
+<p>In the 25 mm caster, the axle lies 14.3 mm behind the line around which the fork turns. This is <code>dx</code>. For <code>dz</code>, two heights add up: the axle lies 17.25 mm below the fork's origin, and the macro draws the fork 20 mm below the origin of its link. The joint also moves the wheel's collision shape, the simple shape that a simulation uses for the contact with the ground.</p>
+<p>The wheel then sits in the fork, but the caster doesn't fit under DiffBot yet. In the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, the lower face of the chassis plate lies 47.5 mm above the ground, and the caster is only 45 mm high. It can't touch the plate and the ground at the same time. On the real robot, the plate is lower: about 44.8 mm above the floor next to the caster. The <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> draws the plate about 2.7 mm too high there, so the heights in the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> would have to change as well. The heights say nothing about the screw holes. Check separately whether the caster's holes match the ones in the plate.</p>
 <details class="note">
-<summary>Where the 2.3 mm, the 47.5 mm and the 44.8 mm come from</summary>
-<p><strong>The 2.3 mm:</strong> these heights count from <code>chassis_link</code>. The caster's base joint lies <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L1-L10">4.5 mm above it</a>, and the base's visual 20 mm below that joint. The standoffs end 15 mm above the base's origin, so they reach 4.5 − 20 + 15 = −0.5 mm. The lower face of the plate in <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/meshes/diffbot/chassis.stl"><code>chassis.stl</code></a> lies at about −2.8 mm near the caster. The difference is 2.3 mm. This says nothing about whether the screw holes line up.</p>
-<p><strong>The 47.5 mm:</strong> this height counts from the ground. In the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>, <code>chassis_link</code> lies 50.3 mm above the ground, and the lower face of the plate at 50.3 − 2.8 = 47.5 mm.</p>
-<p><strong>The 44.8 mm:</strong> this height counts from the real floor. The top of the plate was 47.78 mm above the floor, and the lower face lies one plate thickness below it, at 47.78 − 3 = 44.78 mm. At the front of the robot, the plate stands about 3 mm lower, so the comparison holds only next to the caster.</p>
+<summary>How these heights are calculated</summary>
+<p><strong>47.5 mm, the plate in the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>:</strong> the origin of the link <code>chassis_link</code> lies <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#diffbot-joint-offsets">50.3 mm above the ground</a>. Near the caster, the lower face of the plate in <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/meshes/diffbot/chassis.stl"><code>chassis.stl</code></a> lies about 2.8 mm below this origin. The result is 50.3 − 2.8 = 47.5 mm.</p>
+<p><strong>44.8 mm, the plate on the real robot:</strong> a caliper showed 47.78 mm from the floor to the top of the plate, next to the caster. The plate is 3 mm thick, so its lower face lies at 47.78 − 3 = 44.78 mm. The number holds only next to the caster. At the front of the robot, the plate stands about 3 mm lower.</p>
+<p>The next numbers are for the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> with the new <code>dx</code> and <code>dz</code>. There, the wheel hangs in the air, and the standoffs reach into the plate.</p>
+<p><strong>4.8 mm, from the ground to the wheel:</strong> the joints of the base and the fork lie <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L1-L21">4.5 mm above the origin of <code>chassis_link</code></a>, which is 50.3 + 4.5 = 54.8 mm above the ground. The axle lies 37.25 mm lower than the fork's joint, at 54.8 − 37.25 = 17.55 mm. The bottom of the wheel lies one wheel radius below the axle. The result is 17.55 − 12.75 = 4.8 mm.</p>
+<p><strong>2.3 mm, from the lower face of the plate to the ends of the standoffs:</strong> the bottom of the wheel is at 4.8 mm, and the caster is 45 mm high. The standoffs therefore end 49.8 mm above the ground, and the lower face of the plate is at 47.5 mm. The result is 49.8 − 47.5 = 2.3 mm.</p>
+<p><strong>2.55 mm, from the ground to the wheel's collision shape:</strong> this shape is a cylinder around the axle with a radius of <a href="https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description/config/diffbot/caster_wheel.yaml#L23-L32">15 mm</a>. The result is 17.55 − 15 = 2.55 mm. In a simulation, the caster therefore doesn't touch the ground while the chassis is level and both drive wheels stand on it.</p>
 </details>
-<h2 id="what-stays-in-your-robots-urdf">What stays in your robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr></h2>
+<h2 id="in-a-simulation">In a simulation</h2>
+<p>A mesh only shows a part. Gazebo needs two more things:</p>
 <ul>
-<li><strong>Mass and collision shapes:</strong> a mesh only shows a part. A simulation also needs the part's <a href="../../robot-description/#robot-model">mass, inertia and collision shape</a>. Simple boxes and cylinders are enough for most parts.</li>
-<li><strong>The path for newer Gazebo versions:</strong> RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, draws no mesh unless you <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#gazebo-gz-sim-the-resource-path">add the package to its resource path</a>.</li>
-<li><strong>Your offsets:</strong> they stay valid when you take a newer version. A file name <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md#versioning">keeps its origin, its axes and its attachment points</a>. If one of them has to change, the mesh gets a new name. A new version can still add detail, so look at tight places again.</li>
+<li><strong>Mass and collision shape:</strong> a simulation doesn't take the part's <a href="../../robot-description/#robot-model">mass, inertia and collision shape</a> from the mesh. You write them into the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> yourself. A simple box or cylinder is enough as the collision shape of most parts.</li>
+<li>
+<p><strong>The folder of the meshes:</strong> RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, searches the folders in the variable <code>GZ_SIM_RESOURCE_PATH</code>. If the folder with the package is missing there, gz-sim draws no mesh. This command adds the folder. Run it before you start gz-sim, in the terminal in which you <a href="#add-a-part-to-your-robot">loaded the package</a>:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">GZ_SIM_RESOURCE_PATH</span><span class="o">=</span><span class="s2">"</span><span class="k">$(</span>dirname<span class="w"> </span><span class="s2">"</span><span class="k">$(</span>ros2<span class="w"> </span>pkg<span class="w"> </span>prefix<span class="w"> </span>--share<span class="w"> </span>robot_component_models<span class="k">)</span><span class="s2">"</span><span class="k">)</span><span class="si">${</span><span class="nv">GZ_SIM_RESOURCE_PATH</span><span class="p">:+:</span><span class="nv">$GZ_SIM_RESOURCE_PATH</span><span class="si">}</span><span class="s2">"</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>In Gazebo Fortress, the version for ROS 2 Humble, the variable is called <code>IGN_GAZEBO_RESOURCE_PATH</code>. Replace the name in all three places of the command.</p>
+</li>
 </ul>
-<p>If a dimension is wrong, follow the steps in <a href="generators/#correct-a-dimension">Correct a dimension</a>. If your part is missing, follow the ones in <a href="generators/#add-a-part">Add a part</a>.</p>
+<h2 id="when-you-take-a-newer-version">When you take a newer version</h2>
+<p>To get a newer version, write its number into <code>my_robot.repos</code> and run the <a href="#add-a-part-to-your-robot">three commands of step 3</a> again. The number alone changes nothing on your PC.</p>
+<p>The numbers in your <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> stay right. Under the same name, a file keeps its origin, its axes, its unit and the places where the part is attached, such as its mounting holes. If one of them has to change, the part gets a file with a new name. A newer version can still show more detail, so look again at places where two parts are close together.</p>
+<p>If a dimension of a part is wrong, follow the steps in <a href="generators/#correct-a-dimension">Correct a dimension</a>.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->
