@@ -5856,6 +5856,11 @@
 
 <h1 id="component-model-checks">Component Model Checks</h1>
 <p>A wrong model can look right. The wheel sits a few millimetres too low. A triangle is missing on the far side. A file is in the repository but not in the installed package. On every pull request, the checks of <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md"><code>robot_component_models</code></a> look for such mistakes.</p>
+<p>The checks are scripts and tests in the package, next to the generators. For a new part, there are two kinds:</p>
+<ul>
+<li><strong>Shared checks:</strong> these exist already. They cover your part once you have registered it and written its files. The mesh checker reads every file in the manifest and finds a damaged mesh. The registration tests find a missing picture or a missing page. Both are among <a href="../generators/#write-the-files-and-check-them">the commands that you run on your PC</a>. The ROS builds find a file that isn't installed. They run on your pull request.</li>
+<li><strong>A check that you write:</strong> the shared checks don't know what your part really looks like. When you <a href="../generators/#add-a-part">add a part</a>, you write a check of a property that a reader can see, and compare it with its source. For a laser scanner, this can be the diameter of the base or the number of mounting holes from the data sheet.</li>
+</ul>
 <p>This page says what each check catches, how it works and what to do when it fails. <a href="../">Component Models</a> shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.</p>
 <h2 id="which-check-failed">Which check failed?</h2>
 <p>The names in the first column are the ones on your pull request. Open the failed check there and look for the step that failed. Its message usually names the file or the test.</p>
@@ -7823,7 +7828,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">centres</span><span class="p">,</span> <span class="n">POST_CENTRES</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="the-axle-is-too-far-back">The axle is too far back</h3>
-<p>Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the measurement shows the mistake. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L387-L392">test</a> calculates the <a href="../generators/#from-a-reading-to-a-parameter">14.3 mm</a> again from the caliper readings and compares them with the axle in the finished fork.</p>
+<p>Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L387-L392">test</a> takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an <a href="../generators/#where-the-wheel-sits-under-the-robot">estimate from three readings</a>, so the test can't say whether the real axle lies there.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">387</span>
 <span class="normal">388</span>
 <span class="normal">389</span>
@@ -8105,7 +8110,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </table>
 </details>
 <h3 id="the-picture-shows-the-wrong-place">The picture shows the wrong place</h3>
-<p>The <a href="../generators/#correct-or-add-a-part">pictures of the parts</a> are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_registrations.py#L42-L52">test</a> compares the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.</p>
+<p>The <a href="../generators/#write-the-files-and-check-them">pictures of the parts</a> are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_registrations.py#L42-L52">test</a> compares the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_registrations.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">42</span>
 <span class="normal">43</span>
 <span class="normal">44</span>
