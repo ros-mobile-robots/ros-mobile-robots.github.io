@@ -141,7 +141,7 @@ Both ways end with the same commands, which write the files, draw the pictures a
 
 ### Correct a dimension
 
-1. **Decide about the file name:** a change that moves the origin, turns the axes, changes the units, or moves a mounting hole or an axle needs a [new file name]({{ component_models_src_url }}/README.md#versioning). The old file stays, so that the robots that use it stay as they are. Every other change keeps the name.
+1. **Decide about the file name:** a change that moves the origin, turns the axes, changes the units, or moves an attachment point needs a [new file name]({{ component_models_src_url }}/README.md#versioning). Attachment points are the places where the part meets the robot or another part, such as a mounting hole, an axle or a board's header pins. The generator then writes the old file as well as the new one, so that the robots that use the old file stay as they are. Every other change keeps the name.
 2. **Change the number:** in the generator with its comment, and on the part's page in `provenance/`.
 3. **Change or add a check:** if a test already compares this dimension with its source, correct the number there too. For the caster, this is for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). The caster's tests keep their own copy of the readings, so that a wrong number in the generator can't hide. If no test fails with the old dimension, add one that does.
 4. [Write the files and check them](#write-the-files-and-check-them).
