@@ -149,7 +149,7 @@ The class [`HeadingObserver`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#
 
 ??? example "`yaw()`, `turned()` and `HeadingObserver`"
 
-    The test compares three headings $\theta$ of the robot: the true heading from Gazebo, the heading of the wheel odometry and the heading of the EKF's estimate. Each of these three sources publishes on a topic. The class [`HeadingObserver`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L114-L175) subscribes to the topics and keeps the latest heading of each source. [Waiting until everything runs](#waiting-until-everything-runs) and [The turn](#the-turn) show where the test reads them.
+    The test reads three headings $\theta$ of the robot and compares how far each of them turns: the true heading from Gazebo, the heading of the wheel odometry and the heading of the EKF's estimate. Each of these three sources publishes on a topic. The class [`HeadingObserver`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L114-L175) subscribes to the topics and keeps the latest heading of each source. [Waiting until everything runs](#waiting-until-everything-runs) and [The turn](#the-turn) show where the test reads them.
 
     A message of these topics carries a pose, not a heading. The excerpt shows the two functions that turn a pose into a heading and two headings into a turn, from [`test_ekf.py`, lines 86–94]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L86-L94):
 

@@ -112,5 +112,5 @@ odom → base_footprint published by: {'/gazebo': 155}
 
 - **Transforms from before the test node started:** rostest starts the test node after the simulation's nodes, and the topic `/tf` doesn't repeat old messages. The observer doesn't count a transform that was published before it subscribed. The drive controller and the EKF usually start seconds later, after Gazebo has spawned the robot, but nothing guarantees this order.
 - **A publisher that starts late:** the observer watches for [`OBSERVE`](#the-observer), 3 s of simulation time, after the first transform. The test doesn't see a node that starts to publish the transform after that.
-- **The transform's values:** the test counts who publishes. [The test in Gazebo](gazebo.md) compares the EKF's heading with the robot's true heading.
+- **The transform's values:** the test counts who publishes. [The test in Gazebo](gazebo.md) checks the EKF's change in heading against the robot's true turn.
 - **The real robot:** on the robot, the drive controller runs in the hardware interface's node, not in `/gazebo`. This test runs in the simulation only. The [switch test](switch.md) checks that the robot's launch files set [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) for both positions of [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf).

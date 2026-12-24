@@ -189,27 +189,27 @@ The figure shows both lists in the file's layout. A green cell with a check mark
 --8<-- "includes/localization-fused-values.html"
 
 ??? info "The 15 places of both lists, one by one"
-    The two lists have the same order, which is the order of the filter's state. The table counts the places from 1. The columns "Wheels" and "IMU" hold the values of `odom0_config` and `imu0_config`. The last column says what sets the variable in the filter's estimate:
+    The two lists have the same order, which is the order of the filter's state. The table counts the places from 1. The columns "Wheels" and "IMU" hold the values of `odom0_config` and `imu0_config`. The last column says how the filter gets its estimate of the variable. A prediction moves the estimate forward in time, and a correction pulls it towards a measurement:
 
-    | Place | Variable | Wheels | IMU | What sets the variable |
+    | Place | Variable | Wheels | IMU | How the filter estimates this variable |
     |:--|:--|:--|:--|:--|
-    | 1 | $x$ (m) | `false` | `false` | The prediction, from the velocities and the heading |
-    | 2 | $y$ (m) | `false` | `false` | The prediction, from the velocities and the heading |
+    | 1 | $x$ (m) | `false` | `false` | The prediction, from the last position, the heading, the velocities and the accelerations |
+    | 2 | $y$ (m) | `false` | `false` | The prediction, in the same way as for $x$ |
     | 3 | $z$ (m) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 4 | roll (rad) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 5 | pitch (rad) | `false` | `false` | `two_d_mode` keeps it at 0 |
-    | 6 | heading $\theta$ (rad) | `false` | `false` | The prediction, from the yaw rate |
-    | 7 | $v_x$ (m/s) | **`true`** | `false` | The wheel odometry's `twist.twist.linear.x` |
-    | 8 | $v_y$ (m/s) | **`true`** | `false` | The wheel odometry's `twist.twist.linear.y`, which is 0 |
+    | 6 | heading $\theta$ (rad) | `false` | `false` | The prediction, from the last heading and the yaw rate. A correction of the yaw rate can change it too |
+    | 7 | $v_x$ (m/s) | **`true`** | `false` | Corrected with the wheel odometry's `twist.twist.linear.x` |
+    | 8 | $v_y$ (m/s) | **`true`** | `false` | Corrected with the wheel odometry's `twist.twist.linear.y`, which is 0 |
     | 9 | $v_z$ (m/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 10 | $\omega_x$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 11 | $\omega_y$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
-    | 12 | $\omega_z$ (rad/s) | **`true`** | **`true`** | The wheel odometry's `twist.twist.angular.z` and the IMU's `angular_velocity.z` |
-    | 13 | $a_x$ (m/s²) | `false` | `false` | The filter alone: no input measures it |
-    | 14 | $a_y$ (m/s²) | `false` | `false` | The filter alone: no input measures it |
+    | 12 | $\omega_z$ (rad/s) | **`true`** | **`true`** | Corrected with the wheel odometry's `twist.twist.angular.z` and with the IMU's `angular_velocity.z`, one after the other |
+    | 13 | $a_x$ (m/s²) | `false` | `false` | The prediction keeps the last value. A correction of $v_x$ can change it. The IMU measures an acceleration along $x$, but `imu0_config` leaves it out |
+    | 14 | $a_y$ (m/s²) | `false` | `false` | As for $a_x$, with $v_y$ and the acceleration along $y$ |
     | 15 | $a_z$ (m/s²) | `false` | `false` | `two_d_mode` keeps it at 0 |
 
-    A correction also changes variables that the measurement doesn't contain, when the filter's covariance connects them with a measured one.
+    A [correction](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L159-L197) can also change a variable that the filter didn't measure directly. For example, when the measured yaw rate differs from the prediction, the filter can adjust both the yaw rate and the heading. The filter's covariance connects the two.
 
 The filter fuses four values, the four cells with a check mark in the figure. The list below describes each of the four values with three entries:
 
@@ -247,7 +247,7 @@ The wheel odometry arrives as [`nav_msgs/Odometry`](http://docs.ros.org/en/noeti
     --8<-- "https://raw.githubusercontent.com/ros/common_msgs/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/nav_msgs/msg/Odometry.msg"
     ```
 
-    The field `twist` has the type [`geometry_msgs/TwistWithCovariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg), which holds the velocities and their covariance, as [`TwistWithCovariance.msg`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg) defines:
+    The field `twist` has the type `geometry_msgs/TwistWithCovariance`, which holds the velocities and their covariance, as [`TwistWithCovariance.msg`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg) defines:
 
     ```text title="geometry_msgs/msg/TwistWithCovariance.msg" linenums="1"
     --8<-- "https://raw.githubusercontent.com/ros/common_msgs/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/geometry_msgs/msg/TwistWithCovariance.msg"
