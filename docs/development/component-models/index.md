@@ -118,7 +118,7 @@ Then go through six steps:
     --8<-- "{{ component_models_src_raw }}/README.md:120:127"
     ```
 
-    For another part, write its name from [The parts](#the-parts) in place of `rplidar_a2`. The name occurs twice in `filename`, as the folder and as the file. The values in `<origin>` are different for each part. The two casters are different. They consist of three pieces with different file names, which the [example of the caster](#a-part-with-moving-pieces-the-swivel-caster) lists.
+    For another part, write its name from [The parts](#the-parts) in place of `rplidar_a2`. The name occurs twice in `filename`, as the folder and as the file. Each part needs its own values in `<origin>`. The two casters are an exception. They consist of three pieces, and each piece has its own file name. The [example of the caster](#a-part-with-moving-pieces-the-swivel-caster) lists these names.
 
 5. **Attach the link to your robot:** the link needs a joint that says where the scanner stands. Put this joint next to the link and change two things. Replace `chassis_link` with the name of the link that carries the scanner. Replace the three numbers in `xyz` with the place of the scanner: the middle of its bottom, in metres, measured from the origin of the link that carries it. In the example, this place is 50 mm in front of the origin and 100 mm above it.
 

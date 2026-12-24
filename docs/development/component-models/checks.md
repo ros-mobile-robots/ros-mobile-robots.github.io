@@ -341,7 +341,7 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:274"
     ```
 
-    [`check_closed()`]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for holes in the STL file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, a triangle is missing, flipped or there twice. It also reports triangles that have collapsed because two of their corners lie at the same point.
+    [`check_closed()`]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for holes in the STL file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, a triangle may be missing, flipped or there twice. It also reports triangles that have collapsed because two of their corners lie at the same point.
 
     ```python title="check_meshes.py" linenums="293"
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
