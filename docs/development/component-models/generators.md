@@ -8,7 +8,7 @@ If you want to change the package, the steps are at the end: [Correct a dimensio
 
 ## Run a generator
 
-Clone the repository to your PC and run these commands in its folder. The first command installs the Python packages that the generators need into the folder `.venv`. The other two write mesh files.
+Clone the repository to your PC and run these commands in its folder. The first command creates a Python environment in the folder `.venv` and installs the packages that the generators need. The other two write mesh files.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
@@ -16,7 +16,9 @@ python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt
 .venv/bin/python -m generators                     # all parts and the list of files, at the end
 ```
 
-The files land in `meshes/` and replace the ones that are there. The last command also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all mesh files with their sizes, checksums and origins. The checks compare the files with this list. If you only want to know whether the files in `meshes/` are up to date, add `--check` to the last command. It then compares and replaces nothing.
+The files land in `meshes/` and replace the ones that are there. The last command also writes [`meshes/manifest.yaml`]({{ component_models_src_url }}/meshes/manifest.yaml), the list of all mesh files with their sizes, origins and checksums. A checksum is a number calculated from the contents of a file, so it shows whether the file has changed. The command for one part leaves this list as it is.
+
+If you only want to know whether the files in `meshes/` are up to date, add `--check` to the last command. It then builds all parts in a temporary folder, compares them with the files in `meshes/` and replaces nothing.
 
 Before a pull request, write the files once more in the [generator container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container). On another system, the same surface can be cut into slightly different triangles, and the check on your pull request would report them.
 
@@ -51,7 +53,7 @@ The [parameters in the generator]({{ component_models_src_url }}/generators/swiv
 The height z = 0 isn't a reading. Whoever writes a generator can put it where it is useful. Here it lies at the bearing, 15 mm below the ends of the standoffs, for two reasons:
 
 - **The base and the fork meet there:** both have their z = 0 at the bearing. The joint between them, which turns the fork, therefore needs no offset in height.
-- **The other caster has it there too:** the [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) also has z = 0 at the bearing, and its fork also turns 1 mm behind the base's origin. If you change from one caster to the other, only the numbers of the wheel's joint change. Check the screw holes before you do this with a real caster. On the model of the 30 mm caster, they are 0.5 mm further apart.
+- **The other caster has it there too:** the [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) also has z = 0 at the bearing, and its fork also turns 1 mm behind the base's origin. To change from one caster to the other, you only need the other file names and other numbers in the wheel's joint. Check the screw holes before you do this with a real caster. On the model of the 30 mm caster, they are 0.5 mm further apart in both directions.
 
 If z = 0 were at another height, all z values would change by the same amount, and the caster would look the same. The axle would still lie 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
 
@@ -69,17 +71,17 @@ The generator makes the wheel in two steps. It draws the outline of half the whe
 
 --8<-- "includes/component-models-wheel.html"
 
-The generators use [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Python library for solid shapes, and work in millimetres. [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) lists the pieces of the outline, from the hole over the hub and the tread to the other side. `revolve_path()` turns them into a solid.
+The generators use [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Python library for solid shapes, and work in millimetres. [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) lists the pieces of the outline. They lead from the hole over the hub, the raised middle of the wheel, to the tread and back on the other side. `revolve_path()` turns them into a solid.
 
 ??? example "The outline of the wheel in code"
 
-    [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) goes along the outline from one side to the other. Each `round_corner()` replaces a sharp corner with a small round.
+    [`make_wheel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L715-L736) goes along the outline from one side to the other. Each `round_corner()` replaces a sharp corner with a small arc.
 
     ```python title="swivel_caster_25mm.py" linenums="715"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:715:736"
     ```
 
-    [`tread_profile()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L698-L712) draws the tread. Its middle arc passes through `WHEEL_RADIUS`.
+    [`tread_profile()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L698-L712) draws the tread as three arcs. The middle arc goes through the point `(WHEEL_RADIUS, 0)`, the place of the tread that is farthest from the axle.
 
     ```python title="swivel_caster_25mm.py" linenums="698"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:698:712"
@@ -91,23 +93,23 @@ The generators use [CadQuery](https://cadquery.readthedocs.io/en/latest/), a Pyt
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:360:370"
     ```
 
-The base and the fork take more steps. The box below explains them for anyone who wants to change one of the two.
+The base and the fork are made of more pieces, and each has a function that joins them.
 
 ??? example "The base and the fork"
 
-    [`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) joins the plate, the pin in its middle and a ring of bearing balls. Then it adds a screw head and a standoff at each of the four `holes`. The balls don't use the holes. They sit on a circle around the line on which the fork turns. Before it adds the standoffs, the function counts the separate solids. It expects 13: one piece of steel and 12 balls. When a ball has merged with its neighbour or with the plate, the count is smaller, and the generator stops. The count doesn't show how large the gaps are.
+    [`make_base()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L502-L513) joins the plate, the pin in its middle and a ring of bearing balls. Then it adds a screw head at each of the four `holes`, and at the end a standoff. Before it adds the standoffs, the function counts the separate solids. It expects 13: one piece of steel and 12 balls. When a ball has merged with its neighbour or with the plate, the count is smaller, and the generator stops. The count doesn't show how large the gaps are.
 
     ```python title="swivel_caster_25mm.py" linenums="502"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:502:513"
     ```
 
-    [`make_fork()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L692-L695) builds the steel and fits the axle.
+    [`make_fork()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L692-L695) checks the dimensions and returns two solids: the steel and the axle.
 
     ```python title="swivel_caster_25mm.py" linenums="692"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:692:695"
     ```
 
-    [`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) starts with the cup under the bearing balls. Then it makes one arm and mirrors it. The bridge joins both arms, the side outline trims them, and the last cuts open the holes.
+    [`fork_steel()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L676-L689) starts with the cup under the bearing balls. Then it makes one arm and mirrors it. The bridge joins both arms, and the side outline trims them. The last two cuts make the hole for the pin and the hole for the axle.
 
     ```python title="swivel_caster_25mm.py" linenums="676"
     --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:676:689"
@@ -115,7 +117,7 @@ The base and the fork take more steps. The box below explains them for anyone wh
 
 ## Dimensions that can't work
 
-One changed number can make a part impossible. If the hub is wider than the space between the arms, the wheel is stuck in the steel, and you might not notice it in the picture. The generator therefore checks its parameters before it draws anything. If a check fails, the generator stops with a message that names the problem. [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) is one of the caster's five checks.
+One changed number can make a part impossible. If the hub is wider than the space between the arms, the wheel is stuck in the steel, and you might not notice it in the picture. The generator therefore checks its parameters before it draws anything. If a check fails, the generator stops with a message that names the problem. [`check_wheel_space()`]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L282-L288) is one of the caster's five checks. It compares the hub with the space between the arms, and the top of the wheel with the bridge above it. Even a gap of exactly zero stops the generator.
 
 ```python title="swivel_caster_25mm.py" linenums="282"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:282:288"
@@ -131,9 +133,9 @@ The solid in CadQuery is exactly round. A mesh consists of [flat triangles](inde
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:761:773"
 ```
 
-Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. [`tessellate_faces()`]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149) passes them to the program that cuts the surface. `LINEAR_DEFLECTION` says how far a triangle may lie from the true surface, about 0.03 mm. `ANGULAR_DEFLECTION` says how much the direction may change from one triangle to the next along a curve, about 0.3 rad or 17°. With smaller values, the parts get rounder and the files larger.
+Two [settings]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L242-L243) decide how fine the triangles are. [`tessellate_faces()`]({{ component_models_src_url }}/generators/mesh_export.py#L111-L149) passes them to the program that cuts the surface. `LINEAR_DEFLECTION` is the distance from the true surface that the program aims for, 0.03 mm. `ANGULAR_DEFLECTION` is the change of direction along a curve that it aims for, 0.3 rad or about 17°. With smaller values, the parts get rounder and the files larger.
 
-The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L51) then writes each mesh three times. It converts millimetres to metres, the unit of ROS. `file_facts()` reads each file back for the manifest.
+The [shared code]({{ component_models_src_url }}/generators/generation.py#L41-L51) then writes each mesh in three formats. It converts millimetres to metres, the unit of ROS. `file_facts()` reads each file back for the manifest.
 
 ```python title="generation.py" linenums="41"
 --8<-- "{{ component_models_src_raw }}/generators/generation.py:41:51"
@@ -143,7 +145,7 @@ The reading of 25.5 mm across the wheel ends up as a radius in metres. In the fi
 
 ## Correct or add a part
 
-Both ways end with the same commands, which write the files, draw the pictures and run the checks.
+A correction and a new part end with the same commands, which write the files, draw the pictures and run the checks.
 
 ### Correct a dimension
 
@@ -180,9 +182,9 @@ Run these commands on your PC, in the checkout with the virtual environment from
 
 Four things are left:
 
-1. **Look at the result:** compare the pictures with the part's sources, for example the drawing in its data sheet, your readings or photos. Load the mesh in a robot's URDF model and look at it in RViz and Gazebo.
+1. **Look at the result:** compare the pictures with the part's sources, for example the drawing in its data sheet, your readings or photos. Load the mesh in a robot's URDF model and look at it in RViz and Gazebo. The scripts have also drawn the other parts again. If one of their pictures differs only because your PC has another graphics driver, put the old picture back.
 2. **Write the final files:** write all files once more in the [container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container), so that the check on your pull request gets the same bytes.
 3. **Complete the table of parts:** copy the number of triangles and the file sizes from the new `meshes/manifest.yaml`.
 4. **Prepare the pull request:** the [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) says how to raise the version and what goes into the changelog. A new part also needs a page or an update on this site.
 
-The files are written. Whether they are right is the subject of [Component Model Checks](checks.md).
+[Component Model Checks](checks.md) explains how the checks find a wrong dimension or a damaged file.
