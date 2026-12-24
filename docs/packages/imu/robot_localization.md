@@ -210,7 +210,7 @@ The [picture of the wrong wheel separation](#what-the-ekf-changes) and the [pict
 
 [Limits](robot_localization/configuration.md#limits) on the EKF's Configuration page explains the first three points of this list. [The robot's pose in the `odom` frame](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame) explains the drift:
 
-- **A clock that goes back:** on the robot, the filter ignores each input until the input's stamps have caught up. In the simulation, the filter starts over.
+- **A clock that goes back:** on the robot, the filter ignores each input until the input's time stamps, the times in its messages, have caught up. In the simulation, the filter starts over.
 - **A reset of the simulation:** after `/gazebo/reset_simulation`, the wheel odometry pauses, and the two estimated poses don't start again together.
 - **Starting values:** the robot's variances and the validator's time limits are not measured yet.
 - **Drift:** no input measures the position independently of the wheels, so the estimated position drifts.

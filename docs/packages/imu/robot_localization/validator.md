@@ -5,9 +5,9 @@ description: "Why DiffBot and Remo check each IMU sample before the EKF gets it:
 
 # IMU Sample Validator
 
-The extended Kalman filter (EKF) of DiffBot and Remo would also use an IMU sample that arrives late, as if it showed the robot's turn at that moment. A small program between the IMU and the EKF, the IMU sample validator, drops such samples and others that the EKF shouldn't get. This page shows why the EKF needs it, its five checks, what it doesn't check, and how its diagnostics tell which samples it dropped. When the estimated pose looks wrong, start with [Does the EKF get the IMU's samples?](../robot_localization.md#does-the-ekf-get-the-imus-samples) on the overview. The box [Reading the code](pose-estimation.md#reading-the-code) names the revisions of the excerpts.
+The extended Kalman filter (EKF) of DiffBot and Remo uses the turn rate that the gyroscope in the robot's IMU measures. The IMU sends its readings in messages, called samples here. The EKF doesn't limit how old a sample may be, so an old reading can change its estimate of what the robot does right then. A small program between the IMU and the EKF, the IMU sample validator, checks every sample first. The validator drops a sample that fails a check, for example one that is older than the [configured limit](#check-4-the-stamp-against-the-ros-time). This page shows why the EKF needs the validator, the five checks, what the validator doesn't check, and how its diagnostics count the dropped samples by the reason. When the estimated pose looks wrong, start with [Does the EKF get the IMU's samples?](../robot_localization.md#does-the-ekf-get-the-imus-samples) on the overview. The box [Reading the code](pose-estimation.md#reading-the-code) names the revisions of the excerpts.
 
-The IMU sample validator is the ROS node `/diffbot/imu_validator`, from [`imu_validator.py`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py). The validator subscribes to the topic `/diffbot/imu/data_raw` and forwards each valid sample on the topic `/diffbot/imu/data_validated` with its stamp and values unchanged (rospy numbers `header.seq` again for each publisher), which the EKF reads. The validator drops every other sample.
+The IMU sample validator is the ROS node `/diffbot/imu_validator`, from [`imu_validator.py`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py). The validator subscribes to the topic `/diffbot/imu/data_raw`. It forwards each valid sample on the topic `/diffbot/imu/data_validated`, which the EKF reads. The forwarded sample has the same values and the same **stamp**, the time in the message's header that says when the sample was taken. Only `header.seq` differs, because rospy numbers the messages of each publisher anew. The validator drops samples that fail a check.
 
 ## Why the EKF needs the validator
 
@@ -15,7 +15,7 @@ robot_localization itself checks the stamp of every message that it receives fro
 
 - **$t$:** the receiving node's ROS time when a sample arrives, not the sample's stamp. A node is a ROS program. On the robot, the ROS time is the system clock of the SBC, the robot's single-board computer. In the simulation, the ROS time is Gazebo's simulated time, as [Where the ROS time comes from](tests/validator.md#where-the-ros-time-comes-from) explains.
 - **$t_s$:** the sample's stamp, `msg->header.stamp`.
-- **$t_\text{input}$:** `lastMessageTimes_`, the last stamp of the same input that passed the filter's stamp check, even if the filter couldn't use the message afterwards, for example without the transform into `base_footprint`.
+- **$t_\text{input}$:** `lastMessageTimes_`, the last stamp of the same input that passed the filter's stamp check, even if the filter couldn't use the message afterwards, for example without the [transform](pose-estimation.md#the-robots-pose-in-the-odom-frame) into `base_footprint`.
 - **$t_\text{filter}$:** `lastMeasurementTime_`, the time to which the filter has moved its estimate. A measurement of either input whose stamp isn't earlier sets $t_\text{filter}$ to its stamp. An older measurement leaves $t_\text{filter}$ as it is. A prediction without a measurement, after [`sensor_timeout`](configuration.md#the-other-settings), moves $t_\text{filter}$ to the ROS time.
 
 **1. The stamp check compares with the input's last stamp, not with the clock:** the filter takes an IMU sample when $t_s \ge t_\text{input}$. So an equal stamp passes, and so does a stamp that lies far behind the ROS time $t$, as the figure shows:
@@ -79,7 +79,7 @@ The collapsed box shows the code of the first two facts.
 
 Two settings of the EKF sound as if they covered a delayed sample or a repeated stamp. They don't:
 
-- **[`sensor_timeout`](configuration.md#the-other-settings):** makes the filter predict without a correction when its inputs stop.
+- **`sensor_timeout`:** makes the filter predict without a correction when its inputs stop.
 - **A rejection threshold:** compares a measurement's value with the filter's prediction, as [What the validator doesn't check](#what-the-validator-doesnt-check) explains.
 
 Neither setting looks at a sample's age, its frame or a repeated stamp.
@@ -90,6 +90,13 @@ Neither setting looks at a sample's age, its frame or a repeated stamp.
 - **A variance below 10⁻⁹:** `correct()` raises the variance to 10⁻⁹. So a variance of 0 becomes a tiny one. Next to a much larger variance of the filter's prediction, the measurement then gets almost the whole weight, if the update passes the distance test.
 
 The first measurement that reaches the filter skips the variance guard and the distance test. [Lines 236–259 of `filter_base.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/filter_base.cpp#L236-L259) copy its values into the state and their covariances into the state's covariance, for the values that the filter takes from the measurement.
+
+??? quote "filter_base.cpp, lines 236–259: the first measurement sets the state"
+    The excerpt shows the branch for the first measurement. `updateVector_` says for each of the state's variables whether the filter takes the value from the measurement. The other variables and their covariances stay as they are:
+
+    ```cpp linenums="236"
+    --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/filter_base.cpp:236:259"
+    ```
 
 In an IMU message, a covariance of all zeros means that the covariance is unknown, as [The IMU's message](../../../theory/preliminaries/noise-and-covariance.md#the-imus-message) on the Noise and Covariance page explains. If such a sample reached a correction, only the yaw rate's variance of 0 would reach the guard. The filter fuses only the yaw rate of the IMU's angular velocity, and [`two_d_mode`](configuration.md#what-two_d_mode-does) gives the roll rate and the pitch rate a variance of 10⁻⁶. The guard would raise the yaw rate's 0 to 10⁻⁹, and the filter would count the yaw rate as nearly exact. So the validator's [check 3](#checks-1-to-3-the-samples-form) drops a sample whose three variances of the angular velocity aren't all positive, before the sample reaches the filter. The −1 that marks a field as unavailable never reaches this arithmetic, because robot_localization's message reader skips such a field.
 
@@ -104,7 +111,7 @@ In an IMU message, a covariance of all zeros means that the covariance is unknow
 
 A sample is valid only if it passes all five checks. For each sample, the node calls [`drop_reason_or_record()`](tests/validator.md#drop_reason_or_record-the-decision-about-a-sample) of the class [`ImuValidator`](tests/validator.md#what-the-tests-call), which runs the checks and returns the reason of the first one that fails. For a valid sample, the method stores the sample's stamp and the ROS time of its arrival in two attributes of the validator, `last_valid_stamp` and `last_valid_arrival_time`, and returns `None`, which stands for "no reason to drop". The validator's tests page walks through the method in [`drop_reason_or_record()`: the decision about a sample](tests/validator.md#drop_reason_or_record-the-decision-about-a-sample). In the figures and in the text, $t$ is the ROS time, the node's clock at the moment the sample arrives. $t_s$ is the sample's stamp, and $t_\text{last}$ is the stamp of the last sample that the node forwarded.
 
-Before the first check, the node drops every sample while the ROS time is zero, because it can't judge a stamp without a clock. In the simulation, the parameter [`/use_sim_time`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/impl/simtime.py#L71-L93) is true, and the ROS time is the time of the last message on Gazebo's topic `/clock`. Until the node has received the first message there, the ROS time is zero. On the robot, the ROS time is the SBC's system clock, which doesn't read zero. The validator's tests page explains this in [Where the ROS time comes from](tests/validator.md#where-the-ros-time-comes-from). [`frame_id`](#checks-1-to-3-the-samples-form), [`max_age`](#check-4-the-stamp-against-the-ros-time) and [`max_future`](#check-4-the-stamp-against-the-ros-time) are the node's parameters, which [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch) sets.
+Before the first check, the node drops every sample while the ROS time is zero, because it can't judge a stamp without a clock. In the simulation, the parameter [`/use_sim_time`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/impl/simtime.py#L71-L93) is true, and the ROS time is the time of the last message on Gazebo's topic `/clock`. Until the node has received the first message there, the ROS time is zero. On the robot, the ROS time is the SBC's system clock, which doesn't read zero. The validator's tests page explains this in [Where the ROS time comes from](tests/validator.md#where-the-ros-time-comes-from). [`frame_id`](#checks-1-to-3-the-samples-form), [`max_age`](#check-4-the-stamp-against-the-ros-time) and `max_future` are the node's parameters, which [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch) sets.
 
 ### Checks 1 to 3: the sample's form
 
@@ -231,6 +238,13 @@ The issue [EKF: evaluate outlier rejection on recorded drives (diffbot#205)](htt
 
     Lines 166–183, between the two excerpts, bring the difference of an angle into the range from −π to π. A measured heading of 179° and a predicted heading of −179° give a difference of 358°, which these lines turn into −2°. The robots' updates hold no measured angle, only the zeros for roll and pitch that `two_d_mode` adds, so these lines change nothing for the robots.
 
+    ??? quote "ekf.cpp, lines 166–183: the difference of an angle"
+        For roll, pitch and the heading, the excerpt adds or subtracts a full turn, `TAU`, until the difference lies between −π and π:
+
+        ```cpp linenums="166"
+        --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp:166:183"
+        ```
+
     [Lines 185–207 of `ekf.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L185-L207) show steps 2 to 4. The excerpt highlights the test in line 186, the state in line 189 and the covariance in lines 194–197. Lines 199–206 wrap the state's angles in the same way and write a debug message:
 
     ```cpp linenums="185" hl_lines="2 5 10 11 12 13"
@@ -258,7 +272,7 @@ The issue [EKF: evaluate outlier rejection on recorded drives (diffbot#205)](htt
     When the state is one value that a sensor measures directly, as on the Noise and Covariance page, $\mathbf{H}$ is 1. The comments' formulas of steps 1 and 3 are then the first two of the three formulas. The distance is the one of the figure above, with $\mathbf{H} \mathbf{P} \mathbf{H}^\mathsf{T} = \sigma_\text{pred}^2$ and $\mathbf{R} = \sigma_\text{IMU}^2$. Step 4 writes the new covariance in the Joseph form, a longer formula whose result suffers less from the rounding of the computer's arithmetic. For one value, the Joseph form is $(1 - K)^2 P + K^2 R$, which is the third formula's $(1 - K)\,P$ with this gain. [The covariance ellipse](../../../theory/preliminaries/noise-and-covariance.md#the-covariance-ellipse) on the Noise and Covariance page explains the distance $d$ for two values.
 
 ??? info "The rejection thresholds: the parameters' names and their default"
-    The threshold for the wheel odometry's velocities is [`odom0_twist_rejection_threshold`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L1126). The parameter tests the whole velocity update at once: $v_x$, $v_y$ and $\omega_z$, together with the zeros that [`two_d_mode`](configuration.md#what-two_d_mode-does) adds. When the update fails the test, the filter fuses none of the three velocities. No parameter tests the yaw rate alone.
+    The threshold for the wheel odometry's velocities is `odom0_twist_rejection_threshold`. The parameter tests the whole velocity update at once: $v_x$, $v_y$ and $\omega_z$, together with the zeros that `two_d_mode` adds. When the update fails the test, the filter fuses none of the three velocities. No parameter tests the yaw rate alone.
 
     The threshold for an IMU's angular velocity is `imu0_twist_rejection_threshold`. The [parameter documentation](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/doc/state_estimation_nodes.rst#sensor_threshold) calls it [`imu0_angular_velocity_rejection_threshold`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/doc/state_estimation_nodes.rst#sensor_threshold), but robot_localization 2.7.7 reads the name with `twist`, as [lines 1414–1418 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L1414-L1418) show:
 

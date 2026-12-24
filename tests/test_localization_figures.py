@@ -162,6 +162,12 @@ def localization_includes_by_page() -> Dict[str, List[str]]:
     return includes
 
 
+def pages_that_include(include_name: str) -> List[str]:
+    """Return a page for each time that the docs include a Localization figure."""
+    return [page for page, include_names in localization_includes_by_page().items()
+            for name in include_names if name == include_name]
+
+
 def load_script(script_name: str = 'localization_figures.py') -> ModuleType:
     """Return a figure script as a module, without running its main().
 
@@ -1224,27 +1230,48 @@ class TestFloorFromAbove(unittest.TestCase):
                 self.assertTrue(top < point.y < top + height, f'{figure.name}, {point}')
 
 
-class TestPoseFiguresOnThePages(unittest.TestCase):
-    """The overview shows the pose in plain words, the page behind it with the frames' names."""
+class TestFiguresOnOnePage(unittest.TestCase):
+    """The docs show each figure of the robot's pose and frames once, on the page it belongs to."""
 
-    def assert_included_once_between(self, page_path: Path, include_name: str, before: str,
-                                     after: str) -> None:
-        """Assert that a page includes a figure once, between two of its texts."""
+    def assert_included_only_on(self, page_path: Path, include_name: str) -> None:
+        """Assert that the docs include a figure exactly once, on the given page."""
+        self.assertEqual(pages_that_include(include_name), [str(page_path.relative_to(ROOT))])
+
+    def test_pose_figure_is_only_on_the_overview(self) -> None:
+        """Search all pages for the pose in plain words, without the frames' names."""
+        self.assert_included_only_on(LOCALIZATION_PAGE, 'localization-pose.html')
+
+    def test_odom_frame_figure_is_only_on_the_pose_estimation_page(self) -> None:
+        """Search all pages for the drawing of the floor with the two frames."""
+        self.assert_included_only_on(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html')
+
+    def test_frame_tree_figure_is_only_on_the_configuration_page(self) -> None:
+        """Search all pages for the tree of the transforms from odom to the IMU and the wheels."""
+        self.assert_included_only_on(CONFIGURATION_PAGE, 'localization-frames.html')
+
+
+class TestPlacesOfTheFigures(unittest.TestCase):
+    """Each figure stands next to the text that prepares the reader for it."""
+
+    def assert_include_stands_between(self, page_path: Path, include_name: str, before: str,
+                                      after: str) -> None:
+        """Assert that a page's figure comes after one of its texts and before another."""
         page = page_path.read_text(encoding='utf-8')
-        include = f'--8<-- "includes/{include_name}"'
-        self.assertEqual(page.count(include), 1)
-        self.assertLess(page.index(before), page.index(include))
-        self.assertLess(page.index(include), page.index(after))
+        include = page.index(f'--8<-- "includes/{include_name}"')
+        self.assertLess(page.index(before), include)
+        self.assertLess(include, page.index(after))
 
     def test_pose_figure_stands_between_the_definitions_of_the_pose_and_the_odometry(
             self) -> None:
-        self.assert_included_once_between(LOCALIZATION_PAGE, 'localization-pose.html',
-                                          'its **pose**', '[**odometry**]')
+        """Find the bold terms that define the pose and the odometry on the overview."""
+        self.assert_include_stands_between(LOCALIZATION_PAGE, 'localization-pose.html',
+                                           'its **pose**', '[**odometry**]')
 
-    def test_frames_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
-        self.assert_included_once_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
-                                          '<a id="where-the-odom-frame-sits"></a>',
-                                          '## What goes in and what comes out')
+    def test_odom_frame_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
+        """Find the anchor and the next section's heading on the pose estimation page."""
+        self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
+                                           '<a id="where-the-odom-frame-sits"></a>',
+                                           '## What goes in and what comes out')
 
 
 class TestFramesFigure(unittest.TestCase):
@@ -1407,17 +1434,8 @@ class TestFramesFigure(unittest.TestCase):
         self.assertIn('Solid arrows are fixed joints on /tf_static: base_footprint to '
                       'base_link; base_link to chassis_link; chassis_link to imu_link', title)
 
-    def test_configuration_page_shows_the_frames_figure_once_right_after_its_anchor(
-            self) -> None:
-        """Check that the figure stands once on the page and that its anchor leads to it.
-
-        Between the anchor and the include stands the sentence that says what to trace, and no
-        other include.
-        """
-        pages = localization_includes_by_page()
-        showing = {page: names.count('localization-frames.html')
-                   for page, names in pages.items() if 'localization-frames.html' in names}
-        self.assertEqual(showing, {str(CONFIGURATION_PAGE.relative_to(ROOT)): 1})
+    def test_frame_tree_follows_its_anchor_without_another_figure_or_heading(self) -> None:
+        """Read the text from the anchor to the figure, which only says what to trace."""
         page = CONFIGURATION_PAGE.read_text(encoding='utf-8')
         anchor = page.index('<a id="the-robots-frames"></a>')
         include = page.index('--8<-- "includes/localization-frames.html"')

@@ -5,7 +5,7 @@ description: "Which launch file starts the EKF of DiffBot and Remo, which values
 
 # Configuration of the EKF
 
-Two things decide what the extended Kalman filter (EKF) of DiffBot and Remo does. The launch files decide whether the filter runs and which node publishes the robot's pose. The file `ekf.yaml` decides which measurements the filter uses and how. This page explains both, for a reader who wants to change a launch file or a setting. [How the Robot Estimates Its Pose](pose-estimation.md) explains the filter itself, and its box [Reading the code](pose-estimation.md#reading-the-code) names the revisions of the excerpts.
+Two things decide what the extended Kalman filter (EKF) of DiffBot and Remo does. The launch files decide whether the filter runs. They also decide which node publishes the [transform `odom → base_footprint`](#what-the-launch-files-do-with-ekf), from which other nodes read the robot's pose, its position and heading. While the filter runs, it publishes this transform. Without the filter, the drive controller does. The drive controller sends its own pose on its odometry topic in both cases. The file [`ekf.yaml`](#what-the-filter-fuses) decides which measurements the filter uses and how. This page explains both, for a reader who wants to change a launch file or a setting. [How the Robot Estimates Its Pose](pose-estimation.md) explains the filter itself, and its box [Reading the code](pose-estimation.md#reading-the-code) names the revisions of the excerpts.
 
 ## Which launch file starts what
 
@@ -168,7 +168,7 @@ So with `ekf:=true`, the planner's velocities and the transform come from the sa
 
 ## What the filter fuses
 
-[`ekf.yaml`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml) configures the filter. For each input, a list of 15 booleans says which values of the input's messages the filter fuses: [`odom0_config`](#the-two-lists) for the wheel odometry and [`imu0_config`](#the-two-lists) for the IMU. The 15 booleans stand for the 15 variables of [the filter's state](pose-estimation.md#the-filters-state). To fuse means that the filter corrects its estimate with a measurement, as [The prediction and the correction](pose-estimation.md#the-prediction-and-the-correction) explains.
+[`ekf.yaml`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml) configures the filter. For each input, a list of 15 booleans says which values of the input's messages the filter fuses: [`odom0_config`](#the-two-lists) for the wheel odometry and `imu0_config` for the IMU. The 15 booleans stand for the 15 variables of [the filter's state](pose-estimation.md#the-filters-state). To fuse means that the filter corrects its estimate with a measurement, as [The prediction and the correction](pose-estimation.md#the-prediction-and-the-correction) explains.
 
 ### The two lists
 
@@ -188,9 +188,32 @@ The figure shows both lists in the file's layout. A green cell with a check mark
 
 --8<-- "includes/localization-fused-values.html"
 
+??? info "The 15 places of both lists, one by one"
+    The two lists have the same order, which is the order of the filter's state. The table counts the places from 1. The columns "Wheels" and "IMU" hold the values of `odom0_config` and `imu0_config`. The last column says what sets the variable in the filter's estimate:
+
+    | Place | Variable | Wheels | IMU | What sets the variable |
+    |:--|:--|:--|:--|:--|
+    | 1 | $x$ (m) | `false` | `false` | The prediction, from the velocities and the heading |
+    | 2 | $y$ (m) | `false` | `false` | The prediction, from the velocities and the heading |
+    | 3 | $z$ (m) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 4 | roll (rad) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 5 | pitch (rad) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 6 | heading $\theta$ (rad) | `false` | `false` | The prediction, from the yaw rate |
+    | 7 | $v_x$ (m/s) | **`true`** | `false` | The wheel odometry's `twist.twist.linear.x` |
+    | 8 | $v_y$ (m/s) | **`true`** | `false` | The wheel odometry's `twist.twist.linear.y`, which is 0 |
+    | 9 | $v_z$ (m/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 10 | $\omega_x$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 11 | $\omega_y$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
+    | 12 | $\omega_z$ (rad/s) | **`true`** | **`true`** | The wheel odometry's `twist.twist.angular.z` and the IMU's `angular_velocity.z` |
+    | 13 | $a_x$ (m/s²) | `false` | `false` | The filter alone: no input measures it |
+    | 14 | $a_y$ (m/s²) | `false` | `false` | The filter alone: no input measures it |
+    | 15 | $a_z$ (m/s²) | `false` | `false` | `two_d_mode` keeps it at 0 |
+
+    A correction also changes variables that the measurement doesn't contain, when the filter's covariance connects them with a measured one.
+
 The filter fuses four values, the four cells with a check mark in the figure. The list below describes each of the four values with three entries:
 
-- **Message field:** the field of the input's message that carries the value, of a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message for the wheel odometry and of a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message for the IMU.
+- **Message field:** the field of the input's message that carries the value, of a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message for the wheel odometry and of a `sensor_msgs/Imu` message for the IMU.
 - **Variance:** the element of the message's covariance that holds the value's variance $\sigma^2$, and the variance's number.
 - **Frame:** the coordinate frame in which the message gives the value.
 
@@ -253,7 +276,7 @@ Of an IMU sample, the filter uses these fields:
 - **`angular_velocity`:** the angular velocity about the three axes of `imu_link`. After the rotation into `base_footprint`, its z component is the reported yaw rate $\tilde\omega_z$.
 - **[`angular_velocity_covariance`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/sensor_msgs/msg/Imu.msg#L21):** the covariance of the angular velocity, 9 numbers.
 
-The filter doesn't read the sample's `orientation` and `linear_acceleration`, because [`imu0_config`](#the-two-lists) fuses no orientation and no acceleration.
+The filter doesn't read the sample's `orientation` and `linear_acceleration`, because `imu0_config` fuses no orientation and no acceleration.
 
 #### The variances
 
@@ -319,8 +342,8 @@ Across the six axis variances from Remo's two recordings at rest, the firmware's
 
 The filter turns every velocity into its [`base_link_frame`](#the-other-settings), here `base_footprint`, before the filter fuses the value:
 
-- **The wheel odometry's velocities $v_x$, $v_y$ and $\omega_z$:** a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message names the frame of its velocities in [`child_frame_id`](#the-messages-and-their-fields), which is `base_footprint` already. So the filter takes the three velocities as they are.
-- **The IMU's angular velocity $\tilde{\boldsymbol\omega} = (\tilde\omega_x, \tilde\omega_y, \tilde\omega_z)$:** a [`sensor_msgs/Imu`](#the-messages-and-their-fields) message names its frame in `header.frame_id`, here `imu_link`. The filter rotates the angular velocity into `base_footprint` with the transform from TF. In the URDF models of both robots, the z axis of `imu_link` points up like the robot's z axis. So the rotation leaves the yaw rate $\tilde\omega_z$, the field `angular_velocity.z`, as it is.
+- **The wheel odometry's velocities $v_x$, $v_y$ and $\omega_z$:** a [`nav_msgs/Odometry`](#the-messages-and-their-fields) message names the frame of its velocities in `child_frame_id`, which is `base_footprint` already. So the filter takes the three velocities as they are.
+- **The IMU's angular velocity $\tilde{\boldsymbol\omega} = (\tilde\omega_x, \tilde\omega_y, \tilde\omega_z)$:** a `sensor_msgs/Imu` message names its frame in `header.frame_id`, here `imu_link`. The filter rotates the angular velocity into `base_footprint` with the transform from TF. In the URDF models of both robots, the z axis of `imu_link` points up like the robot's z axis. So the rotation leaves the yaw rate $\tilde\omega_z$, the field `angular_velocity.z`, as it is.
 
 The collapsed box shows where robot_localization 2.7.7 reads these fields and frames.
 
@@ -331,7 +354,7 @@ The collapsed box shows where robot_localization 2.7.7 reads these fields and fr
     --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp:1794:1804"
     ```
 
-    For an IMU sample, robot_localization copies `angular_velocity` and the nine elements of [`angular_velocity_covariance`](#the-messages-and-their-fields) into a velocity measurement with the same target frame, as [lines 558–574 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L558-L574) show:
+    For an IMU sample, robot_localization copies `angular_velocity` and the nine elements of `angular_velocity_covariance` into a velocity measurement with the same target frame, as [lines 558–574 of `ros_filter.cpp`](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L558-L574) show:
 
     ```cpp linenums="558"
     --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp:558:574"
