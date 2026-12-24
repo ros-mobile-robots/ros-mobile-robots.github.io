@@ -22,7 +22,7 @@ The figure shows the decision's steps in the order of its arrows. A sample that 
     The decision has two ends:
 
     - **Accepted:** [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-about-a-sample) stores the sample's stamp $t_s$ in the validator's attribute `last_valid_stamp` and its arrival time $t$ in `last_valid_arrival_time`, and returns `None`. The node counts the sample as forwarded and publishes the sample for the EKF. The tests check this end with [`assert_accepted()`](#validatortestcase-a-new-validator-and-two-assertions).
-    - **Rejected:** `drop_reason_or_record()` returns the reason. The validator stores neither the sample's stamp nor its arrival time in `last_valid_stamp` and `last_valid_arrival_time`. At a ROS time other than 0, the clock check has already stored the call's ROS time in `last_checked_ros_time`. The node counts the sample under this reason, which the [diagnostics](#testsamplecounts-the-numbers-of-a-report) report, and passes a warning to [`rospy.logwarn_throttle()`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/core.py#L242) with the period [`WARNING_PERIOD`](#where-the-ros-time-comes-from), 5 s. The tests check this end with [`assert_rejected()`](#validatortestcase-a-new-validator-and-two-assertions).
+    - **Rejected:** `drop_reason_or_record()` returns the reason. The validator stores neither the sample's stamp nor its arrival time in `last_valid_stamp` and `last_valid_arrival_time`. At a ROS time other than 0, the clock check has already stored the call's ROS time in `last_checked_ros_time`. The node counts the sample under this reason, which the [diagnostics](#testsamplecounts-the-numbers-of-a-report) report, and passes a warning to [`rospy.logwarn_throttle()`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/core.py#L242) with the period [`WARNING_PERIOD`](#where-the-ros-time-comes-from), 5 s. The tests check this end with `assert_rejected()`.
 
 ## Run the tests
 
@@ -94,13 +94,13 @@ A failure names the test and the assertion, with the value that came back. The t
 ### What the tests don't show
 
 - **The node:** no test creates an [`ImuValidatorNode`](#where-the-ros-time-comes-from), with its topics, parameters and lock.
-- **The real clock and the real IMU:** whether [`max_age`](../validator.md#check-4-the-stamp-against-the-ros-time) and [`max_future`](../validator.md#check-4-the-stamp-against-the-ros-time) fit the robot's USB link is a measurement on the robot.
+- **The real clock and the real IMU:** whether [`max_age`](../validator.md#check-4-the-stamp-against-the-ros-time) and `max_future` fit the robot's USB link is a measurement on the robot.
 - **Values that the validator doesn't check:** a finite but implausible value passes by design.
 
 ??? note "The details"
 
-    - **The node:** the class [`ImuValidatorNode`](#where-the-ros-time-comes-from) reads the parameters, subscribes to the topic `imu/data_raw`, publishes on the topic `imu/data_validated` and on the topic `/diagnostics`, and reads the ROS time in a lock around each sample. The unit tests don't create an `ImuValidatorNode`: they call the methods of [`ImuValidator`](#what-the-tests-call) directly. The [stepped-clock test](stepped-clock.md) runs the node with the EKF and checks its counts on the topic `/diagnostics`.
-    - **The real clock and the real IMU:** every time in these tests is a number that the test chose. Whether [`max_age`](../validator.md#check-4-the-stamp-against-the-ros-time) and [`max_future`](../validator.md#check-4-the-stamp-against-the-ros-time) fit the delays of the robot's USB link is a measurement on the robot, as [Limits](../configuration.md#limits) says. The issue [IMU validator: measure the samples' age on the robot, then set max_age and max_future (diffbot#219)](https://github.com/ros-mobile-robots/diffbot/issues/219) measures it.
+    - **The node:** the class `ImuValidatorNode` reads the parameters, subscribes to the topic `imu/data_raw`, publishes on the topic `imu/data_validated` and on the topic `/diagnostics`, and reads the ROS time in a lock around each sample. The unit tests don't create an `ImuValidatorNode`: they call the methods of [`ImuValidator`](#what-the-tests-call) directly. The [stepped-clock test](stepped-clock.md) runs the node with the EKF and checks its counts on the topic `/diagnostics`.
+    - **The real clock and the real IMU:** every time in these tests is a number that the test chose. Whether `max_age` and `max_future` fit the delays of the robot's USB link is a measurement on the robot, as [Limits](../configuration.md#limits) says. The issue [IMU validator: measure the samples' age on the robot, then set max_age and max_future (diffbot#219)](https://github.com/ros-mobile-robots/diffbot/issues/219) measures it.
     - **The fields that the validator doesn't check:** [What the validator doesn't check](../validator.md#what-the-validator-doesnt-check) lists them. No test sends a sample with an implausible but finite value, because the validator accepts such a sample by design. The EKF doesn't drop such a value either. The first measurement initializes the filter. For each later measurement, robot_localization's EKF computes the difference between the measurement and the filter's prediction and corrects the estimate with this difference, unless a rejection threshold finds the difference too large ([`ekf.cpp`, lines 164–189](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L164-L189)), as the same section explains. The IMU's threshold for the angular velocity, [`imu0_twist_rejection_threshold`](../validator.md#what-the-validator-doesnt-check), defaults to the largest `double` ([`ros_filter.cpp`, line 1418](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L1418)), and [`ekf.yaml`]({{ ekf_test_src_url }}/diffbot_control/config/ekf.yaml) sets none. So a large but finite yaw rate in a valid sample moves the estimate.
 
 ## The test classes
@@ -126,10 +126,10 @@ Most tests call the class [`ImuValidator`]({{ ekf_test_src_url }}/diffbot_contro
 
 ??? note "The node's callback, and what the ROS clock returns"
 
-    [`ImuValidator`](#what-the-tests-call) never reads the ROS clock itself. Its methods [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-about-a-sample) and [`seconds_since_last_valid_sample()`](#seconds_since_last_valid_sample-the-silence) get the ROS time $t$ as their argument `now`. The caller decides which time that is:
+    `ImuValidator` never reads the ROS clock itself. Its methods [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-about-a-sample) and [`seconds_since_last_valid_sample()`](#seconds_since_last_valid_sample-the-silence) get the ROS time $t$ as their argument `now`. The caller decides which time that is:
 
     - **On the robot and in the simulation:** the node's class [`ImuValidatorNode`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L359) calls the two methods. For each sample, rospy calls the node's callback [`on_sample()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L383-L398), which reads the ROS time with [`rospy.Time.now()`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/rostime.py#L144) and passes it to `drop_reason_or_record()` as `now`. For each diagnostics report, the node's method [`take_snapshot()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L415) reads the ROS time in the same way and passes it to `seconds_since_last_valid_sample()`.
-    - **In the tests:** each test passes a ROS time that it chooses, most often [`NOW`](#the-constants-and-the-helpers), 100 s. So a test can put any ROS time next to any stamp $t_s$, and needs no clock and no waiting.
+    - **In the tests:** each test passes a ROS time that it chooses, most often `NOW`, 100 s. So a test can put any ROS time next to any stamp $t_s$, and needs no clock and no waiting.
 
     The excerpt shows `on_sample()`, from [`imu_validator.py`, lines 383–398]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L383-L398). The callback reads the ROS time with `rospy.Time.now()` into `now` and passes it with the sample to `drop_reason_or_record()`:
 
@@ -157,7 +157,7 @@ Most tests call the class [`ImuValidator`]({{ ekf_test_src_url }}/diffbot_contro
 
 ??? note "The two arguments, and what the name says"
 
-    [`drop_reason_or_record(message, now)`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L258-L275) decides about one sample. The node calls the method once for each sample, and the tests call the method through [two assertions](#validatortestcase-a-new-validator-and-two-assertions). Its two arguments are:
+    `drop_reason_or_record(message, now)` decides about one sample. The node calls the method once for each sample, and the tests call the method through [two assertions](#validatortestcase-a-new-validator-and-two-assertions). Its two arguments are:
 
     - **`message`:** the sample, a [`sensor_msgs/Imu`](../configuration.md#the-messages-and-their-fields) message. The sample carries its own time, the stamp $t_s$ in `header.stamp`, which the sender writes into the message. On the robot, the Teensy's firmware stamps each sample with rosserial's ROS time when it starts to read the BNO055. That time estimates when the BNO055 measured, because the sensor doesn't report that time, as the [firmware's IMU publisher]({{ ekf_test_src_url }}/diffbot_firmware/lib/imu/imu_publisher.h#L36-L38) explains. In the simulation, Gazebo's IMU plugin stamps each sample with the simulation time of the measurement. The header also carries the frame of the values, `header.frame_id`. [The messages and their fields](../configuration.md#the-messages-and-their-fields) on the EKF's Configuration page lists the sample's fields.
     - **`now`:** the ROS time $t$ at which the sample arrives at the validator, a [`rospy.Time`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/rostime.py#L95). The sample's way from the sender to the node takes time, so $t$ is usually a little later than $t_s$. On the robot, [rosserial synchronizes](https://github.com/ros-drivers/rosserial/blob/0.9.1/rosserial_client/src/ros_lib/ros/node_handle.h#L354-L383) the Teensy's clock only approximately with the SBC's clock. The remaining offset can put $t_s$ a little after $t$. Check 4 allows a stamp up to [`max_future`](../validator.md#check-4-the-stamp-against-the-ros-time), 0.02 s, ahead.
@@ -180,7 +180,7 @@ The method runs two steps, each in a method of its own: first [`drop_reason()`](
 
 ??? example "`drop_reason()` and the order of the checks"
 
-    [`drop_reason()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L277-L295) returns the first reason to drop the sample, or `None` when the sample passes every check. The excerpt shows the method, from [`imu_validator.py`, lines 277–295]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L277-L295):
+    `drop_reason()` returns the first reason to drop the sample, or `None` when the sample passes every check. The excerpt shows the method, from [`imu_validator.py`, lines 277–295]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L277-L295):
 
     ```python title="imu_validator.py: drop_reason()" linenums="277"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/scripts/imu_validator.py:277:295"
@@ -198,7 +198,7 @@ The method runs two steps, each in a method of its own: first [`drop_reason()`](
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/scripts/imu_validator.py:222:230"
     ```
 
-    The six functions are [the five checks](../validator.md#the-five-checks) of the validator. Check 4 has two functions, one for each time limit: [`check_not_too_far_ahead()`](../validator.md#check-4-the-stamp-against-the-ros-time) and [`check_not_too_old()`](../validator.md#check-4-the-stamp-against-the-ros-time). A sample that would fail two checks gets the reason of the earlier one, as sample A in [Check 4: the two time limits](#check-4-the-two-time-limits) shows.
+    The six functions are [the five checks](../validator.md#the-five-checks) of the validator. Check 4 has two functions, one for each time limit: [`check_not_too_far_ahead()`](../validator.md#check-4-the-stamp-against-the-ros-time) and `check_not_too_old()`. A sample that would fail two checks gets the reason of the earlier one, as sample A in [Check 4: the two time limits](#check-4-the-two-time-limits) shows.
 
 #### Step 2: `record_valid_sample_times()`, a valid sample
 
@@ -206,7 +206,7 @@ Only for a valid sample, [`record_valid_sample_times()`]({{ ekf_test_src_url }}/
 
 ??? example "`record_valid_sample_times()`, and what a call changes"
 
-    Only when [`drop_reason()`](#step-1-drop_reason-the-decision) has returned `None`, [`record_valid_sample_times()`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L297-L303) stores two times of the sample in attributes of the validator: the sample's stamp in `last_valid_stamp` and its arrival time in `last_valid_arrival_time`. The excerpt shows the method, from [`imu_validator.py`, lines 297–303]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L297-L303):
+    Only when [`drop_reason()`](#step-1-drop_reason-the-decision) has returned `None`, `record_valid_sample_times()` stores two times of the sample in attributes of the validator: the sample's stamp in `last_valid_stamp` and its arrival time in `last_valid_arrival_time`. The excerpt shows the method, from [`imu_validator.py`, lines 297–303]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L297-L303):
 
     ```python title="imu_validator.py: record_valid_sample_times()" linenums="297"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/scripts/imu_validator.py:297:303"
@@ -263,7 +263,7 @@ When a call's ROS time is earlier than `last_checked_ros_time`, the ROS time of 
     The table follows two samples through a new validator, one that has seen no sample yet, with the values of the test [`test_validator_accepts_a_stamp_once_after_the_clock_goes_back`](#a-clock-that-goes-back) in [A clock that goes back](#a-clock-that-goes-back):
 
     - **The first sample:** is stamped 100 s and arrives at the ROS time 100 s. Both values are the test's [`NOW`](#the-constants-and-the-helpers).
-    - **Sample J:** arrives after the clock went back, as after a call of `/gazebo/reset_simulation`. J is stamped 0.02 s and arrives at the ROS time 0.02 s. Both values are the test's constant [`RESTART_NEAR_ZERO`](#the-constants-and-the-helpers).
+    - **Sample J:** arrives after the clock went back, as after a call of `/gazebo/reset_simulation`. J is stamped 0.02 s and arrives at the ROS time 0.02 s. Both values are the test's constant `RESTART_NEAR_ZERO`.
 
     Each column of the table is one sample. The rows follow the sample's call of [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-about-a-sample) from top to bottom. The clock check stores its ROS time in the validator's attribute `last_checked_ros_time`. The row "Result" gives the values of the attributes `last_valid_stamp` and `last_valid_arrival_time` after the call:
 
@@ -286,7 +286,7 @@ When a call's ROS time is earlier than `last_checked_ros_time`, the ROS time of 
 
 ??? example "`seconds_since_last_valid_sample()`"
 
-    [`seconds_since_last_valid_sample(now)`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L342-L356) returns how long no sample has been valid at the ROS time `now`. The [validator's diagnostics](../validator.md#the-validators-diagnostics) report this silence. The excerpt shows the method, from [`imu_validator.py`, lines 342–356]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L342-L356):
+    `seconds_since_last_valid_sample(now)` returns how long no sample has been valid at the ROS time `now`. The [validator's diagnostics](../validator.md#the-validators-diagnostics) report this silence. The excerpt shows the method, from [`imu_validator.py`, lines 342–356]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L342-L356):
 
     ```python title="imu_validator.py: seconds_since_last_valid_sample()" linenums="342"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/scripts/imu_validator.py:342:356"
@@ -308,14 +308,14 @@ When a call's ROS time is earlier than `last_checked_ros_time`, the ROS time of 
     | Member | Returned by | Text in the log and on `/diagnostics` |
     |:--|:--|:--|
     | [`NO_CLOCK`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L112) | [`drop_reason()`](#step-1-drop_reason-the-decision) itself, before the checks, at the ROS time 0 | `no ROS clock` |
-    | [`WRONG_FRAME`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L113) | [Check 1](../validator.md#checks-1-to-3-the-samples-form), [`check_frame()`](../validator.md#checks-1-to-3-the-samples-form) | `wrong frame` |
-    | [`NOT_FINITE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L114) | [Check 2](../validator.md#checks-1-to-3-the-samples-form), [`check_finite_values()`](../validator.md#checks-1-to-3-the-samples-form) | `not finite` |
-    | [`INVALID_ANGULAR_VELOCITY_COVARIANCE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L115) | [Check 3](../validator.md#checks-1-to-3-the-samples-form), [`check_angular_velocity_covariance()`](../validator.md#checks-1-to-3-the-samples-form) | `invalid angular velocity covariance` |
-    | [`FROM_THE_FUTURE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L116) | [Check 4](../validator.md#check-4-the-stamp-against-the-ros-time), [`check_not_too_far_ahead()`](../validator.md#check-4-the-stamp-against-the-ros-time) | `from the future` |
-    | [`TOO_OLD`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L117) | [Check 4](../validator.md#check-4-the-stamp-against-the-ros-time), [`check_not_too_old()`](../validator.md#check-4-the-stamp-against-the-ros-time) | `too old` |
-    | [`NOT_NEWER`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L118) | [Check 5](../validator.md#check-5-the-stamp-against-the-last-forwarded-sample), [`check_stamp_later_than_last_valid()`](../validator.md#check-5-the-stamp-against-the-last-forwarded-sample) | `not newer than the last one` |
+    | [`WRONG_FRAME`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L113) | [Check 1](../validator.md#checks-1-to-3-the-samples-form), `check_frame()` | `wrong frame` |
+    | [`NOT_FINITE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L114) | [Check 2](../validator.md#checks-1-to-3-the-samples-form), `check_finite_values()` | `not finite` |
+    | [`INVALID_ANGULAR_VELOCITY_COVARIANCE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L115) | [Check 3](../validator.md#checks-1-to-3-the-samples-form), `check_angular_velocity_covariance()` | `invalid angular velocity covariance` |
+    | [`FROM_THE_FUTURE`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L116) | [Check 4](../validator.md#check-4-the-stamp-against-the-ros-time), `check_not_too_far_ahead()` | `from the future` |
+    | `TOO_OLD` | [Check 4](../validator.md#check-4-the-stamp-against-the-ros-time), `check_not_too_old()` | `too old` |
+    | [`NOT_NEWER`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L118) | [Check 5](../validator.md#check-5-the-stamp-against-the-last-forwarded-sample), `check_stamp_later_than_last_valid()` | `not newer than the last one` |
 
-    [`DropReason`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L106-L118) is an [enumeration](https://docs.python.org/3/library/enum.html), a fixed set of named members, one for each reason to drop a sample. The excerpt shows the class, from [`imu_validator.py`, lines 105–118]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L105-L118):
+    `DropReason` is an [enumeration](https://docs.python.org/3/library/enum.html), a fixed set of named members, one for each reason to drop a sample. The excerpt shows the class, from [`imu_validator.py`, lines 105–118]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L105-L118):
 
     ```python title="imu_validator.py: DropReason" linenums="105"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/scripts/imu_validator.py:105:118"
@@ -323,7 +323,7 @@ When a call's ROS time is earlier than `last_checked_ros_time`, the ROS time of 
 
     Each member's value is a text. The node writes the text into its warning in the log, as [`on_sample()`](#where-the-ros-time-comes-from) shows. The diagnostics count the dropped samples by reason, each under a key that starts with `Dropped,` and ends with the text, as `Dropped, too old` in the example of the [validator's diagnostics](../validator.md#the-validators-diagnostics). The table lists the seven members with the check that returns each:
 
-    The tests import the module [`imu_validator`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py) and not its names. So a test writes a member with the module's name in front, as [`imu_validator.DropReason.TOO_OLD`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L117).
+    The tests import the module [`imu_validator`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py) and not its names. So a test writes a member with the module's name in front, as `imu_validator.DropReason.TOO_OLD`.
 
 ## The constants and the helpers
 
@@ -331,7 +331,7 @@ The tests share constants, such as [`NOW`]({{ ekf_test_src_url }}/diffbot_contro
 
 ??? example "The constants of `test_imu_validator.py`"
 
-    The excerpt shows all constants of the file, from [`test_imu_validator.py`, lines 23–65]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L23-L65). [`NOW`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L23) is the ROS time $t$ of most checks, 100 s. [`MAX_AGE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L25) and [`MAX_FUTURE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L26) are the two time limits that [`ekf.launch`]({{ ekf_test_src_url }}/diffbot_control/launch/ekf.launch) sets on the robot and in the simulation. [`JUST_TOO_OLD`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L33) and [`JUST_TOO_FAR_AHEAD`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L34) lie [`ONE_MICROSECOND`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L29), 1 µs, beyond these limits. The tests that use the other constants explain them in their sections, and the comment above each constant says which condition its value meets. [`ONE_NANOSECOND`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L28) is a [`rospy.Duration`](https://github.com/ros/ros_comm/blob/1.17.0/clients/rospy/src/rospy/rostime.py#L59) of exactly 1 ns, built from whole nanoseconds and not with [`seconds()`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L87-L89). `seconds()` passes a number of seconds to [`rospy.Duration.from_sec()`](https://github.com/ros/genpy/blob/0.6.18/src/genpy/rostime.py#L79-L87), which multiplies the number by 10⁹ as a floating-point number and cuts off the fraction of a nanosecond. So `seconds(3.3)` is 3.299999999 s.
+    The excerpt shows all constants of the file, from [`test_imu_validator.py`, lines 23–65]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L23-L65). `NOW` is the ROS time $t$ of most checks, 100 s. [`MAX_AGE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L25) and [`MAX_FUTURE`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L26) are the two time limits that [`ekf.launch`]({{ ekf_test_src_url }}/diffbot_control/launch/ekf.launch) sets on the robot and in the simulation. [`JUST_TOO_OLD`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L33) and [`JUST_TOO_FAR_AHEAD`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L34) lie [`ONE_MICROSECOND`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L29), 1 µs, beyond these limits. The tests that use the other constants explain them in their sections, and the comment above each constant says which condition its value meets. [`ONE_NANOSECOND`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L28) is a `rospy.Duration` of exactly 1 ns, built from whole nanoseconds and not with `seconds()`. `seconds()` passes a number of seconds to [`rospy.Duration.from_sec()`](https://github.com/ros/genpy/blob/0.6.18/src/genpy/rostime.py#L79-L87), which multiplies the number by 10⁹ as a floating-point number and cuts off the fraction of a nanosecond. So `seconds(3.3)` is 3.299999999 s.
 
     ```python title="test_imu_validator.py: the constants" linenums="23"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:23:65"
@@ -339,7 +339,7 @@ The tests share constants, such as [`NOW`]({{ ekf_test_src_url }}/diffbot_contro
 
 ??? example "`make_imu_sample()` and `seconds()`"
 
-    Every test that gives the validator a sample builds the sample with the helper [`make_imu_sample()`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L68-L84). The excerpt shows `make_imu_sample()` and the helper `seconds()`, from [`test_imu_validator.py`, lines 68–89]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L68-L89):
+    Every test that gives the validator a sample builds the sample with the helper `make_imu_sample()`. The excerpt shows `make_imu_sample()` and the helper `seconds()`, from [`test_imu_validator.py`, lines 68–89]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L68-L89):
 
     ```python title="test_imu_validator.py: make_imu_sample() and seconds()" linenums="68"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:68:89"
@@ -377,7 +377,7 @@ The class tests [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-
 
 ??? example "The class in the code"
 
-    The class tests [`drop_reason_or_record()`](#drop_reason_or_record-the-decision-about-a-sample), one reason to drop a sample at a time. The excerpt shows the class's first two lines, from [`test_imu_validator.py`, lines 113–114]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L113-L114). The name in parentheses, [`ValidatorTestCase`](#validatortestcase-a-new-validator-and-two-assertions), is the class that [`TestImuValidator`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L113-L213) derives from. So each test starts with a new validator and checks each decision of the validator with [`assert_accepted()`](#validatortestcase-a-new-validator-and-two-assertions) or [`assert_rejected()`](#validatortestcase-a-new-validator-and-two-assertions):
+    The class tests `drop_reason_or_record()`, one reason to drop a sample at a time. The excerpt shows the class's first two lines, from [`test_imu_validator.py`, lines 113–114]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L113-L114). The name in parentheses, [`ValidatorTestCase`](#validatortestcase-a-new-validator-and-two-assertions), is the class that [`TestImuValidator`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L113-L213) derives from. So each test starts with a new validator and checks each decision of the validator with `assert_accepted()` or `assert_rejected()`:
 
     ```python title="test_imu_validator.py: the class derives from ValidatorTestCase" linenums="113"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:113:114"
@@ -481,11 +481,11 @@ Three samples, each with one defect in the angular velocity's covariance, are re
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:153:164"
     ```
 
-    The test builds three samples, each with one defect in $\boldsymbol\Sigma_{\boldsymbol\omega}$, and expects [`DropReason.INVALID_ANGULAR_VELOCITY_COVARIANCE`](#dropreason-the-reasons-to-drop-a-sample) for each. The text in each pair of `cases` is the `msg` of a failure:
+    The test builds three samples, each with one defect in $\boldsymbol\Sigma_{\boldsymbol\omega}$, and expects `DropReason.INVALID_ANGULAR_VELOCITY_COVARIANCE` for each. The text in each pair of `cases` is the `msg` of a failure:
 
-    - **`unavailable`:** the first element is −1 and the others are 0. This is how a [`sensor_msgs/Imu`](../configuration.md#the-messages-and-their-fields) message says that it carries no angular velocity. Check 3 reads the three variances $\sigma^2_{\omega_x}$, $\sigma^2_{\omega_y}$ and $\sigma^2_{\omega_z}$ as −1, 0 and 0 (rad/s)², so none of them is positive.
+    - **`unavailable`:** the first element is −1 and the others are 0. This is how a `sensor_msgs/Imu` message says that it carries no angular velocity. Check 3 reads the three variances $\sigma^2_{\omega_x}$, $\sigma^2_{\omega_y}$ and $\sigma^2_{\omega_z}$ as −1, 0 and 0 (rad/s)², so none of them is positive.
     - **`zero_variance`:** the variance of the yaw rate $\sigma^2_{\omega_z}$, the element with the index [`YAW_RATE_VARIANCE_INDEX`](#the-constants-and-the-helpers), 8, is 0 (rad/s)².
-    - **`nan_off_the_diagonal`:** the covariance $\sigma_{\omega_x \omega_y}$, the element with the index [`OFF_DIAGONAL_INDEX`](#the-constants-and-the-helpers), 1, is NaN. This element is not a variance, so the test shows that the check looks at all nine values.
+    - **`nan_off_the_diagonal`:** the covariance $\sigma_{\omega_x \omega_y}$, the element with the index `OFF_DIAGONAL_INDEX`, 1, is NaN. This element is not a variance, so the test shows that the check looks at all nine values.
 
 ### Check 4: the two time limits
 
@@ -581,7 +581,7 @@ Nine tests in four groups check the silence. Each figure draws each test's calls
 
 ??? example "The class and its helper `assert_silence()`"
 
-    The class derives from [`ValidatorTestCase`](#validatortestcase-a-new-validator-and-two-assertions) too. So each test starts with a new validator, and the tests give the validator their samples through [`assert_accepted()`](#validatortestcase-a-new-validator-and-two-assertions) and [`assert_rejected()`](#validatortestcase-a-new-validator-and-two-assertions). The class adds a helper of its own, [`assert_silence()`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L219-L224), for the comparison of the silence. The excerpt shows the class's first lines and the helper, from [`test_imu_validator.py`, lines 216–224]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L216-L224):
+    The class derives from [`ValidatorTestCase`](#validatortestcase-a-new-validator-and-two-assertions) too. So each test starts with a new validator, and the tests give the validator their samples through `assert_accepted()` and `assert_rejected()`. The class adds a helper of its own, [`assert_silence()`]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L219-L224), for the comparison of the silence. The excerpt shows the class's first lines and the helper, from [`test_imu_validator.py`, lines 216–224]({{ ekf_test_src_url }}/diffbot_control/test/test_imu_validator.py#L216-L224):
 
     ```python title="test_imu_validator.py: the class and assert_silence()" linenums="216"
     --8<-- "{{ ekf_test_src_raw }}/diffbot_control/test/test_imu_validator.py:216:224"
@@ -669,7 +669,7 @@ The last test of the class follows the silence through a whole restart, from a v
 | `None`: no valid sample yet | 0 | [`ERROR`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/diagnostic_msgs/msg/DiagnosticStatus.msg#L7) |
 | [`SILENCE_LIMIT`]({{ ekf_test_src_url }}/diffbot_control/scripts/imu_validator.py#L101), 1 s | 0 | [`OK`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/diagnostic_msgs/msg/DiagnosticStatus.msg#L5) |
 | `SILENCE_LIMIT` plus [`ONE_MILLISECOND`](#the-constants-and-the-helpers), 1.001 s | 0 | `ERROR` |
-| [`RECENT`](#the-constants-and-the-helpers), 0.1 s | [`NEW_DROP_COUNT`](#the-constants-and-the-helpers), 3 | [`WARN`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/diagnostic_msgs/msg/DiagnosticStatus.msg#L6), and the message contains the number 3 |
+| `RECENT`, 0.1 s | `NEW_DROP_COUNT`, 3 | [`WARN`](https://github.com/ros/common_msgs/blob/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb/diagnostic_msgs/msg/DiagnosticStatus.msg#L6), and the message contains the number 3 |
 | `RECENT`, 0.1 s | 0 | `OK` |
 | `None`, and 1.001 s | 3 | `ERROR` for both: silence comes before the warning |
 

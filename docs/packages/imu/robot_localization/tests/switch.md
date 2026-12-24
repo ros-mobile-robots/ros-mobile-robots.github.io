@@ -6,10 +6,10 @@ The [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf) argument has 
 
 roslaunch has a loader that reads a launch file and everything that the file includes, and returns what roslaunch would start: the nodes, the parameters and the remappings. The test calls this loader and looks at the result. No ROS master and no node run. Two examples show what the loader returns, in a run at the commit [`27d72a4`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py) of the diffbot repository:
 
-1. **A launch file that starts the simulation:** for `roslaunch diffbot_gazebo diffbot.launch ekf:=true`, the loader returns nine nodes. Two of them are the EKF, `/diffbot/ekf_localization`, and the IMU sample validator, `/diffbot/imu_validator`. The parameter [`/diffbot/mobile_base_controller/enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is `False`, so the drive controller doesn't publish the transform `odom → base_footprint`. Without the [`ekf`](../configuration.md#what-the-launch-files-do-with-ekf) argument, the loader returns seven nodes, without these two, and [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is `True`.
+1. **A launch file that starts the simulation:** for `roslaunch diffbot_gazebo diffbot.launch ekf:=true`, the loader returns nine nodes. Two of them are the EKF, `/diffbot/ekf_localization`, and the IMU sample validator, `/diffbot/imu_validator`. The parameter [`/diffbot/mobile_base_controller/enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is `False`, so the drive controller doesn't publish the transform `odom → base_footprint`. Without the `ekf` argument, the loader returns seven nodes, without these two, and `enable_odom_tf` is `True`.
 2. **A launch file that starts only a planner:** for `roslaunch diffbot_navigation move_base.launch ekf:=true`, the loader returns one node, the planner `/move_base`. The planner's name `odom` is remapped to `/diffbot/odometry/filtered`, the EKF's odometry. Without the `ekf` argument, `odom` is remapped to `/diffbot/mobile_base_controller/odom`, the drive controller's wheel odometry. This launch file starts no EKF and sets no `enable_odom_tf`, so the test checks only the planner's topic here.
 
-The figure shows this flow from top to bottom, for the first example. The test's function [`load()`](#reading-a-launch-file-without-starting-it) gives the launch file and its arguments to roslaunch's loader, [`load_config_default()`](#reading-a-launch-file-without-starting-it). `load()` returns the loader's result as a [`LaunchConfiguration`](#reading-a-launch-file-without-starting-it) with three fields, and the test's assertions look at these fields. The box at the bottom left names one of these assertions for the first example. The dashed box is what roslaunch would do after loading, which the test leaves out.
+The figure shows this flow from top to bottom, for the first example. The test's function [`load()`](#reading-a-launch-file-without-starting-it) gives the launch file and its arguments to roslaunch's loader, `load_config_default()`. `load()` returns the loader's result as a `LaunchConfiguration` with three fields, and the test's assertions look at these fields. The box at the bottom left names one of these assertions for the first example. The dashed box is what roslaunch would do after loading, which the test leaves out.
 
 --8<-- "includes/localization-test-switch.html"
 
@@ -143,7 +143,7 @@ The first two tests call [`assert_ekf_switch()`]({{ ekf_switch_src_url }}/diffbo
     --8<-- "{{ ekf_switch_src_raw }}/diffbot_gazebo/test/test_ekf_switch.py:166:172"
     ```
 
-    `assert_ekf_switch()` checks the switch in both positions. The excerpt shows [`assert_ekf_on()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L131-L137), [`assert_ekf_off()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L139-L144) and `assert_ekf_switch()`, from [`test_ekf_switch.py`, lines 131–149]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L131-L149):
+    `assert_ekf_switch()` checks the switch in both positions. The excerpt shows `assert_ekf_on()`, `assert_ekf_off()` and `assert_ekf_switch()`, from [`test_ekf_switch.py`, lines 131–149]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L131-L149):
 
     ```python title="test_ekf_switch.py: the switch on, off, and both" linenums="131"
     --8<-- "{{ ekf_switch_src_raw }}/diffbot_gazebo/test/test_ekf_switch.py:131:149"
@@ -151,15 +151,15 @@ The first two tests call [`assert_ekf_switch()`]({{ ekf_switch_src_url }}/diffbo
 
     **Off**, `assert_ekf_off()`, once with `ekf:=false` and once without the argument:
 
-    1. [`assert_no_ekf_nodes_start()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L99-L103): neither [`EKF_NODE`](#reading-a-launch-file-without-starting-it), which is `/diffbot/ekf_localization`, nor [`VALIDATOR_NODE`](#reading-a-launch-file-without-starting-it), which is `/diffbot/imu_validator`, is among the nodes.
-    2. [`assert_controller_odom_tf(configuration, enabled=True)`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L105-L113): the parameter [`ODOM_TF_PARAMETER`](#reading-a-launch-file-without-starting-it), which is [`/diffbot/mobile_base_controller/enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf), is set, and its value is `True`. So the drive controller publishes the transform.
+    1. [`assert_no_ekf_nodes_start()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L99-L103): neither [`EKF_NODE`](#reading-a-launch-file-without-starting-it), which is `/diffbot/ekf_localization`, nor `VALIDATOR_NODE`, which is `/diffbot/imu_validator`, is among the nodes.
+    2. [`assert_controller_odom_tf(configuration, enabled=True)`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L105-L113): the parameter `ODOM_TF_PARAMETER`, which is [`/diffbot/mobile_base_controller/enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf), is set, and its value is `True`. So the drive controller publishes the transform.
 
     **On**, `assert_ekf_on()`, with `ekf:=true`:
 
     1. [`assert_ekf_nodes_start()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L94-L97): both nodes are among the nodes, `EKF_NODE` from the package [`robot_localization`](http://docs.ros.org/en/noetic/api/robot_localization/html/index.html) with the executable `ekf_localization_node`, and `VALIDATOR_NODE` from `diffbot_control` with [`imu_validator.py`]({{ ekf_switch_src_url }}/diffbot_control/scripts/imu_validator.py).
-    2. `assert_controller_odom_tf(configuration, enabled=False)`: [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is set, and its value is `False`. So only the EKF publishes the transform.
-    3. [`assert_ekf_reads_the_controller_and_the_validator()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L115-L120): the five parameters in [`EKF_PARAMETERS`](#reading-a-launch-file-without-starting-it) have their values. The EKF works in the frame `odom` for the frame `base_footprint`, reads the topics `mobile_base_controller/odom` and `imu/data_validated`, and the validator expects the frame `imu_link`.
-    4. [`assert_state_publisher_starts()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L122-L129): [`STATE_PUBLISHER_NODE`](#reading-a-launch-file-without-starting-it), which is `/diffbot/robot_state_publisher`, is among the nodes. The EKF needs the transform between `imu_link` and `base_footprint`, which TF has from `robot_state_publisher`.
+    2. `assert_controller_odom_tf(configuration, enabled=False)`: `enable_odom_tf` is set, and its value is `False`. So only the EKF publishes the transform.
+    3. [`assert_ekf_reads_the_controller_and_the_validator()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L115-L120): the five parameters in `EKF_PARAMETERS` have their values. The EKF works in the frame `odom` for the frame `base_footprint`, reads the topics `mobile_base_controller/odom` and `imu/data_validated`, and the validator expects the frame `imu_link`.
+    4. [`assert_state_publisher_starts()`]({{ ekf_switch_src_url }}/diffbot_gazebo/test/test_ekf_switch.py#L122-L129): `STATE_PUBLISHER_NODE`, which is `/diffbot/robot_state_publisher`, is among the nodes. The EKF needs the transform between `imu_link` and `base_footprint`, which TF has from `robot_state_publisher`.
 
     **The assertion methods on the nodes and the parameters:**
 
@@ -181,7 +181,7 @@ A planner reads the robot's velocity from an odometry topic. With the EKF on, th
 --8<-- "{{ ekf_switch_src_raw }}/diffbot_gazebo/test/test_ekf_switch.py:159:164"
 ```
 
-Without the argument, the planner has to read [`WHEEL_ODOMETRY_TOPIC`](#reading-a-launch-file-without-starting-it), the topic `/diffbot/mobile_base_controller/odom`. With `ekf:=true`, it has to read [`FILTERED_TOPIC`](#reading-a-launch-file-without-starting-it), the topic `/diffbot/odometry/filtered`.
+Without the argument, the planner has to read [`WHEEL_ODOMETRY_TOPIC`](#reading-a-launch-file-without-starting-it), the topic `/diffbot/mobile_base_controller/odom`. With `ekf:=true`, it has to read `FILTERED_TOPIC`, the topic `/diffbot/odometry/filtered`.
 
 ??? example "The check of one planner, the helper `remapping()` and the two tests"
 
@@ -207,9 +207,9 @@ Without the argument, the planner has to read [`WHEEL_ODOMETRY_TOPIC`](#reading-
     --8<-- "{{ ekf_switch_src_raw }}/diffbot_gazebo/test/test_ekf_switch.py:174:187"
     ```
 
-    - **Three files with `move_base`:** [`move_base.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/move_base.launch), [`diffbot_navigation.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_navigation.launch) and [`diffbot_hw.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_hw.launch) of `diffbot_navigation` start the planner `/move_base`, the test's [`MOVE_BASE_NODE`](#reading-a-launch-file-without-starting-it).
-    - **One file with Move Base Flex:** [`amcl_demo.launch`]({{ ekf_switch_src_url }}/diffbot_mbf/launch/amcl_demo.launch) of `diffbot_mbf` starts the planner `/move_base_flex`, the test's [`MOVE_BASE_FLEX_NODE`](#reading-a-launch-file-without-starting-it).
-    - **An explicit topic wins:** `move_base.launch` has an [`odom_topic`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/move_base.launch#L8) argument. Its default is the EKF's topic with `ekf:=true` and the controller's topic without it. With `odom_topic:=/other/odom` and `ekf:=true`, the planner reads `/other/odom`.
+    - **Three files with `move_base`:** [`move_base.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/move_base.launch), [`diffbot_navigation.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_navigation.launch) and [`diffbot_hw.launch`]({{ ekf_switch_src_url }}/diffbot_navigation/launch/diffbot_hw.launch) of `diffbot_navigation` start the planner `/move_base`, the test's `MOVE_BASE_NODE`.
+    - **One file with Move Base Flex:** [`amcl_demo.launch`]({{ ekf_switch_src_url }}/diffbot_mbf/launch/amcl_demo.launch) of `diffbot_mbf` starts the planner `/move_base_flex`, the test's `MOVE_BASE_FLEX_NODE`.
+    - **An explicit topic wins:** `move_base.launch` has an `odom_topic` argument. Its default is the EKF's topic with `ekf:=true` and the controller's topic without it. With `odom_topic:=/other/odom` and `ekf:=true`, the planner reads `/other/odom`.
 
     These launch files start no EKF, so the test checks nothing else in them.
 
@@ -225,4 +225,4 @@ Without the argument, the planner has to read [`WHEEL_ODOMETRY_TOPIC`](#reading-
     --8<-- "{{ ekf_switch_src_raw }}/diffbot_gazebo/test/test_ekf_switch.py:189:194"
     ```
 
-    With `ekf:=true`, the EKF and the validator start, [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) is `False`, and `/move_base` reads [`FILTERED_TOPIC`](#reading-a-launch-file-without-starting-it), the topic `/diffbot/odometry/filtered`. `open_rviz:=false` leaves RViz out of what the loader reads.
+    With `ekf:=true`, the EKF and the validator start, `enable_odom_tf` is `False`, and `/move_base` reads [`FILTERED_TOPIC`](#reading-a-launch-file-without-starting-it), the topic `/diffbot/odometry/filtered`. `open_rviz:=false` leaves RViz out of what the loader reads.

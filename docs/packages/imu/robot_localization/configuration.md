@@ -33,7 +33,7 @@ roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true
 !!! note "With the robot container"
     In the [robot container](../../../processing_units/robot-container/usage.md), Docker Compose starts [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch) for you, without [`ekf`](#what-the-launch-files-do-with-ekf), as the `bringup` service's command in [`compose.yaml`]({{ ekf_src_url }}/.docker/robot/compose.yaml) says. So `robot_state_publisher` runs there and the EKF is off. The container's settings have no switch for the EKF. The issue [Robot container: a setting that starts the bringup with the EKF (diffbot#202)](https://github.com/ros-mobile-robots/diffbot/issues/202) asks for such a setting. Don't start a second bringup by hand next to the container's.
 
-The figure shows which files this command reads on the real robot, [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch), [`minimal.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/minimal.launch), [`diffbot_base/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_base/launch/diffbot.launch) and [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), and which nodes they start:
+The figure shows which files this command reads on the real robot, `bringup.launch`, [`minimal.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/minimal.launch), [`diffbot_base/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_base/launch/diffbot.launch) and [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), and which nodes they start:
 
 <p class="lv-badge-line"><span class="lv-badge">Real robot</span></p>
 
@@ -57,9 +57,9 @@ graph TB
 
 This command also starts the following nodes, which the figure leaves out:
 
-- **rosserial:** [`minimal.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/minimal.launch) also starts rosserial, the connection to the Teensy.
-- **The hardware interface:** [`diffbot_base/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_base/launch/diffbot.launch) also starts the hardware interface `diffbot_base`, which runs the drive controller.
-- **The lidar:** [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch) does the same as [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch) and also starts the lidar.
+- **rosserial:** `minimal.launch` also starts rosserial, the connection to the Teensy.
+- **The hardware interface:** `diffbot_base/launch/diffbot.launch` also starts the hardware interface `diffbot_base`, which runs the drive controller.
+- **The lidar:** [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch) does the same as `bringup.launch` and also starts the lidar.
 
 `minimal.launch` takes the `ekf` argument because the bringup files pass `ekf` through `minimal.launch`. Starting `minimal.launch` on its own with `ekf:=true` doesn't read the bringup file, so nothing starts `robot_state_publisher`. Without another publisher that provides the transform between `imu_link` and `base_footprint`, the EKF can't use the IMU's samples, and the EKF's estimate follows the wheels.
 
@@ -189,7 +189,7 @@ The figure shows both lists in the file's layout. A green cell with a check mark
 --8<-- "includes/localization-fused-values.html"
 
 ??? info "The 15 places of both lists, one by one"
-    The two lists have the same order, which is the order of the filter's state. The table counts the places from 1. The columns "Wheels" and "IMU" hold the values of `odom0_config` and `imu0_config`. The last column says how the filter gets its estimate of the variable. A prediction moves the estimate forward in time, and a correction pulls it towards a measurement:
+    The two lists have the same order, which is the order of the filter's state. The table counts the places from 1. The columns "Wheels" and "IMU" hold the values of `odom0_config` and `imu0_config`. The IMU also reports accelerations, in its own frame, and `imu0_config` leaves all three of them out. The last column says how the filter gets its estimate of the variable. A prediction moves the estimate forward in time, and a correction pulls it towards a measurement:
 
     | Place | Variable | Wheels | IMU | How the filter estimates this variable |
     |:--|:--|:--|:--|:--|
@@ -205,8 +205,8 @@ The figure shows both lists in the file's layout. A green cell with a check mark
     | 10 | $\omega_x$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 11 | $\omega_y$ (rad/s) | `false` | `false` | `two_d_mode` keeps it at 0 |
     | 12 | $\omega_z$ (rad/s) | **`true`** | **`true`** | Corrected with the wheel odometry's `twist.twist.angular.z` and with the IMU's `angular_velocity.z`, one after the other |
-    | 13 | $a_x$ (m/s²) | `false` | `false` | The prediction keeps the last value. A correction of $v_x$ can change it. The IMU measures an acceleration along $x$, but `imu0_config` leaves it out |
-    | 14 | $a_y$ (m/s²) | `false` | `false` | As for $a_x$, with $v_y$ and the acceleration along $y$ |
+    | 13 | $a_x$ (m/s²) | `false` | `false` | The prediction keeps the last value. A correction of $v_x$ can change it |
+    | 14 | $a_y$ (m/s²) | `false` | `false` | As for $a_x$, with $v_y$ |
     | 15 | $a_z$ (m/s²) | `false` | `false` | `two_d_mode` keeps it at 0 |
 
     A [correction](https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ekf.cpp#L159-L197) can also change a variable that the filter didn't measure directly. For example, when the measured yaw rate differs from the prediction, the filter can adjust both the yaw rate and the heading. The filter's covariance connects the two.
