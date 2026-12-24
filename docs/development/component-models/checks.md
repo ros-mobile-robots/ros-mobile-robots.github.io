@@ -4,8 +4,8 @@ A wrong model can look right. The wheel sits a few millimetres too low. A triang
 
 The checks are scripts and tests in the package, next to the generators. For a new part, there are two kinds:
 
-- **Checks that exist already:** they look at every registered part and its files. As soon as you have registered your part and written its files, these checks find a damaged mesh, a file that isn't installed or a missing picture.
-- **A check that you write:** the existing checks don't know your part's real dimensions. When you [add a part](generators.md#add-a-part), you write a check that compares the part with its data sheet or with your caliper readings.
+- **Shared checks:** these exist already. They cover your part once you have registered it and written its files. The mesh checker reads every file in the manifest and finds a damaged mesh. The registration tests find a missing picture or a missing page. Both are among [the commands that you run on your PC](generators.md#write-the-files-and-check-them). The ROS builds find a file that isn't installed. They run on your pull request.
+- **A check that you write:** the shared checks don't know your part's real dimensions. When you [add a part](generators.md#add-a-part), you write a check that compares at least one of them with its source, for example the data sheet or your caliper readings.
 
 This page says what each check catches, how it works and what to do when it fails. [Component Models](index.md) shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
 
