@@ -39,7 +39,7 @@ Version 1.1.0 has eleven parts. Select a picture to enlarge it. A part's name le
 
 If you want DiffBot's caster, take the one with the 25 mm wheel. Its main dimensions were [measured on the real part]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#measurements).
 
-If your part isn't among them, you can [add it to the package](generators.md#correct-or-add-a-part).
+If your part isn't among them, you can [add it to the package](generators.md#add-a-part).
 
 Each of these parts comes as a file that RViz can draw. The next section shows what is in such a file.
 
@@ -234,13 +234,17 @@ The [settings]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23
 
 The 37.25 mm are the 17.25 mm of the package's joint plus 20 mm, because the macro draws the fork 20 mm below its link. The joint also moves the wheel's collision shape.
 
-The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the URDF's ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. No height of the caster's joint solves both, because the lower face of the plate is 47.5 mm above the URDF's ground and the caster is only 45 mm high. On the real robot, a caliper showed 44.8 mm next to the caster. The plate in the URDF is about 2.7 mm too high there. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets) shows how the offsets and the 4.8 mm follow from DiffBot's URDF.
+The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the URDF's ground, and the standoffs would reach 2.3 mm into the drawn chassis plate. Moving the whole caster up or down can't solve both. In the URDF, the lower face of the plate lies 47.5 mm above the ground, and the caster is only 45 mm high.
+
+On the real robot, the plate lies lower. Next to the caster, a caliper measured 47.78 mm from the floor to the top of the plate. The plate is 3 mm thick, so its lower face lies about 44.8 mm above the floor. The URDF puts this face about 2.7 mm higher there. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#diffbot-joint-offsets) shows how the offsets and the 4.8 mm follow from DiffBot's URDF.
 
 ??? note "Where the 2.3 mm, the 47.5 mm and the 44.8 mm come from"
 
-    All heights are relative to `chassis_link`. The caster's base joint lies [4.5 mm above it]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L10), and the base's visual 20 mm below that joint. The standoffs end 15 mm above the base's origin, so they reach 4.5 − 20 + 15 = −0.5 mm. The lower face of the plate in [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/diffbot/chassis.stl) lies at about −2.8 mm near the caster. The difference is 2.3 mm. This says nothing about whether the screw holes line up.
+    **The 2.3 mm:** these heights count from `chassis_link`. The caster's base joint lies [4.5 mm above it]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L1-L10), and the base's visual 20 mm below that joint. The standoffs end 15 mm above the base's origin, so they reach 4.5 − 20 + 15 = −0.5 mm. The lower face of the plate in [`chassis.stl`]({{ caster_diffbot_src_url }}/meshes/diffbot/chassis.stl) lies at about −2.8 mm near the caster. The difference is 2.3 mm. This says nothing about whether the screw holes line up.
 
-    In the URDF, `chassis_link` lies 50.3 mm above the ground, and the lower face of the plate at 50.3 − 2.8 = 47.5 mm. On the real robot, the upper face of the plate was 47.78 mm above the floor next to the caster. The real plate is 3 mm thick, which leaves 44.78 mm.
+    **The 47.5 mm:** this height counts from the ground. In the URDF, `chassis_link` lies 50.3 mm above the ground, and the lower face of the plate at 50.3 − 2.8 = 47.5 mm.
+
+    **The 44.8 mm:** this height counts from the real floor. The top of the plate was 47.78 mm above the floor, and the lower face lies one plate thickness below it, at 47.78 − 3 = 44.78 mm. At the front of the robot, the plate stands about 3 mm lower, so the comparison holds only next to the caster.
 
 ## What stays in your robot's URDF
 
@@ -248,4 +252,4 @@ The heights don't fit yet. By calculation, the wheel would hang 4.8 mm above the
 - **The path for newer Gazebo versions:** RViz and Gazebo Classic find the files through ROS. The newer Gazebo, gz-sim, draws no mesh unless you [add the package to its resource path]({{ component_models_src_url }}/README.md#gazebo-gz-sim-the-resource-path).
 - **Your offsets:** they stay valid when you take a newer version. A file name [keeps its origin, its axes and its attachment points]({{ component_models_src_url }}/README.md#versioning). If one of them has to change, the mesh gets a new name. A new version can still add detail, so look at tight places again.
 
-If a dimension is wrong or your part is missing, [Correct or add a part](generators.md#correct-or-add-a-part) has the steps.
+If a dimension is wrong, follow the steps in [Correct a dimension](generators.md#correct-a-dimension). If your part is missing, follow the ones in [Add a part](generators.md#add-a-part).

@@ -2,7 +2,10 @@
 
 A wrong model can look right. The wheel sits a few millimetres too low. A triangle is missing on the far side. A file is in the repository but not in the installed package. On every pull request, the checks of [`robot_component_models`]({{ component_models_src_url }}/README.md) look for such mistakes.
 
-The checks are scripts and tests in the package, next to the generators. Most of them cover a new part without any change. The tests of its dimensions are the exception: whoever [adds the part](generators.md#correct-or-add-a-part) writes them, with the numbers from the data sheet or the caliper.
+The checks are scripts and tests in the package, next to the generators. For a new part, there are two kinds:
+
+- **Checks that exist already:** they look at every registered part and its files. As soon as you have registered your part and written its files, these checks find a damaged mesh, a file that isn't installed or a missing picture.
+- **A check that you write:** the existing checks don't know your part's real dimensions. When you [add a part](generators.md#add-a-part), you write a check that compares the part with its data sheet or with your caliper readings.
 
 This page says what each check catches, how it works and what to do when it fails. [Component Models](index.md) shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
 
@@ -490,7 +493,7 @@ The caliper measured 28.5 mm and 34.5 mm over the outside of two screw heads. So
 
 ### The axle is too far back
 
-Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the measurement shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) calculates the [14.3 mm](generators.md#where-the-wheel-sits-under-the-robot) again from the caliper readings and compares them with the axle in the finished fork.
+Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an [estimate from three readings](generators.md#where-the-wheel-sits-under-the-robot), so the test can't say whether the real axle lies there.
 
 ```python title="test_swivel_caster_25mm.py" linenums="387"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:387:392"
@@ -573,7 +576,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#correct-or-add-a-part) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.
+The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.
 
 ```python title="test_registrations.py" linenums="42"
 --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:42:52"

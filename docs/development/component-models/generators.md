@@ -1,8 +1,10 @@
 # How a Part Is Made
 
-Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change one number and run the script again. A reviewer sees exactly this number in the pull request, not a changed file that nobody can read.
+Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change it there and run the script again. The files that the script writes are hard to read. The changed dimension stands next to them in the pull request, so a reviewer sees what changed.
 
-This page follows one number on its way into a mesh: the 25.5 mm that a caliper showed across the caster's wheel. The steps to [correct or add a part](#correct-or-add-a-part) are at the end. To put a finished part on a robot, you only need [Component Models](index.md).
+This page follows one number on its way into a [mesh](index.md#a-mesh-is-a-surface-of-triangles), a surface made of triangles. The number is 25.5 mm, which a caliper showed across the wheel of DiffBot's [swivel caster](index.md#a-part-with-moving-pieces-the-swivel-caster).
+
+If you want to change the package, the steps are at the end: [Correct a dimension](#correct-a-dimension) and [Add a part](#add-a-part). To put a finished part on a robot, you only need [Component Models](index.md).
 
 ## Run a generator
 
@@ -20,7 +22,7 @@ The files for a pull request have to come from the [container in the contributio
 
 ## From a reading to a parameter
 
-A caliper across the wheel of DiffBot's caster showed 25.5 mm. The wheel has a mesh of its own, with the origin on the axle. The generator therefore needs the distance from the axle to the tread, which is half of the reading. This [line of the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L213) calculates the 12.75 mm, and its comment says where the number comes from.
+A caliper across the wheel of DiffBot's caster showed 25.5 mm. The wheel has a mesh of its own, with the [origin](index.md#where-a-part-sits-its-origin) on the axle. The generator therefore needs the distance from the axle to the tread, the surface that rolls on the floor. This distance is half of the reading. This [line of the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L213) calculates the 12.75 mm, and its comment says where the number comes from.
 
 ```python title="swivel_caster_25mm.py" linenums="213"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:213:213"
@@ -30,21 +32,30 @@ The [caster's page in the package]({{ component_models_src_url }}/provenance/swi
 
 ### Where the wheel sits under the robot
 
-The wheel also has to hang at the right height. This takes a second reading: the caster is 45 mm high, from the open ends of the standoffs to the bottom of the wheel.
+The wheel also has to hang at the right height. This takes a second reading: the caster is 45 mm high, from the open ends of the standoffs to the bottom of the wheel. The standoffs are the brass posts above the steel plate. Their open ends touch the robot.
 
 --8<-- "includes/component-models-readings.html"
 
-The heights count from z = 0 in the middle of the figure, where the fork joins the ball bearing. The ends of the standoffs touch the robot. They lie above that point, at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132). This height is a choice, not a reading. The [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) has the same one, and a robot can change from one caster to the other without moving the base.
+The letter z stands for the height, and z grows upwards. In the figure, z = 0 lies where the fork joins the ball bearing. Start there and follow three steps in the figure:
 
-The wheel ends 45 mm below the ends of the standoffs, at 15 mm − 45 mm = −30 mm. The axle lies one wheel radius above that, at −30 mm + 12.75 mm = −17.25 mm. This is the z value of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster). Another choice than 15 mm would change this value, but not the caster: the axle always lies 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
+1. **Up to the robot:** the ends of the standoffs lie at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L132).
+2. **Down to the floor:** the wheel ends 45 mm below the ends of the standoffs, at 15 mm − 45 mm = −30 mm.
+3. **Back up to the axle:** the axle lies one wheel radius above the wheel's lowest point, at −30 mm + 12.75 mm = −17.25 mm. This is the z value of the [caster's third joint](index.md#a-part-with-moving-pieces-the-swivel-caster).
 
-The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation in `AXLE_Z`.
+The [parameters in the generator]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L212-L217) do the same calculation in `AXLE_Z`:
 
 ```python title="swivel_caster_25mm.py" linenums="212"
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:212:217"
 ```
 
-Not every dimension can be measured directly. How far the axle lies behind the line around which the fork turns, `AXLE_X`, is an estimate. It comes from the reading of about 43 mm in `TREAD_SPAN`, half the plate's width and the wheel's radius. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names the assumptions behind it.
+That z = 0 lies at the bearing, 15 mm below the ends of the standoffs, is a choice and not a reading. It has two advantages:
+
+- **The base and the fork share it.** The bearing is where both meet, so the [second joint](index.md#a-part-with-moving-pieces-the-swivel-caster) needs no height.
+- **Both casters share it.** The [30 mm caster]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames) has z = 0 at the same place. Its fork also turns around the middle between the standoffs, like this one. The first joint, from the robot to the base, is therefore the same for both. If you change from one caster to the other, only the wheel's joint gets other numbers. This holds for the drawing. The screw holes of the 30 mm caster are 0.5 mm further apart, so it may not fit the holes in your robot.
+
+The choice doesn't change the caster. Another place for z = 0 would add the same amount to every height, and the axle would still lie 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
+
+Not every dimension can be measured directly. `AXLE_X` says how far the axle lies behind the line around which the fork turns, and it is an estimate. A caliper showed about 43 mm from the front edge of the plate to the back of the tread. The fork is assumed to turn around the middle of the plate, which is 31.87 mm wide. The distance is then 43 mm − 31.87 mm / 2 − 25.5 mm / 2 ≈ 14.3 mm. The [caster's page in the package]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail) names all assumptions behind it.
 
 ## From a parameter to a solid
 
@@ -126,36 +137,42 @@ The 25.5 mm have arrived. In the file `swivel_caster_25mm_wheel.dae`, the corner
 
 ## Correct or add a part
 
-To **correct** a dimension:
+Both ways end with the same commands, which write the files, draw the pictures and run the checks.
+
+### Correct a dimension
 
 1. Change the number and its comment in the generator, and the entry on the part's page in `provenance/`.
 2. Change the same reading in the part's test file, for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). The tests keep their own copy, so that a wrong number in the generator can't hide.
-3. Write the files and draw the pictures again. Look at the part.
-4. Run the mesh check and the unit tests on your PC.
-
-    ```bash
-    .venv/bin/python -m generators swivel_caster_25mm
-    .venv/bin/python scripts/render_parts.py        # the part and the picture of all parts
-    .venv/bin/python -m scripts.render_frames       # the picture with the origin and the axes
-    .venv/bin/python -m generators                  # all parts and the manifest
-    .venv/bin/python scripts/check_meshes.py        # read the files back
-    .venv/bin/python -m unittest discover -s tests  # compare the shapes with the readings
-    ```
-
-5. Write the final files once more in the [container](#run-a-generator), and raise the version as the [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) says.
+3. [Write the files and check them](#write-the-files-and-check-them).
 
 A change that moves the origin, turns the axes, or moves a hole or an axle needs a [new file name]({{ component_models_src_url }}/README.md#versioning), and the old file stays. Otherwise the part would shift on every robot that uses it.
 
-To **add** a part, you also need:
+### Add a part
 
-- **A generator:** a new file in `generators/`, with its name in the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L23).
-- **A page in `provenance/`:** the sources, the origin and the axes, and what the model leaves out.
-- **A test of the dimensions:** a new file in `tests/`, such as [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py). Its numbers come from the data sheet or the caliper, not from the generator.
-- **Three entries for the pictures:** in [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) and [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114) of `render_parts.py`, and in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279) of `render_frames.py`, with a function that draws the origin.
-- **The README:** a row in its [table of parts]({{ component_models_src_url }}/README.md#parts).
+The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through these steps with a laser scanner as the example. Keep it open next to this list.
 
-Choose the origin with care, because it can't move later. Good places are the mounting surface of a fixed part, the axle of a wheel and the scan plane of a laser scanner.
+1. **Choose a name:** the generator, the folder in `meshes/`, the part's page and its pictures all share it, for example `rplidar_a2`.
+2. **Choose the origin and the axes:** the origin is one point. Good points are the middle of the mounting holes on the face that touches the robot, the middle of a wheel's axle, or the point where a laser scanner's beam leaves its axis of rotation. Choose with care. Once a version of the package has the file, its origin can't move.
+3. **Write the generator:** a new file in `generators/`, with the title, the dimensions and their sources at the top. Add its name to the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L23).
+4. **Write the part's page:** a new file in `provenance/` with the sources, the origin and the axes, and what the model leaves out.
+5. **Write a check of the part itself:** compare at least one property that a reader can see, such as a diameter, with its source. The number comes from the data sheet or the caliper, not from the generator. A test file of its own is a good place, such as [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) for the caster.
+6. **Register the pictures:** add the part to [`PARTS`]({{ component_models_src_url }}/scripts/render_parts.py#L77-L79) in `render_parts.py` and to one of the two rows in [`OVERVIEW_ROWS`]({{ component_models_src_url }}/scripts/render_parts.py#L109-L114). In `render_frames.py`, add a function that draws the origin, and its entry in [`FIGURES`]({{ component_models_src_url }}/scripts/render_frames.py#L276-L279).
+7. **Add the part to the README:** a row in its [table of parts]({{ component_models_src_url }}/README.md#parts).
+8. [Write the files and check them](#write-the-files-and-check-them).
 
-The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through all steps with the laser scanner as the example.
+### Write the files and check them
+
+Run these commands in this order. The scripts for the pictures draw every registered part, so the files of a new part have to exist first. Replace `swivel_caster_25mm` with the name of your part.
+
+```bash
+.venv/bin/python -m generators swivel_caster_25mm  # your part, while you work on it
+.venv/bin/python -m generators                     # all parts and the manifest
+.venv/bin/python scripts/render_parts.py           # each part and the picture of all parts
+.venv/bin/python -m scripts.render_frames          # the pictures with the origin and the axes
+.venv/bin/python scripts/check_meshes.py           # read the files back
+.venv/bin/python -m unittest discover -s tests     # compare the shapes with the readings
+```
+
+Look at the pictures and compare them with the real part. Then write the final files once more in the [container](#run-a-generator). The contribution guide also says how to raise the [version]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part), what goes into the changelog and which page on this site a new part needs.
 
 The files are written. Whether they are right is the subject of [Component Model Checks](checks.md).
