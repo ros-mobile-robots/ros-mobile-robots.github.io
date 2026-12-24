@@ -107,7 +107,7 @@ Gazebo Classic can treat two corners as one if they are less than 0.001 apart in
 
 ![The same mounting hole twice: ragged from the file in metres, round from the file in millimetres]({{ component_models_src_raw }}/docs/images/millimetre_collada_camera_hole.png){ width="900" height="518" loading="lazy" }
 
-For close-ups, the generators can write a second set of files in millimetres. The part keeps its size, because each file says which unit its numbers have. The [check]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Apart from the unit, everything else in the file must be the same.
+For close-ups, the generators can write a second set of files in millimetres. The part keeps its size, because each file says which unit its numbers have. The [check]({{ component_models_src_url }}/scripts/check_millimetre_collada.py#L111-L173) compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Only the unit and these numbers may differ. The rest of the file must be the same.
 
 ??? example "How the two sets are compared"
 
@@ -341,7 +341,7 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:253:274"
     ```
 
-    [`check_closed()`]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for holes in the STL file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, the surface has a hole, or a triangle in it is flipped. It also reports triangles that have collapsed because two of their corners lie at the same point.
+    [`check_closed()`]({{ component_models_src_url }}/scripts/check_meshes.py#L293-L319) looks for holes in the STL file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, a triangle is missing, flipped or there twice. It also reports triangles that have collapsed because two of their corners lie at the same point.
 
     ```python title="check_meshes.py" linenums="293"
     --8<-- "{{ component_models_src_raw }}/scripts/check_meshes.py:293:319"
@@ -395,7 +395,7 @@ A new file can be in the repository and still be missing on the robot, because R
 | ROS 1 Noetic with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L92-L96) | [`rospack find`]({{ component_models_src_url }}/.github/workflows/ci.yml#L97) |
 | ROS 2 Humble with colcon | [`colcon build`]({{ component_models_src_url }}/.github/workflows/ci.yml#L98-L102) | [`ros2 pkg prefix`]({{ component_models_src_url }}/.github/workflows/ci.yml#L103) |
 
-ROS must find the package. All meshes must be there, with the checksums from the installed manifest. The pages with the origins and sources must be there too, and they must match the ones in the repository byte for byte. A link from one of these pages must not lead to a file that wasn't installed. An extra file is an error too, unless the build tool makes it.
+ROS must find the package. All meshes must be there, with the checksums from the installed manifest. The pages with the origins and sources must be there too, and they must match the ones in the repository byte for byte. A link from one of these pages must not lead to a file that wasn't installed. An extra file is an error too. The only exceptions are files that a build tool is known to add, and the check has a list of them.
 
 ??? example "The three build and lookup commands"
 
@@ -479,9 +479,9 @@ flake8 checks the format of the Python files. In this package, a line may have 9
 
 The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".
 
-The next four examples check the caster's size, and a fifth checks its picture. Each one starts with a mistake. A length may differ by 0.001 mm from the expected one.
+Each example starts with a mistake. The first four check the size of the 25 mm caster, and a length may differ by 0.001 mm from the expected one. The fifth checks the pictures of both casters.
 
-All tests use the same caster. [`setUpClass()`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L63-L71) builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. `arms` is the steel of the fork without the axle:
+The tests of the 25 mm caster share one model. [`setUpClass()`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L63-L71) builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. `arms` is the steel of the fork without the axle:
 
 ```python title="test_swivel_caster_25mm.py" linenums="63"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:63:71"
@@ -489,7 +489,7 @@ All tests use the same caster. [`setUpClass()`]({{ component_models_src_url }}/t
 
 ### The standoffs are too far apart
 
-The screws and the standoffs share the same four holes. The caliper measured 28.5 mm and 34.5 mm over the outside of two screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places that follow from this.
+On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places that follow from this.
 
 ```python title="test_swivel_caster_25mm.py" linenums="86"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:86:96"
@@ -615,7 +615,7 @@ The package has **268 test cases** in 16 files. A method that two test classes i
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): the function of the A1 scanner that sorts solids by their material. It must keep both materials of a connector and reject a misspelled name. |
 | 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the 30 mm caster: the gaps between its wheel and the fork, checked [as for the 25 mm caster](#the-wheel-scrapes), and a fork that is too narrow for the hub. |
 | 42 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): the [25 mm caster](#unit-tests-does-the-caster-have-the-right-size): the size and place of all its pieces, the gaps between them and dimensions that can't work. |
-| 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): the drive wheel: the five bulges around its hub, the pins, which must stand on a flat surface, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice. |
+| 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): the drive wheel: the five bulges around its hub, the pins, which must not stand too close to the centre or too far out, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice. |
 
 ??? example "How 17 test methods give 21 generator command cases"
 

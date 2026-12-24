@@ -118,7 +118,7 @@ Then go through six steps:
     --8<-- "{{ component_models_src_raw }}/README.md:120:127"
     ```
 
-    For another part, write its name from [The parts](#the-parts) in place of `rplidar_a2`. The name occurs twice in `filename`, as the folder and as the file. The values in `<origin>` are different for each part. The two casters need more than one link, because they [have moving pieces](#a-part-with-moving-pieces-the-swivel-caster).
+    For another part, write its name from [The parts](#the-parts) in place of `rplidar_a2`. The name occurs twice in `filename`, as the folder and as the file. The values in `<origin>` are different for each part. The two casters are different. They consist of three pieces with different file names, which the [example of the caster](#a-part-with-moving-pieces-the-swivel-caster) lists.
 
 5. **Attach the link to your robot:** the link needs a joint that says where the scanner stands. Put this joint next to the link and change two things. Replace `chassis_link` with the name of the link that carries the scanner. Replace the three numbers in `xyz` with the place of the scanner: the middle of its bottom, in metres, measured from the origin of the link that carries it. In the example, this place is 50 mm in front of the origin and 100 mm above it.
 
@@ -135,7 +135,7 @@ Then go through six steps:
 The example uses the scanner's `.dae` file. Every mesh comes in three formats:
 
 - **`.dae`:** the file for a URDF. It has the colours of the part. Don't give the link a `<material>`, because that colour could replace them.
-- **`.stl`:** a file without colours. You choose one colour for the whole part in the URDF. RViz takes it from the `<material>` in the link's `<visual>`, and Gazebo Classic from the `<material>` in the link's `<gazebo>` element.
+- **`.stl`:** a file without colours. You choose one colour for each file in the URDF. RViz takes it from the `<material>` in the `<visual>` that names the file, and Gazebo Classic from the `<material>` in the link's `<gazebo>` element.
 - **`.glb`:** the file for web pages.
 
 All files are in metres, the unit of ROS, so you don't need a `scale`.
@@ -156,7 +156,7 @@ In the URDF, each piece is a link of its own, and three joints hold them togethe
 - **Arrow 2:** the fork turns around a vertical line that lies [1 mm behind the base's origin]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames). The arrow therefore leads 1 mm back.
 - **Arrow 3:** the wheel's axle lies 14.3 mm behind the line around which the fork turns, and 17.25 mm lower than the fork's origin. The 14.3 mm are an [estimate from three caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
 
-Copy the three links and joints into your URDF. The first joint attaches the caster to `caster_mount_link`. Replace this name with a link of your robot whose origin lies at the start of arrow 1, with its x axis to the front and its z axis up. If you have no such link, add `<link name="caster_mount_link"/>` and attach it to the chassis with a fixed joint. The `<origin>` of this joint says where arrow 1 starts, measured from the origin of the chassis link.
+Copy the three links and joints into your URDF. The first joint attaches the caster to `caster_mount_link`. Replace this name with a link of your robot whose origin lies at the start of arrow 1, with its x axis to the front and its z axis up. If you have no such link, add `<link name="caster_mount_link"/>` and attach it to the chassis with a fixed joint. The `<origin>` of this joint says where arrow 1 starts, measured from the origin of the chassis link. For the 30 mm caster, write `30mm` in place of `25mm` in the file names and use [its own distances]({{ component_models_src_url }}/provenance/swivel_caster_30mm.md#frames).
 
 ```xml
 <link name="caster_base_link">
@@ -255,7 +255,7 @@ The wheel then sits in the fork, but the caster doesn't fit under DiffBot yet. I
 
     **2.3 mm, from the lower face of the plate to the ends of the standoffs:** the bottom of the wheel is at 4.8 mm, and the caster is 45 mm high. The standoffs therefore end 49.8 mm above the ground, and the lower face of the plate is at 47.5 mm. The result is 49.8 − 47.5 = 2.3 mm.
 
-    **2.55 mm, from the ground to the wheel's collision shape:** this shape is a cylinder around the axle with a radius of [15 mm]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23-L32). The result is 17.55 − 15 = 2.55 mm. In a simulation, the wheel therefore doesn't touch the ground while the chassis is level.
+    **2.55 mm, from the ground to the wheel's collision shape:** this shape is a cylinder around the axle with a radius of [15 mm]({{ caster_diffbot_src_url }}/config/diffbot/caster_wheel.yaml#L23-L32). The result is 17.55 − 15 = 2.55 mm. In a simulation, the caster therefore doesn't touch the ground while the chassis is level and both drive wheels stand on it.
 
 ## In a simulation
 
