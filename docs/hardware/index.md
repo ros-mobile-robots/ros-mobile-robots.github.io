@@ -37,11 +37,11 @@ The following pages guide you on how to setup the hardware of your robot (either
 
         === "Remo"
 
+            --8<-- "includes/remo-wiring-warning.md"
+
             [![Remo Fritzing]][Remo Fritzing]
 
             [Remo Fritzing]: /fritzing/remo_architecture.svg
-
-            --8<-- "includes/remo-wiring-warning.md"
 
         === "DiffBot"
 

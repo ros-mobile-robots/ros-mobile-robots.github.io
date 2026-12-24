@@ -165,9 +165,9 @@ The bread board view of [Fritzing](https://fritzing.org/) shows the connection s
 
 === "Remo"
 
-    ![Remo Fritzing](../fritzing/remo_architecture.svg)
-
     --8<-- "includes/remo-wiring-warning.md"
+
+    ![Remo Fritzing](../fritzing/remo_architecture.svg)
 
 
 With one motor encoder connected to pins 5, 6, echo the `/encoder_ticks` topic:

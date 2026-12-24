@@ -72,18 +72,16 @@ Fix the board with four screws.
 
 ### Step 7: Motor cables
 
+--8<-- "includes/remo-wiring-warning.md"
+
 ![Step 7: in the Fritzing view, the red and brown wire of each motor go to the screw terminals on the right side of the motor driver](../fritzing/remo_architecture.svg)
 
-Connect the motors to the motor driver as shown in the Fritzing view above (also on the [Electronics](electronics.md) page):
+Connect the two motors as shown in the Fritzing view above, apart from the three connections in the warning:
 
-- Screw the red (M+) and brown (M−) wire of each motor cable into the `M3`/`M4` terminal block of the board.
-  The firmware expects the left motor on `M4` and the right motor on `M3` (`MOTOR_LEFT` and `MOTOR_RIGHT` in `diffbot_base_config.h`, see [low-level base controller](../packages/diffbot_base/low-level.md)).
-  If a wheel turns the wrong way later, swap its red and brown wire.
-- The other four wires of each motor cable (blue G, green H1, yellow H2, orange V) belong to the encoder.
-  They go to the Teensy on the breadboard, not to the motor driver.
-  Keep each encoder with its motor: H1 and H2 of the left motor go to Teensy pins 5 and 6, those of the right motor to pins 7 and 8.
+- **Red (M+) and brown (M−):** these two wires of each cable drive the motor. Screw them into the two terminals of the motor's output on the motor driver.
+- **Blue (G), green (H1), yellow (H2) and orange (V):** these four wires belong to the encoder. They go to the breadboard, not to the motor driver. Orange goes to the plus rail and blue to the minus rail. Green and yellow are the two signal wires, and go to the two Teensy pins of this motor.
 
---8<-- "includes/remo-wiring-warning.md"
+If a wheel turns the wrong way later, don't swap any wires before you have [checked the encoders](#check-the-encoders-before-you-put-the-cells-in).
 
 The battery cable follows in step 10. The Fritzing view also shows the I2C wires from the board to the Grove I2C hub.
 
@@ -162,7 +160,7 @@ The drawings from step 16 on are rendered from the STL files; again, the dashed 
 ![Step 15: the Teensy and the BNO055 IMU plug into the breadboard](images/bread_board.svg)
 
 Push the Teensy 4.0 into the breadboard. The drawing also shows the BNO055 IMU, which is optional.
-The wiring follows the Fritzing view on the [Electronics](electronics.md) page, apart from the three connections in the warning there.
+[Step 7](#step-7-motor-cables) shows the wiring and the three connections that differ from its picture. The IMU isn't in that picture. [BNO055 Driver](../packages/imu/driver-bno055.md#wiring-to-the-teensy) shows how to connect it.
 
 **Parts:** 400-point breadboard, Teensy 4.0, BNO055 IMU (optional)
 
@@ -244,3 +242,35 @@ Then set the camera into the adapter, where its weight holds it, or fix it with 
 
     **Parts:** OAK-D adjustment mount (printed, `OAK-D_adjustment_mount.stl`), OAK-D, 4 × M2 self-tapping screw (4 more to screw the camera in, optional)
 
+## Check the encoders before you put the cells in
+
+The encoder of each motor tells the firmware how fast the wheel turns, and in which direction. If the two signal wires of an encoder are swapped, the firmware measures the speed with the wrong sign. The [PID controller](../packages/diffbot_base/pid.md) of this wheel then compares the command with a wheel that seems to turn the other way, and raises the motor's output up to its limit. So check the direction by hand while the motors have no power. The steps follow from the firmware's code. They haven't been tried in this form on a robot.
+
+You need the [base controller's firmware](../processing_units/teensy-mcu.md#base-controller) on the Teensy, and a robot whose nodes [start and pass their check](../processing_units/robot-container/usage.md#start).
+
+1. **Leave the battery holder empty.** The Raspberry Pi gets its power from the power bank, and the Teensy gets its power over the USB cable.
+2. **Start the robot's nodes** and send no drive commands.
+3. **Print the wheels' angles.** On your PC, in the dev container, run:
+
+    ```console
+    rostopic echo /diffbot/measured_joint_states/position
+    ```
+
+    Each message has two angles in rad, [the left wheel's first and then the right wheel's](https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_firmware/lib/base_controller/base_controller.h#L447-L466).
+
+4. **Turn the left wheel by hand** as if the robot drove forward, so that the top of the wheel moves towards the camera mount. The first angle has to rise, and the second has to stay the same. Turn the wheel back, and the first angle has to fall.
+5. **Turn the right wheel** in the same way. Now the second angle has to rise and fall, and the first has to stay the same.
+
+If an angle doesn't do this, switch off the power bank, change the wires and repeat the check:
+
+| What you see | What to change |
+|:--|:--|
+| The angle falls while its wheel turns forward | Swap the green and the yellow wire of this wheel's encoder at the Teensy |
+| The angle of the other wheel changes | The two encoders are exchanged. Put each pair of signal wires on the pins that the warning in [step 7](#step-7-motor-cables) names |
+| No angle changes, or an angle jumps | Check the encoder's four wires, from the motor to the breadboard and the Teensy |
+
+When both wheels pass, prepare the first drive:
+
+1. **Switch off the power bank before you put the cells in.** Turning a wheel by hand can leave a motor command in the firmware, and the wheel could start as soon as the motors have power. Then put the cells in and switch the power bank on again.
+2. **Put the robot on a stand,** with both wheels off the ground, and keep your hands away from them. If a wheel moves when it shouldn't, pull the Teensy's USB cable. With the Teensy as the supply of the motor driver's logic, this stops the motors.
+3. **Drive forward slowly.** If a wheel turns backward although its encoder passed the check, switch everything off and swap the red and the brown wire of this motor.
