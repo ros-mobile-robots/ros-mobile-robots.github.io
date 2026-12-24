@@ -8,7 +8,8 @@ slgithly different hardware (e.g. motor driver) which you can see in the followi
     [![Remo Fritzing]][Remo Fritzing]
 
       [Remo Fritzing]: /fritzing/remo_architecture.svg
-    
+
+    --8<-- "includes/remo-wiring-warning.md"
 
 === "DiffBot"
 

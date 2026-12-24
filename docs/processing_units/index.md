@@ -19,6 +19,8 @@ connection diagram of the components:
 
   [Remo Fritzing]: /fritzing/remo_architecture.svg
 
+--8<-- "includes/remo-wiring-warning.md"
+
 
 ## Overview of ROS nodes and topics for the Remo robot
 

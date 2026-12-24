@@ -83,10 +83,7 @@ Connect the motors to the motor driver as shown in the Fritzing view above (also
   They go to the Teensy on the breadboard, not to the motor driver.
   Keep each encoder with its motor: H1 and H2 of the left motor go to Teensy pins 5 and 6, those of the right motor to pins 7 and 8.
 
-!!! warning "The Fritzing view pairs the motors the other way round"
-    In the Fritzing view, the motor on `M3` has its encoder on pins 5 and 6.
-    The firmware reads pins 5 and 6 for the motor on `M4`.
-    Follow the text above until the diagram is fixed.
+--8<-- "includes/remo-wiring-warning.md"
 
 The battery cable follows in step 10. The Fritzing view also shows the I2C wires from the board to the Grove I2C hub.
 
@@ -165,7 +162,7 @@ The drawings from step 16 on are rendered from the STL files; again, the dashed 
 ![Step 15: the Teensy and the BNO055 IMU plug into the breadboard](images/bread_board.svg)
 
 Push the Teensy 4.0 into the breadboard. The drawing also shows the BNO055 IMU, which is optional.
-The wiring follows the Fritzing view on the [Electronics](electronics.md) page.
+The wiring follows the Fritzing view on the [Electronics](electronics.md) page, apart from the three connections in the warning there.
 
 **Parts:** 400-point breadboard, Teensy 4.0, BNO055 IMU (optional)
 
