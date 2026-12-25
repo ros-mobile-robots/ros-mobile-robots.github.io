@@ -5855,7 +5855,7 @@
 
 
 <h1 id="component-model-checks">Component Model Checks</h1>
-<p>A wrong model can look right. Perhaps the wheel sits a few millimetres too low, a triangle is missing on the far side, or a file was never installed. On every pull request, the checks of <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/README.md"><code>robot_component_models</code></a> look for such mistakes.</p>
+<p>A wrong model can look right. Perhaps the wheel sits a few millimetres too low, a triangle is missing on the far side, or a file was never installed. On every pull request, the checks of <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/README.md"><code>robot_component_models</code></a> look for such mistakes.</p>
 <p>Each part in the package has a script that builds it, its <a href="../generators/">generator</a>. The generator writes the part's <a href="../#a-mesh-is-a-surface-of-triangles">mesh</a>, a surface made of triangles, in several file formats. For a new part, there are two kinds of checks:</p>
 <ul>
 <li><strong>Shared checks:</strong> these exist already. They cover your part once you have added it to the lists of the generators and the pictures and have written its files. The mesh checker reads every mesh file and finds a damaged one. The registration tests find a missing picture or a missing page. Both are among <a href="../generators/#write-the-files-and-check-them">the commands that you run on your PC</a>. The ROS builds find a file that isn't installed. They run on your pull request.</li>
@@ -5876,7 +5876,7 @@
 <tr>
 <td style="text-align: left;"><a href="#regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes</a></td>
 <td style="text-align: left;">The files in <code>meshes/</code> aren't the ones that the generators write.</td>
-<td style="text-align: left;">Look which files differ. If you expected the change, write all files again <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md#the-generator-environment-in-a-container">in the container</a> and commit them with the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml">manifest</a>. If not, find the cause in the generator first.</td>
+<td style="text-align: left;">Look which files differ. If you expected the change, write all files again <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/CONTRIBUTING.md#the-generator-environment-in-a-container">in the container</a> and commit them with the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/meshes/manifest.yaml">manifest</a>. If not, find the cause in the generator first.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="#mesh-checks-is-every-file-a-sound-mesh">Mesh checks</a></td>
@@ -5891,19 +5891,19 @@
 <tr>
 <td style="text-align: left;"><a href="#ros-builds-is-everything-installed">ROS noetic, catkin</a><br>ROS noetic, colcon<br>ROS humble, colcon</td>
 <td style="text-align: left;">The package doesn't build, or a file is missing from the installed package.</td>
-<td style="text-align: left;">If the build failed, read its message. Otherwise compare the names in the log with the install rules in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CMakeLists.txt"><code>CMakeLists.txt</code></a>.</td>
+<td style="text-align: left;">If the build failed, read its message. Otherwise compare the names in the log with the install rules in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/CMakeLists.txt"><code>CMakeLists.txt</code></a>.</td>
 </tr>
 <tr>
 <td style="text-align: left;"><a href="#code-style">Code style</a></td>
 <td style="text-align: left;">The Python code breaks a style rule, or a function doesn't say which types it takes and returns.</td>
-<td style="text-align: left;">Run <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md#the-code-style-check">flake8 and mypy</a> on your PC.</td>
+<td style="text-align: left;">Run <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/CONTRIBUTING.md#the-code-style-check">flake8 and mypy</a> on your PC.</td>
 </tr>
 </tbody>
 </table>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md#run-cis-checks-locally">Run <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>'s checks locally</a> has the commands for most of these checks. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml">workflow file</a> defines them all.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/CONTRIBUTING.md#run-cis-checks-locally">Run <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>'s checks locally</a> has the commands for most of these checks. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml">workflow file</a> defines them all.</p>
 <h2 id="regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes: do the files come from the generator?</h2>
 <p>It is easy to change a generator and to forget to write its files again. It is just as easy to repair a file by hand. In both cases, the files in the repository aren't the ones that the generator writes.</p>
-<p>This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L31-L34">steps of the check</a> named "first run" and "second run" start the same command:</p>
+<p>This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L31-L34">steps of the check</a> named "first run" and "second run" start the same command:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">31</span>
 <span class="normal">32</span>
 <span class="normal">33</span>
@@ -5912,11 +5912,11 @@
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Regenerate and compare with the manifest, second run</span>
 <span class="w">  </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/opt/venv/bin/python -m generators --check --keep regenerated/second</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Only the files are compared, so a correct change can fail as well. Another operating system can cut a surface into slightly different triangles. The check therefore always runs in the same container. Write your files <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/CONTRIBUTING.md#the-generator-environment-in-a-container">in this container</a> too before you open a pull request.</p>
+<p>Only the files are compared, so a correct change can fail as well. Another operating system can cut a surface into slightly different triangles. The check therefore always runs in the same container. Write your files <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/CONTRIBUTING.md#the-generator-environment-in-a-container">in this container</a> too before you open a pull request.</p>
 <p>After a failure, the workflow keeps the files that it has written under the name <code>regenerated-meshes</code>. Download them to see the difference.</p>
 <details class="example">
 <summary>All steps of the check</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L21-L46">whole check</a> always starts from the same container image, which it names by its checksum. A checksum is a number calculated from the contents of a file, so another image would have another one. After the two runs, three steps check the <a href="#files-in-millimetres">files in millimetres</a>. The last step runs only after a failure and keeps the files.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L21-L46">whole check</a> always starts from the same container image, which it names by its checksum. A checksum is a number calculated from the contents of a file, so another image would have another one. After the two runs, three steps check the <a href="#files-in-millimetres">files in millimetres</a>. The last step runs only after a failure and keeps the files.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">21</span>
 <span class="normal">22</span>
 <span class="normal">23</span>
@@ -5972,7 +5972,7 @@
 </details>
 <details class="example">
 <summary>How the files are compared</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/__main__.py#L152-L157">generation step</a> builds all parts in a separate folder. <code>generated</code> is the list of the files that they consist of: the meshes and the license files beside them. <code>text</code> is the new manifest.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/generators/__main__.py#L152-L157">generation step</a> builds all parts in a separate folder. <code>generated</code> is the list of the files that they consist of: the meshes and the license files beside them. <code>text</code> is the new manifest.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">__main__.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">152</span>
 <span class="normal">153</span>
 <span class="normal">154</span>
@@ -5985,7 +5985,7 @@
                    <span class="o">+</span> <span class="p">[</span><span class="n">facts</span><span class="o">.</span><span class="n">license_file</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span> <span class="k">for</span> <span class="n">mesh</span> <span class="ow">in</span> <span class="n">part</span><span class="o">.</span><span class="n">meshes</span>
                       <span class="k">for</span> <span class="n">facts</span> <span class="ow">in</span> <span class="n">mesh</span><span class="o">.</span><span class="n">files</span> <span class="k">if</span> <span class="n">facts</span><span class="o">.</span><span class="n">license_file</span><span class="p">])</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/__main__.py#L158-L170">comparison</a> then looks for four problems, in this order: a file with different content, a file that no generator writes, a file that is missing in <code>meshes/</code>, and a manifest with different text. Two files have the same content when their SHA-256 checksums are equal.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/generators/__main__.py#L158-L170">comparison</a> then looks for four problems, in this order: a file with different content, a file that no generator writes, a file that is missing in <code>meshes/</code>, and a manifest with different text. Two files have the same content when their SHA-256 checksums are equal.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">__main__.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">158</span>
 <span class="normal">159</span>
 <span class="normal">160</span>
@@ -6012,7 +6012,7 @@
         <span class="n">committed</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(</span><span class="kc">True</span><span class="p">),</span> <span class="n">text</span><span class="o">.</span><span class="n">splitlines</span><span class="p">(</span><span class="kc">True</span><span class="p">),</span> <span class="s1">'committed'</span><span class="p">,</span> <span class="s1">'regenerated'</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">0</span><span class="p">)]</span>
 <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/generators/__main__.py#L186-L189"><code>check()</code></a> prints every difference. A single one is enough for the exit code 1, which makes the step fail.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/generators/__main__.py#L186-L189"><code>check()</code></a> prints every difference. A single one is enough for the exit code 1, which makes the step fail.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">__main__.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">186</span>
 <span class="normal">187</span>
 <span class="normal">188</span>
@@ -6023,7 +6023,7 @@
 </code></pre></div></td></tr></tbody></table></div>
 </details>
 <h3 id="the-check-leaves-your-files-alone">The check leaves your files alone</h3>
-<p>A check that repairs what it finds would hide the mistake. A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L244-L250">unit test</a> makes sure that this check changes nothing. The test changes a file on purpose, the license file beside a mesh, and runs the check. The check must report this file and leave it as it is.</p>
+<p>A check that repairs what it finds would hide the mistake. A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L244-L250">unit test</a> makes sure that this check changes nothing. The test changes a file on purpose, the license file beside a mesh, and runs the check. The check must report this file and leave it as it is.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">244</span>
 <span class="normal">245</span>
 <span class="normal">246</span>
@@ -6040,7 +6040,7 @@
 </code></pre></div></td></tr></tbody></table></div>
 <details class="example">
 <summary>The changed file and the copy of the repository</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L100-L112"><code>setUpClass()</code></a> prepares a small copy of the repository in a temporary folder. The copy has only one part, the camera, so that the tests run quickly. Its mesh files are written once and serve all tests.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L100-L112"><code>setUpClass()</code></a> prepares a small copy of the repository in a temporary folder. The copy has only one part, the camera, so that the tests run quickly. Its mesh files are written once and serve all tests.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">100</span>
 <span class="normal">101</span>
 <span class="normal">102</span>
@@ -6067,7 +6067,7 @@
     <span class="k">if</span> <span class="n">written</span><span class="o">.</span><span class="n">returncode</span> <span class="o">!=</span> <span class="n">PASSED</span><span class="p">:</span>
         <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"the sandbox's meshes weren't written: </span><span class="si">{</span><span class="n">written</span><span class="o">.</span><span class="n">stderr</span><span class="p">[</span><span class="o">-</span><span class="mi">500</span><span class="p">:]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L119-L131"><code>setUp()</code></a> gives each test a fresh copy of this small repository. It writes a marker into the license file, which is the change that the check has to find. Then it records the content of <code>meshes/</code> and the times of its folders.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L119-L131"><code>setUp()</code></a> gives each test a fresh copy of this small repository. It writes a marker into the license file, which is the change that the check has to find. Then it records the content of <code>meshes/</code> and the times of its folders.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">119</span>
 <span class="normal">120</span>
 <span class="normal">121</span>
@@ -6097,7 +6097,7 @@
 </details>
 <details class="example">
 <summary>How the test notices a changed file</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L137-L144"><code>assert_reference_unchanged()</code></a> compares the files and the times of the folders with the record from before the check. Both must be the same.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L137-L144"><code>assert_reference_unchanged()</code></a> compares the files and the times of the folders with the record from before the check. Both must be the same.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">137</span>
 <span class="normal">138</span>
 <span class="normal">139</span>
@@ -6114,7 +6114,7 @@
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">snapshot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">meshes</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">folder_times</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">meshes</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">reference_times</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L59-L92"><code>snapshot()</code> and <code>folder_times()</code></a> make this record. <code>snapshot()</code> notes every folder, the checksum of every file and the target of every symbolic link. <code>folder_times()</code> notes when each folder last changed. The times are needed for one case that the checksums miss: a command writes a file into the folder and deletes it again.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L59-L92"><code>snapshot()</code> and <code>folder_times()</code></a> make this record. <code>snapshot()</code> notes every folder, the checksum of every file and the target of every symbolic link. <code>folder_times()</code> notes when each folder last changed. The times are needed for one case that the checksums miss: a command writes a file into the folder and deletes it again.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">59</span>
 <span class="normal">60</span>
 <span class="normal">61</span>
@@ -6186,11 +6186,11 @@
 </details>
 <h3 id="files-in-millimetres">Files in millimetres</h3>
 <p>Gazebo Classic can treat two corners as one if they are less than 0.001 apart in x, in y and in z, counted in the unit of the file. In a file in metres, that is a whole millimetre. Small holes then look deformed in a close-up. The picture shows a hole in the camera board twice: on the left from the file in metres, on the right from a file in millimetres.</p>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="The same mounting hole twice: ragged from the file in metres, round from the file in millimetres" height="518" loading="lazy" src="../../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0/docs/images/millimetre_collada_camera_hole.png" width="900"></a></p>
-<p>For close-ups, the generators can write a second set of files in millimetres. The part keeps its size, because each file says which unit its numbers have. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L111-L173">check</a> compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Only the unit and these numbers may differ. The rest of the file must be the same.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="The same mounting hole twice: ragged from the file in metres, round from the file in millimetres" height="518" loading="lazy" src="../../../assets/external/raw.githubusercontent.com/ros-mobile-robots/robot_component_models/ae5fe681a379de8271d122283f076745edb0f544/docs/images/millimetre_collada_camera_hole.png" width="900"></a></p>
+<p>For close-ups, the generators can write a second set of files in millimetres. The part keeps its size, because each file says which unit its numbers have. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L111-L173">check</a> compares both sets. Each number for a position must be 1000 times the original, apart from rounding in the seventh digit. Only the unit and these numbers may differ. The rest of the file must be the same.</p>
 <details class="example">
 <summary>How the two sets are compared</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L194-L210">runner</a> first looks for files that are missing or that don't belong there. Then it takes each file in millimetres together with its original in <code>meshes/</code> and compares three things: the unit, the positions and everything else. One problem makes the check fail.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L194-L210">runner</a> first looks for files that are missing or that don't belong there. Then it takes each file in millimetres together with its original in <code>meshes/</code> and compares three things: the unit, the positions and everything else. One problem makes the check fail.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">194</span>
 <span class="normal">195</span>
 <span class="normal">196</span>
@@ -6225,7 +6225,7 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">checked</span><span class="si">}</span><span class="s1"> millimetre files checked, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s1"> problems'</span><span class="p">)</span>
 <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">problems</span> <span class="k">else</span> <span class="mi">0</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L44-L51">unit definitions</a> hold the factor of 1000 and the allowed difference. The files store seven digits of each number, so a number in millimetres can differ slightly from 1000 times the number in metres.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L44-L51">unit definitions</a> hold the factor of 1000 and the allowed difference. The files store seven digits of each number, so a number in millimetres can differ slightly from 1000 times the number in metres.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">44</span>
 <span class="normal">45</span>
 <span class="normal">46</span>
@@ -6242,7 +6242,7 @@
 <span class="c1"># is a relative difference of 1e-6. The last percent covers the comparison's own arithmetic.</span>
 <span class="n">RELATIVE_TOLERANCE</span> <span class="o">=</span> <span class="mf">1.01e-6</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L111-L144">three functions</a> check the list of files, the unit that each file declares, and the positions. For the positions, both files must first have the same lists, with the same names.</p>
+<p>These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L111-L144">three functions</a> check the list of files, the unit that each file declares, and the positions. For the positions, both files must first have the same lists, with the same names.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">111</span>
 <span class="normal">112</span>
 <span class="normal">113</span>
@@ -6311,7 +6311,7 @@
             <span class="o">!=</span> <span class="p">[</span><span class="n">array</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'id'</span><span class="p">)</span> <span class="k">for</span> <span class="n">array</span> <span class="ow">in</span> <span class="n">metre_arrays</span><span class="p">]):</span>
         <span class="k">return</span> <span class="p">[</span><span class="s1">'the position arrays have other names than in meshes/'</span><span class="p">]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The rest of <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L145-L162"><code>check_positions()</code></a> multiplies the original numbers by 1000 and compares them with the ones in the new file. It also reports a list of another length and a value that isn't a usable number, such as infinity.</p>
+<p>The rest of <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L145-L162"><code>check_positions()</code></a> multiplies the original numbers by 1000 and compares them with the ones in the new file. It also reports a list of another length and a value that isn't a usable number, such as infinity.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">145</span>
 <span class="normal">146</span>
 <span class="normal">147</span>
@@ -6351,7 +6351,7 @@
 </details>
 <details class="example">
 <summary>How everything else is compared</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L165-L173">last comparison</a> removes the unit and the positions from both files and compares what is left. It must be the same, byte for byte.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L165-L173">last comparison</a> removes the unit and the positions from both files and compares what is left. It must be the same, byte for byte.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">165</span>
 <span class="normal">166</span>
 <span class="normal">167</span>
@@ -6370,7 +6370,7 @@
 
 <span class="n">PAIR_CHECKS</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Check</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">check_units</span><span class="p">,</span> <span class="n">check_positions</span><span class="p">,</span> <span class="n">check_rest</span><span class="p">]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_collada.py#L98-L105"><code>text_without_unit_and_positions()</code></a> does the removing. It works on a copy, so the files stay as they are.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_collada.py#L98-L105"><code>text_without_unit_and_positions()</code></a> does the removing. It works on a copy, so the files stay as they are.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_collada.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 98</span>
 <span class="normal"> 99</span>
 <span class="normal">100</span>
@@ -6388,10 +6388,10 @@
     <span class="k">return</span> <span class="n">etree</span><span class="o">.</span><span class="n">tostring</span><span class="p">(</span><span class="n">rest</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<p>The command that writes these files accepts only a folder that doesn't exist yet, so that it never replaces a file. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py"><code>check_millimetre_option.py</code></a> tries the folders that it has to refuse, such as one inside <code>meshes/</code>, a folder that exists already, or a link to one. Each attempt runs on a copy of the generators and the meshes, with a work folder beside them. For a refused folder, the command must exit with code 2 and leave the copied meshes and the work folder unchanged.</p>
+<p>The command that writes these files accepts only a folder that doesn't exist yet, so that it never replaces a file. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py"><code>check_millimetre_option.py</code></a> tries the folders that it has to refuse, such as one inside <code>meshes/</code>, a folder that exists already, or a link to one. Each attempt runs on a copy of the generators and the meshes, with a work folder beside them. For a refused folder, the command must exit with code 2 and leave the copied meshes and the work folder unchanged.</p>
 <details class="example">
 <summary>The cases and the copy for each case</summary>
-<p>All cases use the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L42-L48">camera</a>, because it has the fewest triangles and is quick to write. When the command refuses a folder, it must end with code 2, <code>USAGE_ERROR</code>. When it succeeds, it must end with code 0 and print the line in <code>WRITTEN_ONE_FILE</code>.</p>
+<p>All cases use the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L42-L48">camera</a>, because it has the fewest triangles and is quick to write. When the command refuses a folder, it must end with code 2, <code>USAGE_ERROR</code>. When it succeeds, it must end with code 0 and print the line in <code>WRITTEN_ONE_FILE</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">42</span>
 <span class="normal">43</span>
 <span class="normal">44</span>
@@ -6406,7 +6406,7 @@
 <span class="n">WRITTEN_ONE_FILE</span> <span class="o">=</span> <span class="s1">'COLLADA files written in millimetres: 1'</span>
 <span class="n">USAGE_ERROR</span> <span class="o">=</span> <span class="mi">2</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The list <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L204-L217"><code>REFUSED</code></a> names the folders that the command has to refuse. Each name is a function that prepares its folder. <code>NEW_ENTRIES</code> names what the command may create when the folder is new: the folders and one file.</p>
+<p>The list <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L204-L217"><code>REFUSED</code></a> names the folders that the command has to refuse. Each name is a function that prepares its folder. <code>NEW_ENTRIES</code> names what the command may create when the folder is new: the folders and one file.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">204</span>
 <span class="normal">205</span>
 <span class="normal">206</span>
@@ -6435,7 +6435,7 @@
 <span class="n">NEW_ENTRIES</span> <span class="o">=</span> <span class="p">[</span><span class="s1">'new'</span><span class="p">,</span> <span class="n">NEW_FOLDER</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NEW_FOLDER</span><span class="p">,</span> <span class="n">PART</span><span class="p">),</span>
                <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">NEW_FOLDER</span><span class="p">,</span> <span class="n">PART_FILE</span><span class="p">)]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L279-L296"><code>main()</code></a> runs one case for every folder in the list. Then it adds three cases in which the command must succeed because the folder is new. In the last of them, the command names the part twice and must still write it only once. One failed case makes the check fail.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L279-L296"><code>main()</code></a> runs one case for every folder in the list. Then it adds three cases in which the command must succeed because the folder is new. In the last of them, the command names the part twice and must still write it only once. One failed case makes the check fail.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">279</span>
 <span class="normal">280</span>
 <span class="normal">281</span>
@@ -6472,7 +6472,7 @@
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">checks</span><span class="p">)</span><span class="si">}</span><span class="s1"> cases, </span><span class="si">{</span><span class="n">failed</span><span class="si">}</span><span class="s1"> failed'</span><span class="p">)</span>
     <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">failed</span> <span class="k">else</span> <span class="mi">0</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Each case gets a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L269-L276">fresh copy</a> of the generators and the meshes, beside an empty work folder.</p>
+<p>Each case gets a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L269-L276">fresh copy</a> of the generators and the meshes, beside an empty work folder.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">269</span>
 <span class="normal">270</span>
 <span class="normal">271</span>
@@ -6492,7 +6492,7 @@
 </details>
 <details class="example">
 <summary>What the command has to do in a case</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L69-L78"><code>run_option()</code></a> runs the command in the copy, with the folder of the case.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L69-L78"><code>run_option()</code></a> runs the command in the copy, with the folder of the case.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">69</span>
 <span class="normal">70</span>
 <span class="normal">71</span>
@@ -6513,7 +6513,7 @@
                           <span class="n">cwd</span><span class="o">=</span><span class="n">sandbox</span><span class="o">.</span><span class="n">repository</span><span class="p">,</span> <span class="n">check</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">capture_output</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
                           <span class="n">env</span><span class="o">=</span><span class="nb">dict</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">,</span> <span class="n">PYTHONDONTWRITEBYTECODE</span><span class="o">=</span><span class="s1">'1'</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L223-L236"><code>check_refusal()</code></a> expects the exit code 2. It also compares the copied meshes and the work folder before and after the command. Nothing in them may have changed.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L223-L236"><code>check_refusal()</code></a> expects the exit code 2. It also compares the copied meshes and the work folder before and after the command. Nothing in them may have changed.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">223</span>
 <span class="normal">224</span>
 <span class="normal">225</span>
@@ -6542,7 +6542,7 @@
                  <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">changed</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>For a new folder, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_millimetre_option.py#L239-L263"><code>check_new_folder()</code></a> expects exactly one new file, also when the command names the part twice.</p>
+<p>For a new folder, <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_millimetre_option.py#L239-L263"><code>check_new_folder()</code></a> expects exactly one new file, also when the command names the part twice.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_millimetre_option.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">239</span>
 <span class="normal">240</span>
 <span class="normal">241</span>
@@ -6596,7 +6596,7 @@
 </details>
 <h2 id="mesh-checks-is-every-file-a-sound-mesh">Mesh checks: is every file a sound mesh?</h2>
 <p>This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. It can't find a wheel that misses its axle, because the files of the wheel and the fork are both sound. The <a href="#unit-tests-does-the-caster-have-the-right-size">unit tests</a> look for that. The check finds four main kinds of mistakes.</p>
-<p><strong>A file is missing, left over or changed:</strong> the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/meshes/manifest.yaml">manifest</a> has the size and the checksum of every mesh file, and the names of the license files beside them. The folder <code>meshes/</code> must hold these files, the manifest and nothing else.</p>
+<p><strong>A file is missing, left over or changed:</strong> the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/meshes/manifest.yaml">manifest</a> has the size and the checksum of every mesh file, and the names of the license files beside them. The folder <code>meshes/</code> must hold these files, the manifest and nothing else.</p>
 <p><strong>A triangle is missing:</strong> the surface then has a hole. In a closed surface, every edge has a triangle on both sides. The check goes through all edges of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file and reports when one has a triangle on one side only.</p>
 <p><strong>A triangle is flipped:</strong> a triangle has a front and a back. The order of its corners decides which is which: seen from the front, they run counterclockwise.</p>
 <!-- Generated by scripts/figures/mesh_figures.py. -->
@@ -6653,7 +6653,7 @@
 <p><strong>The size is wrong:</strong> a part is a thousand times too large when the numbers in its file are millimetres and a program reads them as metres. The longest side of every <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file must be between 5 mm and 0.5 m. The outer dimensions must also match the manifest to about a thousandth of a millimetre.</p>
 <details class="example">
 <summary>How the script goes through the files</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L58-L64">steps of the check</a> install the Python packages of the generators and start the script. The last step runs the <a href="#unit-tests-does-the-caster-have-the-right-size">unit tests</a>. The check has a container of its own, from the same image as <a href="#regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes</a>.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L58-L64">steps of the check</a> install the Python packages of the generators and start the script. The last step runs the <a href="#unit-tests-does-the-caster-have-the-right-size">unit tests</a>. The check has a container of its own, from the same image as <a href="#regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes</a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">58</span>
 <span class="normal">59</span>
 <span class="normal">60</span>
@@ -6668,7 +6668,7 @@
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Unit tests of the generators' shared code and of the checks</span>
 <span class="w">  </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/opt/venv/bin/python -m unittest discover -s tests -v</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L627-L635">runner</a> reads the manifest, loads the rules of the COLLADA format and checks which files are in the folder. Then it checks one file after the other. Any problem makes the check fail.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L627-L635">runner</a> reads the manifest, loads the rules of the COLLADA format and checks which files are in the folder. Then it checks one file after the other. Any problem makes the check fail.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">627</span>
 <span class="normal">628</span>
 <span class="normal">629</span>
@@ -6687,7 +6687,7 @@
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">files</span><span class="p">)</span><span class="si">}</span><span class="s1"> files checked, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s1"> problems'</span><span class="p">)</span>
 <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">problems</span> <span class="k">else</span> <span class="mi">0</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The rules of the COLLADA format come as a file, the schema. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L546-L557"><code>collada_schema()</code></a> downloads this file once. It compares the checksum on every run, so a damaged or changed copy is noticed.</p>
+<p>The rules of the COLLADA format come as a file, the schema. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L546-L557"><code>collada_schema()</code></a> downloads this file once. It compares the checksum on every run, so a damaged or changed copy is noticed.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">546</span>
 <span class="normal">547</span>
 <span class="normal">548</span>
@@ -6712,7 +6712,7 @@
         <span class="k">if</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">schema_file</span><span class="o">.</span><span class="n">read</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span> <span class="o">!=</span> <span class="n">SCHEMA_SHA256</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1">: unexpected checksum, delete it to download it again'</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L573-L581"><code>check_folder_contents()</code></a> compares the files in <code>meshes/</code> with the ones in the manifest, including the license files. It reports every file that is missing and every file that doesn't belong there.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L573-L581"><code>check_folder_contents()</code></a> compares the files in <code>meshes/</code> with the ones in the manifest, including the license files. It reports every file that is missing and every file that doesn't belong there.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">573</span>
 <span class="normal">574</span>
 <span class="normal">575</span>
@@ -6731,7 +6731,7 @@
     <span class="k">return</span> <span class="p">([</span><span class="sa">f</span><span class="s1">'meshes/</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1">: not in the manifest'</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span> <span class="o">-</span> <span class="n">expected</span><span class="p">)]</span>
             <span class="o">+</span> <span class="p">[</span><span class="sa">f</span><span class="s1">'meshes/</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1">: missing'</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">expected</span> <span class="o">-</span> <span class="n">found</span><span class="p">)])</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Every file goes through <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L537-L540">these checks</a>. The first list looks at the file as a whole: its checksum and its license. The second list looks at the triangles.</p>
+<p>Every file goes through <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L537-L540">these checks</a>. The first list looks at the file as a whole: its checksum and its license. The second list looks at the triangles.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">537</span>
 <span class="normal">538</span>
 <span class="normal">539</span>
@@ -6740,7 +6740,7 @@
 <span class="n">GEOMETRY_CHECKS</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">Check</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">check_triangle_count</span><span class="p">,</span> <span class="n">check_bounding_box</span><span class="p">,</span> <span class="n">check_units</span><span class="p">,</span>
                                 <span class="n">check_same_triangles</span><span class="p">,</span> <span class="n">check_closed</span><span class="p">]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L595-L600"><code>file_checks()</code></a> adds the checks for one format in between: two for COLLADA files (<code>.dae</code>) and one for glTF files (<code>.glb</code>).</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L595-L600"><code>file_checks()</code></a> adds the checks for one format in between: two for COLLADA files (<code>.dae</code>) and one for glTF files (<code>.glb</code>).</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">595</span>
 <span class="normal">596</span>
 <span class="normal">597</span>
@@ -6753,7 +6753,7 @@
     <span class="n">structure</span> <span class="o">=</span> <span class="p">[</span><span class="n">check_gltf</span><span class="p">]</span>
 <span class="k">return</span> <span class="n">FILE_CHECKS</span> <span class="o">+</span> <span class="n">structure</span> <span class="o">+</span> <span class="n">GEOMETRY_CHECKS</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L610-L619">This loop</a> runs the checks for one file. A file that can't be read is reported once and not again by every check. If a check stops with an error of its own, the loop notes which one it was and goes on with the next.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L610-L619">This loop</a> runs the checks for one file. A file that can't be read is reported once and not again by every check. If a check stops with an error of its own, the loop notes which one it was and goes on with the next.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">610</span>
 <span class="normal">611</span>
 <span class="normal">612</span>
@@ -6777,7 +6777,7 @@
 </details>
 <details class="example">
 <summary>Checksums and license lines</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L179-L188">checksum check</a> compares the SHA-256 checksum and the size of the file with the manifest.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L179-L188">checksum check</a> compares the SHA-256 checksum and the size of the file with the manifest.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">179</span>
 <span class="normal">180</span>
 <span class="normal">181</span>
@@ -6798,7 +6798,7 @@
         <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="si">}</span><span class="s1"> bytes, manifest </span><span class="si">{</span><span class="n">mesh_file</span><span class="o">.</span><span class="n">entry</span><span class="p">[</span><span class="s2">"bytes"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L520-L534"><code>check_license()</code></a> looks for the copyright line and the license line. A COLLADA file has them at its beginning. An <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> or glTF file has them in a second file beside it, whose name ends in <code>.license</code>.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L520-L534"><code>check_license()</code></a> looks for the copyright line and the license line. A COLLADA file has them at its beginning. An <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> or glTF file has them in a second file beside it, whose name ends in <code>.license</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">520</span>
 <span class="normal">521</span>
 <span class="normal">522</span>
@@ -6832,7 +6832,7 @@
 </details>
 <details class="example">
 <summary>The structure of the COLLADA files</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L322-L339">document check</a> tests whether the file follows the rules of the format, uses metres and has z as the upward axis. The names of the materials and of the pieces must be the ones in the manifest, in the same order.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L322-L339">document check</a> tests whether the file follows the rules of the format, uses metres and has z as the upward axis. The names of the materials and of the pieces must be the ones in the manifest, in the same order.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">322</span>
 <span class="normal">323</span>
 <span class="normal">324</span>
@@ -6869,7 +6869,7 @@
         <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'nodes </span><span class="si">{</span><span class="nb">list</span><span class="p">(</span><span class="n">nodes</span><span class="p">)</span><span class="si">}</span><span class="s1">, manifest </span><span class="si">{</span><span class="n">mesh_file</span><span class="o">.</span><span class="n">mesh</span><span class="p">[</span><span class="s2">"sub_parts"</span><span class="p">]</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The COLLADA files of this package store two lists for each piece of a mesh: the positions of the corners, and the normals, which are the directions that the surface faces there. This <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L459-L484">part of the check</a> requires one normal for each position. For each corner of a triangle, the file must name the position first and the normal second.</p>
+<p>The COLLADA files of this package store two lists for each piece of a mesh: the positions of the corners, and the normals, which are the directions that the surface faces there. This <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L459-L484">part of the check</a> requires one normal for each position. For each corner of a triangle, the file must name the position first and the normal second.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">459</span>
 <span class="normal">460</span>
 <span class="normal">461</span>
@@ -6922,7 +6922,7 @@
                 <span class="n">problems</span> <span class="o">+=</span> <span class="n">corner_index_problems</span><span class="p">(</span><span class="n">triangles</span><span class="p">,</span> <span class="n">positions</span><span class="p">)</span>
 <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The file names a position and a normal by their number in the lists. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L361-L382">last part</a> reads these pairs of numbers for all corners. A number must not be larger than its list allows, and both numbers of a corner must be the same.</p>
+<p>The file names a position and a normal by their number in the lists. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L361-L382">last part</a> reads these pairs of numbers for all corners. A number must not be larger than its list allows, and both numbers of a corner must be the same.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">361</span>
 <span class="normal">362</span>
 <span class="normal">363</span>
@@ -6970,7 +6970,7 @@
 </details>
 <details class="example">
 <summary>The structure of the glTF files</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L492-L500"><code>gltf_document()</code></a> reads the start of the file. It has to say that this is a glTF file of version 2 and how long the file is. The function then reads the next part, a description of the scene in the format JSON, and returns it as a Python dictionary.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L492-L500"><code>gltf_document()</code></a> reads the start of the file. It has to say that this is a glTF file of version 2 and how long the file is. The function then reads the next part, a description of the scene in the format JSON, and returns it as a Python dictionary.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">492</span>
 <span class="normal">493</span>
 <span class="normal">494</span>
@@ -6989,7 +6989,7 @@
         <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s1">'not a binary glTF 2.0 file'</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="mi">20</span><span class="p">:</span><span class="mi">20</span> <span class="o">+</span> <span class="n">json_length</span><span class="p">])</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>In glTF, y points up, and in ROS, z does. The file therefore has to turn the whole part by a quarter turn. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L503-L517"><code>check_gltf()</code></a> compares this rotation with the expected one. Both are written as a quaternion, four numbers that describe a rotation. Then the function compares the names of the pieces and materials with the manifest.</p>
+<p>In glTF, y points up, and in ROS, z does. The file therefore has to turn the whole part by a quarter turn. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L503-L517"><code>check_gltf()</code></a> compares this rotation with the expected one. Both are written as a quaternion, four numbers that describe a rotation. Then the function compares the names of the pieces and materials with the manifest.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">503</span>
 <span class="normal">504</span>
 <span class="normal">505</span>
@@ -7024,7 +7024,7 @@
 </details>
 <details class="example">
 <summary>How the size is checked</summary>
-<p>Three <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L119-L141">functions</a>, one for each format, read the corners of all triangles. The one for glTF turns the part back, so that z points up as in the other two files. After that, the three files can be compared.</p>
+<p>Three <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L119-L141">functions</a>, one for each format, read the corners of all triangles. The one for glTF turns the part back, so that z points up as in the other two files. After that, the three files can be compared.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">119</span>
 <span class="normal">120</span>
 <span class="normal">121</span>
@@ -7071,7 +7071,7 @@
 
 <span class="n">READERS</span> <span class="o">=</span> <span class="p">{</span><span class="s1">'.stl'</span><span class="p">:</span> <span class="n">stl_corners</span><span class="p">,</span> <span class="s1">'.dae'</span><span class="p">:</span> <span class="n">dae_corners</span><span class="p">,</span> <span class="s1">'.glb'</span><span class="p">:</span> <span class="n">glb_corners</span><span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The files and the manifest round their numbers. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L66-L74">Two constants</a> say how large a difference may be, in metres.</p>
+<p>The files and the manifest round their numbers. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L66-L74">Two constants</a> say how large a difference may be, in metres.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">66</span>
 <span class="normal">67</span>
 <span class="normal">68</span>
@@ -7090,7 +7090,7 @@
 <span class="c1"># nearest STL vertex within this distance, 0.2 micrometres</span>
 <span class="n">VERTEX_TOLERANCE</span> <span class="o">=</span> <span class="mf">0.0000002</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L191-L219">geometry comparisons</a> count the triangles, compare the smallest and largest x, y and z with the manifest, and test the longest side of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L191-L219">geometry comparisons</a> count the triangles, compare the smallest and largest x, y and z with the manifest, and test the longest side of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">191</span>
 <span class="normal">192</span>
 <span class="normal">193</span>
@@ -7152,7 +7152,7 @@
 </details>
 <details class="example">
 <summary>How missing and flipped triangles are found</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L277-L290"><code>check_same_triangles()</code></a> compares a COLLADA or glTF file with the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file of the same mesh.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L277-L290"><code>check_same_triangles()</code></a> compares a COLLADA or glTF file with the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file of the same mesh.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">277</span>
 <span class="normal">278</span>
 <span class="normal">279</span>
@@ -7181,7 +7181,7 @@
     <span class="k">return</span> <span class="n">triangle_differences</span><span class="p">(</span><span class="n">geometry</span><span class="p">(</span><span class="n">stl</span><span class="p">)</span><span class="o">.</span><span class="n">corners</span><span class="p">,</span> <span class="n">geometry</span><span class="p">(</span><span class="n">mesh_file</span><span class="p">)</span><span class="o">.</span><span class="n">corners</span><span class="p">,</span>
                                 <span class="n">VERTEX_TOLERANCE</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L253-L274">comparison</a> gives every corner of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file a number. For each corner of the other file, it looks for the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> corner at the same place, with an allowed difference of 0.0002 mm, and takes its number. A triangle is then just three numbers, and the two files can be compared triangle by triangle. If a triangle is missing and the same three corners occur in the opposite order, the triangle is flipped.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L253-L274">comparison</a> gives every corner of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file a number. For each corner of the other file, it looks for the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> corner at the same place, with an allowed difference of 0.0002 mm, and takes its number. A triangle is then just three numbers, and the two files can be compared triangle by triangle. If a triangle is missing and the same three corners occur in the opposite order, the triangle is flipped.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">253</span>
 <span class="normal">254</span>
 <span class="normal">255</span>
@@ -7226,7 +7226,7 @@
     <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">extra</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">opposite</span><span class="si">}</span><span class="s1"> triangles are not in the STL file'</span><span class="p">)</span>
 <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_meshes.py#L293-L319"><code>check_closed()</code></a> looks for holes in the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, a triangle may be missing, flipped or there twice. It also reports triangles that have collapsed because two of their corners lie at the same point.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_meshes.py#L293-L319"><code>check_closed()</code></a> looks for holes in the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file. Two triangles that share an edge run along it in opposite directions. The function counts every edge in both directions. If the counts differ, a triangle may be missing, flipped or there twice. It also reports triangles that have collapsed because two of their corners lie at the same point.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">293</span>
 <span class="normal">294</span>
 <span class="normal">295</span>
@@ -7284,7 +7284,7 @@
 </details>
 <details class="example">
 <summary>Two tests of the comparison: another order, a flipped triangle</summary>
-<p>The tests use a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_check_meshes.py#L31-L54">solid with only four triangles</a>. A second function flips one of them.</p>
+<p>The tests use a <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_check_meshes.py#L31-L54">solid with only four triangles</a>. A second function flips one of them.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">31</span>
 <span class="normal">32</span>
 <span class="normal">33</span>
@@ -7333,14 +7333,14 @@
     <span class="n">changed</span><span class="p">[</span><span class="n">REVERSED_FACE</span><span class="p">]</span> <span class="o">=</span> <span class="n">changed</span><span class="p">[</span><span class="n">REVERSED_FACE</span><span class="p">][::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
     <span class="k">return</span> <span class="n">changed</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_check_meshes.py#L74-L76">first test</a>, the triangles come in another order and start at another corner. The check must find no difference.</p>
+<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_check_meshes.py#L74-L76">first test</a>, the triangles come in another order and start at another corner. The check must find no difference.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">74</span>
 <span class="normal">75</span>
 <span class="normal">76</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">reordered</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">roll</span><span class="p">(</span><span class="n">tetrahedron</span><span class="p">()[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
 
 <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">differences</span><span class="p">(</span><span class="n">reordered</span><span class="p">),</span> <span class="p">[])</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_check_meshes.py#L82-L84">second test</a>, one triangle is flipped. The check must report one flipped triangle and nothing else.</p>
+<p>In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_check_meshes.py#L82-L84">second test</a>, one triangle is flipped. The check must report one flipped triangle and nothing else.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_check_meshes.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">82</span>
 <span class="normal">83</span>
 <span class="normal">84</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_triangle_differences_reports_a_reversed_face</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
@@ -7352,7 +7352,7 @@
 <p>The <code>.glb</code> files have to follow the rules of their format, or a web page may refuse them. The <a href="https://github.com/KhronosGroup/glTF-Validator">validator of the Khronos Group</a>, which publishes the format, reads every file. A warning also fails the check. A message that is only for information doesn't.</p>
 <details class="example">
 <summary>How the validator runs and how its results are counted</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L69-L76">steps of the check</a> install the validator and give it all <code>.glb</code> files.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L69-L76">steps of the check</a> install the validator and give it all <code>.glb</code> files.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">69</span>
 <span class="normal">70</span>
 <span class="normal">71</span>
@@ -7369,7 +7369,7 @@
 <span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Validate every glTF file</span>
 <span class="w">    </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">node scripts/gltf-validator/validate.js meshes/*/*.glb</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/gltf-validator/validate.js#L11-L27"><code>validate.js</code></a> prints the errors and warnings of each file and counts the files that have any.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/gltf-validator/validate.js#L11-L27"><code>validate.js</code></a> prints the errors and warnings of each file and counts the files that have any.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">validate.js</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">11</span>
 <span class="normal">12</span>
 <span class="normal">13</span>
@@ -7418,25 +7418,25 @@
 <tbody>
 <tr>
 <td style="text-align: left;">ROS 1 Noetic with catkin</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L86-L90"><code>catkin_make_isolated</code></a></td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L91"><code>rospack find</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L86-L90"><code>catkin_make_isolated</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L91"><code>rospack find</code></a></td>
 </tr>
 <tr>
 <td style="text-align: left;">ROS 1 Noetic with colcon</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L92-L96"><code>colcon build</code></a></td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L97"><code>rospack find</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L92-L96"><code>colcon build</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L97"><code>rospack find</code></a></td>
 </tr>
 <tr>
 <td style="text-align: left;">ROS 2 Humble with colcon</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L98-L102"><code>colcon build</code></a></td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L103"><code>ros2 pkg prefix</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L98-L102"><code>colcon build</code></a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L103"><code>ros2 pkg prefix</code></a></td>
 </tr>
 </tbody>
 </table>
 <p>ROS must find the package. All meshes must be there, with the checksums from the installed manifest. The pages with the origins and sources must be there too, and they must match the ones in the repository byte for byte. A link from one of these pages must not lead to a file that wasn't installed. An extra file is an error too. The only exceptions are files that a build tool is known to add, and the check has a list of them.</p>
 <details class="example">
 <summary>The three build and lookup commands</summary>
-<p>The workflow has <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L85-L103">one entry for each environment</a>. <code>build</code> is the command that builds and installs the package, and <code>find</code> is the command that looks for it afterwards. <code>setup</code> prepares the container. Only Noetic with colcon needs this, because colcon isn't installed there. The other two run <code>true</code>, a command that does nothing.</p>
+<p>The workflow has <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L85-L103">one entry for each environment</a>. <code>build</code> is the command that builds and installs the package, and <code>find</code> is the command that looks for it afterwards. <code>setup</code> prepares the container. Only Noetic with colcon needs this, because colcon isn't installed there. The other two run <code>true</code>, a command that does nothing.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 85</span>
 <span class="normal"> 86</span>
 <span class="normal"> 87</span>
@@ -7475,7 +7475,7 @@
 <span class="w">    </span><span class="nt">build</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">colcon build --merge-install --install-base /tmp/install</span>
 <span class="w">    </span><span class="nt">find</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ros2 pkg prefix robot_component_models</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L107-L119">steps</a> are the same for all three. They run the environment's own <code>setup</code>, <code>build</code> and <code>find</code>, then the script that checks the installed files. <code>source</code> makes ROS known to the shell before the build, and the installed package before the lookup.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L107-L119">steps</a> are the same for all three. They run the environment's own <code>setup</code>, <code>build</code> and <code>find</code>, then the script that checks the installed files. <code>source</code> makes ROS known to the shell before the build, and the installed package before the lookup.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">107</span>
 <span class="normal">108</span>
 <span class="normal">109</span>
@@ -7505,7 +7505,7 @@
 </details>
 <details class="example">
 <summary>How the Noetic container gets colcon</summary>
-<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/install_noetic_colcon.sh#L4-L20"><code>install_noetic_colcon.sh</code></a> installs colcon. The container gets its ROS packages from the Noetic snapshot, a fixed archive. The script replaces this source with the server <code>packages.ros.org</code>. It downloads the package <code>ros-apt-source</code>, which contains the new address, and compares its checksum. Then it removes the old address, installs the downloaded package and gets colcon with apt.</p>
+<p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/install_noetic_colcon.sh#L4-L20"><code>install_noetic_colcon.sh</code></a> installs colcon. The container gets its ROS packages from the Noetic snapshot, a fixed archive. The script replaces this source with the server <code>packages.ros.org</code>. It downloads the package <code>ros-apt-source</code>, which contains the new address, and compares its checksum. Then it removes the old address, installs the downloaded package and gets colcon with apt.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">install_noetic_colcon.sh</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 4</span>
 <span class="normal"> 5</span>
 <span class="normal"> 6</span>
@@ -7543,7 +7543,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </details>
 <details class="example">
 <summary>How the installed files are compared</summary>
-<p>A build tool adds files of its own to the installed package. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L52-L68"><code>BUILD_TOOL_FILES</code></a> lists the ones that are allowed, for ROS 1 and for ROS 2. Any other file that the package doesn't need is an error.</p>
+<p>A build tool adds files of its own to the installed package. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L52-L68"><code>BUILD_TOOL_FILES</code></a> lists the ones that are allowed, for ROS 1 and for ROS 2. Any other file that the package doesn't need is an error.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">52</span>
 <span class="normal">53</span>
 <span class="normal">54</span>
@@ -7578,7 +7578,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="s1">'2'</span><span class="p">:</span> <span class="n">CMAKE_CONFIG</span> <span class="o">|</span> <span class="n">COLCON_PACKAGE</span> <span class="o">|</span> <span class="n">AMENT_FILES</span><span class="p">,</span>
 <span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L316-L343">script</a> reads the installed manifest and works out which files have to be there. It makes a list of the files that are there and runs the checks one after the other.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L316-L343">script</a> reads the installed manifest and works out which files have to be there. It makes a list of the files that are there and runs the checks one after the other.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">316</span>
 <span class="normal">317</span>
 <span class="normal">318</span>
@@ -7635,7 +7635,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
       <span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">problems</span><span class="p">)</span><span class="si">}</span><span class="s1"> problems'</span><span class="p">)</span>
 <span class="k">return</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">problems</span> <span class="k">else</span> <span class="mi">0</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L204-L218">first two checks</a> look for files that are missing or not expected, and for files that can't be read, such as a link that leads nowhere.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L204-L218">first two checks</a> look for files that are missing or not expected, and for files that can't be read, such as a link that leads nowhere.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">204</span>
 <span class="normal">205</span>
 <span class="normal">206</span>
@@ -7666,7 +7666,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="k">return</span> <span class="p">[</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s2">: isn't a file that can be read: </span><span class="si">{</span><span class="n">states</span><span class="p">[</span><span class="n">path</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">paths</span><span class="p">)</span>
             <span class="k">if</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">states</span> <span class="ow">and</span> <span class="n">states</span><span class="p">[</span><span class="n">path</span><span class="p">]</span> <span class="o">!=</span> <span class="n">READABLE</span><span class="p">]</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Every installed mesh must have the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L229-L242">checksum from the manifest</a>.</p>
+<p>Every installed mesh must have the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L229-L242">checksum from the manifest</a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">229</span>
 <span class="normal">230</span>
 <span class="normal">231</span>
@@ -7695,7 +7695,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
         <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s1">'checksum differs: </span><span class="si">{</span><span class="n">path</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L264-L279">pages with the origins and sources</a> must be the same as in the checkout, byte for byte.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L264-L279">pages with the origins and sources</a> must be the same as in the checkout, byte for byte.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">264</span>
 <span class="normal">265</span>
 <span class="normal">266</span>
@@ -7728,7 +7728,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
         <span class="n">problems</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">page</span><span class="si">}</span><span class="s2">: differs from the checkout's page"</span><span class="p">)</span>
 <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/scripts/check_install.py#L298-L308">link filter</a> goes through the links of an installed page. It leaves out links to websites and links within the page. Every other link must lead to an installed file.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/check_install.py#L298-L308">link filter</a> goes through the links of an installed page. It leaves out links to websites and links within the page. Every other link must lead to an installed file.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">check_install.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">298</span>
 <span class="normal">299</span>
 <span class="normal">300</span>
@@ -7756,7 +7756,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <p>flake8 checks the format of the Python files. In this package, a line may have 99 characters. mypy checks that every function says which types it takes and returns, and that the code keeps to them. Both have to pass.</p>
 <details class="example">
 <summary>The two commands and their settings</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/.github/workflows/ci.yml#L131-L136">steps of the check</a> run both tools on the same three folders.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/.github/workflows/ci.yml#L131-L136">steps of the check</a> run both tools on the same three folders.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">131</span>
 <span class="normal">132</span>
 <span class="normal">133</span>
@@ -7769,7 +7769,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mypy</span>
 <span class="w">  </span><span class="nt">run</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/opt/lint/bin/mypy generators scripts tests</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/setup.cfg#L8-L21">settings</a> are in <code>setup.cfg</code>. <code>max-line-length</code> is the limit of 99 characters. <code>disallow_untyped_defs</code> makes mypy report a function without types.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/setup.cfg#L8-L21">settings</a> are in <code>setup.cfg</code>. <code>max-line-length</code> is the limit of 99 characters. <code>disallow_untyped_defs</code> makes mypy report a function without types.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">setup.cfg</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 8</span>
 <span class="normal"> 9</span>
 <span class="normal">10</span>
@@ -7801,8 +7801,8 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </details>
 <h2 id="unit-tests-does-the-caster-have-the-right-size">Unit tests: does the caster have the right size?</h2>
 <p>The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".</p>
-<p>Each example starts with a mistake. The first four check the size of the 25 mm caster, and a length may differ by 0.001 mm from the expected one. The fifth checks the pictures of both casters.</p>
-<p>The tests of the 25 mm caster share one model. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L63-L71"><code>setUpClass()</code></a> builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. <code>arms</code> is the steel of the fork without the axle:</p>
+<p>Each example starts with a mistake. The first four check the size of the 25 mm caster. The first one rounds the places of the standoffs to 0.001 mm and compares them exactly. In the others, a length may differ by 0.001 mm from the expected one. The fifth checks the caster's picture.</p>
+<p>The tests of the 25 mm caster share one model. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L63-L71"><code>setUpClass()</code></a> builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. <code>arms</code> is the steel of the fork without the axle:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">63</span>
 <span class="normal">64</span>
 <span class="normal">65</span>
@@ -7822,7 +7822,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="bp">cls</span><span class="o">.</span><span class="n">arms</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="n">fork</span><span class="p">[</span><span class="s1">'steel'</span><span class="p">]</span><span class="o">.</span><span class="n">solids</span><span class="p">()</span><span class="o">.</span><span class="n">val</span><span class="p">()</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="the-standoffs-are-too-far-apart">The standoffs are too far apart</h3>
-<p>On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L86-L96">test</a> therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. <code>POST_CENTRES</code> holds the four places that follow from this.</p>
+<p>On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L86-L96">test</a> therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. <code>POST_CENTRES</code> holds the four places. The readings only give the distances between them. The model centres the four standoffs on the line around which the fork turns.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">86</span>
 <span class="normal">87</span>
 <span class="normal">88</span>
@@ -7846,13 +7846,13 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">centres</span><span class="p">,</span> <span class="n">POST_CENTRES</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="the-axle-is-too-far-back">The axle is too far back</h3>
-<p>Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L387-L392">test</a> takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an <a href="../generators/#where-the-wheel-sits-under-the-robot">estimate from three readings</a>, so the test can't say whether the real axle lies there.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">387</span>
-<span class="normal">388</span>
-<span class="normal">389</span>
-<span class="normal">390</span>
-<span class="normal">391</span>
-<span class="normal">392</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_axle_centre_matches_the_trail_estimated_from_the_tread_span</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<p>Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L399-L404">test</a> takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an <a href="../generators/#where-the-wheel-sits-under-the-robot">estimate from three readings</a>, so the test can't say whether the real axle lies there.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">399</span>
+<span class="normal">400</span>
+<span class="normal">401</span>
+<span class="normal">402</span>
+<span class="normal">403</span>
+<span class="normal">404</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_axle_centre_matches_the_trail_estimated_from_the_tread_span</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compare the midpoint of the axle's x extremes with the position from the readings."""</span>
     <span class="n">expected_x</span> <span class="o">=</span> <span class="o">-</span><span class="nb">round</span><span class="p">(</span><span class="n">TREAD_SPAN</span> <span class="o">-</span> <span class="n">PLATE_WIDTH</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">WHEEL_DIAMETER</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
     <span class="n">bounds</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">fork</span><span class="p">[</span><span class="s1">'axle'</span><span class="p">]</span><span class="o">.</span><span class="n">solids</span><span class="p">()</span><span class="o">.</span><span class="n">val</span><span class="p">()</span><span class="o">.</span><span class="n">BoundingBox</span><span class="p">()</span>
@@ -7860,20 +7860,20 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
                            <span class="n">delta</span><span class="o">=</span><span class="n">DISTANCE_TOLERANCE</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
 <h3 id="the-wheel-sits-at-the-wrong-height">The wheel sits at the wrong height</h3>
-<p>A wheel of the right diameter can still be too high or too low. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L211-L223">test</a> checks both: the diameter of 25.5 mm and the 45 mm from the ends of the standoffs to the bottom of the wheel. The last lines check the width of the tread, 12.71 mm. This reading is less certain, because the caliper may have touched the hub.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">211</span>
-<span class="normal">212</span>
-<span class="normal">213</span>
-<span class="normal">214</span>
-<span class="normal">215</span>
-<span class="normal">216</span>
-<span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_wheel_matches_the_tread_readings_and_the_height_from_the_standoffs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<p>A wheel of the right diameter can still be too high or too low. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L223-L235">test</a> checks both: the diameter of 25.5 mm and the 45 mm from the ends of the standoffs to the bottom of the wheel. The last lines check the width of the tread, 12.71 mm. This reading is less certain, because the caliper may have touched the hub.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span>
+<span class="normal">233</span>
+<span class="normal">234</span>
+<span class="normal">235</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_wheel_matches_the_tread_readings_and_the_height_from_the_standoffs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Check the wheel diameter, both tread shoulders and the low point on the axle."""</span>
     <span class="n">wheel</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">wheel</span><span class="o">.</span><span class="n">val</span><span class="p">()</span>
     <span class="n">bounds</span> <span class="o">=</span> <span class="n">wheel</span><span class="o">.</span><span class="n">BoundingBox</span><span class="p">()</span>
@@ -7951,16 +7951,16 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </div>
 <figcaption>A cut through the axle, seen from the front. The bold numbers are the gaps that the tests check.</figcaption>
 </figure>
-<p>The numbers are the gaps of the design, not readings. A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L519-L527">two tests</a>, the overlap must therefore be exactly zero, and they also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">519</span>
-<span class="normal">520</span>
-<span class="normal">521</span>
-<span class="normal">522</span>
-<span class="normal">523</span>
-<span class="normal">524</span>
-<span class="normal">525</span>
-<span class="normal">526</span>
-<span class="normal">527</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_forks_steel_and_the_wheel_share_no_volume</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<p>The numbers are the gaps of the design, not readings. A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. In the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L531-L539">two tests</a>, the overlap must therefore be exactly zero, and they also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">531</span>
+<span class="normal">532</span>
+<span class="normal">533</span>
+<span class="normal">534</span>
+<span class="normal">535</span>
+<span class="normal">536</span>
+<span class="normal">537</span>
+<span class="normal">538</span>
+<span class="normal">539</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_forks_steel_and_the_wheel_share_no_volume</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Intersect the fork's steel with the placed wheel: nothing, the arms clear the hub."""</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">volume</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fork</span><span class="p">[</span><span class="s1">'steel'</span><span class="p">]</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">wheel</span><span class="p">)),</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">assertAlmostEqual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">distance</span><span class="p">(</span><span class="s1">'steel'</span><span class="p">),</span> <span class="n">ARM_CLEARANCE</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="n">DISTANCE_TOLERANCE</span><span class="p">)</span>
@@ -7970,23 +7970,23 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
     <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">volume</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">fork</span><span class="p">[</span><span class="s1">'axle'</span><span class="p">]</span><span class="o">.</span><span class="n">intersect</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">wheel</span><span class="p">)),</span> <span class="mf">0.0</span><span class="p">)</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">assertAlmostEqual</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">distance</span><span class="p">(</span><span class="s1">'axle'</span><span class="p">),</span> <span class="n">AXLE_CLEARANCE</span><span class="p">,</span> <span class="n">delta</span><span class="o">=</span><span class="n">DISTANCE_TOLERANCE</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L345-L349">third test</a> checks the 0.75 mm above the wheel. It puts a point where the top of the tread has to be and measures the distance from there to the steel above it.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">345</span>
-<span class="normal">346</span>
-<span class="normal">347</span>
-<span class="normal">348</span>
-<span class="normal">349</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_bridge_spans_the_arms_above_the_tread</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<p>A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L357-L361">third test</a> checks the 0.75 mm above the wheel. It puts a point where the top of the tread has to be and measures the distance from there to the steel above it.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">357</span>
+<span class="normal">358</span>
+<span class="normal">359</span>
+<span class="normal">360</span>
+<span class="normal">361</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_bridge_spans_the_arms_above_the_tread</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Check both bridge faces across the width, the rear gap and both bends."""</span>
     <span class="n">top</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_Z</span> <span class="o">+</span> <span class="n">WHEEL_DIAMETER</span> <span class="o">/</span> <span class="mi">2</span>
     <span class="n">bottom</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">FORK_BRIDGE_BOTTOM</span>
     <span class="bp">self</span><span class="o">.</span><span class="n">assert_distance</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">arms</span><span class="p">,</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_X</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="n">top</span><span class="p">,</span> <span class="n">bottom</span> <span class="o">-</span> <span class="n">top</span><span class="p">)</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>Without that gap, the generator has to <a href="../generators/#dimensions-that-cant-work">stop with a message</a>. A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L424-L428">fourth test</a> lowers the bridge until the gap above the tread is exactly zero, and expects the message <code>bridge must clear the tread</code>.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">424</span>
-<span class="normal">425</span>
-<span class="normal">426</span>
-<span class="normal">427</span>
-<span class="normal">428</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_make_fork_rejects_a_bridge_that_touches_the_tread</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<p>Without that gap, the generator has to <a href="../generators/#dimensions-that-cant-work">stop with a message</a>. A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L436-L440">fourth test</a> lowers the bridge until the gap above the tread is exactly zero, and expects the message <code>bridge must clear the tread</code>.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">436</span>
+<span class="normal">437</span>
+<span class="normal">438</span>
+<span class="normal">439</span>
+<span class="normal">440</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_make_fork_rejects_a_bridge_that_touches_the_tread</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Lower the bridge until the running clearance vanishes."""</span>
     <span class="k">with</span> <span class="n">mock</span><span class="o">.</span><span class="n">patch</span><span class="o">.</span><span class="n">object</span><span class="p">(</span><span class="n">caster</span><span class="p">,</span> <span class="s1">'FORK_BRIDGE_BOTTOM'</span><span class="p">,</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_Z</span> <span class="o">+</span> <span class="n">caster</span><span class="o">.</span><span class="n">WHEEL_RADIUS</span><span class="p">):</span>
         <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">assertRaisesRegex</span><span class="p">(</span><span class="ne">ValueError</span><span class="p">,</span> <span class="s1">'bridge must clear the tread'</span><span class="p">):</span>
@@ -7994,7 +7994,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </code></pre></div></td></tr></tbody></table></div>
 <details class="example">
 <summary>The measurements that the tests use</summary>
-<p>These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L18-L34">constants</a> are the caliper readings, and two results from them: the places of the standoffs in <code>POST_CENTRES</code>, and the space between the arms of the fork in <code>INNER_ARM_SPAN</code>.</p>
+<p>These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L18-L34">constants</a> are the caliper readings, and two results from them: the places of the standoffs in <code>POST_CENTRES</code>, and the space between the arms of the fork in <code>INNER_ARM_SPAN</code>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">18</span>
 <span class="normal">19</span>
 <span class="normal">20</span>
@@ -8018,8 +8018,8 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <span class="n">KINGPIN_HEAD_DIAMETER</span> <span class="o">=</span> <span class="mf">7.44</span>
 <span class="n">HALF_PITCH_X</span> <span class="o">=</span> <span class="p">(</span><span class="mf">28.5</span> <span class="o">-</span> <span class="n">TOP_SCREW_DIAMETER</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
 <span class="n">HALF_PITCH_Y</span> <span class="o">=</span> <span class="p">(</span><span class="mf">34.5</span> <span class="o">-</span> <span class="n">TOP_SCREW_DIAMETER</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
-<span class="n">POST_CENTRES</span> <span class="o">=</span> <span class="p">{(</span><span class="n">caster</span><span class="o">.</span><span class="n">SWIVEL_AXIS_X</span> <span class="o">+</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
-                <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">HALF_PITCH_X</span><span class="p">,</span> <span class="n">HALF_PITCH_X</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">HALF_PITCH_Y</span><span class="p">,</span> <span class="n">HALF_PITCH_Y</span><span class="p">)}</span>
+<span class="n">POST_CENTRES</span> <span class="o">=</span> <span class="p">{(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">HALF_PITCH_X</span><span class="p">,</span> <span class="n">HALF_PITCH_X</span><span class="p">)</span>
+                <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">HALF_PITCH_Y</span><span class="p">,</span> <span class="n">HALF_PITCH_Y</span><span class="p">)}</span>
 <span class="n">STANDOFF_LENGTH</span> <span class="o">=</span> <span class="mf">10.0</span>
 <span class="n">CASTER_HEIGHT</span> <span class="o">=</span> <span class="mf">45.0</span>
 <span class="n">WHEEL_DIAMETER</span> <span class="o">=</span> <span class="mf">25.5</span>
@@ -8029,14 +8029,14 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <span class="n">ARM_THICKNESS</span> <span class="o">=</span> <span class="mf">1.4</span>
 <span class="n">INNER_ARM_SPAN</span> <span class="o">=</span> <span class="n">OUTER_ARM_SPAN</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">ARM_THICKNESS</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L38-L40">gaps of the design</a> are the 0.4 mm beside the hub and the 0.1 mm around the axle. The first one is calculated: half of the space between the arms minus half of the hub's width.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L38-L40">gaps of the design</a> are the 0.4 mm beside the hub and the 0.1 mm around the axle. The first one is calculated: half of the space between the arms minus half of the hub's width.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">38</span>
 <span class="normal">39</span>
 <span class="normal">40</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1"># Design clearances and probe locations in mm.</span>
 <span class="n">ARM_CLEARANCE</span> <span class="o">=</span> <span class="n">INNER_ARM_SPAN</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">-</span> <span class="n">caster</span><span class="o">.</span><span class="n">WHEEL_HALF_WIDTH</span>
 <span class="n">AXLE_CLEARANCE</span> <span class="o">=</span> <span class="mf">0.1</span>  <span class="c1"># radial gap specified for the model</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>To find out whether a face is in the right place, a test puts a point 0.2 mm outside the expected face and measures the distance from this point to the part. It must be 0.2 mm, with an allowed error of 0.001 mm. These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L49-L51">settings</a> hold both numbers. The 0.001 mm is about the calculated shape and says nothing about how exact the caliper is.</p>
+<p>To find out whether a face is in the right place, a test puts a point 0.2 mm outside the expected face and measures the distance from this point to the part. It must be 0.2 mm, with an allowed error of 0.001 mm. These <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L49-L51">settings</a> hold both numbers. The 0.001 mm is about the calculated shape and says nothing about how exact the caliper is.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">49</span>
 <span class="normal">50</span>
 <span class="normal">51</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">PROBE_OFFSET</span> <span class="o">=</span> <span class="mf">0.2</span>  <span class="c1"># mm outside a face, so a misplaced face changes the distance</span>
@@ -8046,7 +8046,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </details>
 <details class="example">
 <summary>How the tests measure a distance</summary>
-<p>The tests measure with <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L73-L84">two functions</a>. <code>assert_distance()</code> measures from a point to the nearest surface of a part and compares the result with the expected distance. <code>distance()</code> measures the smallest gap between the wheel and the fork's steel, or between the wheel and the axle.</p>
+<p>The tests measure with <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L73-L84">two functions</a>. <code>assert_distance()</code> measures from a point to the nearest surface of a part and compares the result with the expected distance. <code>distance()</code> measures the smallest gap between the wheel and the fork's steel, or between the wheel and the axle.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_swivel_caster_25mm.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">73</span>
 <span class="normal">74</span>
 <span class="normal">75</span>
@@ -8074,7 +8074,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </details>
 <details class="example">
 <summary>All tests of the 25 mm caster</summary>
-<p>The table groups the 42 cases by the piece of the caster that they check.</p>
+<p>The table groups the 43 cases by the piece of the caster that they check.</p>
 <table>
 <thead>
 <tr>
@@ -8085,104 +8085,117 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </thead>
 <tbody>
 <tr>
-<td style="text-align: right;">8</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L86-L173">The plate with its standoffs, holes and screws</a></td>
-<td style="text-align: left;">The standoffs stand where the readings put the screws. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design.</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L86-L185">The plate with its standoffs, holes and screws</a></td>
+<td style="text-align: left;">The standoffs are as far apart as the readings say. The base's origin lies midway between them, on the line around which the fork turns. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design.</td>
 </tr>
 <tr>
 <td style="text-align: right;">3</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L175-L209">The bearing between the plate and the fork</a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L187-L221">The bearing between the plate and the fork</a></td>
 <td style="text-align: left;">With the wheel straight back, the steel of the fork doesn't touch the plate or the parts below it.</td>
 </tr>
 <tr>
 <td style="text-align: right;">6</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L211-L281">The wheel</a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L223-L293">The wheel</a></td>
 <td style="text-align: left;">The diameter and the height match the readings. The hub stands out on both sides, and the tread is slightly rounded.</td>
 </tr>
 <tr>
 <td style="text-align: right;">7</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L283-L385">The two arms of the fork and the bridge between them</a></td>
-<td style="text-align: left;">The arms have the measured distance and thickness, and they <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#fork-and-axle">widen towards the top</a> as in the design. The bridge lies 0.75 mm above the tread.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L295-L397">The two arms of the fork and the bridge between them</a></td>
+<td style="text-align: left;">The arms have the measured distance and thickness, and they <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/provenance/swivel_caster_25mm.md#fork-and-axle">widen towards the top</a> as in the design. The bridge lies 0.75 mm above the tread.</td>
 </tr>
 <tr>
 <td style="text-align: right;">1</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L387-L392">The place of the axle</a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L399-L404">The place of the axle</a></td>
 <td style="text-align: left;">The axle lies <a href="#the-axle-is-too-far-back">14.3 mm behind the line</a> around which the fork turns.</td>
 </tr>
 <tr>
 <td style="text-align: right;">2</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L394-L422">The two ends of the axle</a></td>
-<td style="text-align: left;">One end is a dome with the measured diameter of 9.3 mm. The other one has the measured 7 mm and a hollow in the middle. Which end is on which side is <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/provenance/swivel_caster_25mm.md#fork-and-axle">an estimate</a>, and so are their shapes.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L406-L434">The two ends of the axle</a></td>
+<td style="text-align: left;">One end is a dome with the measured diameter of 9.3 mm. The other one has the measured 7 mm and a hollow in the middle. Which end is on which side is <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/provenance/swivel_caster_25mm.md#fork-and-axle">an estimate</a>, and so are their shapes.</td>
 </tr>
 <tr>
 <td style="text-align: right;">13</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L424-L517">Dimensions that can't work</a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L436-L529">Dimensions that can't work</a></td>
 <td style="text-align: left;">The generator stops with a message, for example when the fork is too narrow for the hub or the bridge touches the wheel.</td>
 </tr>
 <tr>
 <td style="text-align: right;">2</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py#L519-L527">The gaps around the wheel</a></td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py#L531-L539">The gaps around the wheel</a></td>
 <td style="text-align: left;">The wheel touches neither the steel nor the axle, and <a href="#the-wheel-scrapes">both gaps</a> have the size of the design.</td>
 </tr>
 </tbody>
 </table>
 </details>
 <h3 id="the-picture-shows-the-wrong-place">The picture shows the wrong place</h3>
-<p>The <a href="../generators/#write-the-files-and-check-them">pictures of the parts</a> are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_registrations.py#L42-L52">test</a> compares the files and the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_registrations.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">42</span>
+<p>The <a href="../generators/#write-the-files-and-check-them">pictures of the parts</a> are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/render_parts.py#L62-L71"><code>caster_view()</code></a> in the script <code>render_parts.py</code> names the three files and their places. A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/scripts/render_parts.py#L44-L48"><code>Placement</code></a> without numbers lies at zero:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">render_parts.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">62</span>
+<span class="normal">63</span>
+<span class="normal">64</span>
+<span class="normal">65</span>
+<span class="normal">66</span>
+<span class="normal">67</span>
+<span class="normal">68</span>
+<span class="normal">69</span>
+<span class="normal">70</span>
+<span class="normal">71</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">caster_view</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="n">PartView</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Place the fork at the base's origin and the wheel on the axle."""</span>
+    <span class="n">caster</span> <span class="o">=</span> <span class="n">swivel_caster_25mm</span>
+    <span class="n">axle_x</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_X</span> <span class="o">*</span> <span class="n">MM_TO_M</span>
+    <span class="n">axle_z</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_Z</span> <span class="o">*</span> <span class="n">MM_TO_M</span>
+    <span class="n">placements</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">Placement</span><span class="p">(</span><span class="s1">'swivel_caster_25mm/swivel_caster_25mm_base.dae'</span><span class="p">),</span>
+        <span class="n">Placement</span><span class="p">(</span><span class="s1">'swivel_caster_25mm/swivel_caster_25mm_wheel_support.dae'</span><span class="p">),</span>
+        <span class="n">Placement</span><span class="p">(</span><span class="s1">'swivel_caster_25mm/swivel_caster_25mm_wheel.dae'</span><span class="p">,</span> <span class="p">(</span><span class="n">axle_x</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">axle_z</span><span class="p">))]</span>
+    <span class="k">return</span> <span class="n">PartView</span><span class="p">(</span><span class="s1">'Swivel caster'</span><span class="p">,</span> <span class="n">placements</span><span class="p">,</span> <span class="o">-</span><span class="mf">60.0</span><span class="p">,</span> <span class="mf">15.0</span><span class="p">)</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_registrations.py#L40-L48">test</a> compares the names of the three files and their places in metres. The base and the fork have to be at zero, and the wheel on the axle, where the generator's parameters put it. The test doesn't look at the picture itself.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_registrations.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">40</span>
+<span class="normal">41</span>
+<span class="normal">42</span>
 <span class="normal">43</span>
 <span class="normal">44</span>
 <span class="normal">45</span>
 <span class="normal">46</span>
 <span class="normal">47</span>
-<span class="normal">48</span>
-<span class="normal">49</span>
-<span class="normal">50</span>
-<span class="normal">51</span>
-<span class="normal">52</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_caster_views_put_the_fork_on_the_swivel_axis_and_the_wheel_on_the_axle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Check each set of COLLADA files and its offsets in metres from the base."""</span>
-    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">caster</span> <span class="ow">in</span> <span class="n">CASTERS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="n">part</span><span class="o">=</span><span class="n">name</span><span class="p">):</span>
-            <span class="n">base</span><span class="p">,</span> <span class="n">fork</span><span class="p">,</span> <span class="n">wheel</span> <span class="o">=</span> <span class="n">render_parts</span><span class="o">.</span><span class="n">PARTS</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">placements</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">([</span><span class="n">base</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">fork</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">wheel</span><span class="o">.</span><span class="n">path</span><span class="p">],</span>
-                             <span class="p">[</span><span class="sa">f</span><span class="s1">'</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">/</span><span class="si">{</span><span class="n">mesh</span><span class="si">}</span><span class="s1">.dae'</span> <span class="k">for</span> <span class="n">mesh</span> <span class="ow">in</span> <span class="n">caster</span><span class="o">.</span><span class="n">FRAMES</span><span class="p">])</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">fork</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">SWIVEL_AXIS_X</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">wheel</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">((</span><span class="n">caster</span><span class="o">.</span><span class="n">SWIVEL_AXIS_X</span> <span class="o">+</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_X</span><span class="p">)</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">,</span>
-                                            <span class="mf">0.0</span><span class="p">,</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_Z</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">))</span>
+<span class="normal">48</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_caster_view_puts_the_fork_at_the_bases_origin_and_the_wheel_on_the_axle</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the three COLLADA files and their offsets in metres from the base."""</span>
+    <span class="n">base</span><span class="p">,</span> <span class="n">fork</span><span class="p">,</span> <span class="n">wheel</span> <span class="o">=</span> <span class="n">render_parts</span><span class="o">.</span><span class="n">PARTS</span><span class="p">[</span><span class="s1">'swivel_caster_25mm'</span><span class="p">]</span><span class="o">.</span><span class="n">placements</span>
+
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">([</span><span class="n">base</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">fork</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">wheel</span><span class="o">.</span><span class="n">path</span><span class="p">],</span>
+                     <span class="p">[</span><span class="sa">f</span><span class="s1">'swivel_caster_25mm/</span><span class="si">{</span><span class="n">mesh</span><span class="si">}</span><span class="s1">.dae'</span> <span class="k">for</span> <span class="n">mesh</span> <span class="ow">in</span> <span class="n">caster</span><span class="o">.</span><span class="n">FRAMES</span><span class="p">])</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">base</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">fork</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">wheel</span><span class="o">.</span><span class="n">offset</span><span class="p">,</span> <span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">AXLE_X</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">caster</span><span class="o">.</span><span class="n">AXLE_Z</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
 <details class="example">
 <summary>The holes and the mounting plane in the picture of the origin</summary>
-<p>A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_registrations.py#L54-L66">second test</a> compares the marked holes, the mounting plane and the labels with the same parameters.</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_registrations.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">54</span>
+<p>A <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_registrations.py#L50-L60">second test</a> compares the marked holes, the height and the direction of the mounting plane, and the labels with the same parameters.</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_registrations.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">50</span>
+<span class="normal">51</span>
+<span class="normal">52</span>
+<span class="normal">53</span>
+<span class="normal">54</span>
 <span class="normal">55</span>
 <span class="normal">56</span>
 <span class="normal">57</span>
 <span class="normal">58</span>
 <span class="normal">59</span>
-<span class="normal">60</span>
-<span class="normal">61</span>
-<span class="normal">62</span>
-<span class="normal">63</span>
-<span class="normal">64</span>
-<span class="normal">65</span>
-<span class="normal">66</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_caster_figures_mark_the_standoff_tops_and_name_the_three_meshes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Check the four bore centres, mounting plane and labels in each base frame."""</span>
-    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">caster</span> <span class="ow">in</span> <span class="n">CASTERS</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="k">with</span> <span class="bp">self</span><span class="o">.</span><span class="n">subTest</span><span class="p">(</span><span class="n">part</span><span class="o">=</span><span class="n">name</span><span class="p">):</span>
-            <span class="n">figure</span> <span class="o">=</span> <span class="n">render_frames</span><span class="o">.</span><span class="n">FIGURES</span><span class="p">[</span><span class="n">name</span><span class="p">]()</span>
-            <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">PLATE_HOLES</span>
-            <span class="n">top</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">STANDOFF_TOP_Z</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertCountEqual</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">holes</span><span class="p">,</span> <span class="p">[(</span><span class="n">caster</span><span class="o">.</span><span class="n">SWIVEL_AXIS_X</span> <span class="o">+</span> <span class="n">dx</span><span class="p">,</span> <span class="n">dy</span><span class="p">,</span> <span class="n">top</span><span class="p">)</span>
-                                                 <span class="k">for</span> <span class="n">dx</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">dy</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">y</span><span class="p">,</span> <span class="n">y</span><span class="p">)])</span>
-            <span class="n">plane</span><span class="p">,</span> <span class="o">=</span> <span class="n">figure</span><span class="o">.</span><span class="n">planes</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">plane</span><span class="o">.</span><span class="n">normal</span><span class="p">,</span> <span class="n">render_frames</span><span class="o">.</span><span class="n">Z_AXIS</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">plane</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">top</span><span class="p">)</span>
-            <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">([</span><span class="n">label</span><span class="o">.</span><span class="n">text</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">figure</span><span class="o">.</span><span class="n">labels</span><span class="p">],</span> <span class="nb">list</span><span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">FRAMES</span><span class="p">))</span>
+<span class="normal">60</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_caster_figure_marks_the_standoff_tops_and_names_the_three_meshes</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Check the four bore centres, the mounting plane and the labels in the base frame."""</span>
+    <span class="n">figure</span> <span class="o">=</span> <span class="n">render_frames</span><span class="o">.</span><span class="n">FIGURES</span><span class="p">[</span><span class="s1">'swivel_caster_25mm'</span><span class="p">]()</span>
+    <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">PLATE_HOLES</span>
+    <span class="n">top</span> <span class="o">=</span> <span class="n">caster</span><span class="o">.</span><span class="n">STANDOFF_TOP_Z</span>
+
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertCountEqual</span><span class="p">(</span><span class="n">figure</span><span class="o">.</span><span class="n">holes</span><span class="p">,</span> <span class="p">[(</span><span class="n">dx</span><span class="p">,</span> <span class="n">dy</span><span class="p">,</span> <span class="n">top</span><span class="p">)</span> <span class="k">for</span> <span class="n">dx</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">x</span><span class="p">,</span> <span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">dy</span> <span class="ow">in</span> <span class="p">(</span><span class="o">-</span><span class="n">y</span><span class="p">,</span> <span class="n">y</span><span class="p">)])</span>
+    <span class="n">plane</span><span class="p">,</span> <span class="o">=</span> <span class="n">figure</span><span class="o">.</span><span class="n">planes</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">plane</span><span class="o">.</span><span class="n">normal</span><span class="p">,</span> <span class="n">render_frames</span><span class="o">.</span><span class="n">Z_AXIS</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">(</span><span class="n">plane</span><span class="o">.</span><span class="n">position</span><span class="p">,</span> <span class="n">top</span><span class="p">)</span>
+    <span class="bp">self</span><span class="o">.</span><span class="n">assertEqual</span><span class="p">([</span><span class="n">label</span><span class="o">.</span><span class="n">text</span> <span class="k">for</span> <span class="n">label</span> <span class="ow">in</span> <span class="n">figure</span><span class="o">.</span><span class="n">labels</span><span class="p">],</span> <span class="nb">list</span><span class="p">(</span><span class="n">caster</span><span class="o">.</span><span class="n">FRAMES</span><span class="p">))</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
 <h2 id="all-test-files">All test files</h2>
-<p>The package has <strong>268 test cases</strong> in 16 files. A method that two test classes inherit counts once for each class. In the files, the name of each test and the sentence below the name say what the case is about.</p>
+<p>The package has <strong>266 test cases</strong> in 15 files. A method that two test classes inherit counts once for each class. In the files, the name of each test and the sentence below the name say what the case is about.</p>
 <table>
 <thead>
 <tr>
@@ -8193,73 +8206,69 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <tbody>
 <tr>
 <td style="text-align: right;">9</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_board_parts.py"><code>test_board_parts.py</code></a>: the connectors on the boards: the rows of contacts, the openings, a cut corner and wrong names of materials.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_board_parts.py"><code>test_board_parts.py</code></a>: the connectors on the boards: the rows of contacts, the openings, a cut corner and wrong names of materials.</td>
 </tr>
 <tr>
 <td style="text-align: right;">39</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_check_install.py"><code>test_check_install.py</code></a>: the script that checks the <a href="#ros-builds-is-everything-installed">installed files</a>: missing and extra files, changed content, links that lead nowhere and files that can't be read.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_check_install.py"><code>test_check_install.py</code></a>: the script that checks the <a href="#ros-builds-is-everything-installed">installed files</a>: missing and extra files, changed content, links that lead nowhere and files that can't be read.</td>
 </tr>
 <tr>
 <td style="text-align: right;">10</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_check_meshes.py"><code>test_check_meshes.py</code></a>: the comparison of <a href="#mesh-checks-is-every-file-a-sound-mesh">two meshes triangle by triangle</a>: rounding, missing and extra triangles, moved corners and flipped triangles.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_check_meshes.py"><code>test_check_meshes.py</code></a>: the comparison of <a href="#mesh-checks-is-every-file-a-sound-mesh">two meshes triangle by triangle</a>: rounding, missing and extra triangles, moved corners and flipped triangles.</td>
 </tr>
 <tr>
 <td style="text-align: right;">20</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_collada_normals.py"><code>test_collada_normals.py</code></a>: the lists of positions and normals in a COLLADA file, and the messages when they don't fit together.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_collada_normals.py"><code>test_collada_normals.py</code></a>: the lists of positions and normals in a COLLADA file, and the messages when they don't fit together.</td>
 </tr>
 <tr>
 <td style="text-align: right;">37</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_dg01d_e_gearmotor.py"><code>test_dg01d_e_gearmotor.py</code></a>: the gear motor: its housing, shaft and fittings, their materials, and dimensions that can't work.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_dg01d_e_gearmotor.py"><code>test_dg01d_e_gearmotor.py</code></a>: the gear motor: its housing, shaft and fittings, their materials, and dimensions that can't work.</td>
 </tr>
 <tr>
 <td style="text-align: right;">21</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py"><code>test_generators_command.py</code></a>: the command that writes the files: the choice of parts, <a href="#the-check-leaves-your-files-alone">the check that changes nothing</a>, temporary folders and the ways to start several processes.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py"><code>test_generators_command.py</code></a>: the command that writes the files: the choice of parts, <a href="#the-check-leaves-your-files-alone">the check that changes nothing</a>, temporary folders and the ways to start several processes.</td>
 </tr>
 <tr>
 <td style="text-align: right;">5</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_gltf_colours.py"><code>test_gltf_colours.py</code></a>: the conversion of the colours for glTF files. The opacity must stay the same.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_gltf_colours.py"><code>test_gltf_colours.py</code></a>: the conversion of the colours for glTF files. The opacity must stay the same.</td>
 </tr>
 <tr>
 <td style="text-align: right;">16</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_jetson_nano.py"><code>test_jetson_nano.py</code></a>: the Jetson Nano: the openings and contacts of its connectors, the module in its socket, and the places of the screws.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_jetson_nano.py"><code>test_jetson_nano.py</code></a>: the Jetson Nano: the openings and contacts of its connectors, the module in its socket, and the places of the screws.</td>
 </tr>
 <tr>
 <td style="text-align: right;">10</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_mesh_export.py"><code>test_mesh_export.py</code></a>: the step from a solid to triangles: the order of the surfaces, the groups of triangles, the colours of the rails and errors in the choice of a material.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_mesh_export.py"><code>test_mesh_export.py</code></a>: the step from a solid to triangles: the order of the surfaces, the groups of triangles, the colours of the rails and errors in the choice of a material.</td>
 </tr>
 <tr>
 <td style="text-align: right;">6</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_millimetre_checker.py"><code>test_millimetre_checker.py</code></a>: the check of the <a href="#files-in-millimetres">files in millimetres</a>: the choice of files, missing or extra files and unknown names of parts.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_millimetre_checker.py"><code>test_millimetre_checker.py</code></a>: the check of the <a href="#files-in-millimetres">files in millimetres</a>: the choice of files, missing or extra files and unknown names of parts.</td>
 </tr>
 <tr>
 <td style="text-align: right;">10</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_port_depths.py"><code>test_port_depths.py</code></a>: the sockets on the boards: how deep each opening is, and the shape of the tongue in the USB-C socket.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_port_depths.py"><code>test_port_depths.py</code></a>: the sockets on the boards: how deep each opening is, and the shape of the tongue in the USB-C socket.</td>
 </tr>
 <tr>
 <td style="text-align: right;">7</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_registrations.py"><code>test_registrations.py</code></a>: whether every part has its pictures and its page, and whether the package's README links this page. The tests of <a href="#the-picture-shows-the-wrong-place">the caster's pictures</a> are here too.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_registrations.py"><code>test_registrations.py</code></a>: whether every part has its pictures and its page, and whether the package's README links this page. The tests of <a href="#the-picture-shows-the-wrong-place">the caster's pictures</a> are here too.</td>
 </tr>
 <tr>
 <td style="text-align: right;">2</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_rplidar_a1.py"><code>test_rplidar_a1.py</code></a>: the function of the A1 scanner that sorts solids by their material. It must keep both materials of a connector and reject a misspelled name.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_rplidar_a1.py"><code>test_rplidar_a1.py</code></a>: the function of the A1 scanner that sorts solids by their material. It must keep both materials of a connector and reject a misspelled name.</td>
 </tr>
 <tr>
-<td style="text-align: right;">3</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster.py"><code>test_swivel_caster.py</code></a>: the 30 mm caster: the gaps between its wheel and the fork, checked <a href="#the-wheel-scrapes">as for the 25 mm caster</a>, and a fork that is too narrow for the hub.</td>
-</tr>
-<tr>
-<td style="text-align: right;">42</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_swivel_caster_25mm.py"><code>test_swivel_caster_25mm.py</code></a>: the <a href="#unit-tests-does-the-caster-have-the-right-size">25 mm caster</a>: the size and place of all its pieces, the gaps between them and dimensions that can't work.</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_swivel_caster_25mm.py"><code>test_swivel_caster_25mm.py</code></a>: the <a href="#unit-tests-does-the-caster-have-the-right-size">25 mm caster</a>: the size and place of all its pieces, the gaps between them and dimensions that can't work.</td>
 </tr>
 <tr>
 <td style="text-align: right;">31</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_tt_motor_wheel_65mm.py"><code>test_tt_motor_wheel_65mm.py</code></a>: the drive wheel: the five bulges around its hub, the pins, which must not stand too close to the centre or too far out, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_tt_motor_wheel_65mm.py"><code>test_tt_motor_wheel_65mm.py</code></a>: the drive wheel: the five bulges around its hub, the pins, which must not stand too close to the centre or too far out, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice.</td>
 </tr>
 </tbody>
 </table>
 <details class="example">
 <summary>How 17 test methods give 21 generator command cases</summary>
-<p>The generators work in several processes at once, and Python can start such a process in different ways. Two tests about the temporary folder have to pass for each way. Two more <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0/tests/test_generators_command.py#L325-L357">classes</a> therefore run these two tests again: <code>SpawnedPartProcessesTest</code> with the method <code>spawn</code> and <code>ForkserverPartProcessesTest</code> with the method <code>forkserver</code>. This adds four cases to the 17 tests in the file.</p>
+<p>The generators work in several processes at once, and Python can start such a process in different ways. Two tests about the temporary folder have to pass for each way. Two more <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544/tests/test_generators_command.py#L325-L357">classes</a> therefore run these two tests again: <code>SpawnedPartProcessesTest</code> with the method <code>spawn</code> and <code>ForkserverPartProcessesTest</code> with the method <code>forkserver</code>. This adds four cases to the 17 tests in the file.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_generators_command.py</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">325</span>
 <span class="normal">326</span>
 <span class="normal">327</span>
