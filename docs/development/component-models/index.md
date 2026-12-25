@@ -237,7 +237,7 @@ A mesh only shows a part. Gazebo needs two more things:
 
 The package is in beta until version 2.0.0. Until then, a part can get another origin or other axes, and a file can get a new name or disappear. Your robot doesn't notice any of this while the commit in `my_robot.repos` stays the same. To take a newer commit, go through six steps:
 
-1. **Read what has changed:** open `CHANGELOG.rst` twice, once at the commit in your `my_robot.repos` and once at the [commit you want](https://github.com/ros-mobile-robots/robot_component_models/commits/main/CHANGELOG.rst). For the commit on this page, it is [this changelog]({{ component_models_src_url }}/CHANGELOG.rst). During the beta, the changes stand in the section "Forthcoming". Only the entries that your commit doesn't have yet concern you.
+1. **Read what has changed:** open `CHANGELOG.rst` twice, once at the commit in your `my_robot.repos` and once at the commit you want. The [changelog's history](https://github.com/ros-mobile-robots/robot_component_models/commits/main/CHANGELOG.rst) lists the commits that changed it. For the commit on this page, open [this changelog]({{ component_models_src_url }}/CHANGELOG.rst). During the beta, the changes stand in the section "Forthcoming". Only the entries that your commit doesn't have yet concern you.
 2. **Download the newer files:** write the full SHA of the commit you want, a name with 40 characters, into `my_robot.repos`. Then run the command with `vcs import` from [Add a part to your robot](#add-a-part-to-your-robot) again. Until you do, the old files stay on your PC.
 3. **Change your URDF to match:**
     - **Moved or turned:** if an origin or a mounting place has moved or an axis has turned, change the numbers in `<origin>`.

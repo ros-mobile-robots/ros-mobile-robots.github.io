@@ -580,7 +580,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function [`caster_view()`]({{ component_models_src_url }}/scripts/render_parts.py#L62-L71) in the script `render_parts.py` names the three files and their places. A `Placement` without numbers lies at zero:
+The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function [`caster_view()`]({{ component_models_src_url }}/scripts/render_parts.py#L62-L71) in the script `render_parts.py` names the three files and their places. A [`Placement`]({{ component_models_src_url }}/scripts/render_parts.py#L44-L48) without numbers lies at zero:
 
 ```python title="render_parts.py" linenums="62"
 --8<-- "{{ component_models_src_raw }}/scripts/render_parts.py:62:71"

@@ -135,7 +135,8 @@ class ExtractionTest(unittest.TestCase):
     def test_unusable_checkout_raises_a_value_error_and_keeps_the_old_data(self) -> None:
         """Try an empty, a cut off and a foreign STL file."""
         whole = binary_stl(self.faces)
-        for name, stl in (('empty file', b''), ('header only', whole[:extraction.STL_COUNT_OFFSET]),
+        for name, stl in (('empty file', b''),
+                          ('header only', whole[:extraction.STL_COUNT_OFFSET]),
                           ('cut off', whole[:-extraction.STL_FACE.size // 2]),
                           ('no standoff', binary_stl([FAR_AWAY]))):
             with self.subTest(name), tempfile.TemporaryDirectory() as folder:
