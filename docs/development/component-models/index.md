@@ -132,11 +132,11 @@ Then go through six steps:
 
 6. **Look at the result:** in ROS 2, first build the package with your URDF again, because ROS 2 usually reads an installed copy. Then start your robot's description and RViz again in the terminal of step 3. The scanner should stand on its plate. If it sinks in or floats, check the two heights: the 0.02985 m in the link and the third number in the joint. If it is missing, check with the `ls` command of step 3 whether ROS finds the file.
 
-The example uses the scanner's `.dae` file. Every mesh comes in three formats:
+The example uses the scanner's `.dae` file. Every mesh comes in three formats. The shape is the same in all of them, but not every format has colours, and not every program can open each format:
 
-- **`.dae`:** the file for a URDF. It has the colours of the part. Don't give the link a `<material>`, because that colour could replace them.
-- **`.stl`:** a file without colours. You choose one colour for each file in the URDF. RViz takes it from the `<material>` in the `<visual>` that names the file, and Gazebo Classic from the `<material>` in the link's `<gazebo>` element.
-- **`.glb`:** the file for web pages.
+- **`.dae`:** the file for a URDF. It has the colours of all pieces of the part, for example the scanner's black housing and its copper-coloured band. RViz and Gazebo can open it in ROS 1 and in ROS 2. Don't give the link a `<material>`, because that colour could replace the colours of the file.
+- **`.stl`:** a file with the shape only. Use it if the whole part should have one colour that you choose, for example the colour of your robot. RViz takes this colour from the `<material>` in the `<visual>` that names the file, and Gazebo Classic from the `<material>` in the link's `<gazebo>` element.
+- **`.glb`:** the file for web pages, on which visitors can turn the part in 3D. It has colours too, but it isn't made for a URDF. RViz in ROS 1 and Gazebo Classic can't open it, and RViz 2 shows the part turned by 90°.
 
 All files are in metres, the unit of ROS, so you don't need a `scale`.
 
