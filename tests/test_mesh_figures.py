@@ -126,13 +126,17 @@ class ExtractionTest(unittest.TestCase):
             count = extraction.write_standoff(
                 checkout_in(Path(folder), binary_stl(self.faces)), target)
             self.assertEqual(count, STANDOFF_TRIANGLES)
-            source = json.loads(target.read_text())['source']
-            self.assertIn(extraction.STL_FILE, source)
+            data = json.loads(target.read_text())
+            written = [extraction.Face(*(extraction.Corner(*data['corners_mm'][index])
+                                         for index in face)) for face in data['faces']]
+            self.assertEqual(written, self.faces)
+            self.assertIn(extraction.STL_FILE, data['source'])
 
     def test_unusable_checkout_raises_a_value_error_and_keeps_the_old_data(self) -> None:
         """Try an empty, a cut off and a foreign STL file."""
         whole = binary_stl(self.faces)
-        for name, stl in (('empty file', b''), ('no header', whole[:3]), ('cut off', whole[:-5]),
+        for name, stl in (('empty file', b''), ('no header', whole[:extraction.STL_COUNT_OFFSET]),
+                          ('cut off', whole[:-extraction.STL_FACE.size // 2]),
                           ('no standoff', binary_stl([FAR_AWAY]))):
             with self.subTest(name), tempfile.TemporaryDirectory() as folder:
                 target = Path(folder) / 'standoff.json'

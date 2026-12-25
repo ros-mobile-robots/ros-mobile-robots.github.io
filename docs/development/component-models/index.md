@@ -153,7 +153,7 @@ In the URDF, each piece is a link of its own, and three joints hold them togethe
 --8<-- "includes/component-models-joints.html"
 
 - **Arrow 1:** it starts where the caster meets the robot, in the middle between the upper ends of the four standoffs. The base's origin lies 15 mm lower.
-- **Arrow 2:** the fork has the [same origin as the base]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames), so all three distances of this joint are zero. The figure only pulls the two pieces apart. The fork turns around the vertical line through this point.
+- **Arrow 2:** the fork and the base [share one origin]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#frames), so this joint has `xyz="0 0 0"`. The figure only pulls the two pieces apart. The fork turns around the vertical line through this point.
 - **Arrow 3:** the wheel's axle lies 14.3 mm behind this line and 17.25 mm lower than the fork's origin. The 14.3 mm are an [estimate from three caliper readings]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#trail).
 
 Copy the three links and joints into your URDF. The first joint attaches the caster to `caster_mount_link`. Replace this name with a link of your robot whose origin lies at the start of arrow 1, with its x axis to the front and its z axis up. If you have no such link, add `<link name="caster_mount_link"/>` and attach it to the chassis with a fixed joint. The `<origin>` of this joint says where arrow 1 starts, measured from the origin of the chassis link.
@@ -218,7 +218,7 @@ At the first look in RViz, the fork and the wheel may be white and in the wrong 
   <figcaption>The caster in RViz on ROS 1 Noetic. Left: no program sends the angles of the two joints. Right: a program sends them.</figcaption>
 </figure>
 
-To send the angles by hand, start [`joint_state_publisher_gui`](https://github.com/ros/joint_state_publisher). It opens a window with a slider for each joint that can move. On ROS 1, DiffBot's [`view_diffbot.launch`]({{ caster_diffbot_src_url }}/launch/view_diffbot.launch#L3-L13) starts the window with the sliders and `robot_state_publisher` together with RViz.
+To send the angles by hand, start [`joint_state_publisher_gui`](https://github.com/ros/joint_state_publisher). It opens a window with a slider for each joint that can move. On ROS 1, DiffBot's [`view_diffbot.launch`]({{ caster_diffbot_src_url }}/launch/view_diffbot.launch#L3-L13) starts the window with the sliders and `robot_state_publisher` together with RViz. It shows DiffBot's own URDF. To see your caster, load your URDF instead.
 
 ## In a simulation
 
@@ -235,13 +235,14 @@ A mesh only shows a part. Gazebo needs two more things:
 
 ## When you take a newer version
 
-The package is in beta until version 2.0.0. Until then, a part can get another origin or other axes, and a file can get a new name or disappear. Your robot doesn't notice any of this while the commit in `my_robot.repos` stays the same. To take a newer commit, go through four steps:
+The package is in beta until version 2.0.0. Until then, a part can get another origin or other axes, and a file can get a new name or disappear. Your robot doesn't notice any of this while the commit in `my_robot.repos` stays the same. To take a newer commit, go through five steps:
 
-1. **Read what has changed:** the section "Forthcoming" of the [changelog](https://github.com/ros-mobile-robots/robot_component_models/blob/main/CHANGELOG.rst) names each origin that has moved, with its old and its new position, and each file that has a new name or is gone.
-2. **Get the new files:** write the full SHA of the newer commit, its name with 40 characters, into `my_robot.repos`. Then run the [three commands of step 3](#add-a-part-to-your-robot) again. Until you do, the old files stay on your PC. On ROS 2, delete the folders `build/robot_component_models` and `install/robot_component_models` before you build. colcon doesn't delete files that the package no longer has, so a wrong file name in your URDF would go unnoticed.
-3. **Change your URDF to match:** if an origin of one of your parts has moved, change the numbers in `<origin>`. If a file has a new name, change `filename`.
-4. **Look at your robot in RViz:** a newer model can show more detail. Look closely at places where two parts are close together.
+1. **Read what has changed:** compare the section "Forthcoming" in the [changelog of this page's commit]({{ component_models_src_url }}/CHANGELOG.rst) with the same section in the [newest changelog](https://github.com/ros-mobile-robots/robot_component_models/blob/main/CHANGELOG.rst). If you use another commit, open the changelog of that one instead. Only the entries that are new concern you. Your files already contain the changes of the others.
+2. **Download the newer commit:** write its full SHA, a name with 40 characters, into `my_robot.repos`. Then run the first command of [step 3](#add-a-part-to-your-robot) again, the one with `vcs import`. Until you do, the old files stay on your PC.
+3. **Change your URDF to match:** if an origin or a mounting place has moved or an axis has turned, change the numbers in `<origin>`. If a file has a new name, change `filename`. If a file is gone, take another one or remove the link.
+4. **Build again:** run the other two commands of step 3. On ROS 2, also build the package with your URDF. If the changelog names a renamed or removed file, first delete the folders `build/robot_component_models` and `install/robot_component_models` on ROS 2. The build doesn't remove old files from there, and you wouldn't notice a wrong file name in your URDF.
+5. **Look at your robot in RViz:** start your robot's description and RViz again. A newer model can show more detail, so look closely at places where two parts are close together.
 
-From version 2.0.0 on, a file keeps its origin, its axes, its unit and the places where the part is attached, such as its mounting holes. If one of them has to change, the part gets a file with a new name.
+From version 2.0.0 on, a file keeps its origin, its axes, its unit and the places where the part is attached, such as its mounting holes. If one of them has to change, the part gets a new file with another name, and the old file stays in the package.
 
 If a dimension of a part is wrong, follow the steps in [Correct a dimension](generators.md#correct-a-dimension).

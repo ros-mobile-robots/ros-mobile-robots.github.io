@@ -2,7 +2,7 @@
 
 Every model in [`robot_component_models`]({{ component_models_src_url }}/README.md) is written as a Python script, its **generator**. The dimensions stand at the top of the script, each with its source. If a dimension turns out to be wrong, you change it there and run the script again. The files that the script writes hold thousands of numbers, and nobody can see in them what changed. In the script, a reviewer sees the one line with the new dimension.
 
-This page follows one dimension from the caliper to the finished file. It is the diameter of the wheel on DiffBot's [swivel caster](index.md#a-part-with-moving-pieces-the-swivel-caster), 25.5 mm. The finished file is a [mesh](index.md#a-mesh-is-a-surface-of-triangles), a surface made of triangles.
+This page follows one dimension from the caliper to the finished file. It is the diameter of the wheel on DiffBot's [swivel caster](index.md#a-part-with-moving-pieces-the-swivel-caster). Its nominal size is 25 mm, and the caliper showed 25.5 mm. The finished file is a [mesh](index.md#a-mesh-is-a-surface-of-triangles), a surface made of triangles.
 
 If you want to change the package, the steps are at the end: [Correct a dimension](#correct-a-dimension) and [Add a part](#add-a-part). To put a finished part on a robot, you only need [Component Models](index.md).
 
@@ -38,7 +38,7 @@ The wheel also has to hang at the right height. This takes a second reading: the
 
 --8<-- "includes/component-models-readings.html"
 
-The letter z stands for the height, and z grows upwards. In the figure, z = 0 lies where the fork joins the ball bearing. Start there and follow three steps in the figure:
+The letter z stands for the height, and z grows upwards. In the figure, z = 0 lies at the ball bearing between the base and the fork. Start there and follow three steps in the figure:
 
 1. **Up to the robot:** the ends of the standoffs lie at [z = +15 mm]({{ component_models_src_url }}/generators/swivel_caster_25mm.py#L129).
 2. **Down to the bottom of the tread:** the wheel ends 45 mm below the ends of the standoffs, at 15 mm − 45 mm = −30 mm.
@@ -50,7 +50,8 @@ The [parameters in the generator]({{ component_models_src_url }}/generators/swiv
 --8<-- "{{ component_models_src_raw }}/generators/swivel_caster_25mm.py:209:214"
 ```
 
-The height z = 0 isn't a reading. Whoever writes a generator can put it where it is useful. Here it lies at the bearing, 15 mm below the ends of the standoffs, because the base and the fork meet there. Both meshes have their origin at this height, on the line around which the fork turns. The joint between them therefore needs no offset.
+The height z = 0 isn't a reading. Whoever writes a generator can put it where it is useful. Here it lies at the bearing, 15 mm below the ends of the standoffs. The base and the fork both have their origin at this height, on the line around which the fork turns. The joint between them therefore needs no offset.
+
 If z = 0 were at another height, all z values would change by the same amount, and the caster would look the same. The axle would still lie 45 mm − 12.75 mm = 32.25 mm below the ends of the standoffs.
 
 `AXLE_X` says how far the axle lies behind the line around which the fork turns. This distance wasn't measured directly. It is an estimate in three steps:
@@ -145,7 +146,7 @@ A correction and a new part end with the same commands, which write the files, d
 
 ### Correct a dimension
 
-1. **Find out what the change means for a robot:** robots use the file with fixed offsets in their URDF. If the origin or the axes change, or a place where the part is attached, these offsets become wrong. Such places are a mounting hole, an axle or a board's header pins. In this case, write the old and the new position into the [changelog]({{ component_models_src_url }}/CHANGELOG.rst). The file keeps its name [while the package is in beta](index.md#when-you-take-a-newer-version).
+1. **Find out what the change means for a robot:** robots use the file with fixed offsets in their URDF. If the origin or the axes change, or a place where the part is attached, these offsets can become wrong. Such places are a mounting hole, an axle or a board's header pins. In this case, write the old and the new position or direction into the section "Forthcoming" of the [changelog]({{ component_models_src_url }}/CHANGELOG.rst). The file keeps its name [while the package is in beta](index.md#when-you-take-a-newer-version).
 2. **Change the number:** in the generator with its comment, and on the part's page in `provenance/`.
 3. **Change or add a check:** the caster's tests have their own copy of the caliper readings, for example [`WHEEL_DIAMETER`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L18-L34). A test can therefore notice a wrong number in the generator. If a test holds the dimension that you correct, change it there too. If no test fails with the old dimension, add one that does.
 4. [Write the files and check them](#write-the-files-and-check-them).
@@ -155,7 +156,7 @@ A correction and a new part end with the same commands, which write the files, d
 The [contribution guide]({{ component_models_src_url }}/CONTRIBUTING.md#adding-or-changing-a-part) goes through these steps with a laser scanner as the example. Keep it open next to this list.
 
 1. **Choose a name:** the generator, the folder in `meshes/`, the part's page and its pictures all share it, for example `rplidar_a2`.
-2. **Choose the origin and the axes:** the origin is one point. Good points are the middle of the mounting holes on the face that touches the robot, the middle of a wheel's axle, or for a laser scanner a point on its axis of rotation at the height of the laser. Choose with care. When the origin moves later, every robot with this part has to change its URDF.
+2. **Choose the origin and the axes:** the origin is one point. Good points are the middle of the mounting holes on the face that touches the robot, the middle of a wheel's axle, or for a laser scanner a point on its axis of rotation at the height of the laser. Choose with care. If the origin moves later, a robot that takes the newer file has to change its URDF.
 3. **Write the generator:** a new file in `generators/`, with the dimensions and their sources at the top. It needs two things that the shared code looks for: the name `TITLE` with the part's title, and the function `build()`, which returns a list of `Model` objects, one per mesh. Add the file's name without `.py` to the list [`PARTS`]({{ component_models_src_url }}/generators/__init__.py#L11-L22).
 4. **Write the part's page:** a new file in `provenance/` with the sources, the origin and the axes, and what the model leaves out.
 5. **Write a check of the part itself:** compare at least one property that a reader can see, such as a diameter, with its source. The source can be a data sheet, a drawing, a standard, a caliper reading or a choice that the part's page explains. The expected number never comes from the written files. If the check is about a reading, write the reading into the test once more instead of taking it from the generator. A test file of its own is a good place, such as [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py) for the caster.

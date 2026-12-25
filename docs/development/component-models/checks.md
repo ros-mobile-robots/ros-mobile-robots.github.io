@@ -479,7 +479,7 @@ flake8 checks the format of the Python files. In this package, a line may have 9
 
 The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".
 
-Each example starts with a mistake. The first four check the size of the 25 mm caster, and a length may differ by 0.001 mm from the expected one. The fifth checks the caster's picture.
+Each example starts with a mistake. The first four check the size of the 25 mm caster. The first one rounds the places of the standoffs to 0.001 mm and compares them exactly. In the others, a length may differ by 0.001 mm from the expected one. The fifth checks the caster's picture.
 
 The tests of the 25 mm caster share one model. [`setUpClass()`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L63-L71) builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. `arms` is the steel of the fork without the axle:
 
@@ -489,7 +489,7 @@ The tests of the 25 mm caster share one model. [`setUpClass()`]({{ component_mod
 
 ### The standoffs are too far apart
 
-On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places that follow from this.
+On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places. The readings only give the distances between them. That their middle lies on the line around which the fork turns is a choice of the model.
 
 ```python title="test_swivel_caster_25mm.py" linenums="86"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:86:96"
@@ -569,7 +569,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
     | Cases | What is checked | What must be true |
     |--:|:--|:--|
-    | 9 | [The plate with its standoffs, holes and screws]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L185) | The standoffs stand where the readings put the screws, and the base's origin lies midway between them, on the line around which the fork turns. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design. |
+    | 9 | [The plate with its standoffs, holes and screws]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L185) | The standoffs are as far apart as the readings say. The base's origin lies midway between them, on the line around which the fork turns. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design. |
     | 3 | [The bearing between the plate and the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L187-L221) | With the wheel straight back, the steel of the fork doesn't touch the plate or the parts below it. |
     | 6 | [The wheel]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L223-L293) | The diameter and the height match the readings. The hub stands out on both sides, and the tread is slightly rounded. |
     | 7 | [The two arms of the fork and the bridge between them]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L295-L397) | The arms have the measured distance and thickness, and they [widen towards the top]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle) as in the design. The bridge lies 0.75 mm above the tread. |
@@ -580,7 +580,13 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L40-L48) looks at the places in the script. The fork has to sit at the base's origin, and the wheel on the axle, where the generator's parameters put it. The test doesn't look at the picture itself.
+The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function [`caster_view()`]({{ component_models_src_url }}/scripts/render_parts.py#L62-L71) in the script `render_parts.py` names the three files and their places:
+
+```python title="render_parts.py" linenums="62"
+--8<-- "{{ component_models_src_raw }}/scripts/render_parts.py:62:71"
+```
+
+The [test]({{ component_models_src_url }}/tests/test_registrations.py#L40-L48) compares the names of the three files and their places in metres. The base and the fork have to be at zero, and the wheel on the axle, where the generator's parameters put it. The test doesn't look at the picture itself.
 
 ```python title="test_registrations.py" linenums="40"
 --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:40:48"
@@ -588,7 +594,7 @@ The [pictures of the parts](generators.md#write-the-files-and-check-them) are dr
 
 ??? example "The holes and the mounting plane in the picture of the origin"
 
-    A [second test]({{ component_models_src_url }}/tests/test_registrations.py#L50-L60) compares the marked holes, the mounting plane and the labels with the same parameters.
+    A [second test]({{ component_models_src_url }}/tests/test_registrations.py#L50-L60) compares the marked holes, the height and the direction of the mounting plane, and the labels with the same parameters.
 
     ```python title="test_registrations.py" linenums="50"
     --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:50:60"
