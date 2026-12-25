@@ -235,13 +235,17 @@ A mesh only shows a part. Gazebo needs two more things:
 
 ## When you take a newer version
 
-The package is in beta until version 2.0.0. Until then, a part can get another origin or other axes, and a file can get a new name or disappear. Your robot doesn't notice any of this while the commit in `my_robot.repos` stays the same. To take a newer commit, go through five steps:
+The package is in beta until version 2.0.0. Until then, a part can get another origin or other axes, and a file can get a new name or disappear. Your robot doesn't notice any of this while the commit in `my_robot.repos` stays the same. To take a newer commit, go through six steps:
 
-1. **Read what has changed:** compare the section "Forthcoming" in the [changelog of this page's commit]({{ component_models_src_url }}/CHANGELOG.rst) with the same section in the [newest changelog](https://github.com/ros-mobile-robots/robot_component_models/blob/main/CHANGELOG.rst). If you use another commit, open the changelog of that one instead. Only the entries that are new concern you. Your files already contain the changes of the others.
-2. **Download the newer commit:** write its full SHA, a name with 40 characters, into `my_robot.repos`. Then run the first command of [step 3](#add-a-part-to-your-robot) again, the one with `vcs import`. Until you do, the old files stay on your PC.
-3. **Change your URDF to match:** if an origin or a mounting place has moved or an axis has turned, change the numbers in `<origin>`. If a file has a new name, change `filename`. If a file is gone, take another one or remove the link.
-4. **Build again:** run the other two commands of step 3. On ROS 2, also build the package with your URDF. If the changelog names a renamed or removed file, first delete the folders `build/robot_component_models` and `install/robot_component_models` on ROS 2. The build doesn't remove old files from there, and you wouldn't notice a wrong file name in your URDF.
-5. **Look at your robot in RViz:** start your robot's description and RViz again. A newer model can show more detail, so look closely at places where two parts are close together.
+1. **Read what has changed:** open `CHANGELOG.rst` twice, once at the commit in your `my_robot.repos` and once at the [commit you want](https://github.com/ros-mobile-robots/robot_component_models/commits/main/CHANGELOG.rst). For the commit on this page, it is [this changelog]({{ component_models_src_url }}/CHANGELOG.rst). During the beta, the changes stand in the section "Forthcoming". Only the entries that your commit doesn't have yet concern you.
+2. **Download the newer files:** write the full SHA of the commit you want, a name with 40 characters, into `my_robot.repos`. Then run the command with `vcs import` from [Add a part to your robot](#add-a-part-to-your-robot) again. Until you do, the old files stay on your PC.
+3. **Change your URDF to match:**
+    - **Moved or turned:** if an origin or a mounting place has moved or an axis has turned, change the numbers in `<origin>`.
+    - **Renamed:** if a file has a new name, change `filename`.
+    - **Removed:** if a file is gone, choose another one and check where it is attached and which offsets it needs. You can also remove the `<visual>` that names the file. Keep the link, because the joints need it.
+4. **Delete old copies, only on ROS 2:** if one of the new entries renames or removes a file, delete the folders `build/robot_component_models` and `install/robot_component_models`. The build doesn't remove old files from there, and you wouldn't notice a wrong file name in your URDF.
+5. **Build again:** run the build command from [Add a part to your robot](#add-a-part-to-your-robot). On ROS 2, also build the package with your URDF. Run the `source` command last.
+6. **Look at your robot in RViz:** start your robot's description and RViz again. A newer model can show more detail, so look closely at places where two parts are close together.
 
 From version 2.0.0 on, a file keeps its origin, its axes, its unit and the places where the part is attached, such as its mounting holes. If one of them has to change, the part gets a new file with another name, and the old file stays in the package.
 

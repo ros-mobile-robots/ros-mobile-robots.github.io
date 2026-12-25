@@ -8,7 +8,7 @@ If you want to change the package, the steps are at the end: [Correct a dimensio
 
 ## Run a generator
 
-Clone the repository to your PC and run these commands in its folder. The first command creates a Python environment in the folder `.venv` and installs the packages that the generators need. The other two write mesh files.
+Clone the repository to your PC and run these commands in its folder. The numbers and excerpts on this page come from [this commit](https://github.com/ros-mobile-robots/robot_component_models/tree/{{ component_models_src_url.split('/') | last }}). The first command creates a Python environment in the folder `.venv` and installs the packages that the generators need. The other two write mesh files.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r generators/requirements.txt

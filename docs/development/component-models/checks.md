@@ -489,7 +489,7 @@ The tests of the 25 mm caster share one model. [`setUpClass()`]({{ component_mod
 
 ### The standoffs are too far apart
 
-On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places. The readings only give the distances between them. That their middle lies on the line around which the fork turns is a choice of the model.
+On the real caster, a screw sits in the end of each standoff. The caliper measured 28.5 mm and 34.5 mm over the outside of two of these screw heads. Somebody might take these numbers for the distance between the standoffs. That is one head too much, because half a head sticks out on each side. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L96) therefore subtracts the head's 5 mm and expects the standoffs 23.5 mm and 29.5 mm apart. `POST_CENTRES` holds the four places. The readings only give the distances between them. The model centres the four standoffs on the line around which the fork turns.
 
 ```python title="test_swivel_caster_25mm.py" linenums="86"
 --8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:86:96"
@@ -580,7 +580,7 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function [`caster_view()`]({{ component_models_src_url }}/scripts/render_parts.py#L62-L71) in the script `render_parts.py` names the three files and their places:
+The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The function [`caster_view()`]({{ component_models_src_url }}/scripts/render_parts.py#L62-L71) in the script `render_parts.py` names the three files and their places. A `Placement` without numbers lies at zero:
 
 ```python title="render_parts.py" linenums="62"
 --8<-- "{{ component_models_src_raw }}/scripts/render_parts.py:62:71"
