@@ -1,6 +1,6 @@
 """Write one brass standoff of the 25 mm caster's STL file as data for mesh_figures.py.
 
-Usage, from the repository root, with a checkout of robot_component_models at the version that
+Usage, from the repository root, with a checkout of robot_component_models at the commit that
 component_models_src_url in mkdocs.yml names:
 
     python3 scripts/figures/extract_standoff_mesh.py CHECKOUT
@@ -12,7 +12,6 @@ import struct
 import sys
 from typing import List
 from typing import NamedTuple
-from xml.etree import ElementTree
 
 
 class Corner(NamedTuple):
@@ -35,7 +34,7 @@ STL_FILE = 'meshes/swivel_caster_25mm/swivel_caster_25mm_base.stl'
 DATA_FILE = Path('scripts/figures/data/caster-standoff-mesh.json')
 STL_COUNT_OFFSET = 80
 STL_FACE = struct.Struct('<12fH')
-STANDOFF = Corner(10.75, -14.75, 5.0)  # the middle of its lower end, at the caster's front right
+STANDOFF = Corner(11.75, -14.75, 5.0)  # the middle of its lower end, at the caster's front right
 REACH = 3.0  # farther than the standoff's edges, nearer than its neighbours
 ROUNDING = 0.001
 
@@ -80,19 +79,11 @@ def indexed(faces: List[Face]) -> IndexedMesh:
     return IndexedMesh(corners, [[position[corner] for corner in face] for face in faces])
 
 
-def package_version(checkout: Path) -> str:
-    """Return the version in the checkout's package.xml."""
-    version = ElementTree.parse(checkout / 'package.xml').getroot().findtext('version')
-    if not version:
-        raise ValueError(f'{checkout}/package.xml has no version')
-    return version
-
-
 def write_standoff(checkout: Path, target: Path) -> int:
     """Write the standoff of a checkout's STL file, and return its number of triangles."""
     mesh = indexed(standoff_faces(read_stl(checkout / STL_FILE)))
-    data = {'source': f'robot_component_models {package_version(checkout)}, {STL_FILE}, the '
-                      f'standoff at x = {STANDOFF.x} mm, y = {STANDOFF.y} mm',
+    data = {'source': f'robot_component_models, {STL_FILE}, the standoff at x = {STANDOFF.x} mm, '
+                      f'y = {STANDOFF.y} mm',
             'license': 'BSD-3-Clause, SPDX-FileCopyrightText: 2026 ROS Mobile Robots',
             'corners_mm': mesh.corners, 'faces': mesh.faces}
     target.write_text(json.dumps(data, separators=(',', ':')) + '\n', encoding='utf-8')

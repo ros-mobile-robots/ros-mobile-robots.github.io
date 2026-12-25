@@ -1,6 +1,5 @@
 """Tests of the caster figures on the Component Models pages."""
 
-import math
 from pathlib import Path
 import re
 import sys
@@ -22,13 +21,13 @@ import figure_styles  # noqa: E402
 
 PAGE = ROOT / 'docs' / 'development' / 'component-models' / 'index.md'
 INCLUDES = [f'component-models-{name}.html'
-            for name in ('diffbot', 'gaps', 'joints', 'readings', 'wheel')]
+            for name in ('gaps', 'joints', 'readings', 'wheel')]
 # The assembled positions in provenance/swivel_caster_25mm.md, in the base frame.
-WHEEL_X_MM = -15.3
+WHEEL_X_MM = -14.3
 AXLE_Z_MM = -17.25
 TREAD_DIAMETER_MM = 25.5
 OVERALL_HEIGHT_MM = 45
-POST_CENTRES_MM = [-12.75, 10.75]
+POST_CENTRES_MM = [-11.75, 11.75]
 STANDOFF_TOP_MM = 15
 PLATE_TOP_MM = 5
 WIDEST_PX = 480
@@ -170,35 +169,6 @@ class JointsFigureTest(unittest.TestCase):
                 numbers.append(number.text)
         self.assertEqual(numbers, ['1', '2', '3'])
         self.assertEqual(heights, sorted(heights))
-
-
-class DiffbotFigureTest(unittest.TestCase):
-    """The close-up shows where DiffBot's wheel joint puts the package's wheel."""
-
-    def test_axle_and_hole_dont_touch(self) -> None:
-        """Compare the distance of the drawn circles with their radii."""
-        circles = ElementTree.fromstring(figures.diffbot_figure()).findall('.//circle')
-        hole, axle = (next(circle for circle in circles if circle.attrib['class'] == name)
-                      for name in ('rim', 'moving solid'))
-        distance = math.dist(*((float(circle.attrib['cx']), float(circle.attrib['cy']))
-                               for circle in (hole, axle)))
-        self.assertGreater(distance, float(hole.attrib['r']) + float(axle.attrib['r']))
-
-    def test_hole_lies_behind_and_below_the_axle(self) -> None:
-        """Compare the drawn middles. The front is on the right, and SVG counts downwards."""
-        circles = ElementTree.fromstring(figures.diffbot_figure()).findall('.//circle')
-        hole, axle = (next(circle for circle in circles if circle.attrib['class'] == name)
-                      for name in ('rim', 'moving solid'))
-        behind = float(axle.attrib['cx']) - float(hole.attrib['cx'])
-        below = float(hole.attrib['cy']) - float(axle.attrib['cy'])
-        self.assertAlmostEqual(below / behind, 2.75 / 1.7, places=3)
-        self.assertGreater(behind, 0)
-
-    def test_labels_give_both_distances(self) -> None:
-        """Look for the distances that the provenance page states."""
-        labels = texts(figures.diffbot_figure())
-        self.assertIn('1.7 mm', labels)
-        self.assertIn('2.75 mm', labels)
 
 
 class WheelAndGapsFiguresTest(unittest.TestCase):

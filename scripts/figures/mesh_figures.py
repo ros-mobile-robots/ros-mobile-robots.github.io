@@ -94,13 +94,13 @@ class CornerLabel(NamedTuple):
 
 
 # The standoff, in the frame of the caster's base mesh, in millimetres.
-STANDOFF_MIDDLE = Vector3(10.75, -14.75, 0.0)
+STANDOFF_MIDDLE = Vector3(11.75, -14.75, 0.0)
 STANDOFF_TOP_Z = 15.0
 HOLE_BOTTOM_Z = 12.0
 HOLE_RADIUS = 1.25
 SAME_PLACE_MM = 0.01
-MARKED_FACE = Face(Vector3(9.3066, -17.25, 14.7), Vector3(12.1934, -17.25, 5.3),
-                   Vector3(12.1934, -17.25, 14.7))
+MARKED_FACE = Face(Vector3(10.3066, -17.25, 14.7), Vector3(13.1934, -17.25, 5.3),
+                   Vector3(13.1934, -17.25, 14.7))
 CORNER_LABELS = (CornerLabel('A', -12, -4, 'end'), CornerLabel('B', 8, 14, 'start'),
                  CornerLabel('C', 8, -5, 'start'))
 
@@ -207,7 +207,7 @@ def hole_panel() -> str:
 def mesh_figure() -> str:
     """Return the standoff from the side and from above."""
     caption = (f"One of the caster's four brass standoffs, with the {len(standoff_faces())} "
-               'triangles that it has in the released file. One triangle is marked.')
+               "triangles that it has in the caster's file. One triangle is marked.")
     return figure_element('mesh', f'{standoff_panel()}\n{hole_panel()}', caption,
                           PanelWidths(basis=300, widest=PANEL_WIDTH))
 

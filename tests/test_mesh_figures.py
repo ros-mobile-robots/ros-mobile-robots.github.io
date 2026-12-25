@@ -39,12 +39,11 @@ def binary_stl(faces: List[extraction.Face]) -> bytes:
     return bytes(80) + struct.pack('<I', len(faces)) + b''.join(records)
 
 
-def checkout_in(folder: Path, stl: bytes, version: str) -> Path:
-    """Write a checkout of the package with one STL file and a version element."""
+def checkout_in(folder: Path, stl: bytes) -> Path:
+    """Write a checkout of the package with one STL file."""
     path = folder / 'checkout' / extraction.STL_FILE
     path.parent.mkdir(parents=True)
     path.write_bytes(stl)
-    (folder / 'checkout' / 'package.xml').write_text(f'<package>{version}</package>')
     return folder / 'checkout'
 
 
@@ -120,29 +119,26 @@ class ExtractionTest(unittest.TestCase):
             stl.write_bytes(binary_stl([FAR_AWAY, *self.faces, UNDER_THE_STANDOFF]))
             self.assertEqual(extraction.standoff_faces(extraction.read_stl(stl)), self.faces)
 
-    def test_data_names_the_version_of_the_checkout(self) -> None:
-        """Write the data from a checkout with another version and look at its source."""
+    def test_data_holds_the_standoffs_triangles_and_names_their_file(self) -> None:
+        """Write the data from a checkout and look at its triangles and its source."""
         with tempfile.TemporaryDirectory() as folder:
             target = Path(folder) / 'standoff.json'
             count = extraction.write_standoff(
-                checkout_in(Path(folder), binary_stl(self.faces), '<version>9.8.7</version>'),
-                target)
+                checkout_in(Path(folder), binary_stl(self.faces)), target)
             self.assertEqual(count, STANDOFF_TRIANGLES)
             source = json.loads(target.read_text())['source']
-            self.assertIn('robot_component_models 9.8.7,', source)
+            self.assertIn(extraction.STL_FILE, source)
 
     def test_unusable_checkout_raises_a_value_error_and_keeps_the_old_data(self) -> None:
-        """Try an empty, a cut off and a foreign STL file, and a package without a version."""
-        whole, version = binary_stl(self.faces), '<version>1.1.0</version>'
-        for name, stl, package in (('empty file', b'', version), ('no header', whole[:3], version),
-                                   ('cut off', whole[:-5], version),
-                                   ('no standoff', binary_stl([FAR_AWAY]), version),
-                                   ('no version', whole, '<!-- <version>1.1.0</version> -->')):
+        """Try an empty, a cut off and a foreign STL file."""
+        whole = binary_stl(self.faces)
+        for name, stl in (('empty file', b''), ('no header', whole[:3]), ('cut off', whole[:-5]),
+                          ('no standoff', binary_stl([FAR_AWAY]))):
             with self.subTest(name), tempfile.TemporaryDirectory() as folder:
                 target = Path(folder) / 'standoff.json'
                 target.write_text('old data')
                 with self.assertRaises(ValueError):
-                    extraction.write_standoff(checkout_in(Path(folder), stl, package), target)
+                    extraction.write_standoff(checkout_in(Path(folder), stl), target)
                 self.assertEqual(target.read_text(), 'old data')
 
     def test_indexed_triangles_give_the_same_corners_in_the_same_order(self) -> None:

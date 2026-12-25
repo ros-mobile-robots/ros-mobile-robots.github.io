@@ -63,12 +63,12 @@ extra:
   # changes, and check the excerpts' line ranges and highlighted lines against the new commit
   diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/7190c9a902d2205133967d32db5ce3548f24f0a8
   diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8
-  # Component Models compares the caster generator with DiffBot's description.
-  # Check the excerpts, component_models_figures.py and mesh_figures.py when updating either pair,
-  # and the list of parts at the top of Component Models when updating the first.
-  component_models_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/robot_component_models/1.1.0
-  component_models_src_url: https://github.com/ros-mobile-robots/robot_component_models/blob/1.1.0
-  caster_diffbot_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
+  # Component Models shows this commit of the package, and its .repos example takes it from the url.
+  # Check the excerpts, component_models_figures.py, mesh_figures.py and the list of parts when
+  # updating both.
+  component_models_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/robot_component_models/ae5fe681a379de8271d122283f076745edb0f544
+  component_models_src_url: https://github.com/ros-mobile-robots/robot_component_models/blob/ae5fe681a379de8271d122283f076745edb0f544
+  # Component Models links a launch file of DiffBot.
   caster_diffbot_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1e8955fdf66a927ebd4aa87968d1153fb5774cd2/diffbot_description
   # The interactive figure uses the test and geometry at motion_lab_figures.py's SOURCE_COMMIT.
   motion_lab_src_url: https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d

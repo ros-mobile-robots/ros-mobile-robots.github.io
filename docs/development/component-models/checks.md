@@ -479,7 +479,7 @@ flake8 checks the format of the Python files. In this package, a line may have 9
 
 The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".
 
-Each example starts with a mistake. The first four check the size of the 25 mm caster, and a length may differ by 0.001 mm from the expected one. The fifth checks the pictures of both casters.
+Each example starts with a mistake. The first four check the size of the 25 mm caster, and a length may differ by 0.001 mm from the expected one. The fifth checks the caster's picture.
 
 The tests of the 25 mm caster share one model. [`setUpClass()`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L63-L71) builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. `arms` is the steel of the fork without the axle:
 
@@ -497,18 +497,18 @@ On the real caster, a screw sits in the end of each standoff. The caliper measur
 
 ### The axle is too far back
 
-Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an [estimate from three readings](generators.md#where-the-wheel-sits-under-the-robot), so the test can't say whether the real axle lies there.
+Suppose the fork and the wheel use the same wrong number for the axle. They still fit together perfectly. Only a comparison with the readings shows the mistake. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L399-L404) takes the middle of the axle in the finished fork. It has to lie 14.3 mm behind the line around which the fork turns. The test calculates this number again from its own copy of the caliper readings. The 14.3 mm are an [estimate from three readings](generators.md#where-the-wheel-sits-under-the-robot), so the test can't say whether the real axle lies there.
 
-```python title="test_swivel_caster_25mm.py" linenums="387"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:387:392"
+```python title="test_swivel_caster_25mm.py" linenums="399"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:399:404"
 ```
 
 ### The wheel sits at the wrong height
 
-A wheel of the right diameter can still be too high or too low. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L211-L223) checks both: the diameter of 25.5 mm and the 45 mm from the ends of the standoffs to the bottom of the wheel. The last lines check the width of the tread, 12.71 mm. This reading is less certain, because the caliper may have touched the hub.
+A wheel of the right diameter can still be too high or too low. The [test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L223-L235) checks both: the diameter of 25.5 mm and the 45 mm from the ends of the standoffs to the bottom of the wheel. The last lines check the width of the tread, 12.71 mm. This reading is less certain, because the caliper may have touched the hub.
 
-```python title="test_swivel_caster_25mm.py" linenums="211"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:211:223"
+```python title="test_swivel_caster_25mm.py" linenums="223"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:223:235"
 ```
 
 ### The wheel scrapes
@@ -517,22 +517,22 @@ The wheel needs room in its fork: beside the hub, around the axle and above the 
 
 --8<-- "includes/component-models-gaps.html"
 
-The numbers are the gaps of the design, not readings. A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. In the [two tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527), the overlap must therefore be exactly zero, and they also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.
+The numbers are the gaps of the design, not readings. A test that only looks for overlap isn't enough. Two pieces that just touch don't overlap either, and the wheel would still scrape. In the [two tests]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L531-L539), the overlap must therefore be exactly zero, and they also measure the smallest distance: 0.4 mm to the steel of the fork and 0.1 mm to the axle.
 
-```python title="test_swivel_caster_25mm.py" linenums="519"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:519:527"
+```python title="test_swivel_caster_25mm.py" linenums="531"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:531:539"
 ```
 
-A [third test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L345-L349) checks the 0.75 mm above the wheel. It puts a point where the top of the tread has to be and measures the distance from there to the steel above it.
+A [third test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L357-L361) checks the 0.75 mm above the wheel. It puts a point where the top of the tread has to be and measures the distance from there to the steel above it.
 
-```python title="test_swivel_caster_25mm.py" linenums="345"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:345:349"
+```python title="test_swivel_caster_25mm.py" linenums="357"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:357:361"
 ```
 
-Without that gap, the generator has to [stop with a message](generators.md#dimensions-that-cant-work). A [fourth test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L424-L428) lowers the bridge until the gap above the tread is exactly zero, and expects the message `bridge must clear the tread`.
+Without that gap, the generator has to [stop with a message](generators.md#dimensions-that-cant-work). A [fourth test]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L436-L440) lowers the bridge until the gap above the tread is exactly zero, and expects the message `bridge must clear the tread`.
 
-```python title="test_swivel_caster_25mm.py" linenums="424"
---8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:424:428"
+```python title="test_swivel_caster_25mm.py" linenums="436"
+--8<-- "{{ component_models_src_raw }}/tests/test_swivel_caster_25mm.py:436:440"
 ```
 
 ??? example "The measurements that the tests use"
@@ -565,38 +565,38 @@ Without that gap, the generator has to [stop with a message](generators.md#dimen
 
 ??? example "All tests of the 25 mm caster"
 
-    The table groups the 42 cases by the piece of the caster that they check.
+    The table groups the 43 cases by the piece of the caster that they check.
 
     | Cases | What is checked | What must be true |
     |--:|:--|:--|
-    | 8 | [The plate with its standoffs, holes and screws]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L173) | The standoffs stand where the readings put the screws. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design. |
-    | 3 | [The bearing between the plate and the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L175-L209) | With the wheel straight back, the steel of the fork doesn't touch the plate or the parts below it. |
-    | 6 | [The wheel]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L211-L281) | The diameter and the height match the readings. The hub stands out on both sides, and the tread is slightly rounded. |
-    | 7 | [The two arms of the fork and the bridge between them]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L283-L385) | The arms have the measured distance and thickness, and they [widen towards the top]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle) as in the design. The bridge lies 0.75 mm above the tread. |
-    | 1 | [The place of the axle]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L387-L392) | The axle lies [14.3 mm behind the line](#the-axle-is-too-far-back) around which the fork turns. |
-    | 2 | [The two ends of the axle]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L394-L422) | One end is a dome with the measured diameter of 9.3 mm. The other one has the measured 7 mm and a hollow in the middle. Which end is on which side is [an estimate]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle), and so are their shapes. |
-    | 13 | [Dimensions that can't work]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L424-L517) | The generator stops with a message, for example when the fork is too narrow for the hub or the bridge touches the wheel. |
-    | 2 | [The gaps around the wheel]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L519-L527) | The wheel touches neither the steel nor the axle, and [both gaps](#the-wheel-scrapes) have the size of the design. |
+    | 9 | [The plate with its standoffs, holes and screws]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L86-L185) | The standoffs stand where the readings put the screws, and the base's origin lies midway between them, on the line around which the fork turns. The holes go through the plate. The plate has the measured size, and its short sides are curved as in the design. |
+    | 3 | [The bearing between the plate and the fork]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L187-L221) | With the wheel straight back, the steel of the fork doesn't touch the plate or the parts below it. |
+    | 6 | [The wheel]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L223-L293) | The diameter and the height match the readings. The hub stands out on both sides, and the tread is slightly rounded. |
+    | 7 | [The two arms of the fork and the bridge between them]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L295-L397) | The arms have the measured distance and thickness, and they [widen towards the top]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle) as in the design. The bridge lies 0.75 mm above the tread. |
+    | 1 | [The place of the axle]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L399-L404) | The axle lies [14.3 mm behind the line](#the-axle-is-too-far-back) around which the fork turns. |
+    | 2 | [The two ends of the axle]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L406-L434) | One end is a dome with the measured diameter of 9.3 mm. The other one has the measured 7 mm and a hollow in the middle. Which end is on which side is [an estimate]({{ component_models_src_url }}/provenance/swivel_caster_25mm.md#fork-and-axle), and so are their shapes. |
+    | 13 | [Dimensions that can't work]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L436-L529) | The generator stops with a message, for example when the fork is too narrow for the hub or the bridge touches the wheel. |
+    | 2 | [The gaps around the wheel]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py#L531-L539) | The wheel touches neither the steel nor the axle, and [both gaps](#the-wheel-scrapes) have the size of the design. |
 
 ### The picture shows the wrong place
 
-The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L42-L52) compares the files and the places in the script with the generator's parameters, for both casters. It doesn't look at the picture itself.
+The [pictures of the parts](generators.md#write-the-files-and-check-them) are drawn from the same files, but a script puts the three pieces together. A wrong number there gives a picture of a caster that doesn't exist. The [test]({{ component_models_src_url }}/tests/test_registrations.py#L40-L48) looks at the places in the script. The fork has to sit at the base's origin, and the wheel on the axle, where the generator's parameters put it. The test doesn't look at the picture itself.
 
-```python title="test_registrations.py" linenums="42"
---8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:42:52"
+```python title="test_registrations.py" linenums="40"
+--8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:40:48"
 ```
 
 ??? example "The holes and the mounting plane in the picture of the origin"
 
-    A [second test]({{ component_models_src_url }}/tests/test_registrations.py#L54-L66) compares the marked holes, the mounting plane and the labels with the same parameters.
+    A [second test]({{ component_models_src_url }}/tests/test_registrations.py#L50-L60) compares the marked holes, the mounting plane and the labels with the same parameters.
 
-    ```python title="test_registrations.py" linenums="54"
-    --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:54:66"
+    ```python title="test_registrations.py" linenums="50"
+    --8<-- "{{ component_models_src_raw }}/tests/test_registrations.py:50:60"
     ```
 
 ## All test files
 
-The package has **268 test cases** in 16 files. A method that two test classes inherit counts once for each class. In the files, the name of each test and the sentence below the name say what the case is about.
+The package has **266 test cases** in 15 files. A method that two test classes inherit counts once for each class. In the files, the name of each test and the sentence below the name say what the case is about.
 
 | Cases | Test file and what its cases check |
 |--:|:--|
@@ -613,8 +613,7 @@ The package has **268 test cases** in 16 files. A method that two test classes i
 | 10 | [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py): the sockets on the boards: how deep each opening is, and the shape of the tongue in the USB-C socket. |
 | 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): whether every part has its pictures and its page, and whether the package's README links this page. The tests of [the caster's pictures](#the-picture-shows-the-wrong-place) are here too. |
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): the function of the A1 scanner that sorts solids by their material. It must keep both materials of a connector and reject a misspelled name. |
-| 3 | [`test_swivel_caster.py`]({{ component_models_src_url }}/tests/test_swivel_caster.py): the 30 mm caster: the gaps between its wheel and the fork, checked [as for the 25 mm caster](#the-wheel-scrapes), and a fork that is too narrow for the hub. |
-| 42 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): the [25 mm caster](#unit-tests-does-the-caster-have-the-right-size): the size and place of all its pieces, the gaps between them and dimensions that can't work. |
+| 43 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): the [25 mm caster](#unit-tests-does-the-caster-have-the-right-size): the size and place of all its pieces, the gaps between them and dimensions that can't work. |
 | 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): the drive wheel: the five bulges around its hub, the pins, which must not stand too close to the centre or too far out, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice. |
 
 ??? example "How 17 test methods give 21 generator command cases"

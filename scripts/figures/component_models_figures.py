@@ -3,7 +3,6 @@
 Run python3 scripts/figures/component_models_figures.py from the repository root.
 When changing component_models_src_url in mkdocs.yml, compare the dimensions below
 with generators/swivel_caster_25mm.py and the frame tests with the part's provenance.
-The DiffBot offsets come from diffbot_description at caster_diffbot_src_url.
 """
 
 import math
@@ -24,8 +23,7 @@ from board_drawings import View
 from board_drawings import view_from_behind
 from board_drawings import write_include
 
-# Millimetres, from the generator's parameter block, lines 131–237.
-SWIVEL_AXIS_X = -1.0
+# Millimetres, from the generator's parameter block, lines 129–234.
 STANDOFF_TOP_Z = 15.0
 STANDOFF_LENGTH = 10.0
 STANDOFF_ACROSS_FLATS = 5.0
@@ -44,14 +42,9 @@ TREAD_SPAN = 43.0  # approximate span from the plate's front long edge to the ba
 AXLE_Z = STANDOFF_TOP_Z - CASTER_HEIGHT + WHEEL_RADIUS
 # Assume the swivel axis is midway between the plate's long edges.
 AXLE_X = -round(TREAD_SPAN - PLATE_WIDTH / 2 - WHEEL_RADIUS, 1)
-WHEEL_X = SWIVEL_AXIS_X + AXLE_X
 AXLE_RADIUS = 1.5
 BORE_RADIUS = AXLE_RADIUS + 0.1  # the generator's AXLE_CLEARANCE
 HUB_HALF_WIDTH = 7.2
-
-# DiffBot's rotation link: the fork visual's origin and the wheel joint, in millimetres.
-DIFFBOT_FORK_VISUAL_Z = -20.0
-DIFFBOT_WHEEL_JOINT = Vector3(-16.0, 0.0, -40.0)
 
 
 class Ring(NamedTuple):
@@ -134,7 +127,7 @@ def gap_text(gap_mm: float) -> str:
 def draw_base(drawing: Drawing, view: View) -> None:
     """Draw the visible standoffs, the plate and a schematic bearing."""
     scale = view.scale
-    top = view.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
+    top = view.project(Vector3(0, 0, STANDOFF_TOP_Z))
     plate_y = top.y + STANDOFF_LENGTH * scale
     bearing_y = plate_y + PLATE_THICKNESS * scale
     bearing_bottom = view.project(Vector3(0, 0, 0)).y
@@ -169,7 +162,7 @@ def draw_height(drawing: Drawing, x: float, top_y: float, bottom_y: float) -> No
 
 def draw_readings(drawing: Drawing, wheel: Point) -> None:
     """Draw the wheel and the two caliper readings that give the axle's height."""
-    top = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z)).y
+    top = SIDE_VIEW.project(Vector3(0, 0, STANDOFF_TOP_Z)).y
     radius = WHEEL_RADIUS * SIDE_VIEW.scale
     bottom = wheel.y + radius
     drawing.line(f'M{DIAMETER_READING_X} {bottom} H{HEIGHT_READING_X} M85 {top} '
@@ -201,10 +194,9 @@ def draw_heights(drawing: Drawing, wheel: Point) -> None:
 def readings_figure() -> str:
     """Return the side view with two readings and the axle's height."""
     drawing = Drawing()
-    fork = SIDE_VIEW.project(Vector3(SWIVEL_AXIS_X, 0, 0))
-    wheel = SIDE_VIEW.project(Vector3(WHEEL_X, 0, AXLE_Z))
+    wheel = SIDE_VIEW.project(Vector3(AXLE_X, 0, AXLE_Z))
     draw_base(drawing, SIDE_VIEW)
-    draw_fork(drawing, fork, wheel, SIDE_VIEW.scale)
+    draw_fork(drawing, BASE, wheel, SIDE_VIEW.scale)
     draw_readings(drawing, wheel)
     draw_heights(drawing, wheel)
     panel = svg_element('caster-readings', 'caster-view', (WIDTH, HEIGHT),
@@ -225,8 +217,8 @@ class JointLabel(NamedTuple):
 
 
 JOINTS = (
-    JointLabel(62, 'caster_base_joint', Vector3(-SWIVEL_AXIS_X, 0, -STANDOFF_TOP_Z), 'fixed'),
-    JointLabel(140, 'caster_swivel_joint', Vector3(SWIVEL_AXIS_X, 0, 0), 'fork turns about z'),
+    JointLabel(62, 'caster_base_joint', Vector3(0, 0, -STANDOFF_TOP_Z), 'fixed'),
+    JointLabel(140, 'caster_swivel_joint', Vector3(0, 0, 0), 'fork turns about z'),
     JointLabel(218, 'caster_wheel_joint', Vector3(AXLE_X, 0, AXLE_Z), 'wheel rolls about y'),
 )
 
@@ -257,9 +249,9 @@ def joints_figure() -> str:
     """Return the caster pulled apart, with one arrow for each joint's offset."""
     drawing = Drawing()
     view = SIDE_VIEW._replace(scale=3.9, origin=Point(120, 88.5))
-    mount = view.project(Vector3(SWIVEL_AXIS_X, 0, STANDOFF_TOP_Z))
+    mount = view.project(Vector3(0, 0, STANDOFF_TOP_Z))
     base = view.project(Vector3(0, 0, 0))
-    fork = Point(mount.x, base.y + PULLED_APART_BY)
+    fork = Point(base.x, base.y + PULLED_APART_BY)
     axle = Point(fork.x + AXLE_X * view.scale, fork.y - AXLE_Z * view.scale)
     wheel = Point(axle.x, axle.y + 1.7 * PULLED_APART_BY)
     draw_base(drawing, view)
@@ -278,37 +270,9 @@ def joints_figure() -> str:
                         drawing.elements, markers=(arrowhead_marker('caster-joints-head'),))
     caption = ('The caster from the side, pulled apart to show its three pieces. The square is '
                'the point where it meets the robot. Each dot is the origin of a mesh. The numbers '
-               'are the distances on the assembled caster. Arrow 2 therefore stands for '
-               f'{-SWIVEL_AXIS_X:g} mm to the back, although it is drawn downwards.')
+               'are the distances on the assembled caster. There, the base and the fork share one '
+               'origin, and arrow 2 stands for no distance at all.')
     return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=500))
-
-
-def diffbot_figure() -> str:
-    """Return the fork's axle beside the wheel's hole with DiffBot's joints unchanged."""
-    drawing, scale = Drawing(), 24
-    axle = Point(232, 84)
-    behind = DIFFBOT_WHEEL_JOINT.x - AXLE_X
-    below = DIFFBOT_WHEEL_JOINT.z - (DIFFBOT_FORK_VISUAL_Z + AXLE_Z)
-    hole = Point(axle.x + behind * scale, axle.y - below * scale)
-    drawing.circle(hole.x, hole.y, BORE_RADIUS * scale, 'rim')
-    drawing.circle(axle.x, axle.y, AXLE_RADIUS * scale, 'moving solid')
-    drawing.line(f'M{hole.x} {hole.y} H{axle.x + 78} M{axle.x} {axle.y} V{hole.y + 62} '
-                 f'M{axle.x} {axle.y} H{axle.x + 78} M{hole.x} {hole.y} V{hole.y + 62}', 'guide')
-    draw_height(drawing, axle.x + 70, axle.y, hole.y)
-    drawing.line(f'M{hole.x} {hole.y + 54} H{axle.x} M{hole.x} {hole.y + 49} v10 '
-                 f'M{axle.x} {hole.y + 49} v10', 'reading')
-    for point in (axle, hole):
-        drawing.circle(point.x, point.y, 3, 'origin')
-    drawing.text(axle.x + 80, (axle.y + hole.y) / 2 + 5, f'{-below:g} mm', 'name')
-    drawing.text((hole.x + axle.x) / 2, hole.y + 80, f'{-behind:.1f} mm', 'name', 'middle')
-    drawing.text(axle.x, axle.y - 46, "the fork's axle", anchor='middle')
-    drawing.text(hole.x - 46, hole.y + 5, "the wheel's hole", anchor='end')
-    panel = svg_element('caster-diffbot', 'caster-view', (WIDTH + 16, 240),
-                        "The axle lies completely beside the wheel's hole", drawing.elements,
-                        markers=())
-    caption = ("A close-up of the 25 mm caster from the side. The wheel's joint still has "
-               "DiffBot's own numbers. The robot's front is on the right.")
-    return figure_element('caster', panel, caption, PanelWidths(basis=WIDTH, widest=460))
 
 
 def outline_path(rings: Sequence[Ring], centre: Point, scale: float, side: int) -> str:
@@ -481,9 +445,8 @@ def gaps_figure() -> str:
 
 def main() -> None:
     """Write the caster's includes for the Component Models pages."""
-    for name, figure in (('joints', joints_figure()), ('diffbot', diffbot_figure()),
-                         ('readings', readings_figure()), ('wheel', wheel_figure()),
-                         ('gaps', gaps_figure())):
+    for name, figure in (('joints', joints_figure()), ('readings', readings_figure()),
+                         ('wheel', wheel_figure()), ('gaps', gaps_figure())):
         write_include(f'component-models-{name}.html', 'component_models_figures.py', RULES,
                       figure)
 
