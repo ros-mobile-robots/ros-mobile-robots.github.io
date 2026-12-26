@@ -4970,6 +4970,8 @@
       
         
       
+        
+      
     
     
     
@@ -5047,6 +5049,141 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_3">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../development/component-models/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Models
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_6_3" id="__nav_6_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Component Models
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/component-models/generators/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    How a Part Is Made
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../development/component-models/checks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Component Model Checks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
     </li>
   
 
@@ -5194,7 +5331,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_7">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_8">
         
           
           <div class="md-nav__link md-nav__container">
@@ -5216,14 +5353,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6_7" id="__nav_6_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6_8" id="__nav_6_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_6_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5552,7 +5689,7 @@ For this we create a package with <a href="https://catkin-tools.readthedocs.io/e
 <p>The <code>urdf</code> folder will be used to keep the <code>urdf</code> and <code>xacro</code> files. 
 The <code>meshes</code> folder keeps the <code>meshes</code> that are included in the <code>urdf</code> file, and the <code>launch</code> folder keeps the ROS launch files.</p>
 <h3 id="robot-model">Robot Model</h3>
-<p>A <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> describes a robot as a tree of <a href="https://wiki.ros.org/urdf/XML/link"><strong>links</strong></a> connected by <strong>joints</strong>. Each link has a <strong>frame</strong>, a coordinate system with an origin and three axes. A link can also describe a rigid part. Its visual shape tells RViz what to draw, often a mesh of triangles. Its collision shape tells a simulator where to check for contact. Its inertial values describe the mass, the center of mass and how the mass is distributed.</p>
+<p>A <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> describes a robot as a tree of <a href="https://wiki.ros.org/urdf/XML/link"><strong>links</strong></a> connected by <strong>joints</strong>. Each link has a <strong>frame</strong>, a coordinate system with an origin and three axes. A link can also describe a rigid part. Its visual shape tells RViz what to draw, often a <a href="../development/component-models/#a-mesh-is-a-surface-of-triangles">mesh of triangles</a>. Its collision shape tells a simulator where to check for contact. Its inertial values describe the mass, the center of mass and how the mass is distributed.</p>
 <p>In the illustrated <a href="https://github.com/ros-mobile-robots/diffbot/tree/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description"><code>diffbot_description</code> package</a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L261-L269"><code>base_footprint</code></a> lies on the ground directly below the midpoint of the drive axle. <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L201-L206"><code>base_link</code></a> lies straight above that point at chassis height. Both links serve only as frames. Neither has a shape or mass.</p>
 <p><a href="../theory/modeling-control/wheel-dynamics-simulation/#representing-a-wheel">Wheel Dynamics in Simulation</a> explains why a wheel needs different shapes for different jobs. <a href="../development/geometry-test/#what-it-compares">Geometry Test</a> shows how the robot tests compare the wheel radius and separation with the controller settings and check which joints the controller drives.</p>
 <h4 id="explore-diffbot">Explore DiffBot</h4>
@@ -5833,6 +5970,10 @@ Install it with the following command:</p>
       .consent-embed p { margin: 0; max-width: 32rem; }
       /* Getting Started: small robot photos that show the whole robot */
       .md-typeset .robot-cards img { display: block; width: 100%; height: 7rem; object-fit: contain; }
+      /* The parts on Component Models: pictures of one size, two to a row on a phone and four on a PC */
+      .md-typeset .part-gallery ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr)); gap: .6rem; margin: 0; padding: 0; list-style: none; }
+      .md-typeset .part-gallery ul > li { margin: 0 !important; font-size: .64rem; line-height: 1.4; }
+      .md-typeset .part-gallery img { display: block; width: 100%; height: auto; margin-bottom: .2rem; border-radius: .1rem; }
       /* Small tables that stay readable on a phone, with larger text, narrow cells and identifiers
          that don't break, for example on Geometry Test */
       .md-typeset .readable-table table { font-size: .8rem; }
