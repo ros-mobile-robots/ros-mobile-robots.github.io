@@ -1,0 +1,62 @@
+<!-- Written by scripts/figures/differential_drive_figures.py -->
+<style>
+.md-typeset figure.ddt-figure{margin:1em auto;width:100%;max-width:var(--ddt-max)}
+.ddt{display:block;width:100%;height:auto;--ddt-speed:#1e63c4;--ddt-turn:#b45309;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .ddt{--ddt-speed:#82b1ff;--ddt-turn:#ffb74d}
+.ddt text{fill:var(--md-default-fg-color);font-size:16px}
+.ddt .label{font-weight:700}
+.ddt .sub{font-size:12px}
+.ddt .wheel{fill:var(--md-default-fg-color--lightest);stroke:var(--md-default-fg-color--light);stroke-width:1.6}
+.ddt .axis{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.8;marker-end:url(#ddt-head)}
+.ddt .axis.world{stroke-dasharray:6 4}
+.ddt .guide{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4;stroke-dasharray:6 4}
+.ddt .dimension{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1.4}
+.ddt .point,.ddt .arrow-head{fill:var(--md-default-fg-color)}
+.ddt .velocity{stroke:var(--ddt-speed);stroke-width:3;marker-end:url(#ddt-speed)}
+.ddt .speed{fill:var(--ddt-speed);font-weight:700}
+.ddt .yaw{fill:none;stroke:var(--ddt-turn);stroke-width:3;marker-end:url(#ddt-turn)}
+.ddt .turn{fill:var(--ddt-turn);font-weight:700}
+</style>
+<figure class="ddt-figure" markdown="block" style="--ddt-basis:340px;--ddt-max:440px">
+<div class="ddt-panels">
+<svg class="ddt" viewBox="0 0 400 346" role="img" aria-labelledby="ddt-title" aria-describedby="ddt-description"><title id="ddt-title">DiffBot turning counterclockwise from above</title><desc id="ddt-description">Both wheels roll forward. The longer right arrow shows why the heading increases. The dashed axes are fixed to the ground.</desc><defs><marker id="ddt-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="arrow-head" d="M0,0 L10,5 L0,10 z"/></marker><marker id="ddt-speed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="speed" d="M0,0 L10,5 L0,10 z"/></marker><marker id="ddt-turn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="turn" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path class="axis world" d="M36,300 H106"/>
+<path class="axis world" d="M36,300 V230"/>
+<text class="label" x="112" y="305" text-anchor="start">xʷ</text>
+<text class="label" x="36" y="220" text-anchor="middle">yʷ</text>
+<text class="label" x="16" y="329" text-anchor="start">World frame</text>
+<path class="guide" d="M192,198 h64"/>
+<text x="261" y="196" text-anchor="start">xʷ</text>
+<path class="dimension" d="M234,198 A42,42 0 0 0 213,161.627"/>
+<text class="label" x="244" y="173" text-anchor="start">θ<tspan class="sub" dy="3">t</tspan></text>
+<g transform="translate(192 198) rotate(-60)">
+<path class="axis" d="M0,93.15 V-154"/>
+<path class="axis" d="M0,0 H138"/>
+<rect class="wheel" x="-44.955" y="-110.025" width="89.91" height="33.75" rx="6"/>
+<path class="velocity" d="M0,-93.15 H61.938"/>
+<circle class="speed" cx="0" cy="-93.15" r="4"/>
+<rect class="wheel" x="-44.955" y="76.275" width="89.91" height="33.75" rx="6"/>
+<path class="velocity" d="M0,93.15 H185.814"/>
+<circle class="speed" cx="0" cy="93.15" r="4"/>
+<path class="dimension" d="M-60.955,-93.15 V93.15"/>
+<path class="dimension" d="M-66.955,-93.15 H-54.955"/>
+<path class="dimension" d="M-66.955,0 H-54.955"/>
+<path class="dimension" d="M-66.955,93.15 H-54.955"/>
+</g>
+<text class="label" x="112.687" y="247.224" text-anchor="middle">L</text>
+<text class="label" x="193.358" y="293.799" text-anchor="middle">L</text>
+<circle class="point" cx="192" cy="198" r="5"/>
+<text class="label" x="186" y="221" text-anchor="middle">A</text>
+<text class="label" x="269" y="84" text-anchor="start">xʳ</text>
+<text class="label" x="46" y="120" text-anchor="end">yʳ</text>
+<text class="label" x="191" y="81" text-anchor="middle">Body frame</text>
+<text class="label" x="100" y="24" text-anchor="middle">Left wheel</text>
+<text class="speed" x="100" y="46" text-anchor="middle">v<tspan class="sub" dy="3">l,t</tspan><tspan dy="-3">​</tspan> = +0.0333 m/s</text>
+<text class="label" x="300" y="24" text-anchor="middle">Right wheel</text>
+<text class="speed" x="300" y="46" text-anchor="middle">v<tspan class="sub" dy="3">r,t</tspan><tspan dy="-3">​</tspan> = +0.0999 m/s</text>
+<path class="yaw" d="M203,144 a55,55 0 0 0 -55,21"/>
+<text class="turn" x="165" y="133" text-anchor="middle">ω<tspan class="sub" dy="3">t</tspan></text>
+</svg>
+</div>
+<figcaption markdown="span">With $R = 0.0333$ m and $L = 0.069$ m, the yaw rate is $\omega_t \approx +0.483$ rad/s.</figcaption>
+</figure>
