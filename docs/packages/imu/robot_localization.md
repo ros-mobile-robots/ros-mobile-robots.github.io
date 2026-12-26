@@ -5,7 +5,14 @@ description: "How to start the optional robot_localization EKF of DiffBot and Re
 
 # Localization: Wheel Odometry and IMU (EKF)
 
-DiffBot and Remo have to know where they are on the floor and which way they face. They estimate both from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns. This page shows what the EKF changes, how to start it and what to check when the result looks wrong. [The other pages about the EKF](#the-other-pages-about-the-ekf) explain how it works and how it's configured.
+DiffBot and Remo have to know where they are on the floor and which way they face. They estimate both from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns.
+
+This page shows what the EKF changes, how to start it and what to check when the result looks wrong. Four other pages explain the details:
+
+- **[How the Robot Estimates Its Pose](robot_localization/pose-estimation.md):** how the turns of the wheels and the turn rate from the gyroscope become a position and a heading, how sure the filter is of them, and why the error grows over time.
+- <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](robot_localization/configuration.md):** [which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what), [which measured values the filter combines](robot_localization/configuration.md#what-the-filter-fuses) and [the other settings](robot_localization/configuration.md#the-other-settings) in the file `ekf.yaml`.
+- <a id="what-the-validator-doesnt-check"></a>**[IMU Sample Validator](robot_localization/validator.md):** which readings of the IMU reach the filter, and [which wrong ones still do](robot_localization/validator.md#what-the-validator-doesnt-check).
+- **[Tests](robot_localization/tests/index.md):** what each test checks, how to run it and what the tests don't show.
 
 The robot's position and heading together are its **pose**. Here, the pose is measured from the place where the robot started and from the direction that it faced there. Both stay fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:
 
@@ -23,8 +30,6 @@ The drive controller, the software that commands the wheels, also reads how far 
 The turn is the weak part of the odometry. The drive controller calculates from each wheel's rotation how far the wheel rolled. It subtracts the left wheel's distance from the right wheel's and divides the difference by the configured **wheel separation** $b_c$ (m). The real wheel separation $b$ (m) is the distance between the middles of the two tires. The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. When $b_c$ is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame).
 
 The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels and the yaw rate $\omega_z$ from both. The gyroscope's yaw rate [gets more weight](robot_localization/configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. It also doesn't depend on the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
-
-The page [How the Robot Estimates Its Pose](robot_localization/pose-estimation.md) explains the parts. [The robot's pose in the `odom` frame](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame) shows the coordinate systems in which the pose and the velocity are given. [What goes in and what comes out](robot_localization/pose-estimation.md#what-goes-in-and-what-comes-out) follows the values from the sensors to the EKF's two outputs.
 
 !!! warning "Not tested on the robot yet"
     The EKF has run in Gazebo and in an automated test with a simulated clock. [Tests of the Localization](robot_localization/tests/index.md) lists the tests. On Remo, the IMU's rate, axes and noise passed the [bench checks](driver-bno055.md#bench-checks), but the EKF itself hasn't run on a robot yet. Remo's URDF model places the IMU, a BNO055, in the orientation that a tilt test on the robot showed, and at the position that was checked separately on the breadboard. [The mounting on each robot](simulation/position-and-axes.md#the-mounting-on-each-robot) gives both. DiffBot uses the same IMU, but its mounting and the firmware still need checking on DiffBot. The settings for how uncertain the readings of the wheels and of the IMU are, and the time limits for the IMU's samples, are [starting values](robot_localization/configuration.md#limits), not measurements.
@@ -214,17 +219,6 @@ The [picture of the wrong wheel separation](#what-the-ekf-changes) and the [pict
 - **A reset of the simulation:** after `/gazebo/reset_simulation`, the wheel odometry pauses, and the two estimated poses don't start again together.
 - **Starting values:** the robot's variances and the validator's time limits are not measured yet.
 - **Drift:** no input measures the position independently of the wheels, so the estimated position drifts.
-
-## The other pages about the EKF
-
-The details are on pages of their own:
-
-- **How it works:** [How the Robot Estimates Its Pose](robot_localization/pose-estimation.md) follows the values from the sensors through the filter to RViz and the planner, and shows how sure the filter is of its estimate.
-- <a id="which-launch-file-starts-what"></a>**The launch files:** [Which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what) shows the files and the nodes for the robot and for the simulation, and what the launch files do with `ekf`.
-- <a id="what-the-filter-fuses"></a>**What the filter fuses:** [The two lists](robot_localization/configuration.md#the-two-lists) names the fused values, with their message fields, variances and frames. [The prediction and the correction](robot_localization/pose-estimation.md#the-prediction-and-the-correction) explains how the filter combines them.
-- <a id="the-other-settings"></a>**The other settings of `ekf.yaml`:** [The other settings](robot_localization/configuration.md#the-other-settings) explains the filter's rate, the timeout, the frames, the reset after a jump in time and the queues.
-- <a id="what-the-validator-doesnt-check"></a>**The IMU's samples:** [IMU Sample Validator](robot_localization/validator.md) explains which samples reach the EKF. [What the validator doesn't check](robot_localization/validator.md#what-the-validator-doesnt-check) says which wrong samples still do.
-- **The tests:** [Tests of the Localization](robot_localization/tests/index.md) says what each test checks, how to run it and what the tests don't show.
 
 ## More about robot_localization
 
