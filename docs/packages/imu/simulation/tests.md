@@ -265,14 +265,14 @@ Each item says what isn't tested, why not, and what a pass therefore doesn't pro
 
 - **The real BNO055:** the simulated noise is a setting, $\sigma$ = 0.005 rad/s and 0.005 m/s², and the simulation adds no bias and no sensor delay to the values. So a pass says nothing about the real sensor's noise, bias, delay and mounting. The [bench checks](../driver-bno055.md#bench-checks) measure the real sensor's rate, noise, bias and axes on the robot. They don't measure a delay of the sensor. Without an added delay, a subscriber of the simulation still gets each sample a little after its stamp. In one run of Remo's simulation, a subscriber's callback for the messages on [`/diffbot/imu/data_raw`](index.md#what-the-simulated-imu-publishes) ran 1 to 2 ms of simulation time after the messages' stamps.
 - **The rest of the simulation after a reset:** `test_imu_reset.py` checks the IMU's topic after one reset, about 3 s after the start. A pass doesn't show that the other publishers come back at once. Two of them don't:
-    - **The drive controller's odometry:** [the EKF's limits](../robot_localization.md#limits) on the Localization page explain why, with the times of a run.
+    - **The drive controller's odometry:** [the EKF's limits](../robot_localization/configuration.md#limits) explain why, with the times of a run.
     - **The joint states:** [`joint_state_controller`](../../../development/simulation-test.md#what-runs-in-the-simulation) publishes only when the clock has passed [`last_publish_time_`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L105) by one publishing period. A reset sets the clock back to zero, and `last_publish_time_` keeps its value from before the reset. So the controller publishes the joint states again only when the clock has reached that time again. The issue [Simulation: odometry and joint states silent after a reset (diffbot#188)](https://github.com/ros-mobile-robots/diffbot/issues/188) measured it: after a reset at 8.66 s of simulation time, the first joint states came with the stamp 8.68 s. The excerpt shows the condition in the controller's [`update()`](https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L102), from [`joint_state_controller.cpp` in ros_controllers 0.22.0, lines 104–110](https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L104-L110):
 
         ```cpp title="joint_state_controller.cpp: when update() publishes the joint states" linenums="104"
         --8<-- "https://raw.githubusercontent.com/ros-controls/ros_controllers/0.22.0/joint_state_controller/src/joint_state_controller.cpp:104:110"
         ```
 
-- **The EKF:** these tests read `/diffbot/imu/data_raw`, the validator's input. Whether the validator forwards the samples and the EKF uses them is the subject of the [EKF's tests](../robot_localization.md#how-its-tested) on the Localization page.
+- **The EKF:** these tests read `/diffbot/imu/data_raw`, the validator's input. Whether the validator forwards the samples and the EKF uses them is the subject of the [EKF's tests](../robot_localization/tests/index.md).
 
 ## Reference: how the tests wait
 

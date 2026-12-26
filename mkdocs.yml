@@ -135,8 +135,8 @@ extra:
   imu_noise_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/22d4d2854a1c88d6f97453c099708b8c37601741
   imu_noise_src_url: https://github.com/ros-mobile-robots/diffbot/blob/22d4d2854a1c88d6f97453c099708b8c37601741
   # The diffbot commit that the excerpts on the test pages EKF on a Stepped Clock and IMU Sample
-  # Validator (robot_localization/tests/stepped-clock.md and validator.md) and the Localization
-  # page's links into imu_validator.py show: the merge commit of diffbot #220. Update both when
+  # Validator (robot_localization/tests/stepped-clock.md and validator.md) and the links into
+  # imu_validator.py on robot_localization/validator.md show: the merge commit of diffbot #220. Update both when
   # that code changes, and check the excerpts' line ranges and the links' lines on the three
   # pages against the new commit
   ekf_test_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/7d428c282c073ad4b99a76cab834276daadb5a6f
@@ -328,6 +328,9 @@ nav:
     - Perception: diffbot_perception.md
     - Localization (robot_localization):
       - Overview: packages/imu/robot_localization.md
+      - How the Robot Estimates Its Pose: packages/imu/robot_localization/pose-estimation.md
+      - Configuration: packages/imu/robot_localization/configuration.md
+      - IMU Sample Validator: packages/imu/robot_localization/validator.md
       - Tests:
         - packages/imu/robot_localization/tests/index.md
         - IMU Sample Validator: packages/imu/robot_localization/tests/validator.md

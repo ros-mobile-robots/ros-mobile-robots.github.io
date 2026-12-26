@@ -188,11 +188,11 @@ In the figure, start at the dot for the configured $\sigma$. Compare the horizon
 
 #### What the IMU message carries
 
-The Teensy puts each yaw-rate reading $\tilde\omega_{z,i}$ in [`angular_velocity.z`]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/imu_publisher.h#L216) of a [`sensor_msgs/Imu`](../../theory/preliminaries/noise-and-covariance.md#the-imus-message) message. The field [`angular_velocity_covariance`]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/imu_publisher.h#L220-L224) holds a 3 × 3 matrix stored row by row. In every message, the firmware writes the fixed variance $\sigma^2$ = 4 · 10⁻⁴ (rad/s)² at indices 0, 4 and 8 for the x, y and z axes. The yaw-rate variance is the last of the nine numbers, at index 8. The [matrix on the Localization page](robot_localization.md#the-variances) shows all nine positions. The measured $s^2$ stays in the report.
+The Teensy puts each yaw-rate reading $\tilde\omega_{z,i}$ in [`angular_velocity.z`]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/imu_publisher.h#L216) of a [`sensor_msgs/Imu`](../../theory/preliminaries/noise-and-covariance.md#the-imus-message) message. The field [`angular_velocity_covariance`]({{ imu_noise_src_url }}/diffbot_firmware/lib/imu/imu_publisher.h#L220-L224) holds a 3 × 3 matrix stored row by row. In every message, the firmware writes the fixed variance $\sigma^2$ = 4 · 10⁻⁴ (rad/s)² at indices 0, 4 and 8 for the x, y and z axes. The yaw-rate variance is the last of the nine numbers, at index 8. The [matrix on the EKF's Configuration page](robot_localization/configuration.md#the-variances) shows all nine positions. The measured $s^2$ stays in the report.
 
 #### How the EKF weighs a reading
 
-The [IMU sample validator](robot_localization.md#the-imu-sample-validator) checks each sample's format and timing. Samples that pass reach the EKF with their values and time stamps unchanged. The [EKF uses only the IMU's yaw rate](robot_localization.md#what-the-filter-fuses) and reads the measurement variance $R_k = \sigma^2$ for filter step $k$ from index 8 of [`angular_velocity_covariance`](#what-the-imu-message-carries). [Test: The EKF on a Stepped Clock](robot_localization/tests/stepped-clock.md) runs the validator and the EKF together with wheel and IMU inputs computed by the test.
+The [IMU sample validator](robot_localization/validator.md) checks each sample's format and timing. Samples that pass reach the EKF with their values and time stamps unchanged. The [EKF uses only the IMU's yaw rate](robot_localization/configuration.md#what-the-filter-fuses) and reads the measurement variance $R_k = \sigma^2$ for filter step $k$ from index 8 of [`angular_velocity_covariance`](#what-the-imu-message-carries). [Test: The EKF on a Stepped Clock](robot_localization/tests/stepped-clock.md) runs the validator and the EKF together with wheel and IMU inputs computed by the test.
 
 The [Kalman gain](../../theory/preliminaries/noise-and-covariance.md#what-the-ekf-does-with-a-variance) $K_k$ tells you how far the estimate moves from the prediction toward the reading. For the same prediction, a larger $R_k$ reduces the gain.
 
@@ -204,7 +204,7 @@ On the yaw-rate axis, trace both arrows from the same prediction toward the same
 
 A longer arrow means the EKF gives the reading more weight. The true yaw rate $\omega_z$ is unknown in this example, so the arrows alone can't tell you which estimate is more accurate.
 
-For the same prediction, adding a steady bias $b$ to the reading shifts the corrected estimate by $K_k b$. With $s^2$, almost all of that bias would enter this correction. The larger $\sigma^2$ reduces the reading's weight but leaves the bias in the reading. [The EKF doesn't estimate gyroscope bias](robot_localization.md#the-filters-state). As the EKF adds up the turns, the bias can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate).
+For the same prediction, adding a steady bias $b$ to the reading shifts the corrected estimate by $K_k b$. With $s^2$, almost all of that bias would enter this correction. The larger $\sigma^2$ reduces the reading's weight but leaves the bias in the reading. [The EKF doesn't estimate gyroscope bias](robot_localization/pose-estimation.md#the-filters-state). As the EKF adds up the turns, the bias can still make the [heading drift](noise-at-rest.md#how-bias-and-noise-affect-the-heading-estimate).
 
 #### Before changing the setting
 
