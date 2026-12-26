@@ -5,10 +5,11 @@ slgithly different hardware (e.g. motor driver) which you can see in the followi
 
 === "Remo"
 
+    --8<-- "includes/remo-wiring-warning.md"
+
     [![Remo Fritzing]][Remo Fritzing]
 
       [Remo Fritzing]: /fritzing/remo_architecture.svg
-    
 
 === "DiffBot"
 
