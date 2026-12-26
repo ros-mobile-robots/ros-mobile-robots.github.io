@@ -5,16 +5,16 @@ description: "How to start the optional robot_localization EKF of DiffBot and Re
 
 # Localization: Wheel Odometry and IMU (EKF)
 
-DiffBot and Remo have to know where they are on the floor and which way they face. They estimate both from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns.
+A robot's position on the floor and its heading, the direction that it faces, together are its **pose**. DiffBot and Remo estimate their pose from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns.
 
-This page shows what the EKF changes, how to start it and what to check when the result looks wrong. Four other pages explain the details:
+This page shows [what the EKF changes](#what-the-ekf-changes), [how to start it](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
 
-- **[How the Robot Estimates Its Pose](robot_localization/pose-estimation.md):** how the turns of the wheels and the turn rate from the gyroscope become a position and a heading, how sure the filter is of them, and why the error grows over time.
-- <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](robot_localization/configuration.md):** [which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what), [which measured values the filter combines](robot_localization/configuration.md#what-the-filter-fuses) and [the other settings](robot_localization/configuration.md#the-other-settings) in the file `ekf.yaml`.
-- <a id="what-the-validator-doesnt-check"></a>**[IMU Sample Validator](robot_localization/validator.md):** which readings of the IMU reach the filter, and [which wrong ones still do](robot_localization/validator.md#what-the-validator-doesnt-check).
+- **[How the Robot Estimates Its Pose](robot_localization/pose-estimation.md):** how the filter estimates the pose from the wheels and the gyroscope, how sure it is of the estimate, and why the error can grow.
+- <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](robot_localization/configuration.md):** [which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what), [which measured values the filter combines](robot_localization/configuration.md#what-the-filter-fuses) and [the other settings of the filter](robot_localization/configuration.md#the-other-settings), for example what happens when the clock goes back.
+- <a id="what-the-validator-doesnt-check"></a>**[IMU Sample Validator](robot_localization/validator.md):** which readings of the IMU reach the filter, and [why a wrong reading can still pass](robot_localization/validator.md#what-the-validator-doesnt-check).
 - **[Tests](robot_localization/tests/index.md):** what each test checks, how to run it and what the tests don't show.
 
-The robot's position and heading together are its **pose**. Here, the pose is measured from the place where the robot started and from the direction that it faced there. Both stay fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:
+The pose is measured from the place where the robot started and from the direction that it faced there. Both stay fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:
 
 - **$x$ (m):** how far the robot is ahead of its start, in the direction that it faced there. Behind the start, $x$ is negative.
 - **$y$ (m):** how far the robot is to the left of that direction. On the right, $y$ is negative.
