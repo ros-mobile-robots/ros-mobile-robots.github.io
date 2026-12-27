@@ -33,7 +33,7 @@ venv/bin/codespell                                  # as in CI. Prints nothing
 venv/bin/python scripts/figures/<name>_figures.py   # regenerate a figure script's includes
 ```
 
-Each of the four checks passes when its exit status is 0. The strict build downloads the pinned code excerpts, so it needs network access. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
+Each of the four checks passes when its exit status is 0. The strict build downloads the pinned code excerpts, so it needs network access. When a download fails, `hooks/download_retries.py` tries it again up to three times before the build fails. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
 
 ### Checks on a pull request
 
