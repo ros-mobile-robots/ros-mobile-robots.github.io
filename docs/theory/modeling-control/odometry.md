@@ -15,9 +15,9 @@ Odometry comes from the Greek words ὁδός [odos] (route)
 and μέτρον [metron] (measurement), which literally mean: "measurement of the route".
 
 Odometry updates the last estimated pose with a measurement of how the robot moved since then.
-In wheel odometry, the measurement is how far each wheel rolled. The estimated poses, one after the other,
-are the robot's estimated path. Together with their times, they are its estimated trajectory.
-This result is often called odometry too.
+In wheel odometry, the measurement is how far each wheel rolled. The resulting pose estimate is often called odometry too.
+The estimated poses, one after the other, are the robot's estimated path.
+Together with their times, they are its estimated trajectory.
 
 In ROS, odometry is also the name of a message,
 [`nav_msgs/Odometry`](../../packages/imu/robot_localization/configuration.md#the-messages-and-their-fields).

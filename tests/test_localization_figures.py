@@ -1265,7 +1265,7 @@ class TestPlacesOfTheFigures(unittest.TestCase):
             self) -> None:
         """Find the bold terms that define the pose and the odometry on the overview."""
         self.assert_include_stands_between(LOCALIZATION_PAGE, 'localization-pose.html',
-                                           'its **pose**', '[**odometry**]')
+                                           'its **pose**', '[**Odometry**]')
 
     def test_odom_frame_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
         """Find the anchor and the next section's heading on the pose estimation page."""

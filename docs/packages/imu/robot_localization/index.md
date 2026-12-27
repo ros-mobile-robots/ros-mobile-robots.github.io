@@ -29,7 +29,7 @@ The pose has three values: $x$, $y$ and the heading $\theta$. They are measured 
 
 ## The wheel odometry and the gyroscope
 
-[**Odometry**](../../../theory/modeling-control/odometry.md) updates the last estimated pose with a measurement of how the robot moved since then. In **wheel odometry**, the measurement is how far each wheel rolled. The estimated poses, one after the other, are the robot's estimated path. Together with their times, they are its estimated trajectory. This result is often called odometry too.
+[**Odometry**](../../../theory/modeling-control/odometry.md) updates the last estimated pose with a measurement of how the robot moved since then. In **wheel odometry**, the measurement is how far each wheel rolled. The resulting pose estimate is often called odometry too. The estimated poses, one after the other, are the robot's estimated path. Together with their times, they are its estimated trajectory.
 
 The drive controller, the software that commands the wheels, calculates the wheel odometry. On the robots, **encoders**, sensors on the motors, measure how far each wheel turns. In the simulation, the simulator provides the angles of the wheel joints.
 
@@ -51,7 +51,7 @@ The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal t
 
 The EKF combines the wheels with the IMU. Of the two estimates in the wheels' message, it takes [only the velocity](configuration.md#the-two-lists) and calculates its own pose. It gets the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate [gets more weight](configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
-The EKF sends its own pose and velocity in the same type of message. RViz can therefore draw both paths in the same way, as arrows at the poses of the messages.
+The EKF sends its own pose and velocity in the same type of message. The visualization program [RViz](#what-rviz-shows-with-the-ekf) can therefore draw both paths in the same way, with arrows at selected poses from each source.
 
 ## The estimated path with and without the EKF
 

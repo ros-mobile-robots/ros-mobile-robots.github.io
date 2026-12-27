@@ -165,7 +165,7 @@
 
 - term: odometry
   tooltip: false
-  definition: A method that updates the robot's last estimated pose with its measured motion, for example from counting wheel turns. The result is often called odometry too.
+  definition: A method that updates the robot's last estimated pose with its measured motion, for example from counting wheel turns, and also a name for the resulting estimate.
   link: theory/modeling-control/odometry.md
 
 - term: ros_control

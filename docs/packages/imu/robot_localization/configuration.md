@@ -364,7 +364,7 @@ The collapsed box shows where robot_localization 2.7.7 reads these fields and fr
 
 | Input | Fused | Not fused, and why |
 |:--|:--|:--|
-| Wheel odometry | forward speed $v_x$, sideways speed $v_y$, yaw rate $\omega_z$ | its pose $x$, $y$, $\theta$: the pose and the velocities come from the same wheel movements, so fusing both would count the wheels twice |
+| Wheel odometry | forward speed $v_x$, sideways speed $v_y$, yaw rate $\omega_z$ | its pose $x$, $y$, $\theta$: the pose, the forward speed and the yaw rate come from the same wheel movements, so fusing the pose too would count the wheels twice |
 | IMU | yaw rate $\tilde\omega_z$ | its orientation: in [IMU mode]({{ ekf_src_url }}/diffbot_firmware/lib/imu/bno055.cpp#L198-L204), the BNO055's heading uses the same gyroscope as the yaw rate and can drift, and the chip supplies no independent reference for the heading ([BNO055 datasheet, section 3.3.3.1 on page 24](https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bno055-ds000.pdf#page=24)). The [planar filter](#what-two_d_mode-does) holds the roll and the pitch at 0 rad. The EKF also skips the IMU's acceleration, because the acceleration would need its bias removed first |
 
 The sideways speed $v_y$ is always 0 in the wheel odometry, because a differential drive robot can't move sideways. Fusing the 0 keeps the estimate from drifting sideways. Both inputs give the yaw rate $\omega_z$. On the robot, the gyroscope's variance of 4 · 10⁻⁴ (rad/s)² is 75 times smaller than the wheels' 0.03 (rad/s)², so the filter's yaw rate lies close to the gyroscope's. In the simulation, the simulated gyroscope's variance is 1200 times smaller than the wheels'.
