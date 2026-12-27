@@ -7,7 +7,7 @@ description: "How to start the optional robot_localization EKF of DiffBot and Re
 
 A robot's position on the floor and its heading, the direction that it faces, together are its **pose**. DiffBot and Remo estimate their pose from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns.
 
-This page shows [when the EKF improves the estimated path](#when-the-ekf-improves-the-estimated-path), [how to start it](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
+This page shows [the estimated path with and without the EKF](#the-estimated-path-with-and-without-the-ekf), [how to start it](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
 
 - **[How the Robot Estimates Its Pose](robot_localization/pose-estimation.md):** how the filter estimates the pose from the wheels and the gyroscope, how sure it is of the estimate, and why the error can grow.
 - <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](robot_localization/configuration.md):** [which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what), [which measured values the filter combines](robot_localization/configuration.md#what-the-filter-fuses) and [the other settings of the filter](robot_localization/configuration.md#the-other-settings), for example what happens when the clock goes back.
@@ -27,16 +27,25 @@ The drive controller, the software that commands the wheels, also reads how far 
 - **The pose:** the estimated $x$, $y$ and $\theta$.
 - **The velocity:** the forward speed $v_x$ (m/s), negative when the robot drives backward, and the **yaw rate** $\omega_z$ (rad/s), which says how fast the heading changes, positive to the left.
 
-The turn is the weak part of the odometry. The drive controller calculates from each wheel's rotation how far the wheel rolled. It subtracts the left wheel's distance from the right wheel's and divides the difference by the configured **wheel separation** $b_c$ (m). The real wheel separation $b$ (m) is the distance between the middles of the two tires. The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. When $b_c$ is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame).
+The turn is the weak part of the odometry. At each step, the drive controller calculates from each wheel's rotation how far the wheel rolled. The two distances give the turn $\Delta\theta$ (rad) in this step, as [the drive controller's code](../../theory/state-estimation/robot-motion.md#in-diff_drive_controller) shows:
 
-The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels and the yaw rate $\omega_z$ from both. The gyroscope's yaw rate [gets more weight](robot_localization/configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. It also doesn't depend on the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
+$$
+\Delta\theta = \frac{d_r - d_l}{b_c}
+$$
+
+- **$d_r$ and $d_l$ (m):** the distances that the right and the left wheel rolled in this step.
+- **$b_c$ (m):** the configured **wheel separation**. The real wheel separation $b$ (m) is the distance between the middles of the two tires.
+
+The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. When $b_c$ is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame).
+
+The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheels and the gyroscope. The gyroscope's yaw rate [gets more weight](robot_localization/configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
 !!! warning "Not tested on the robot yet"
     The EKF has run in Gazebo and in an automated test with a simulated clock. [Tests of the Localization](robot_localization/tests/index.md) lists the tests. On Remo, the IMU's rate, axes and noise passed the [bench checks](driver-bno055.md#bench-checks), but the EKF itself hasn't run on a robot yet. Remo's URDF model places the IMU, a BNO055, in the orientation that a tilt test on the robot showed, and at the position that was checked separately on the breadboard. [The mounting on each robot](simulation/position-and-axes.md#the-mounting-on-each-robot) gives both. DiffBot uses the same IMU, but its mounting and the firmware still need checking on DiffBot. The settings for how uncertain the readings of the wheels and of the IMU are, and the time limits for the IMU's samples, are [starting values](robot_localization/configuration.md#limits), not measurements.
 
-## When the EKF improves the estimated path
+## The estimated path with and without the EKF
 
-In a test in the simulator [Gazebo](../../diffbot_gazebo.md), Remo drove straight, turned left and drove straight again. The wheel separation in the drive controller's configuration was too large on purpose. The wheels therefore reported a smaller turn than Remo really made. The gyroscope measured the real turn, and the EKF gave it more weight than the wheels. The EKF's heading was therefore nearly right after the turn, and its path followed the last straight stretch in nearly the true direction.
+In a test in the simulator [Gazebo](../../diffbot_gazebo.md), Remo drove 1.6 m: straight, through a left turn and straight again. The wheel separation in the drive controller's configuration was too large on purpose. The wheels therefore reported a smaller turn than Remo really made. The gyroscope measured the real turn, and the EKF gave it more weight than the wheels. The EKF's heading was therefore nearly right after the turn, and its path followed the last straight stretch in nearly the true direction.
 
 The EKF improved the estimate, not the drive. The test sent Remo the same commands in every run, whatever the estimate said.
 
@@ -47,7 +56,10 @@ The table shows how far the estimated position was from the true one at the end.
 | Too large, 0.180 m, one run | 403 mm | 2.6 mm |
 | Right, 0.144 m, three runs | 0.5 mm in each | 2.3, 4.2 and 9.2 mm |
 
-The EKF helps when the wheels report a wrong turn. With the right wheel separation, there was no wrong turn to correct, and the wheels alone were closer to the true position in all three runs.
+- **Too large:** the wheels reported a wrong turn. With the EKF, the estimated position was 400 mm closer to the true one.
+- **Right:** the wheels were nearly exact, because the simulated wheels hardly slip. The EKF had no wrong turn to correct, and its estimate was 2 to 9 mm farther off than the wheels'.
+
+In these runs, the EKF cost a few millimeters when the wheels were right, and saved 400 mm when the wheels reported a wrong turn.
 
 The picture shows the drive of the first row. The configured value $b_c$ was 0.180 m, although the wheels are [$b$ = 0.144 m]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L9-L15) apart. [RViz](#what-rviz-shows-with-the-ekf), the program that draws the robot's data, shows the drive from above. The white band is the robot's true path in Gazebo. It comes from an extra script and doesn't appear when you start the simulation yourself.
 
@@ -220,7 +232,7 @@ You can compare them in two ways:
 
 - **In two terminals:** open two terminals side by side where the simulation or the robot's bringup runs. For the simulation, that is the [dev container](../../development/dev-container.md#in-the-container) on your development PC. For the robot, it is the robot's computer, or the container there that runs the bringup. Both terminals then reach the same ROS master, the program through which ROS nodes find each other. In one, run `rostopic echo /diffbot/mobile_base_controller/odom/twist/twist/angular/z` for the wheel estimate. In the other, run `rostopic echo /diffbot/odometry/filtered/twist/twist/angular/z` for the EKF estimate. Both print the yaw rate $\omega_z$ in rad/s as messages arrive. Turn the robot, and compare the values of the same turn.
 
-The [picture of the wrong wheel separation](#when-the-ekf-improves-the-estimated-path) and the [picture of a healthy run](#a-healthy-run) show both displays after a drive.
+The [picture of the wrong wheel separation](#the-estimated-path-with-and-without-the-ekf) and the [picture of a healthy run](#a-healthy-run) show both displays after a drive.
 
 ## Limits
 
