@@ -1,6 +1,7 @@
 """Tests for the figure scripts of the Localization chapter, scripts/figures/localization_*.py.
 
-localization_figures.py writes the figures of the Localization pages as fourteen includes.
+localization_figures.py writes the figures of the Localization pages as fourteen includes, and
+localization_drift_figure.py writes the figure of amcl's correction as one.
 localization_control_test_figures.py and localization_gazebo_test_figures.py write the figures
 of the chapter's test pages as twelve and three includes.
 
@@ -75,6 +76,7 @@ INCLUDE_NAMES = {
         'localization-test-validator-silence-grows.html',
         'localization-test-validator-silence-restart.html',
         'localization-test-validator-silence-zero.html'],
+    'localization_drift_figure.py': ['localization-drift.html'],
     'localization_gazebo_test_figures.py': [
         'localization-test-gazebo.html', 'localization-test-odom-tf.html',
         'localization-test-switch.html'],
@@ -506,6 +508,9 @@ class TestIncludes(unittest.TestCase):
     def test_gazebo_test_script_writes_the_repository_includes_with_an_ascii_locale(
             self) -> None:
         self.assert_script_writes_the_repository_includes('localization_gazebo_test_figures.py')
+
+    def test_drift_script_writes_the_repository_include_with_an_ascii_locale(self) -> None:
+        self.assert_script_writes_the_repository_includes('localization_drift_figure.py')
 
 
 class TestIncludeComment(unittest.TestCase):
@@ -1230,6 +1235,78 @@ class TestFloorFromAbove(unittest.TestCase):
                 self.assertTrue(top < point.y < top + height, f'{figure.name}, {point}')
 
 
+def distance_to_walls(root: ElementTree.Element, point: DrawnPoint) -> float:
+    """Return how far a point of the drift figure is from the nearest drawn wall."""
+    distances = []
+    for path in root.iter('path'):
+        if path.get('class') != 'wall':
+            continue
+        corners = [DrawnPoint(float(x), float(y))
+                   for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', path.attrib['d'])]
+        for start, end in zip(corners, corners[1:]):
+            along_x, along_y = end.x - start.x, end.y - start.y
+            share = ((point.x - start.x) * along_x + (point.y - start.y) * along_y) / (
+                along_x ** 2 + along_y ** 2)
+            share = min(max(share, 0), 1)
+            distances.append(math.hypot(point.x - start.x - share * along_x,
+                                        point.y - start.y - share * along_y))
+    return min(distances)
+
+
+class TestDriftFigure(unittest.TestCase):
+    """The two drawings of the drift: amcl moves the odom frame, and the pose in odom stays."""
+
+    def setUp(self) -> None:
+        figures = load_script('localization_drift_figure.py')
+        self.before, self.after = (ElementTree.fromstring(figures.drift_figure(corrected).svg())
+                                   for corrected in (False, True))
+
+    def laser_distances(self, root: ElementTree.Element) -> List[float]:
+        """Return each laser point's distance to the nearest wall."""
+        return [distance_to_walls(root, DrawnPoint(float(point.attrib['cx']),
+                                                   float(point.attrib['cy'])))
+                for point in root.iter('circle') if point.get('class') == 'laser-point']
+
+    def odom_axis(self, root: ElementTree.Element) -> DrawnLine:
+        """Return the x axis of the odom frame, which each drawing adds last, before its y axis."""
+        return drawn_arrows(root, 'frame-axis')[-2]
+
+    def test_laser_points_lie_on_the_walls_only_after_the_correction(self) -> None:
+        before, after = self.laser_distances(self.before), self.laser_distances(self.after)
+        self.assertEqual(len(before), len(after))
+        self.assertGreater(len(after), 10)
+        self.assertLess(max(after), 0.1)
+        self.assertGreater(sum(before) / len(before), 10)
+
+    def test_estimated_robot_stands_on_the_true_pose_only_after_the_correction(self) -> None:
+        """Compare the solid robots of both drawings with the dashed one, the true pose."""
+        true_pose, estimate = drawn_robots(self.before)
+        corrected, = drawn_robots(self.after)
+        self.assertEqual(true_pose.body_class, 'start-robot')
+        self.assertGreater(math.dist(true_pose.place, estimate.place), 20)
+        self.assertLess(math.dist(true_pose.place, corrected.place), 0.1)
+        self.assertAlmostEqual(true_pose.heading, corrected.heading, delta=0.1)
+
+    def test_pose_in_odom_is_the_same_in_both_drawings(self) -> None:
+        """Compare the robot's distance, direction and heading as seen from the odom frame."""
+        poses = []
+        for root in (self.before, self.after):
+            axis = self.odom_axis(root)
+            robot = drawn_robots(root)[-1]
+            to_robot = DrawnLine(axis.start, robot.place)
+            poses.append((math.dist(*to_robot), direction_of(to_robot) - direction_of(axis),
+                          robot.heading - direction_of(axis)))
+        for before, after in zip(*poses):
+            self.assertAlmostEqual(before, after, delta=0.3)
+
+    def test_correction_runs_from_the_map_frame_to_the_odom_frame(self) -> None:
+        """Compare the dashed arrow of the second drawing with the origins of the two frames."""
+        self.assertEqual(drawn_arrows(self.before, 'correction'), [])
+        correction, = drawn_arrows(self.after, 'correction')
+        self.assertEqual(correction.start, drawn_arrows(self.after, 'frame-axis')[0].start)
+        self.assertEqual(correction.end, self.odom_axis(self.after).start)
+
+
 class TestFiguresOnOnePage(unittest.TestCase):
     """The docs show each figure of the robot's pose and frames once, on the page it belongs to."""
 
@@ -1244,6 +1321,10 @@ class TestFiguresOnOnePage(unittest.TestCase):
     def test_odom_frame_figure_is_only_on_the_pose_estimation_page(self) -> None:
         """Search all pages for the drawing of the floor with the two frames."""
         self.assert_included_only_on(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html')
+
+    def test_drift_figure_is_only_on_the_pose_estimation_page(self) -> None:
+        """Search all pages for the two drawings of amcl's correction."""
+        self.assert_included_only_on(POSE_ESTIMATION_PAGE, 'localization-drift.html')
 
     def test_frame_tree_figure_is_only_on_the_configuration_page(self) -> None:
         """Search all pages for the tree of the transforms from odom to the IMU and the wheels."""
@@ -1271,7 +1352,13 @@ class TestPlacesOfTheFigures(unittest.TestCase):
         """Find the anchor and the next section's heading on the pose estimation page."""
         self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
                                            '<a id="where-the-odom-frame-sits"></a>',
-                                           "## The EKF's inputs and outputs")
+                                           '### The drift in `odom`')
+
+    def test_drift_figure_stands_between_its_introduction_and_its_two_steps(self) -> None:
+        """Find the section's heading and the step that describes the first drawing."""
+        self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-drift.html',
+                                           '### The drift in `odom`',
+                                           '1. **Before the correction:**')
 
 
 class TestFramesFigure(unittest.TestCase):

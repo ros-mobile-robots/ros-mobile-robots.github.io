@@ -18,7 +18,7 @@ The position $x$, $y$ says where `base_footprint` lies along the two axes of `od
 
 --8<-- "includes/localization-odom-frame.html"
 
-[REP 105's `odom` frame](https://www.ros.org/reps/rep-0105.html#odom) is ROS's convention for such a frame: the robot's pose in the `odom` frame changes smoothly, without jumps, but drifts over time. The `odom` frame itself is fixed in the world. What drifts is the estimate: the odometry's small errors add up, so the estimated pose moves away from the robot's true pose. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, adjusts the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) to make up for this error. The gyroscope helps with the heading, but no input measures the position independently of the wheels, so the position's drift remains. [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18) is the frame of that map. The EKF alone doesn't publish `map → odom`. REP 105's section on the [relationship between the frames](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) has a diagram of how the frames `map` and `odom` and the robot's base frame are attached to each other.
+[REP 105's `odom` frame](https://www.ros.org/reps/rep-0105.html#odom) is ROS's convention for such a frame: the robot's pose in the `odom` frame changes smoothly, without jumps, but drifts over time. The `odom` frame itself is fixed in the world. What drifts is the estimate: the odometry's small errors add up, so the estimated pose moves away from the robot's true pose. The gyroscope helps with the heading, but no input measures the position independently of the wheels, so the position's drift remains. [The drift in `odom` and its correction on a map](#the-drift-in-odom-and-its-correction-on-a-map) shows how navigation makes up for the drift. REP 105's section on the [relationship between the frames](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) has a diagram of how the frames `map` and `odom` and the robot's base frame are attached to each other.
 
 The EKF gets two yaw rates, one from the wheels and one from the gyroscope. A [variance](../../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation) $\sigma^2$ measures how far the readings spread around the expected reading. The filter gives the gyroscope more weight because its yaw-rate variance is smaller than the wheels'. The gyroscope's yaw rate is written $\tilde\omega_z$. The tilde marks an IMU reading, as [The noise of one value](../../../theory/preliminaries/noise-and-covariance.md#the-noise-of-one-value) explains.
 
@@ -31,6 +31,29 @@ The EKF is a node of the [`robot_localization`](http://docs.ros.org/en/noetic/ap
     - <a id="reading-the-code"></a>The excerpts on this page, on [Configuration of the EKF](configuration.md) and on [IMU Sample Validator](validator.md) show fixed revisions: robot_localization 2.7.7, [ros_controllers](https://github.com/ros-controls/ros_controllers/tree/0.22.0) 0.22.0, [gazebo_ros_pkgs](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3) 2.9.3, the navigation stack 1.17.3, ROS's [common_msgs](https://github.com/ros/common_msgs/tree/092bc230c8153dd4cfee0c84c9796cc7e6b09fdb) at one commit, and the diffbot repository at the commit of the change that each example describes. The line numbers are those of the original files.
     - The link in the sentence before an excerpt opens that revision and those lines on GitHub.
     - Where a section names a function, a class, a member or a setting of the code, the name links to its line at that revision or to the section that shows it, or the section shows the name in an excerpt. A file name links to the file at a fixed revision, for the diffbot repository at the commit that the example uses.
+
+### The drift in `odom` and its correction on a map
+
+During navigation on a map, a second node makes up for the drift: [amcl](http://wiki.ros.org/amcl) estimates the robot's pose on a known map. The map has a frame of its own, [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18). amcl leaves the pose in `odom` as it is. It publishes the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames), which says where the `odom` frame lies on the map.
+
+To find this transform, amcl compares the laser scan with the walls on the map. The figure shows one such correction. Compare the laser points with the walls in both drawings. The green line is the path that the odometry estimated:
+
+--8<-- "includes/localization-drift.html"
+
+1. **Before the correction:** the robot started at the origin of the map, so `odom` lies on `map`. The odometry has drifted since then, and the estimated pose is beside the true pose. The laser measures the walls from the true pose, but ROS places the points from the estimated pose. That's why they lie beside the walls.
+2. **After the correction:** amcl has moved and turned the `odom` frame. The estimated path and the estimated pose move with the frame, and the laser points lie on the walls. The pose in `odom` hasn't changed: seen from the origin of `odom`, the robot has the same position and the same heading in both drawings.
+
+The robot's pose on the map consists of two transforms, one after the other:
+
+$$
+T_{\text{map} \to \text{base}} = T_{\text{map} \to \text{odom}} \; T_{\text{odom} \to \text{base}}
+$$
+
+Here, $\text{base}$ stands for the robot's frame `base_footprint`. amcl [publishes the first transform](https://github.com/ros-planning/navigation/blob/1.17.3/amcl/src/amcl_node.cpp#L1449-L1495). The second one is the [pose in `odom`](#the-two-outputs), from the EKF or, without the EKF, from the drive controller.
+
+- **The corrections are small:** with the settings in [`amcl.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/amcl.launch#L22-L23), amcl [uses the next scan](https://github.com/ros-planning/navigation/blob/1.17.3/amcl/src/amcl_node.cpp#L1204-L1206) after the odometry has moved by more than 0.15 m along one of its axes or turned by more than 0.15 rad, about 9°. In between, the odometry keeps the pose on the map up to date.
+- **The pose on the map can jump:** each correction moves it a little. The pose in `odom` stays free of these jumps, but keeps its drift.
+- **An error remains:** amcl's pose is an estimate too. The figure leaves this error out.
 
 ## The EKF's inputs and outputs
 

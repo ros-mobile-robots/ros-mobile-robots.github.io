@@ -236,7 +236,7 @@ Run these checks while the simulation or the robot is running, in a second termi
 | The two paths always nearly overlap | Normal with the right wheel separation and no slip. Otherwise both displays may show the same topic, or the EKF doesn't get the IMU's samples | Compare the **Topic** of the two displays. Then follow the steps in [Checking the IMU data path to the EKF](#checking-the-imu-data-path-to-the-ekf) |
 | The two paths separate after `/gazebo/reset_simulation` | By the code, the reset clears the EKF's pose, but not the wheel odometry's. In a recorded run, the wheel odometry also paused after the reset | Stop the launch file and start it again. [Limits](configuration.md#limits) explains the reset |
 
-Both paths also drift in the `odom` frame. That is normal for an odometry. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, makes up for the drift. It adjusts the transform `map → odom`, where `map` is the frame of the map. The two paths in `odom` can still drift.
+Both paths also drift in the `odom` frame. That is normal for an odometry. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, makes up for the drift by moving the `odom` frame on the map. The two paths in `odom` still drift. The figure under [The drift in `odom` and its correction on a map](pose-estimation.md#the-drift-in-odom-and-its-correction-on-a-map) shows both.
 
 #### Checking the IMU data path to the EKF
 
