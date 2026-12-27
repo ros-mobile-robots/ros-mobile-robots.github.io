@@ -6206,6 +6206,11 @@
 </tr>
 </tbody>
 </table>
+<p>Each build downloads files: the pinned code excerpts, and the fonts, scripts and pictures from other hosts. <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/hooks/download_retries.py"><code>hooks/download_retries.py</code></a> decides what happens when one download fails:</p>
+<ul>
+<li><strong>A temporary problem:</strong> the server doesn't answer in time, the connection breaks, or the server reports an error of its own, such as HTTP status 503. The build waits 5 seconds and tries the same file again. If the problem continues, it waits 20 and then 60 seconds. It gives up on the file after the fourth try, or earlier when the server gives a date or asks for a longer wait than the next one. Then the build fails.</li>
+<li><strong>A mistake in the site:</strong> for example, the path of a code excerpt is wrong and the server answers with HTTP status 404. The build doesn't try the file again and fails.</li>
+</ul>
 <p>A stacked pull request targets a branch other than <code>main</code>. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run. For a stacked pull request from a fork, Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> and Lint by hand on a branch or tag of this repository. <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/blob/main/AGENTS.md#checks-on-a-pull-request">Checks on a pull request</a> lists the four cases.</p>
 <p>On your PC, create the Python 3.12 environment in the repository root and check spelling.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
