@@ -3319,6 +3319,8 @@
     
       
         
+          
+        
       
         
       
@@ -3347,8 +3349,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14" checked="">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="./" class="md-nav__link md-nav__link--active">
+              
   
   
   <span class="md-ellipsis">
@@ -3362,8 +3365,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link md-nav__link--active" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3376,201 +3385,6 @@
           </label>
           <ul class="md-nav__list" data-md-scrollfix="">
             
-              
-                
-  
-  
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Overview
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Overview
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
-      
-        <li class="md-nav__item">
-  <a href="#the-estimated-path-with-and-without-the-ekf" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The estimated path with and without the EKF
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#running-it" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Running it
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Running it">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#try-it-in-the-simulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Try it in the simulation
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#the-commands-for-the-robot-and-the-simulation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        The commands for the robot and the simulation
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#when-the-pose-looks-wrong" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        When the pose looks wrong
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="When the pose looks wrong">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#does-the-ekf-get-the-imus-samples" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Does the EKF get the IMU's samples?
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-rviz-shows-with-the-ekf" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What RViz shows with the EKF
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#comparing-the-two-odometries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Comparing the two odometries
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#limits" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Limits
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#more-about-robot_localization" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        More about robot_localization
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
               
             
               
@@ -5627,6 +5441,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
+  <a href="#the-robots-pose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The robot's pose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-wheel-odometry-and-the-gyroscope" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The wheel odometry and the gyroscope
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-estimated-path-with-and-without-the-ekf" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5834,7 +5670,7 @@
 
 
   
-    <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/edit/main/docs/packages/imu/robot_localization.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/edit/main/docs/packages/imu/robot_localization/index.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"></path></svg>
     </a>
@@ -5844,14 +5680,19 @@
 
 <h1 id="localization-wheel-odometry-and-imu-ekf">Localization: Wheel Odometry and <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</h1>
 <p>A robot's position on the floor and its heading, the direction that it faces, together are its <strong>pose</strong>. DiffBot and Remo estimate their pose from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An <strong>extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</strong> can improve the estimate with the gyroscope in the robot's <strong>inertial measurement unit (<abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>)</strong>, which measures how fast the robot turns.</p>
-<p>This page shows <a href="#the-estimated-path-with-and-without-the-ekf">the estimated path with and without the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a>, <a href="#running-it">how to start the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> and <a href="#when-the-pose-looks-wrong">what to check when the pose looks wrong</a>. Four other pages explain the details:</p>
+<p>This page explains <a href="#the-robots-pose">the pose</a> and <a href="#the-wheel-odometry-and-the-gyroscope">the wheel odometry</a>. It then shows <a href="#the-estimated-path-with-and-without-the-ekf">the estimated path with and without the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a>, <a href="#running-it">how to start the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> and <a href="#when-the-pose-looks-wrong">what to check when the pose looks wrong</a>. Four other pages explain the details:</p>
 <ul>
 <li><strong><a href="pose-estimation/">How the Robot Estimates Its Pose</a>:</strong> how the filter estimates the pose from the wheels and the gyroscope, how sure it is of the estimate, and why the error can grow.</li>
 <li><a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a><strong><a href="configuration/">Configuration</a>:</strong> <a href="configuration/#which-launch-file-starts-what">which launch file starts what</a>, <a href="configuration/#what-the-filter-fuses">which measured values the filter combines</a> and <a href="configuration/#the-other-settings">the other settings of the filter</a>, for example what happens when the clock goes back.</li>
 <li><a id="what-the-validator-doesnt-check"></a><strong><a href="validator/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Sample Validator</a>:</strong> which readings of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reach the filter, and <a href="validator/#what-the-validator-doesnt-check">why a wrong reading can still pass</a>.</li>
 <li><strong><a href="tests/">Tests</a>:</strong> what each test checks, how to run it and what the tests don't show.</li>
 </ul>
-<p>The pose is measured from the place where the robot started and from the direction that it faced there. Both stay fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:</p>
+<div class="admonition warning">
+<p class="admonition-title">Not tested on the robot yet</p>
+<p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> has run in Gazebo and in an automated test with a simulated clock. <a href="tests/">Tests of the Localization</a> lists the tests. On Remo, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s rate, axes and noise passed the <a href="../driver-bno055/#bench-checks">bench checks</a>, but the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> itself hasn't run on a robot yet. Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model places the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, a BNO055, in the orientation that a tilt test on the robot showed, and at the position that was checked separately on the breadboard. <a href="../simulation/position-and-axes/#the-mounting-on-each-robot">The mounting on each robot</a> gives both. DiffBot uses the same <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, but its mounting and the firmware still need checking on DiffBot. The settings for how uncertain the readings of the wheels and of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> are, and the time limits for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples, are <a href="configuration/#limits">starting values</a>, not measurements.</p>
+</div>
+<h2 id="the-robots-pose">The robot's pose</h2>
+<p>The pose has three values: <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and the heading <span class="arithmatex">\(\theta\)</span>. They are measured from the place where the robot started and from the direction that it faced there. This start stays fixed while the robot drives. The robot's place is the point on the floor midway between its two drive wheels. In the figure, the robot drove along the gray curve. The straight arrows show its pose at the end of the curve:</p>
 <ul>
 <li><strong><span class="arithmatex">\(x\)</span> (m):</strong> how far the robot is ahead of its start, in the direction that it faced there. Behind the start, <span class="arithmatex">\(x\)</span> is negative.</li>
 <li><strong><span class="arithmatex">\(y\)</span> (m):</strong> how far the robot is to the left of that direction. On the right, <span class="arithmatex">\(y\)</span> is negative.</li>
@@ -5932,6 +5773,7 @@
 <figcaption>The floor from above. The pose says where the robot is and which way it faces, seen from its start.</figcaption>
 </figure>
 
+<h2 id="the-wheel-odometry-and-the-gyroscope">The wheel odometry and the gyroscope</h2>
 <p>The drive controller, the software that commands the wheels, also reads how far each wheel turns. On the robots, <strong>encoders</strong>, sensors on the motors, measure this. In the simulation, the simulator provides the angles of the wheel joints. At each step, the drive controller uses the two wheels' movements to update the robot's position and heading. The result is the <a href="../../../theory/modeling-control/odometry/"><strong>odometry</strong></a>. It has two parts:</p>
 <ul>
 <li><strong>The pose:</strong> the estimated <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and <span class="arithmatex">\(\theta\)</span>.</li>
@@ -5947,10 +5789,6 @@
 </ul>
 <p>The calculated turn can be wrong when a wheel slips, or when <span class="arithmatex">\(b_c\)</span> isn't equal to <span class="arithmatex">\(b\)</span>. When <span class="arithmatex">\(b_c\)</span> is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called <a href="pose-estimation/#the-robots-pose-in-the-odom-frame">drift</a>.</p>
 <p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> combines the wheels with the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. It takes the forward speed <span class="arithmatex">\(v_x\)</span> from the wheels alone. For the yaw rate <span class="arithmatex">\(\omega_z\)</span>, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate <a href="configuration/#why-these-values-and-no-others">gets more weight</a>, because the value for its uncertainty, its <a href="../../../theory/preliminaries/noise-and-covariance/#the-variance-and-the-standard-deviation">variance</a>, is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.</p>
-<div class="admonition warning">
-<p class="admonition-title">Not tested on the robot yet</p>
-<p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> has run in Gazebo and in an automated test with a simulated clock. <a href="tests/">Tests of the Localization</a> lists the tests. On Remo, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s rate, axes and noise passed the <a href="../driver-bno055/#bench-checks">bench checks</a>, but the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> itself hasn't run on a robot yet. Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model places the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, a BNO055, in the orientation that a tilt test on the robot showed, and at the position that was checked separately on the breadboard. <a href="../simulation/position-and-axes/#the-mounting-on-each-robot">The mounting on each robot</a> gives both. DiffBot uses the same <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, but its mounting and the firmware still need checking on DiffBot. The settings for how uncertain the readings of the wheels and of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> are, and the time limits for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples, are <a href="configuration/#limits">starting values</a>, not measurements.</p>
-</div>
 <h2 id="the-estimated-path-with-and-without-the-ekf">The estimated path with and without the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h2>
 <p>In a test in the simulator <a href="../../../diffbot_gazebo/">Gazebo</a>, Remo drove 1.6 m: straight, through a left turn and straight again. The wheel separation in the drive controller's configuration was too large on purpose. The wheels therefore reported a smaller turn than Remo really made. The gyroscope measured the real turn, and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> gave it more weight than the wheels. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s heading was therefore nearly right after the turn, and its path followed the last straight stretch in nearly the true direction.</p>
 <p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> improved the estimate, not the drive. The test sent Remo the same commands in every run, whatever the estimate said.</p>
