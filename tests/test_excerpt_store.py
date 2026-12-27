@@ -17,6 +17,7 @@ from types import ModuleType
 from typing import Any
 from typing import Dict
 from typing import List
+from typing import NamedTuple
 from typing import Optional
 import unittest
 from unittest import mock
@@ -33,9 +34,19 @@ HOOK = ROOT / 'hooks' / 'excerpt_store.py'
 RETRIES_HOOK = ROOT / 'hooks' / 'download_retries.py'
 WORKFLOWS = ROOT / '.github' / 'workflows'
 KEEP_ACTION = './.github/actions/keep-code-excerpts'
-# The workflow and the job of each build of the site
-SITE_BUILDS = [('ci.yml', 'build'), ('ci.yml', 'browser'), ('ci.yml', 'deploy'),
-               ('preview.yml', 'preview')]
+
+
+class SiteBuild(NamedTuple):
+    """A step of a workflow that builds the site."""
+
+    workflow: str
+    job: str
+    condition: Optional[str] = None
+
+
+SITE_BUILDS = [SiteBuild('ci.yml', 'build'), SiteBuild('ci.yml', 'browser'),
+               SiteBuild('ci.yml', 'deploy'),
+               SiteBuild('preview.yml', 'preview', condition="github.event.action != 'closed'")]
 
 REPOSITORY = 'https://raw.githubusercontent.com/ros-mobile-robots/diffbot'
 COMMIT = '7190c9a902d2205133967d32db5ce3548f24f0a8'
@@ -234,6 +245,7 @@ class TestSite(StoreTest):
     def test_action_keeps_the_folder_of_the_store(self) -> None:
         cache_step = keep_action_step()
         self.assertRegex(cache_step['uses'], '^actions/cache@')
+        self.assertNotIn('if', cache_step)
         self.assertEqual(self.folder.resolve() / cache_step['with']['path'], self.hook.STORE)
 
     def test_action_falls_back_to_an_earlier_folder_for_changed_pages(self) -> None:
@@ -243,13 +255,13 @@ class TestSite(StoreTest):
 
     def test_each_job_that_builds_the_site_uses_the_action_first(self) -> None:
         """Compare also the conditions: a step without the build's condition runs without it."""
-        building_jobs = []
+        builds = []
         for path in sorted(WORKFLOWS.glob('*.yml')):
             jobs: Dict[str, Any] = yaml.safe_load(path.read_text(encoding='utf-8'))['jobs']
             for name, job in jobs.items():
                 for step_before, step in zip(job['steps'], job['steps'][1:]):
                     if 'mkdocs build --strict' in step.get('run', ''):
-                        building_jobs.append((path.name, name))
+                        builds.append(SiteBuild(path.name, name, step.get('if')))
                         self.assertEqual(step_before.get('uses'), KEEP_ACTION, name)
                         self.assertEqual(step_before.get('if'), step.get('if'), name)
-        self.assertCountEqual(building_jobs, SITE_BUILDS)
+        self.assertCountEqual(builds, SITE_BUILDS)
