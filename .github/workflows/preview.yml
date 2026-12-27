@@ -33,6 +33,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - uses: ./.github/actions/keep-code-excerpts
+        if: github.event.action != 'closed'
+
       - name: build preview
         if: github.event.action != 'closed'
         env:
