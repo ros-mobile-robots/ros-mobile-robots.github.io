@@ -3502,15 +3502,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#which-launch-file-starts-what" class="md-nav__link">
+  <a href="#launch-files-and-the-nodes-they-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which launch file starts what
+        Launch files and the nodes they start
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Which launch file starts what">
+    <nav class="md-nav" aria-label="Launch files and the nodes they start">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -3625,10 +3625,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#why-these-values-and-no-others" class="md-nav__link">
+  <a href="#measurement-selection-and-weighting" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why these values and no others
+        Measurement selection and weighting
       
     </span>
   </a>
@@ -5680,15 +5680,15 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#which-launch-file-starts-what" class="md-nav__link">
+  <a href="#launch-files-and-the-nodes-they-start" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which launch file starts what
+        Launch files and the nodes they start
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Which launch file starts what">
+    <nav class="md-nav" aria-label="Launch files and the nodes they start">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5803,10 +5803,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#why-these-values-and-no-others" class="md-nav__link">
+  <a href="#measurement-selection-and-weighting" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why these values and no others
+        Measurement selection and weighting
       
     </span>
   </a>
@@ -5947,7 +5947,7 @@
 
 <h1 id="configuration-of-the-ekf">Configuration of the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h1>
 <p>Two things decide what the extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>) of DiffBot and Remo does. The launch files decide whether the filter runs. They also decide which node publishes the <a href="#what-the-launch-files-do-with-ekf">transform <code>odom → base_footprint</code></a>, from which other nodes read the robot's pose, its position and heading. While the filter runs, it publishes this transform. Without the filter, the drive controller does. The drive controller sends its own pose on its odometry topic in both cases. The file <a href="#what-the-filter-fuses"><code>ekf.yaml</code></a> decides which measurements the filter uses and how. This page explains both, for a reader who wants to change a launch file or a setting. <a href="../pose-estimation/">How the Robot Estimates Its Pose</a> explains the filter itself, and its box <a href="../pose-estimation/#reading-the-code">Reading the code</a> names the revisions of the excerpts.</p>
-<h2 id="which-launch-file-starts-what">Which launch file starts what</h2>
+<h2 id="launch-files-and-the-nodes-they-start">Launch files and the nodes they start</h2>
 <p>A <code>roslaunch</code> command names one launch file. roslaunch reads that file and every file that it includes with the <a href="http://wiki.ros.org/roslaunch/XML/include"><code>&lt;include&gt;</code> tag</a>, directly or through another included file. roslaunch starts the nodes that these files declare. A node is a running ROS program. A file can pass arguments such as <a href="#what-the-launch-files-do-with-ekf"><code>ekf</code></a> to a file that it includes. Starting an included file on its own doesn't read the file that includes it.</p>
 <p>The two figures show which launch file includes which, and which file declares which node, one figure for the real robot and one for the simulation. The figures show only the launch files and the nodes that matter for the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. The same command reads more files and starts more nodes, and the text below each figure names them. The figures don't show the order in which the nodes start.</p>
 <p>Read the figures as follows:</p>
@@ -7050,7 +7050,7 @@ float64[9] linear_acceleration_covariance # Row major x, y z
 <span class="n">twistCallback</span><span class="p">(</span><span class="n">tptr</span><span class="p">,</span><span class="w"> </span><span class="n">twistCallbackData</span><span class="p">,</span><span class="w"> </span><span class="n">baseLinkFrameId_</span><span class="p">);</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<h3 id="why-these-values-and-no-others">Why these values and no others</h3>
+<h3 id="measurement-selection-and-weighting">Measurement selection and weighting</h3>
 <table>
 <thead>
 <tr>

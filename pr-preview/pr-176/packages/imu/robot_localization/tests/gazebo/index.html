@@ -3732,10 +3732,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-a-wrong-wheel-separation" class="md-nav__link">
+  <a href="#turn-error-when-the-wheel-separation-is-set-too-high" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why a wrong wheel separation
+        Turn error when the wheel separation is set too high
       
     </span>
   </a>
@@ -3798,10 +3798,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#who-publishes-the-transform" class="md-nav__link">
+  <a href="#a-single-publisher-for-odom-base_footprint" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Who publishes the transform
+        A single publisher for odom → base_footprint
       
     </span>
   </a>
@@ -5687,10 +5687,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-a-wrong-wheel-separation" class="md-nav__link">
+  <a href="#turn-error-when-the-wheel-separation-is-set-too-high" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why a wrong wheel separation
+        Turn error when the wheel separation is set too high
       
     </span>
   </a>
@@ -5753,10 +5753,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#who-publishes-the-transform" class="md-nav__link">
+  <a href="#a-single-publisher-for-odom-base_footprint" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Who publishes the transform
+        A single publisher for odom → base_footprint
       
     </span>
   </a>
@@ -5893,7 +5893,7 @@
 <td style="text-align: left;">more than 45 Hz, more than 0.15 rad behind, within 0.05 rad</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="#who-publishes-the-transform"><code>test_ekf_is_the_only_odom_tf_publisher</code></a></td>
+<td style="text-align: left;"><a href="#a-single-publisher-for-odom-base_footprint"><code>test_ekf_is_the_only_odom_tf_publisher</code></a></td>
 <td style="text-align: left;">Only the node <code>/diffbot/ekf_localization</code> publishes the transform <code>odom → base_footprint</code> on the topic <code>/tf</code></td>
 <td style="text-align: left;">exactly one node</td>
 </tr>
@@ -6187,9 +6187,9 @@
 <span class="w">    </span><span class="nt">&lt;arg</span><span class="w"> </span><span class="na">name=</span><span class="s">"ekf"</span><span class="w"> </span><span class="na">value=</span><span class="s">"$(arg ekf)"</span><span class="nt">/&gt;</span>
 <span class="nt">&lt;/include&gt;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/launch/diffbot_view.launch"><code>diffbot_view.launch</code></a> starts Gazebo's server and spawns the robot from its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/launch/diffbot_control.launch"><code>diffbot_control.launch</code></a> loads the drive controller's configuration, with the robot's <code>geometry.yaml</code>, and starts the controllers. With <code>ekf</code> true, <code>diffbot_control.launch</code> also sets the controller's <code>enable_odom_tf</code> to <code>false</code> and includes <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/launch/ekf.launch"><code>ekf.launch</code></a>, which starts the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>, as <a href="../../configuration/#which-launch-file-starts-what">Which launch file starts what</a> shows.</p>
+<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/launch/diffbot_view.launch"><code>diffbot_view.launch</code></a> starts Gazebo's server and spawns the robot from its <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/launch/diffbot_control.launch"><code>diffbot_control.launch</code></a> loads the drive controller's configuration, with the robot's <code>geometry.yaml</code>, and starts the controllers. With <code>ekf</code> true, <code>diffbot_control.launch</code> also sets the controller's <code>enable_odom_tf</code> to <code>false</code> and includes <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/launch/ekf.launch"><code>ekf.launch</code></a>, which starts the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. See <a href="../../configuration/#launch-files-and-the-nodes-they-start">Launch files and the nodes they start</a>.</p>
 </details>
-<h2 id="why-a-wrong-wheel-separation">Why a wrong wheel separation</h2>
+<h2 id="turn-error-when-the-wheel-separation-is-set-too-high">Turn error when the wheel separation is set too high</h2>
 <p>With a wheel separation <span class="arithmatex">\(b_c\)</span> 1.25 times the robot's <span class="arithmatex">\(b\)</span>, the drive controller turns the robot 25 % more than its wheel odometry reports. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> measures the true turn, so the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s turn follows the robot and the wheel odometry's doesn't.</p>
 <details class="note">
 <summary>The wheel separation in the drive controller, with the numbers of the test</summary>
@@ -6630,10 +6630,10 @@ v_r - v_l = \omega_\text{cmd}\, b_c
 </code></pre></div></td></tr></tbody></table></div>
 <p>In the list, <span class="arithmatex">\(\Delta\theta_\text{true}\)</span> is the robot's true turn, <span class="arithmatex">\(\Delta\theta_\text{odom}\)</span> the wheel odometry's turn and <span class="arithmatex">\(\Delta\theta_\text{EKF}\)</span> the turn of the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s estimate, as in <a href="#the-turn-from-above">the figure</a>.</p>
 <ol>
-<li><strong>The wheel separation is the scaled one</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L235-L242"><code>assert_wheel_separation_is_scaled()</code></a>: the parameter <a href="#what-the-simulation-starts"><code>/diffbot/mobile_base_controller/wheel_separation</code></a> is <a href="#the-constants"><code>SEPARATION_SCALE</code></a> times the <a href="#why-a-wrong-wheel-separation"><code>wheel_separation</code></a> in the robot's <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/config/diffbot/geometry.yaml"><code>geometry.yaml</code></a>, within <a href="#the-constants"><code>SEPARATION_TOLERANCE</code></a>, 10⁻⁶ m. This check shows that the rostest file's value reached the controller's parameter and still fits the robot's geometry.</li>
-<li><strong>The validator forwards the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr></strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L244-L248"><code>assert_validated_imu_rate()</code></a>: during the turn, the samples on the topic <code>/diffbot/imu/data_validated</code> arrived at more than <a href="#the-constants"><code>MIN_IMU_RATE_SHARE</code></a> times <a href="#the-constants"><code>IMU_RATE</code></a>, 0.9 · 50 Hz = 45 Hz. Without the validated samples, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> would have only the wheel odometry.</li>
-<li><strong>The wheel odometry falls behind</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L250-L254"><code>assert_odometry_falls_behind()</code></a>: <span class="arithmatex">\(\Delta\theta_\text{true} - \Delta\theta_\text{odom}\)</span> is more than <a href="#the-constants"><code>MIN_ODOMETRY_ERROR</code></a>, 0.15 rad. This check shows that the error that the test needs is there. With the scaled separation, the wheel odometry reports 1 / 1.25 of the true turn, so the difference is a fifth of the true turn.</li>
-<li><strong>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> follows the true turn</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L256-L259"><code>assert_ekf_follows_the_true_turn()</code></a>: <span class="arithmatex">\(|\Delta\theta_\text{EKF} - \Delta\theta_\text{true}|\)</span> is at most <a href="#the-constants"><code>EKF_TOLERANCE</code></a>, 0.05 rad.</li>
+<li><strong>The wheel separation is the scaled one</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L235-L242"><code>assert_wheel_separation_is_scaled()</code></a>: the parameter <a href="#what-the-simulation-starts"><code>/diffbot/mobile_base_controller/wheel_separation</code></a> is <a href="#the-constants"><code>SEPARATION_SCALE</code></a> times the <a href="#turn-error-when-the-wheel-separation-is-set-too-high"><code>wheel_separation</code></a> in the robot's <code>geometry.yaml</code> (<a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/config/diffbot/geometry.yaml#L15">DiffBot's file</a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/config/remo/geometry.yaml#L15">Remo's file</a>), within <code>SEPARATION_TOLERANCE</code>, 10⁻⁶ m.</li>
+<li><strong>The validator forwards the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr></strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L244-L248"><code>assert_validated_imu_rate()</code></a>: during the turn, the samples on the topic <code>/diffbot/imu/data_validated</code> arrived at more than <code>MIN_IMU_RATE_SHARE</code> times <code>IMU_RATE</code>, 0.9 · 50 Hz = 45 Hz. Without the validated samples, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> would have only the wheel odometry.</li>
+<li><strong>The wheel odometry falls behind</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L250-L254"><code>assert_odometry_falls_behind()</code></a>: <span class="arithmatex">\(\Delta\theta_\text{true} - \Delta\theta_\text{odom}\)</span> is more than <code>MIN_ODOMETRY_ERROR</code>, 0.15 rad. This check shows that the error that the test needs is there. With the scaled separation, the wheel odometry reports 1 / 1.25 of the true turn, so the difference is a fifth of the true turn.</li>
+<li><strong>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> follows the true turn</strong>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L256-L259"><code>assert_ekf_follows_the_true_turn()</code></a>: <span class="arithmatex">\(|\Delta\theta_\text{EKF} - \Delta\theta_\text{true}|\)</span> is at most <code>EKF_TOLERANCE</code>, 0.05 rad.</li>
 </ol>
 <p>Checks 3 and 4 compare the turns. The excerpt shows them, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_gazebo/test/test_ekf.py#L250-L259"><code>test_ekf.py</code>, lines 250–259</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">test_ekf.py: the checks of the turns</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">250</span>
@@ -6705,7 +6705,7 @@ v_r - v_l = \omega_\text{cmd}\, b_c
 </code></pre></div></td></tr></tbody></table></div>
 <p><a href="#the-turn-from-above">The turn from above</a> lists what the test measured in a run, and works out checks 3 and 4 with these values.</p>
 </details>
-<h2 id="who-publishes-the-transform">Who publishes the transform</h2>
+<h2 id="a-single-publisher-for-odom-base_footprint">A single publisher for <code>odom → base_footprint</code></h2>
 <p>With the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> on, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> has to publish the transform <code>odom → base_footprint</code>, and the drive controller must not. The test counts the transform's publishers on <code>/tf</code> for 3 s and expects only <code>/diffbot/ekf_localization</code>, and the controller's <a href="../../configuration/#what-the-launch-files-do-with-ekf"><code>enable_odom_tf</code></a> false.</p>
 <details class="example">
 <summary>The test</summary>
