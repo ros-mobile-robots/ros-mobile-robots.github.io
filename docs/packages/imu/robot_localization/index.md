@@ -53,43 +53,50 @@ In a test in the simulator [Gazebo](../../../diffbot_gazebo.md), Remo drove 1.6 
 
 The EKF improved the estimate, not the drive. The test sent Remo the same commands in every run, whatever the estimate said.
 
-The table shows how far the estimated position was from the true one at the end. For comparison, the same drive also ran three times with the right wheel separation. Each drive gave both estimates:
+The table shows how far the estimated position was from the true one at the end. Remo repeated the same drive four times with this wrong wheel separation and three times with the right one. Each drive gave both estimates:
 
 | Configured wheel separation | Wheels alone | Wheels and gyroscope (EKF) |
 |:--|--:|--:|
-| Too large, 0.180 m, one run | 403 mm | 2.6 mm |
+| Too large, 0.180 m, four runs | 403 mm in each | 2.6, 3.9, 3.9 and 5.3 mm |
 | Right, 0.144 m, three runs | 0.5 mm in each | 2.3, 4.2 and 9.2 mm |
 
-- **Too large:** the wheels reported a wrong turn. With the EKF, the estimated position was 400 mm closer to the true one.
+- **Too large:** the wheels reported a wrong turn. With the EKF, the estimated position was about 400 mm closer to the true one.
 - **Right:** the wheels already estimated the turn accurately. With the EKF, the estimated position was 2 to 9 mm farther from the true one.
 
-In these runs, the EKF cost a few millimeters when the wheels were right, and saved 400 mm when the wheels reported a wrong turn.
+In these runs, the EKF cost a few millimeters when the wheels were right, and saved about 400 mm when the wheels reported a wrong turn.
 
-The picture shows the drive of the first row. The configured value $b_c$ was 0.180 m, although the wheels are [$b$ = 0.144 m]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L9-L15) apart. [RViz](#what-rviz-shows-with-the-ekf), the program that draws the robot's data, shows the drive from above. The white band is the robot's true path in Gazebo. It comes from an extra script and doesn't appear when you start the simulation yourself.
+The video shows one of the four drives with the wrong wheel separation. The configured value $b_c$ was 0.180 m, although the wheels are [$b$ = 0.144 m]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L9-L15) apart. Both halves show the same moment of the drive:
 
-Start at the bottom left, where a red and a green line meet. The label below them, [`odom`](pose-estimation.md#the-robots-pose-in-the-odom-frame), is the name of the fixed coordinate system, the **frame**, in which the pose is given. The red line points along $x$, to the right in the picture. The green line points along $y$, up in the picture and to Remo's left at the start.
+- **Left, Gazebo:** Remo drives in the simulation.
+- **Right, [RViz](#what-rviz-shows-with-the-ekf):** the program that draws the robot's data shows the paths from above. The white band is the robot's true path in Gazebo. The thin blue arrows are the wheels' estimate, and the thicker green arrows are the EKF's. Each arrow stands at an estimated position $x$, $y$ and points in the estimated heading $\theta$.
 
-Each arrow stands at an estimated position $x$, $y$ and points in the estimated heading $\theta$. Follow the white band through the left turn. The thin blue arrows, the wheels' estimate, leave the band to the outside. The thicker green arrows, the EKF's estimate, stay on it. RViz draws Remo at the EKF's last pose:
+Follow the white band through the left turn. The blue arrows leave the band to the outside, and the green arrows stay on it:
 
-<figure markdown="span">
-![RViz seen from above. The simulated Remo drove straight, turned left through nearly half a circle and drove straight again. A white band marks the true path. Green arrows, the EKF's estimate, follow the band closely up to the robot. Blue arrows, the wheel odometry, leave the band in the curve and end about 0.4 m away from the robot.](../images/localization-rviz-odometries.png){ width="520" }
-<figcaption>RViz from above after the drive. The grid cells are 0.1 m wide. The legend was added to the screenshot. The simulation used the dev container image and diffbot commit <code>27d72a4</code>.</figcaption>
+<figure>
+<video controls muted playsinline preload="none" width="1288" height="744" poster="../images/localization-drive.png" aria-label="Two views of the same drive. On the left, the simulated Remo drives straight, turns left through nearly half a circle and drives straight again. On the right, a white band marks this true path. Green arrows, the EKF's estimate, stay on the band. Blue arrows, the wheels' estimate, leave the band in the turn and end about 0.4 m away from the robot.">
+<source src="../images/localization-drive.webm" type="video/webm">
+<source src="../images/localization-drive.mp4" type="video/mp4">
+</video>
+<figcaption>The drive at its real speed, 12 s without sound. The grid cells are 0.1 m wide. The labels were added to the video. The simulation used the dev container image and diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
-The two paths part because of $b_c$. The drive controller uses it twice: to turn a command into wheel speeds, and to calculate the robot's turn from the wheels' movements. With $b_c$ = 0.180 m, the controller gives the two wheels a larger speed difference than the commanded turn needs. The simulated Remo therefore turned $b_c / b$ = 1.25 times as far as the wheel odometry reported. The gyroscope measured this real turn. At the end of the drive:
+The red and the green line on the right meet at Remo's start. The label below them, [`odom`](pose-estimation.md#the-robots-pose-in-the-odom-frame), is the name of the fixed coordinate system, the **frame**, in which the pose is given. The red line points along $x$, to the right in the video. The green line points along $y$, up in the video and to Remo's left at the start. RViz draws Remo at the EKF's pose. The white band comes from an extra script and doesn't appear when you start the simulation yourself.
 
-- **The wheels alone:** the blue path has left the true path in the turn. The wheels report a turn that is 0.62 rad too small. The blue path ends 0.40 m away from the true position.
-- **The EKF:** the green path has stayed on the true path. Its error is 2.6 mm in the position and 0.002 rad in the heading.
+The two paths part because of $b_c$. The drive controller uses it twice: to turn a command into wheel speeds, and to calculate the robot's turn from the wheels' movements. With $b_c$ = 0.180 m, the controller gives the two wheels a larger speed difference than the commanded turn needs. The simulated Remo therefore turned $b_c / b$ = 1.25 times as far as the wheel odometry reported. The gyroscope measured this real turn. At the end of the drive in the video:
+
+- **The wheels alone:** the blue path has left the true path in the turn. The wheels report a turn that is 0.625 rad too small. The blue path ends 0.40 m away from the true position.
+- **The EKF:** the green path has stayed on the true path. Its error is 5.3 mm in the position and 0.001 rad in the heading.
 
 On your robot, check first that the configured wheel separation is right, because then the wheels alone already report a better turn. The EKF is meant for the errors in the turn that remain, such as those of a slipping wheel on a real floor. Whether it helps there isn't measured yet. The [floor odometry test (diffbot#138)](https://github.com/ros-mobile-robots/diffbot/issues/138) plans to compare the headings on Remo.
 
-??? info "How the picture was made"
+??? info "How the video was made"
     The drive had three stages: 1.5 s straight, 5 s to the left and 1.5 s straight. The commanded forward speed $v_x^*$ was 0.2 m/s, and the commanded yaw rate $\omega_z^*$ to the left was 0.5 rad/s. The star marks a commanded value. The [Gazebo test](tests/gazebo.md#why-a-wrong-wheel-separation) uses the same wrong wheel separation, but turns Remo in place for 3 s.
 
     - **Blue arrows:** the wheel odometry, as an Odometry display with Keep 2000 and a Position Tolerance of 0.045 m. [Comparing the two odometries](#comparing-the-two-odometries) explains these settings.
     - **Green arrows:** the EKF's estimate, as a second Odometry display with Keep 2000 and a Position Tolerance of 0.09 m. The larger tolerance spaces the green arrows more widely along the path. Both displays have an Angle Tolerance of 0.5 rad.
     - **White band:** the robot's true path. A small script outside the repository reads the robot's pose from Gazebo's topic [`/gazebo/model_states`](../../../development/simulation-test.md#three-views-of-the-motion) and publishes the path in the `odom` frame.
-    - **The robot:** RViz draws Remo at the EKF's pose, with its [real STL files](../../remo_description.md#stl-files). The public files are empty placeholders.
+    - **The robot:** both halves show Remo with its [real STL files](../../remo_description.md#stl-files). The public files are empty placeholders.
+    - **The two halves:** a simulated camera above the floor filmed the left half, and the right half is RViz's window. The simulation ran at a tenth of its normal speed, so that both programs could draw enough pictures. Each picture has its simulation time, and the video plays the pictures at that time.
 
 ## Running it
 
@@ -236,7 +243,7 @@ You can compare them in two ways:
 
 - **In two terminals:** open two terminals side by side where the simulation or the robot's bringup runs. For the simulation, that is the [dev container](../../../development/dev-container.md#in-the-container) on your development PC. For the robot, it is the robot's computer, or the container there that runs the bringup. Both terminals then reach the same ROS master, the program through which ROS nodes find each other. In one, run `rostopic echo /diffbot/mobile_base_controller/odom/twist/twist/angular/z` for the wheel estimate. In the other, run `rostopic echo /diffbot/odometry/filtered/twist/twist/angular/z` for the EKF estimate. Both print the yaw rate $\omega_z$ in rad/s as messages arrive. Turn the robot, and compare the values of the same turn.
 
-The [picture of the wrong wheel separation](#the-estimated-path-with-and-without-the-ekf) and the [picture of a healthy run](#a-healthy-run) show both displays after a drive.
+The [video of the wrong wheel separation](#the-estimated-path-with-and-without-the-ekf) and the [picture of a healthy run](#a-healthy-run) show both displays after a drive.
 
 ## Limits
 
