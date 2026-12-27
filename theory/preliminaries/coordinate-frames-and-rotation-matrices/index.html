@@ -3299,6 +3299,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3318,8 +3326,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../packages/imu/robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3333,8 +3342,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3348,20 +3363,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../../packages/imu/robot_localization/" class="md-nav__link">
+      <a href="../../../packages/imu/robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../packages/imu/robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../packages/imu/robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3411,7 +3484,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3433,14 +3506,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6232,8 +6305,8 @@ R^\mathsf T R = R\,R^\mathsf T = I = \begin{pmatrix} 1 &amp; 0 &amp; 0 \\ 0 &amp
 <p>So P lies 2.01 cm behind the origin of <code>chassis_link</code>, 2.66 cm to the right of that origin and 1.3 cm above it. The way back removes the offset first and then turns.</p>
 <p>A vector needs no offset: an arrow between two points is their difference, in which <span class="arithmatex">\(\mathbf t\)</span> cancels. So the angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> converts with <span class="arithmatex">\(R\)</span> alone.</p>
 <h2 id="two-conversions-in-a-row">Two conversions in a row</h2>
-<p>The robots' frame on the floor is <code>odom</code>, with its origin where the robot stood when the <a href="../../modeling-control/odometry/">odometry</a> started, the estimate of the robot's motion from its wheels, as <a href="../../../packages/imu/robot_localization/#where-the-odom-frame-sits">Where the odom frame sits</a> on the Localization page shows. <code>odom</code> stays fixed on the floor while the robot's own frames move with it. The robot's position and heading in <code>odom</code> are its <a href="../../modeling-control/robot-representations/#robot-pose">pose</a>.</p>
-<p>Between <code>odom</code> and <code>chassis_link</code> lie two frames that move with the robot, as <a href="../../../packages/imu/robot_localization/#the-robots-frames">the figure of the robots' frames</a> shows: <code>base_link</code> at the midpoint between the two drive wheels, and <code>base_footprint</code> on the floor below it. Their fixed joints, <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/include/common_macros.urdf.xacro#L242-L248"><code>base_footprint_joint</code></a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/include/remo_base_macro.urdf.xacro#L25-L29"><code>chassis_joint</code></a>, have the angles <code>rpy="0 0 0"</code> and don't turn. So <code>chassis_link</code> has the robot's heading <span class="arithmatex">\(\psi\)</span> in <code>odom</code>, which the Localization page writes as <span class="arithmatex">\(\theta\)</span>.</p>
+<p>The robots' frame on the floor is <code>odom</code>, with its origin where the robot stood when the <a href="../../modeling-control/odometry/">odometry</a> started, the estimate of the robot's motion from its wheels, as <a href="../../../packages/imu/robot_localization/pose-estimation/#where-the-odom-frame-sits">Where the odom frame sits</a> on the page How the Robot Estimates Its Pose shows. <code>odom</code> stays fixed on the floor while the robot's own frames move with it. The robot's position and heading in <code>odom</code> are its <a href="../../modeling-control/robot-representations/#robot-pose">pose</a>.</p>
+<p>Between <code>odom</code> and <code>chassis_link</code> lie two frames that move with the robot, as <a href="../../../packages/imu/robot_localization/configuration/#the-robots-frames">the figure of the robots' frames</a> shows: <code>base_link</code> at the midpoint between the two drive wheels, and <code>base_footprint</code> on the floor below it. Their fixed joints, <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/include/common_macros.urdf.xacro#L242-L248"><code>base_footprint_joint</code></a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/include/remo_base_macro.urdf.xacro#L25-L29"><code>chassis_joint</code></a>, have the angles <code>rpy="0 0 0"</code> and don't turn. So <code>chassis_link</code> has the robot's heading <span class="arithmatex">\(\psi\)</span> in <code>odom</code>, which the Localization pages write as <span class="arithmatex">\(\theta\)</span>.</p>
 <p>Take the heading +30°, the example yaw of <a href="#which-way-the-joints-yaw-turns">the figure of the yaw</a>. Each matrix gets the names of its two frames, with an arrow from its input's frame to its result's frame. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s forward arrow, <span class="arithmatex">\((0, 1, 0)\)</span> in <code>imu_link</code>, then takes two steps. Read the formula from the right, where the matrix next to the column converts first:</p>
 <div class="arithmatex">\[
 \mathbf v_\text{odom} = R_{\text{odom}\leftarrow\text{chassis}}\,R_{\text{chassis}\leftarrow\text{imu}}\,\mathbf v_\text{imu}
@@ -6279,7 +6352,7 @@ R_{\text{odom}\leftarrow\text{chassis}} \begin{pmatrix} 1 \\ 0 \\ 0 \end{pmatrix
 <li><strong>Available:</strong> the sample doesn't mark its angular velocity as missing with −1 as the first covariance value, as <a href="../noise-and-covariance/#how-ros-messages-store-a-covariance">How ROS messages store a covariance</a> explains.</li>
 <li><strong>Transform found:</strong> the lookup of the transform into the robot's frame succeeds, as the excerpt below shows.</li>
 </ol>
-<p>With the first two, <a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L548-L575"><code>imuCallback()</code> passes the angular velocity on</a> to <a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L2168-L2170"><code>twistCallback()</code></a>, as a twist, ROS's message for a linear and an angular velocity together. The target frame is <code>baseLinkFrameId_</code>, the value of the filter's setting <code>base_link_frame</code>. The setting names the robot's frame. Its value is <code>base_footprint</code>, not the frame <code>base_link</code>, for both robots of this site, DiffBot and Remo, as <a href="../../../packages/imu/robot_localization/#the-other-settings">The other settings</a> on the Localization page shows.</p>
+<p>With the first two, <a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L548-L575"><code>imuCallback()</code> passes the angular velocity on</a> to <a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L2168-L2170"><code>twistCallback()</code></a>, as a twist, ROS's message for a linear and an angular velocity together. The target frame is <code>baseLinkFrameId_</code>, the value of the filter's setting <code>base_link_frame</code>. The setting names the robot's frame. Its value is <code>base_footprint</code>, not the frame <code>base_link</code>, for both robots of this site, DiffBot and Remo, as <a href="../../../packages/imu/robot_localization/configuration/#the-other-settings">The other settings</a> on the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s Configuration page shows.</p>
 <p><a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L3060-L3065"><code>prepareTwist()</code></a> then looks up the transform from the sample's frame <code>msgFrame</code>, here <code>imu_link</code>, into <code>targetFrame</code>. Only if the lookup succeeds, the function multiplies the angular velocity <code>measTwistRot</code> by the transform's rotation matrix <code>getBasis()</code>. The excerpt shows the lookup and the multiplication, from <a href="https://github.com/cra-ros-pkg/robot_localization/blob/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp#L3121-L3135"><code>ros_filter.cpp</code>, lines 3121–3135</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">3121</span>
 <span class="normal">3122</span>

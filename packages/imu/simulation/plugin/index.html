@@ -3469,6 +3469,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3491,8 +3499,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3506,8 +3515,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3521,20 +3536,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../robot_localization/" class="md-nav__link">
+      <a href="../../robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3584,7 +3657,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3606,14 +3679,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6090,7 +6163,7 @@
 <span class="k">if</span><span class="p">(</span><span class="n">update_rate</span><span class="o">&gt;</span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">current_time</span><span class="o">-</span><span class="n">last_time</span><span class="p">).</span><span class="n">Double</span><span class="p">()</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1.0</span><span class="o">/</span><span class="n">update_rate</span><span class="p">)</span><span class="w"> </span><span class="c1">//update rate check</span>
 <span class="w">  </span><span class="k">return</span><span class="p">;</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> start over when the clock goes back, as <a href="../../robot_localization/#the-imu-sample-validator">the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a> and <a href="../../robot_localization/#limits">the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s limits</a> on the Localization page explain. So both need the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples right after a reset. <a href="../tests/#the-reset-test">The reset test</a> checks that the samples come.</p>
+<p>The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> start over when the clock goes back, as <a href="../../robot_localization/validator/#check-5-the-stamp-against-the-last-forwarded-sample">the validator's check 5</a> and <a href="../../robot_localization/configuration/#limits">the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s limits</a> explain. So both need the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples right after a reset. <a href="../tests/#the-reset-test">The reset test</a> checks that the samples come.</p>
 <p>The <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_plugins/src/gazebo_ros_p3d.cpp"><code>gazebo_ros_p3d</code></a> plugin of gazebo_plugins also <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_plugins/src/gazebo_ros_p3d.cpp#L240-L244">resets its stored time</a> when the clock goes back, as the copy does. <code>gazebo_ros_p3d</code> publishes a link's true pose and velocity in the simulation, as an odometry message. This page names <code>gazebo_ros_p3d</code> only as an example of the same handling. <code>gazebo_ros_p3d</code> can't stand in for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin: it reads no <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor, and it publishes no acceleration and no <a href="../#what-the-simulated-imu-publishes"><code>sensor_msgs/Imu</code></a> message.</p>
 <h2 id="the-plugins-library-in-remos-urdf-model">The plugin's library in Remo's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model</h2>
 <p>DiffBot's macro names the plugin's library itself, in <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_description/urdf/include/common_sensors.xacro#L246">line 246 of <code>common_sensors.xacro</code></a>. Remo's <a href="../position-and-axes/#the-link-and-the-joint-in-the-robots-urdf-model">xacro</a> file takes the library's name as the xacro argument <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L36"><code>imu_plugin</code></a> instead. <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L29-L36">The default of Remo's <code>imu_plugin</code> argument</a> is the library from <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_plugins">gazebo_plugins</a>. Remo's xacro file <a href="https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/remo.urdf.xacro#L211-L216">passes the argument</a> to its <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> macro. The diffbot repository's simulation sets the argument when it runs xacro to make the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. The excerpt shows the xacro command, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/8c83f53a6dd8685417e1d2a660d1d7395bf23757/diffbot_gazebo/launch/diffbot_view.launch#L6-L11"><code>diffbot_view.launch</code>, lines 6–11</a>:</p>

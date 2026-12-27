@@ -3475,6 +3475,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3494,8 +3502,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3509,8 +3518,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3524,20 +3539,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../robot_localization/" class="md-nav__link">
+      <a href="../robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3587,7 +3660,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3609,14 +3682,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5743,8 +5816,8 @@
 <p>Remo's mean is far below its sensor's output step, 1/900 rad/s, which <a href="../driver-bno055/#bias-and-noise-at-rest">Bias and noise at rest</a> on the BNO055 page gives. Each reading lies on an output level, but a mean can lie between two levels: nine readings of 0 rad/s and one of one step have a mean of a tenth of a step and a sample standard deviation of about 0.32 steps.</p>
 <h2 id="how-bias-and-noise-affect-the-heading-estimate">How bias and noise affect the heading estimate</h2>
 <p>The heading is the direction the robot faces. The <a href="../robot_localization/">extended Kalman filter (<abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>)</a> is the program that combines gyroscope and wheel readings to estimate the yaw rate. The filter multiplies the estimated yaw rate by the elapsed time and adds that angle to the previous heading. Noise can push one gyroscope yaw-rate reading up and a later one down. The extra angle from one reading can partly cancel the missing angle from the other. A steady bias can make the filter count a small turn in the same direction each second, even while the robot stands still.</p>
-<p>The BNO055 estimates the gyroscope's bias and subtracts that estimate from its readings. The tool uses the mean at rest to estimate the bias left in those readings. At Remo's mean of +0.00005 rad/s, the gyroscope alone would indicate a turn of about half a degree in 180 s. If that bias stayed the same for an hour, the apparent turn from the gyroscope alone would reach about 10°. This <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> <a href="../robot_localization/#the-filters-state">has no estimate of its own for gyroscope bias</a>. Neither input measures the heading directly, so an error can persist in the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s local heading estimate. During map navigation, <a href="../../../diffbot_navigation/#parameter-configuration">amcl</a> estimates where the robot is and which way it faces on a known map. That program can <a href="../robot_localization/#limits">adjust how the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s local estimate lines up with the map</a>.</p>
-<p>The robot's firmware, the program on its microcontroller, sends each <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading in a message. The message includes a fixed yaw-rate variance that tells the filter how much noise to expect. The gyroscope measures the yaw rate directly. The rate calculated from wheel motion can be too high or too low if a wheel slips or the configured distance between the wheels is wrong. The robots use a <a href="../robot_localization/#the-variances">smaller starting variance for the gyroscope</a> than for the wheels. With those settings, the filter <a href="../robot_localization/#why-these-values-and-no-others">generally gives the gyroscope more weight</a>. A setting below the sample variance <span class="arithmatex">\(s^2\)</span> would give the gyroscope more weight than Remo's recording at rest supports. <a href="../driver-bno055/#from-the-report-to-the-ekf">From the report to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> shows how far Remo's setting lies above the measured variance.</p>
+<p>The BNO055 estimates the gyroscope's bias and subtracts that estimate from its readings. The tool uses the mean at rest to estimate the bias left in those readings. At Remo's mean of +0.00005 rad/s, the gyroscope alone would indicate a turn of about half a degree in 180 s. If that bias stayed the same for an hour, the apparent turn from the gyroscope alone would reach about 10°. This <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> <a href="../robot_localization/pose-estimation/#the-filters-state">has no estimate of its own for gyroscope bias</a>. Neither input measures the heading directly, so an error can persist in the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s local heading estimate. During map navigation, <a href="../../../diffbot_navigation/#parameter-configuration">amcl</a> estimates where the robot is and which way it faces on a known map. That program can <a href="../robot_localization/pose-estimation/#the-robots-pose-in-the-odom-frame">adjust how the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s local estimate lines up with the map</a>.</p>
+<p>The robot's firmware, the program on its microcontroller, sends each <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> reading in a message. The message includes a fixed yaw-rate variance that tells the filter how much noise to expect. The gyroscope measures the yaw rate directly. The rate calculated from wheel motion can be too high or too low if a wheel slips or the configured distance between the wheels is wrong. The robots use a <a href="../robot_localization/configuration/#the-variances">smaller starting variance for the gyroscope</a> than for the wheels. With those settings, the filter <a href="../robot_localization/configuration/#measurement-selection-and-weighting">generally gives the gyroscope more weight</a>. A setting below the sample variance <span class="arithmatex">\(s^2\)</span> would give the gyroscope more weight than Remo's recording at rest supports. <a href="../driver-bno055/#from-the-report-to-the-ekf">From the report to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> shows how far Remo's setting lies above the measured variance.</p>
 <h2 id="record-the-imu-at-rest">Record the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> at rest</h2>
 <p>The recording is a <a href="https://github.com/ros/ros_comm/tree/25d371664e34ec9d26ee331434de9a38c412c890/tools/rosbag">rosbag</a> file, a bag for short: ROS's recorder writes into it the messages that it receives on a topic, a named channel for messages. The robots publish the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s readings on the topic <a href="../driver-bno055/#what-the-firmware-publishes"><code>/diffbot/imu/data_raw</code></a>.</p>
 <p>Put the robot on a firm surface, and don't touch the robot or its table during the recording. The command runs in a terminal on the robot's computer, which <code>ssh</code> opens, as <a href="../../../processing_units/robot-container/setup/#2-first-login-and-updates">Set Up the Raspberry Pi</a> shows. It records the topic for 180 s and then stops by itself. For an <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> on another topic, put that topic's name into the command. The tabs are for the <a href="../../../processing_units/robot-container/">robot container</a> and for a native ROS installation:</p>

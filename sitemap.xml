@@ -237,6 +237,18 @@
          <lastmod>2026-12-27</lastmod>
     </url>
     <url>
+         <loc>https://ros-mobile-robots.com/packages/imu/robot_localization/configuration/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://ros-mobile-robots.com/packages/imu/robot_localization/pose-estimation/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
+         <loc>https://ros-mobile-robots.com/packages/imu/robot_localization/validator/</loc>
+         <lastmod>2026-12-27</lastmod>
+    </url>
+    <url>
          <loc>https://ros-mobile-robots.com/packages/imu/robot_localization/tests/</loc>
          <lastmod>2026-12-27</lastmod>
     </url>

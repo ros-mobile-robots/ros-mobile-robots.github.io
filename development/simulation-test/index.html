@@ -3302,6 +3302,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3321,8 +3329,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../packages/imu/robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3336,8 +3345,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3351,20 +3366,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../packages/imu/robot_localization/" class="md-nav__link">
+      <a href="../../packages/imu/robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../packages/imu/robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../packages/imu/robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3414,7 +3487,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3436,14 +3509,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6429,7 +6502,7 @@ s_\text{true} &amp;= r_\text{model}\,\Delta\phi = v\,t\,\frac{r_\text{model}}{r_
 
 <p><strong>Example 2 in the figure and in Gazebo.</strong> In example 2 the wheels push directly under their centers. The configured wheel separation <span class="arithmatex">\(b_\text{cfg}\)</span> is 5 % too small. Both robots pass all five checks in the ideal turn. If the controls are available, choose <strong>Next</strong> from example 1 to load example 2.</p>
 <p>In the ideal drive, each wheel rolls without slipping at a constant fraction of its commanded speed. With all settings at the robot's values, the predicted turn and odometry both give 1.500 rad. Gazebo also simulates motor control and contact forces. With the separation 5 % too small, <a href="https://github.com/ros-mobile-robots/diffbot/commit/7190c9a902d2205133967d32db5ce3548f24f0a8">DiffBot failed the angle comparison and Remo passed</a>.</p>
-<p>The figure follows <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_gazebo/test/test_drive.py#L213-L217">diffbot <code>f5f282e</code></a>. By default the point tracked on the ground, the origin of <a href="../../packages/imu/robot_localization/#where-the-odom-frame-sits"><code>base_footprint</code></a>, is halfway between the wheels. After a turn that point must end within 0.02 m of its start. The <a href="#code-walkthrough">code walkthrough</a> follows <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_gazebo/test/test_drive.py#L213-L217">diffbot <code>7190c9a</code></a>. At that revision the frame origin lies behind the axle and the limit is 0.15 m.</p>
+<p>The figure follows <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_gazebo/test/test_drive.py#L213-L217">diffbot <code>f5f282e</code></a>. By default the point tracked on the ground, the origin of <a href="../../packages/imu/robot_localization/pose-estimation/#where-the-odom-frame-sits"><code>base_footprint</code></a>, is halfway between the wheels. After a turn that point must end within 0.02 m of its start. The <a href="#code-walkthrough">code walkthrough</a> follows <a href="https://github.com/ros-mobile-robots/diffbot/blob/7190c9a902d2205133967d32db5ce3548f24f0a8/diffbot_gazebo/test/test_drive.py#L213-L217">diffbot <code>7190c9a</code></a>. At that revision the frame origin lies behind the axle and the limit is 0.15 m.</p>
 <details class="note">
 <summary>Settings and predicted checks</summary>
 <p><strong>Configured wheel radius</strong> and <strong>Configured wheel separation</strong> express <span class="arithmatex">\(r_\text{cfg}\)</span> and <span class="arithmatex">\(b_\text{cfg}\)</span> as percentages of the values in <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_control/config/remo/geometry.yaml#L14-L15">Remo's <code>geometry.yaml</code></a> or <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_control/config/diffbot/geometry.yaml#L14-L15">DiffBot's <code>geometry.yaml</code></a>.</p>

@@ -3425,6 +3425,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3447,8 +3455,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../imu/robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3462,8 +3471,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3477,20 +3492,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../imu/robot_localization/" class="md-nav__link">
+      <a href="../../imu/robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../imu/robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../imu/robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3540,7 +3613,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3562,14 +3635,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6016,7 +6089,7 @@ The example takes each interval as the nominal 50 ms.
 Follow the values around the loop:</p>
 <ol>
 <li>
-<p><strong>Target wheel speed:</strong> On the Raspberry Pi, <a href="../../imu/robot_localization/#how-it-fits-together"><code>diff_drive_controller</code></a> converts the commanded robot velocity into a target angular velocity for each wheel. With Remo's wheel radius of 0.033 m, 0.2 m/s is <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> = 0.2 m/s / 0.033 m = 6.06 rad/s. The hardware interface publishes both targets on the topic <a href="../../../development/simulation-test/#on-the-real-robot"><code>wheel_cmd_velocities</code></a>. The firmware stores the left one in <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/base_controller/base_controller.h#L244-L248"><code>wheel_cmd_velocity_left_</code></a>.</p>
+<p><strong>Target wheel speed:</strong> On the Raspberry Pi, <a href="../../imu/robot_localization/pose-estimation/#nodes-and-topics-in-the-localization-loop"><code>diff_drive_controller</code></a> converts the commanded robot velocity into a target angular velocity for each wheel. With Remo's wheel radius of 0.033 m, 0.2 m/s is <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> = 0.2 m/s / 0.033 m = 6.06 rad/s. The hardware interface publishes both targets on the topic <a href="../../../development/simulation-test/#on-the-real-robot"><code>wheel_cmd_velocities</code></a>. The firmware stores the left one in <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/base_controller/base_controller.h#L244-L248"><code>wheel_cmd_velocity_left_</code></a>.</p>
 </li>
 <li>
 <p><strong>Error:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/pid/pid.cpp#L16-L43"><code>PID::compute()</code></a> starts with the comparison. Its variable <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/pid/pid.cpp#L21"><code>error</code></a> is the error <span class="arithmatex">\(e\)</span>, the target minus the measured speed:</p>
@@ -6134,7 +6207,7 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <p><strong>Ticks since the previous control step:</strong> The encoder in the motor has two Hall sensors. The Teensy counts the edges of their two signals as ticks, 542 for one turn of the wheel (<a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_base/config/base.yaml#L5"><code>encoder_resolution</code></a> in <code>base.yaml</code>). The count runs on from one step to the next. <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/encoder/encoder_diffbot.cpp#L14-L39"><code>Encoder::jointState()</code></a> reads it and subtracts the count of the previous step. The difference, <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/encoder/encoder_diffbot.cpp#L27"><code>delta_ticks</code></a>, is the ticks since the previous step. The debug output doesn't show <code>delta_ticks</code>. With the nominal 50 ms between two steps, the measured speed corresponds to 24 ticks, so the figure shows this calculated count. The count is an estimate: 25 ticks in an interval of 52.1 ms give the same rounded 5.56 rad/s.</p>
 </li>
 <li>
-<p><strong>Measured wheel speed:</strong> <code>Encoder::jointState()</code> converts <code>delta_ticks</code> to an angle and divides the angle by <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/encoder/encoder_diffbot.cpp#L24"><code>dts</code></a>, the time since the previous step, which it measures with the Teensy's clock. With 24 ticks in 50 ms: 24 · 2π / 542 = 0.278 rad, and 0.278 rad / 0.05 s = 5.56 rad/s. <code>read()</code> stores this value as <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/base_controller/base_controller.h#L449-L457"><code>joint_state_left_.angular_velocity_</code></a> and publishes it to the Raspberry Pi on the topic <a href="../../../development/simulation-test/#on-the-real-robot"><code>measured_joint_states</code></a>. <code>write()</code> then compares it with the target (2).</p>
+<p><strong>Measured wheel speed:</strong> <code>Encoder::jointState()</code> converts <code>delta_ticks</code> to an angle and divides the angle by <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/encoder/encoder_diffbot.cpp#L24"><code>dts</code></a>, the time since the previous step, which it measures with the Teensy's clock. With 24 ticks in 50 ms: 24 · 2π / 542 = 0.278 rad, and 0.278 rad / 0.05 s = 5.56 rad/s. <code>read()</code> stores this value as <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/base_controller/base_controller.h#L449-L457"><code>joint_state_left_.angular_velocity_</code></a> and publishes it to the Raspberry Pi on the topic <code>measured_joint_states</code>. <code>write()</code> then compares it with the target (2).</p>
 <details class="example">
 <summary>The firmware's code of the ticks and the measured speed</summary>
 <p><code>Encoder::jointState()</code> computes <code>delta_ticks</code> and the angular velocity, <a href="https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_firmware/lib/encoder/encoder_diffbot.cpp#L14-L39">lines 14–39</a>:</p>
