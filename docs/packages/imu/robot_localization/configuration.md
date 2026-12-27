@@ -7,7 +7,7 @@ description: "Which launch file starts the EKF of DiffBot and Remo, which values
 
 Two things decide what the extended Kalman filter (EKF) of DiffBot and Remo does. The launch files decide whether the filter runs. They also decide which node publishes the [transform `odom → base_footprint`](#what-the-launch-files-do-with-ekf), from which other nodes read the robot's pose, its position and heading. While the filter runs, it publishes this transform. Without the filter, the drive controller does. The drive controller sends its own pose on its odometry topic in both cases. The file [`ekf.yaml`](#what-the-filter-fuses) decides which measurements the filter uses and how. This page explains both, for a reader who wants to change a launch file or a setting. [How the Robot Estimates Its Pose](pose-estimation.md) explains the filter itself, and its box [Reading the code](pose-estimation.md#reading-the-code) names the revisions of the excerpts.
 
-## Which launch file starts what
+## Launch files and the nodes they start
 
 A `roslaunch` command names one launch file. roslaunch reads that file and every file that it includes with the [`<include>` tag](http://wiki.ros.org/roslaunch/XML/include), directly or through another included file. roslaunch starts the nodes that these files declare. A node is a running ROS program. A file can pass arguments such as [`ekf`](#what-the-launch-files-do-with-ekf) to a file that it includes. Starting an included file on its own doesn't read the file that includes it.
 
@@ -360,7 +360,7 @@ The collapsed box shows where robot_localization 2.7.7 reads these fields and fr
     --8<-- "https://raw.githubusercontent.com/cra-ros-pkg/robot_localization/ef5ad3c89457209530e262f3bac39b0f35d07b2b/src/ros_filter.cpp:558:574"
     ```
 
-### Why these values and no others
+### Measurement selection and weighting
 
 | Input | Fused | Not fused, and why |
 |:--|:--|:--|

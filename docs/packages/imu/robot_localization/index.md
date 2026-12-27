@@ -10,7 +10,7 @@ A robot's position on the floor and its heading, the direction that it faces, to
 This page explains [the pose](#the-robots-pose) and [the wheel odometry](#the-wheel-odometry-and-the-gyroscope). It then shows [the estimated path with and without the EKF](#the-estimated-path-with-and-without-the-ekf), [how to start the EKF](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
 
 - **[How the Robot Estimates Its Pose](pose-estimation.md):** how the filter estimates the pose from the wheels and the gyroscope, how sure it is of the estimate, and why the error can grow.
-- <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](configuration.md):** [which launch file starts what](configuration.md#which-launch-file-starts-what), [which measured values the filter combines](configuration.md#what-the-filter-fuses) and [the other settings of the filter](configuration.md#the-other-settings), for example what happens when the clock goes back.
+- <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](configuration.md):** [the launch files and the nodes they start](configuration.md#launch-files-and-the-nodes-they-start), [which measured values the filter combines](configuration.md#what-the-filter-fuses) and [the other settings of the filter](configuration.md#the-other-settings), for example what happens when the clock goes back.
 - <a id="what-the-validator-doesnt-check"></a>**[IMU Sample Validator](validator.md):** which readings of the IMU reach the filter, and [why a wrong reading can still pass](validator.md#what-the-validator-doesnt-check).
 - **[Tests](tests/index.md):** what each test checks, how to run it and what the tests don't show.
 
@@ -49,7 +49,7 @@ $$
 
 The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. When $b_c$ is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](pose-estimation.md#the-robots-pose-in-the-odom-frame).
 
-The EKF combines the wheels with the IMU. Of the two estimates in the wheels' message, it takes [only the velocity](configuration.md#the-two-lists) and calculates its own pose. It gets the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate [gets more weight](configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
+The EKF combines the wheels with the IMU. Of the two estimates in the wheels' message, it takes [only the velocity](configuration.md#the-two-lists) and calculates its own pose. It gets the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate [gets more weight](configuration.md#measurement-selection-and-weighting), because the value for its uncertainty, its [variance](../../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
 The EKF sends its own pose and velocity as a `nav_msgs/Odometry` message too. The visualization program [RViz](#what-rviz-shows-with-the-ekf) can therefore draw both paths in the same way, with arrows at selected poses from each source.
 
@@ -96,7 +96,7 @@ The two paths part because of $b_c$. The drive controller uses it twice: to turn
 On your robot, check first that the configured wheel separation is right, because then the wheels alone already report a better turn. The EKF is meant for the errors in the turn that remain, such as those of a slipping wheel on a real floor. Whether it helps there isn't measured yet. The [floor odometry test (diffbot#138)](https://github.com/ros-mobile-robots/diffbot/issues/138) plans to compare the headings on Remo.
 
 ??? info "How the video was made"
-    The drive had three stages: 1.5 s straight, 5 s to the left and 1.5 s straight. The commanded forward speed $v_x^*$ was 0.2 m/s, and the commanded yaw rate $\omega_z^*$ to the left was 0.5 rad/s. The star marks a commanded value. The [Gazebo test](tests/gazebo.md#why-a-wrong-wheel-separation) uses the same wrong wheel separation, but turns Remo in place for 3 s.
+    The drive had three stages: 1.5 s straight, 5 s to the left and 1.5 s straight. The commanded forward speed $v_x^*$ was 0.2 m/s, and the commanded yaw rate $\omega_z^*$ to the left was 0.5 rad/s. The star marks a commanded value. The [Gazebo test](tests/gazebo.md#turn-error-when-the-wheel-separation-is-set-too-high) uses the same wrong wheel separation, but turns Remo in place for 3 s.
 
     - **Blue arrows:** the wheel odometry, as an Odometry display with Keep 2000 and a Position Tolerance of 0.045 m. [Comparing the two odometries](#comparing-the-two-odometries) explains these settings.
     - **Green arrows:** the EKF's estimate, as a second Odometry display with Keep 2000 and a Position Tolerance of 0.09 m. The larger tolerance spaces the green arrows more widely along the path. Both displays have an Angle Tolerance of 0.5 rad.
@@ -169,7 +169,7 @@ What you want to run decides which computer needs a command. The **bringup** is 
 | [The robot without the navigation](#the-robot-without-the-navigation) | the bringup | nothing, or `roscore` first |
 | [The robot with the navigation](#the-robot-with-the-navigation-on-the-pc) | the bringup with the lidar | `roscore` first, then the navigation |
 
-On the PC, the commands run in the [dev container](../../../development/dev-container.md#in-the-container). All commands are for Remo. For DiffBot, use `model:=diffbot`. [Which launch file starts what](configuration.md#which-launch-file-starts-what) shows the files that the commands read and the nodes that they start.
+On the PC, the commands run in the [dev container](../../../development/dev-container.md#in-the-container). All commands are for Remo. For DiffBot, use `model:=diffbot`. [Launch files and the nodes they start](configuration.md#launch-files-and-the-nodes-they-start) shows the files that the commands read and the nodes that they start.
 
 #### The simulation, on the PC alone
 

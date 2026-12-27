@@ -1,4 +1,4 @@
-# Test: Who Publishes the Transform
+# Test: The Transform's Publisher
 
 This page belongs to [Localization: Wheel Odometry and IMU (EKF)](../index.md). [Tests of the Localization](index.md) lists the five tests by the question that each answers. This page walks through [`test_odom_tf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_odom_tf.py) and its helper [`odom_tf_observer.py`]({{ ekf_src_url }}/diffbot_gazebo/test/odom_tf_observer.py).
 
@@ -9,7 +9,7 @@ The check runs in two simulations:
 | Simulation | Test | Expected publisher |
 |:--|:--|:--|
 | Without the EKF: [`sim_drive_diffbot.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_drive_diffbot.test), [`sim_drive_remo.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_drive_remo.test) | [`test_expected_node_is_the_only_odom_tf_publisher`](#the-test) in `test_odom_tf.py` | `/gazebo`, the node that runs the drive controller in the simulation |
-| With the EKF: [`sim_ekf_diffbot.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test), [`sim_ekf_remo.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_remo.test) | [`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#who-publishes-the-transform) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) | `/diffbot/ekf_localization` |
+| With the EKF: [`sim_ekf_diffbot.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_diffbot.test), [`sim_ekf_remo.test`]({{ ekf_src_url }}/diffbot_gazebo/test/sim_ekf_remo.test) | [`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#a-single-publisher-for-odom-base_footprint) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) | `/diffbot/ekf_localization` |
 
 The figure shows both simulations, each in a drawing of its own. On the left of a drawing are the two possible publishers of the transform, the drive controller and the EKF. In the simulation, the drive controller runs in Gazebo's node `/gazebo`, which the drawing names in the controller's box. A solid green box with a ✓ publishes the transform, and a dashed box doesn't. On the right is the observer in the test node, which reads the topic `/tf` and counts the transforms `odom → base_footprint` by their `callerid`, the name of the node that published them. [The observer](#the-observer) explains `callerid`. The list under a drawing names the node that the test expects and gives the observer's counts in a saved run, as an example of a passing run.
 
@@ -74,7 +74,7 @@ The excerpt shows the test class of [`test_odom_tf.py`]({{ ekf_src_url }}/diffbo
 4. It waits [`OBSERVE`](#the-observer), 3 s of simulation time, while the observer keeps counting.
 5. It compares the names of the nodes in the counts with the expected one. [`assertEqual([expected], list(counts))`](https://docs.python.org/3/library/unittest.html#unittest.TestCase.assertEqual) passes only when the counts have exactly this one node. A second publisher fails the test, and so does a different one.
 
-[`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#who-publishes-the-transform) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) does the same in the simulation with the EKF. It expects `/diffbot/ekf_localization`, and it also expects the controller's parameter [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) to be `false`. [Who publishes the transform](gazebo.md#who-publishes-the-transform) on the Gazebo test's page shows this test.
+[`test_ekf_is_the_only_odom_tf_publisher`](gazebo.md#a-single-publisher-for-odom-base_footprint) in [`test_ekf.py`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py) does the same in the simulation with the EKF. It expects `/diffbot/ekf_localization`, and it also expects the controller's parameter [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) to be `false`.
 
 The table lists what the observer counted in a run in the dev container's image, at the commit `3ef4a91` of [diffbot#154](https://github.com/ros-mobile-robots/diffbot/pull/154):
 

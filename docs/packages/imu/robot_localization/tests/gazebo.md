@@ -7,7 +7,7 @@ The test proves one thing in the simulation: when the wheel odometry reports a w
 | Test | What it checks | Limit |
 |:--|:--|:--|
 | [`test_ekf_follows_the_true_turn_with_a_wrong_wheel_separation`](#the-checks-on-the-turn) | In a left turn of 3 s: the IMU sample validator forwards the IMU's samples, the wheel odometry's turn falls behind the true turn, and the EKF's turn is the true turn | more than 45 Hz, more than 0.15 rad behind, within 0.05 rad |
-| [`test_ekf_is_the_only_odom_tf_publisher`](#who-publishes-the-transform) | Only the node `/diffbot/ekf_localization` publishes the transform `odom → base_footprint` on the topic `/tf` | exactly one node |
+| [`test_ekf_is_the_only_odom_tf_publisher`](#a-single-publisher-for-odom-base_footprint) | Only the node `/diffbot/ekf_localization` publishes the transform `odom → base_footprint` on the topic `/tf` | exactly one node |
 
 ## The turn from above
 
@@ -107,9 +107,9 @@ A failure names the test and the check. The turn test checks four things in a fi
     --8<-- "{{ ekf_src_raw }}/diffbot_gazebo/test/sim_drive.launch:15:25"
     ```
 
-    [`diffbot_view.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch) starts Gazebo's server and spawns the robot from its URDF model. [`diffbot_control.launch`]({{ ekf_src_url }}/diffbot_control/launch/diffbot_control.launch) loads the drive controller's configuration, with the robot's `geometry.yaml`, and starts the controllers. With `ekf` true, `diffbot_control.launch` also sets the controller's `enable_odom_tf` to `false` and includes [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), which starts the IMU sample validator and the EKF, as [Which launch file starts what](../configuration.md#which-launch-file-starts-what) shows.
+    [`diffbot_view.launch`]({{ ekf_src_url }}/diffbot_gazebo/launch/diffbot_view.launch) starts Gazebo's server and spawns the robot from its URDF model. [`diffbot_control.launch`]({{ ekf_src_url }}/diffbot_control/launch/diffbot_control.launch) loads the drive controller's configuration, with the robot's `geometry.yaml`, and starts the controllers. With `ekf` true, `diffbot_control.launch` also sets the controller's `enable_odom_tf` to `false` and includes [`ekf.launch`]({{ ekf_src_url }}/diffbot_control/launch/ekf.launch), which starts the IMU sample validator and the EKF, as [Launch files and the nodes they start](../configuration.md#launch-files-and-the-nodes-they-start) shows.
 
-## Why a wrong wheel separation
+## Turn error when the wheel separation is set too high
 
 With a wheel separation $b_c$ 1.25 times the robot's $b$, the drive controller turns the robot 25 % more than its wheel odometry reports. The IMU measures the true turn, so the EKF's turn follows the robot and the wheel odometry's doesn't.
 
@@ -250,7 +250,7 @@ The excerpt shows the test method, from [`test_ekf.py`, lines 271–281]({{ ekf_
 
 In the list, $\Delta\theta_\text{true}$ is the robot's true turn, $\Delta\theta_\text{odom}$ the wheel odometry's turn and $\Delta\theta_\text{EKF}$ the turn of the EKF's estimate, as in [the figure](#the-turn-from-above).
 
-1. **The wheel separation is the scaled one**, [`assert_wheel_separation_is_scaled()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L235-L242): the parameter [`/diffbot/mobile_base_controller/wheel_separation`](#what-the-simulation-starts) is [`SEPARATION_SCALE`](#the-constants) times the [`wheel_separation`](#why-a-wrong-wheel-separation) in the robot's [`geometry.yaml`]({{ ekf_src_url }}/diffbot_control/config/diffbot/geometry.yaml), within [`SEPARATION_TOLERANCE`](#the-constants), 10⁻⁶ m. This check shows that the rostest file's value reached the controller's parameter and still fits the robot's geometry.
+1. **The wheel separation is the scaled one**, [`assert_wheel_separation_is_scaled()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L235-L242): the parameter [`/diffbot/mobile_base_controller/wheel_separation`](#what-the-simulation-starts) is [`SEPARATION_SCALE`](#the-constants) times the [`wheel_separation`](#turn-error-when-the-wheel-separation-is-set-too-high) in the robot's [`geometry.yaml`]({{ ekf_src_url }}/diffbot_control/config/diffbot/geometry.yaml), within [`SEPARATION_TOLERANCE`](#the-constants), 10⁻⁶ m. This check shows that the rostest file's value reached the controller's parameter and still fits the robot's geometry.
 2. **The validator forwards the IMU**, [`assert_validated_imu_rate()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L244-L248): during the turn, the samples on the topic `/diffbot/imu/data_validated` arrived at more than [`MIN_IMU_RATE_SHARE`](#the-constants) times [`IMU_RATE`](#the-constants), 0.9 · 50 Hz = 45 Hz. Without the validated samples, the EKF would have only the wheel odometry.
 3. **The wheel odometry falls behind**, [`assert_odometry_falls_behind()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L250-L254): $\Delta\theta_\text{true} - \Delta\theta_\text{odom}$ is more than [`MIN_ODOMETRY_ERROR`](#the-constants), 0.15 rad. This check shows that the error that the test needs is there. With the scaled separation, the wheel odometry reports 1 / 1.25 of the true turn, so the difference is a fifth of the true turn.
 4. **The EKF follows the true turn**, [`assert_ekf_follows_the_true_turn()`]({{ ekf_src_url }}/diffbot_gazebo/test/test_ekf.py#L256-L259): $|\Delta\theta_\text{EKF} - \Delta\theta_\text{true}|$ is at most [`EKF_TOLERANCE`](#the-constants), 0.05 rad.
@@ -279,7 +279,7 @@ Both messages end with `measurement.report()`, the three turns, so a failure sho
 
     [The turn from above](#the-turn-from-above) lists what the test measured in a run, and works out checks 3 and 4 with these values.
 
-## Who publishes the transform
+## A single publisher for `odom → base_footprint`
 
 With the EKF on, the EKF has to publish the transform `odom → base_footprint`, and the drive controller must not. The test counts the transform's publishers on `/tf` for 3 s and expects only `/diffbot/ekf_localization`, and the controller's [`enable_odom_tf`](../configuration.md#what-the-launch-files-do-with-ekf) false.
 
