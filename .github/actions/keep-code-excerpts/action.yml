@@ -1,11 +1,11 @@
 # Used before "mkdocs build" in the jobs of ci.yml and preview.yml
 name: Keep the code excerpts
-description: Restore the files that hooks/excerpt_store.py saved in earlier runs, and store them after the job
+description: Restore the files that hooks/excerpt_store.py saved in an earlier job, and save them for later jobs
 runs:
   using: composite
   steps:
-    # A job that passes stores the folder under the key. A job without a folder under its key gets
-    # the newest one that it may read, and its build downloads the files that are missing there
+    # Restores the folder saved under the key, or else the newest one that this job may read. After
+    # a job that passed, the action saves the folder, unless the key had a folder already
     - uses: actions/cache@v6
       with:
         path: .cache/excerpts

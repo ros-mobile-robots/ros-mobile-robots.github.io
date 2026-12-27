@@ -33,6 +33,9 @@ HOOK = ROOT / 'hooks' / 'excerpt_store.py'
 RETRIES_HOOK = ROOT / 'hooks' / 'download_retries.py'
 WORKFLOWS = ROOT / '.github' / 'workflows'
 KEEP_ACTION = './.github/actions/keep-code-excerpts'
+# The workflow and the job of each build of the site
+SITE_BUILDS = [('ci.yml', 'build'), ('ci.yml', 'browser'), ('ci.yml', 'deploy'),
+               ('preview.yml', 'preview')]
 
 REPOSITORY = 'https://raw.githubusercontent.com/ros-mobile-robots/diffbot'
 COMMIT = '7190c9a902d2205133967d32db5ce3548f24f0a8'
@@ -40,6 +43,9 @@ OTHER_COMMIT = COMMIT[::-1]
 URL = f'{REPOSITORY}/{COMMIT}/drive.yaml'
 FILE = b'speed: 1\n'
 CHANGED_FILE = b'speed: 2\n'
+SHORT_ID_LENGTH = 7  # digits of a commit ID as Git shows it
+CUT_OFF = 3  # bytes missing at the end of an incomplete stored file
+MORE_THAN_ALL_TRIES = 99  # failures
 
 BUILD_TIMEOUT = 60  # s
 # Nothing listens on port 1 of this computer, so a download through this proxy fails at once
@@ -62,6 +68,13 @@ def load_hook(path: Path) -> ModuleType:
     hook = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(hook)
     return hook
+
+
+def keep_action_step() -> Dict[str, Any]:
+    """Return the only step of the action that keeps the store between the jobs."""
+    action = yaml.safe_load((ROOT / KEEP_ACTION / 'action.yml').read_text(encoding='utf-8'))
+    step, = action['runs']['steps']
+    return step
 
 
 class Answer(io.BytesIO):
@@ -139,11 +152,12 @@ class TestDownloads(StoreTest):
         self.assertEqual(self.excerpt_page(URL), first_page)
         self.assertEqual(self.server.requested, [URL])
 
-    def test_changed_file_at_a_branch_or_a_tag_is_shown_by_the_next_build(self) -> None:
-        """Take a branch, two tags and the first digits of a commit ID."""
-        for revision in ('noetic-devel', '2.5.0', 'v3.8.10', COMMIT[:7]):
-            with self.subTest(revision=revision):
-                url = URL.replace(COMMIT, revision)
+    def test_changed_file_at_another_url_is_shown_by_the_next_build(self) -> None:
+        """Take a branch, two tags, the first digits of a commit ID and another server."""
+        revisions = ('noetic-devel', '2.5.0', 'v3.8.10', COMMIT[:SHORT_ID_LENGTH])
+        for url in (*(URL.replace(COMMIT, revision) for revision in revisions),
+                    URL.replace('raw.githubusercontent.com', 'example.com')):
+            with self.subTest(url=url):
                 self.server.files[url] = FILE
                 self.excerpt_page(url)
                 self.server.files[url] = CHANGED_FILE
@@ -162,14 +176,17 @@ class TestDownloads(StoreTest):
         self.assertEqual(self.server.requested, list(contents))
 
     def test_download_that_works_at_a_later_try_is_stored(self) -> None:
+        """Expect two requests, both from the first build."""
         self.server.failures = 1
-        for _ in ('first build', 'second build'):
-            self.assertIn(FILE.decode().strip(), self.excerpt_page(URL))
+        first_page = self.excerpt_page(URL)
+        self.assertIn(FILE.decode().strip(), first_page)
+        self.assertEqual(self.excerpt_page(URL), first_page)
         self.assertEqual(self.server.requested, [URL, URL])
 
     def test_failed_download_leaves_the_store_empty(self) -> None:
-        self.server.failures = 99  # more than a build has tries
-        with self.assertRaisesRegex(SnippetMissingError, '503'):
+        self.server.failures = MORE_THAN_ALL_TRIES
+        with self.assertRaisesRegex(SnippetMissingError,
+                                    str(HTTPStatus.SERVICE_UNAVAILABLE.value)):
             self.excerpt_page(URL)
         self.assertEqual(self.stored_files(), [])
 
@@ -177,7 +194,7 @@ class TestDownloads(StoreTest):
         """Cut off the end of the stored file, as a full disk or a stopped build can."""
         first_page = self.excerpt_page(URL)
         path = self.hook.stored_path(URL)
-        path.write_bytes(path.read_bytes()[:-3])
+        path.write_bytes(path.read_bytes()[:-CUT_OFF])
         self.assertEqual(self.excerpt_page(URL), first_page)
         self.assertEqual(self.server.requested, [URL, URL])
 
@@ -215,10 +232,14 @@ class TestSite(StoreTest):
                       (ROOT / 'mkdocs.yml').read_text(encoding='utf-8'))
 
     def test_action_keeps_the_folder_of_the_store(self) -> None:
-        action = yaml.safe_load((ROOT / KEEP_ACTION / 'action.yml').read_text(encoding='utf-8'))
-        cache_step, = action['runs']['steps']
+        cache_step = keep_action_step()
         self.assertRegex(cache_step['uses'], '^actions/cache@')
         self.assertEqual(self.folder.resolve() / cache_step['with']['path'], self.hook.STORE)
+
+    def test_action_falls_back_to_an_earlier_folder_for_changed_pages(self) -> None:
+        inputs = keep_action_step()['with']
+        self.assertEqual(inputs['key'],
+                         inputs['restore-keys'] + "${{ hashFiles('mkdocs.yml', 'docs/**/*.md') }}")
 
     def test_each_job_that_builds_the_site_uses_the_action_first(self) -> None:
         """Compare also the conditions: a step without the build's condition runs without it."""
@@ -227,8 +248,8 @@ class TestSite(StoreTest):
             jobs: Dict[str, Any] = yaml.safe_load(path.read_text(encoding='utf-8'))['jobs']
             for name, job in jobs.items():
                 for step_before, step in zip(job['steps'], job['steps'][1:]):
-                    if 'mkdocs build' in step.get('run', ''):
-                        building_jobs.append(name)
+                    if 'mkdocs build --strict' in step.get('run', ''):
+                        building_jobs.append((path.name, name))
                         self.assertEqual(step_before.get('uses'), KEEP_ACTION, name)
                         self.assertEqual(step_before.get('if'), step.get('if'), name)
-        self.assertEqual(building_jobs, ['build', 'browser', 'deploy', 'preview'])
+        self.assertCountEqual(building_jobs, SITE_BUILDS)

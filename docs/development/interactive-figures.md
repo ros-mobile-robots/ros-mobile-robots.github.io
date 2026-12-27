@@ -27,7 +27,7 @@ venv/bin/pip install -r tests/browser/requirements.txt
 venv/bin/python -m playwright install chromium
 ```
 
-If Chromium reports missing system libraries, the [browser job]({{ docs_repo_url }}/.github/workflows/ci.yml#L48) shows how to install them with `--with-deps`. Installing system packages may require administrator privileges.
+If Chromium reports missing system libraries, the [browser job]({{ docs_repo_url }}/.github/workflows/ci.yml#L49) shows how to install them with `--with-deps`. Installing system packages may require administrator privileges.
 
 If you changed a generator or its inputs, rebuild its include and commit both together.
 

@@ -57,10 +57,11 @@ def install_excerpt_store() -> None:
     def download(self: SnippetPreprocessor, url: str) -> List[str]:
         if not URL_AT_A_COMMIT.match(url):
             return download_lines(self, url)
-        lines = read_lines(stored_path(url))
+        path = stored_path(url)
+        lines = read_lines(path)
         if lines is None:
             lines = download_lines(self, url)
-            save_lines(stored_path(url), lines)
+            save_lines(path, lines)
         return lines
     # pymdownx.snippets clears its own cache of the downloads for each page
     download.cache_clear = download_lines.cache_clear  # type: ignore[attr-defined]
