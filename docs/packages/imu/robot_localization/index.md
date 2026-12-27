@@ -187,9 +187,10 @@ Each command also starts the robot's controllers, the EKF and the [IMU sample va
 
 The bringup starts the connection to the Teensy, the drive controller, the validator and the EKF:
 
-1. If the [robot container](../../../processing_units/robot-container/usage.md#stop) is running, stop it. It has already started a bringup, without the EKF, and two bringups would use the same Teensy. [On the real robot](configuration.md#on-the-real-robot) says more about the container.
-2. If the robot uses the PC's ROS master, as in [ROS Network Setup](../../../processing_units/ros-network-setup.md), start `roscore` in the dev container on the PC and leave it running. Without `ROS_MASTER_URI`, the next command starts a master on the robot, and the PC has nothing to do.
-3. Start the bringup **on the robot**, from [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch):
+1. Check that ROS Noetic and the built diffbot workspace are installed on the Raspberry Pi itself, as [ROS Installation](../../../processing_units/ros-setup.md) and [Packages Setup](../../packages-setup.md) show. If ROS runs only in the [robot container](../../../processing_units/robot-container/index.md), leave the container running and skip these steps. Its settings have [no switch for the EKF](configuration.md#on-the-real-robot) yet.
+2. If the robot container runs next to this installation, [stop the container](../../../processing_units/robot-container/usage.md#stop). It has already started a bringup, without the EKF, and two bringups would use the same Teensy.
+3. If the robot uses the PC's ROS master, as in [ROS Network Setup](../../../processing_units/ros-network-setup.md), `roscore` has to run in the dev container on the PC. Start it if it isn't running yet, and leave it running. Without `ROS_MASTER_URI`, the next command starts a master on the robot, and the PC has nothing to do.
+4. Start the bringup **on the robot**, from [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch):
 
     ```console
     roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true
@@ -201,8 +202,8 @@ The bringup starts the connection to the Teensy, the drive controller, the valid
 
 The robot runs the EKF, and the PC runs the navigation and RViz. The two computers need the same ROS master, the program through which ROS nodes find each other. [ROS Network Setup](../../../processing_units/ros-network-setup.md) shows how to set this up, with the master on the PC:
 
-1. If the [robot container](../../../processing_units/robot-container/usage.md#stop) is running, stop it, as for [the robot without the navigation](#the-robot-without-the-navigation).
-2. Start `roscore` in the dev container **on the PC** and leave it running.
+1. Go through steps 1 and 2 of [the robot without the navigation](#the-robot-without-the-navigation). The Raspberry Pi needs its own ROS installation, and no second bringup may run.
+2. Start `roscore` in the dev container **on the PC** if it isn't running yet, and leave it running.
 3. Start the bringup **on the robot**. The navigation needs the lidar, so use [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch), which does the same as `bringup.launch` and also starts the lidar:
 
     ```console
