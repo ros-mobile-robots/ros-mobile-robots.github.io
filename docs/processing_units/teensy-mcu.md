@@ -11,7 +11,7 @@ The robot's single board computer, a Raspberry Pi, runs Linux and ROS: mapping, 
 
 So the microcontroller does this time-critical work: it counts the encoder pulses, runs the speed control and drives the motors through the motor driver. Over USB, it receives the commanded wheel speeds from the Raspberry Pi and sends back the wheels' measured positions and speeds, computed from the encoder counts.
 
-## Teensy Boards for DiffBot and Remo
+## Choosing a Microcontroller
 
 The firmware in [`diffbot_firmware`](https://github.com/ros-mobile-robots/diffbot/tree/noetic-devel/diffbot_firmware) runs on a [Teensy](https://www.pjrc.com/teensy/), a small board by PJRC with a 32-bit ARM processor. It's programmed like an Arduino, with the [Teensyduino](https://www.pjrc.com/teensy/teensyduino.html) add-on or PlatformIO, so most Arduino code works on it. Two things make it a good fit here:
 
