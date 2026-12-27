@@ -33,15 +33,21 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install -r requirements.txt
+        if: github.event.action != 'closed'
+
       - name: build preview
         if: github.event.action != 'closed'
         env:
-          PREVIEW_PATH: pr-preview/pr-${{ github.event.number }}
           SITE_URL: https://ros-mobile-robots.com/pr-preview/pr-${{ github.event.number }}/
+        uses: ./.github/actions/build-site
+
+      - name: prepare the preview's pages
+        if: github.event.action != 'closed'
+        env:
+          PREVIEW_PATH: pr-preview/pr-${{ github.event.number }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          pip install -r requirements.txt
-          mkdocs build --strict
           # Content links and images with root-relative URLs such as /resources/... or
           # /packages/... would load the live site; point them into the preview
           find site -name '*.html' -print0 | xargs -0 perl -pi -e \

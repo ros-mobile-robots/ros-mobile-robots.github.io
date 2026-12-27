@@ -28,7 +28,7 @@ jobs:
       - name: test the parts lists
         run: python -m unittest discover -s tests -v
       - name: build documentation
-        run: mkdocs build --strict
+        uses: ./.github/actions/build-site
 
   browser:
     # The interactive figures in the built pages, in headless Chromium: they start without errors,
@@ -47,7 +47,7 @@ jobs:
       - run: pip install -r requirements.txt -r tests/browser/requirements.txt
       - run: python -m playwright install --with-deps chromium
       - name: build documentation
-        run: mkdocs build --strict
+        uses: ./.github/actions/build-site
       - name: test the interactive figures
         run: python -m unittest discover -s tests/browser -v
 
@@ -72,10 +72,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - name: build documentation
-        run: |
-          mkdocs build --strict
-          # The site is already built, GitHub Pages must not run Jekyll on it
-          touch site/.nojekyll
+        uses: ./.github/actions/build-site
+      # The site is already built, GitHub Pages must not run Jekyll on it
+      - run: touch site/.nojekyll
       # Unlike mkdocs gh-deploy, this keeps the pr-preview folder on gh-pages (preview.yml)
       - name: publish to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4

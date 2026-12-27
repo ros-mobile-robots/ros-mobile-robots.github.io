@@ -198,6 +198,7 @@ markdown_extensions:
 hooks:
   - hooks/glossary.py
   - hooks/download_retries.py
+  - hooks/excerpt_store.py
 
 plugins:
   - search
