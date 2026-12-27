@@ -51,7 +51,7 @@ The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal t
 
 The EKF combines the wheels with the IMU. Of the two estimates in the wheels' message, it takes [only the velocity](configuration.md#the-two-lists) and calculates its own pose. It gets the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate [gets more weight](configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
-The EKF sends its own pose and velocity in the same type of message. The visualization program [RViz](#what-rviz-shows-with-the-ekf) can therefore draw both paths in the same way, with arrows at selected poses from each source.
+The EKF sends its own pose and velocity as a `nav_msgs/Odometry` message too. The visualization program [RViz](#what-rviz-shows-with-the-ekf) can therefore draw both paths in the same way, with arrows at selected poses from each source.
 
 ## The estimated path with and without the EKF
 
@@ -74,7 +74,7 @@ In these runs, the EKF cost a few millimeters when the wheels were right, and sa
 The video shows one of the four drives with the wrong wheel separation. The configured value $b_c$ was 0.180 m, although the wheels are [$b$ = 0.144 m]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L9-L15) apart. Both halves show the same drive, lined up by Gazebo's clock:
 
 - **Left, Gazebo:** Remo drives in the simulation.
-- **Right, [RViz](#what-rviz-shows-with-the-ekf):** the program that draws the robot's data shows the paths from above. The white band is the robot's true path in Gazebo. The thin blue arrows are the wheels' estimate, and the thicker green arrows are the EKF's. Each arrow stands at an estimated position $x$, $y$ and points in the estimated heading $\theta$. RViz draws Remo at the EKF's pose.
+- **Right, [RViz](#what-rviz-shows-with-the-ekf):** the program that draws the robot's data shows the paths from above. The white band is the path that Remo really drove, the **ground truth**. Gazebo knows this path, because it moves the simulated robot. The thin blue arrows are the wheels' estimate, and the thicker green arrows are the EKF's. Each arrow stands at an estimated position $x$, $y$ and points in the estimated heading $\theta$. RViz draws Remo at the EKF's pose.
 
 Follow the white band through the left turn. The blue arrows leave the band to the outside, and the green arrows stay on it:
 
@@ -86,7 +86,7 @@ Follow the white band through the left turn. The blue arrows leave the band to t
 <figcaption><a href="../images/localization-drive.png">Open the final view at full size</a>. One second in Gazebo takes one second in the video. The video has no sound and lasts 12 s, and its last 2 s hold the final view. The grid cells are 0.1 m wide. The labels were added to the video. The simulation used the dev container image and diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
-The red and the green line on the right meet at Remo's start. The label below them, [`odom`](pose-estimation.md#the-robots-pose-in-the-odom-frame), is the name of the fixed coordinate system, the **frame**, in which the pose is given. The red line points along $x$, to the right in the video. The green line points along $y$, up in the video and to Remo's left at the start. The white band comes from an extra script and doesn't appear when you start the simulation yourself.
+The red and the green line on the right are the $x$ axis and the $y$ axis of [`odom`](pose-estimation.md#the-robots-pose-in-the-odom-frame), the fixed coordinate system, the **frame**, in which the pose is given. They meet at its origin, the place where Remo started. The red $x$ axis points to the right in the video, the direction that Remo faced at the start. The green $y$ axis points up in the video, to Remo's left at the start.
 
 The two paths part because of $b_c$. The drive controller uses it twice: to turn a command into wheel speeds, and to calculate the robot's turn from the wheels' movements. With $b_c$ = 0.180 m, the controller gives the two wheels a larger speed difference than the commanded turn needs. The simulated Remo therefore turned $b_c / b$ = 1.25 times as far as the wheel odometry reported. The gyroscope measured this real turn. In the last recorded position of the drive in the video:
 
@@ -100,7 +100,7 @@ On your robot, check first that the configured wheel separation is right, becaus
 
     - **Blue arrows:** the wheel odometry, as an Odometry display with Keep 2000 and a Position Tolerance of 0.045 m. [Comparing the two odometries](#comparing-the-two-odometries) explains these settings.
     - **Green arrows:** the EKF's estimate, as a second Odometry display with Keep 2000 and a Position Tolerance of 0.09 m. The larger tolerance spaces the green arrows more widely along the path. Both displays have an Angle Tolerance of 0.5 rad.
-    - **White band:** the robot's true path. A small script outside the repository reads the robot's pose from Gazebo's topic [`/gazebo/model_states`](../../../development/simulation-test.md#three-views-of-the-motion) and publishes the path in the `odom` frame.
+    - **White band:** the robot's true path. A small script outside the repository reads the robot's pose from Gazebo's topic [`/gazebo/model_states`](../../../development/simulation-test.md#three-views-of-the-motion) and publishes the path in the `odom` frame. When you start the simulation yourself, RViz therefore shows no white band.
     - **The robot:** both halves show Remo with its [real STL files](../../remo_description.md#stl-files). The public files are empty placeholders.
     - **The two halves:** a simulated camera above the floor filmed the left half, and the right half is RViz's window. The simulation ran at a tenth of its normal speed, so that both programs could draw enough pictures. Each picture was saved with its time on Gazebo's clock. The video plays the pictures at the pace of this clock.
 
@@ -157,23 +157,61 @@ This exercise drives the simulated Remo through a left turn and shows both paths
 <figcaption>Wheel odometry in blue and the EKF in green, with Remo's own wheel separation and its real STL files. For the picture, the grid's cells are 0.1 m wide. diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
-**What the overlap doesn't show:** without usable IMU samples, the EKF has only the wheels' velocities, and the two paths can overlap too. The four checks under "Does the EKF get the IMU's samples?" follow the route that the samples take to the EKF. The [Gazebo test](tests/gazebo.md) checks with a wrong wheel separation that the EKF's turn follows the robot and not the wheels.
+**What the overlap doesn't show:** without usable IMU samples, the EKF has only the wheels' velocities, and the two paths can overlap too. The four checks under [Does the EKF get the IMU's samples?](#does-the-ekf-get-the-imus-samples) follow the route that the samples take to the EKF. The [Gazebo test](tests/gazebo.md) checks with a wrong wheel separation that the EKF's turn follows the robot and not the wheels.
 
 ### The commands for the robot and the simulation
 
-The first command runs on the robot, the other four in the dev container on your PC. Next to the robot container, don't start a second bringup, as [On the real robot](configuration.md#on-the-real-robot) explains. The last command starts the navigation and RViz, but not the EKF. Its `ekf:=true` tells the planner to read the EKF's odometry. The EKF itself runs on the robot, started by the robot's bringup.
+What you want to run decides which computer needs a command:
 
-| Where | Command |
+| What you want to run | On the robot | On your PC |
+|:--|:--|:--|
+| [The simulation](#the-simulation-on-the-pc-alone) | nothing | one command |
+| [The robot](#the-robot-alone) | one command | nothing |
+| [The robot with the navigation](#the-robot-and-the-pc-together) | one command | one command |
+
+On the PC, the commands run in the [dev container](../../../development/dev-container.md#in-the-container). All commands are for Remo. For DiffBot, use `model:=diffbot`. [Which launch file starts what](configuration.md#which-launch-file-starts-what) shows the files that the commands read and the nodes that they start.
+
+#### The simulation, on the PC alone
+
+Gazebo takes the place of the robot. One of these three commands is enough:
+
+| What you get | Command |
 |:--|:--|
-| On the robot, when you start the bringup yourself | `roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true` (or [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch)) |
-| Simulation without navigation or RViz | `roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true` |
-| Simulation with RViz, without navigation | `roslaunch diffbot_control diffbot.launch model:=remo ekf:=true` |
-| Simulation with navigation | `roslaunch diffbot_navigation diffbot.launch model:=remo ekf:=true` |
-| Navigation on the development PC, for a robot that runs with the EKF | `roslaunch diffbot_navigation diffbot_hw.launch model:=remo ekf:=true` |
+| Gazebo | `roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true` |
+| Gazebo and [RViz](#what-rviz-shows-with-the-ekf) | `roslaunch diffbot_control diffbot.launch model:=remo ekf:=true` |
+| Gazebo, RViz and the navigation | `roslaunch diffbot_navigation diffbot.launch model:=remo ekf:=true` |
 
-The five commands start these launch files: [`diffbot_bringup/launch/bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch), [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot.launch), [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch), [`diffbot_navigation/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot.launch) and [`diffbot_navigation/launch/diffbot_hw.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot_hw.launch). [Which launch file starts what](configuration.md#which-launch-file-starts-what) shows what the first three files include and start for the EKF. [The planners' odometry topic](configuration.md#the-planners-odometry-topic) describes the two navigation files.
+Each command also starts the robot's controllers, the EKF and the [IMU sample validator](validator.md), which forwards the IMU samples that pass its checks. The commands read these launch files, in the order of the table: [`diffbot_gazebo/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot.launch), [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch) and [`diffbot_navigation/launch/diffbot.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot.launch).
 
-Both commands for simulation without navigation start Gazebo with the robot, the robot's controllers, the EKF and the [IMU sample validator](validator.md), which forwards the IMU samples that pass its checks. `diffbot_control/launch/diffbot.launch` also opens [RViz with the EKF's pose estimate](#what-rviz-shows-with-the-ekf).
+#### The robot alone
+
+This command on the robot starts the connection to the Teensy, the drive controller, the validator and the EKF, from [`bringup.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup.launch):
+
+```console
+roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true
+```
+
+Without `ROS_MASTER_URI`, the command also starts a ROS master on the robot. If the robot is set up to use [the PC's ROS master](../../../processing_units/ros-network-setup.md), start `roscore` on the PC first.
+
+The [robot container](../../../processing_units/robot-container/usage.md) starts this file by itself, but without the EKF. Don't start a second bringup next to the container's, as [On the real robot](configuration.md#on-the-real-robot) explains.
+
+#### The robot and the PC together
+
+For the navigation, the robot runs the EKF, and the PC runs the navigation and RViz. The two computers need the same ROS master, the program through which ROS nodes find each other. [ROS Network Setup](../../../processing_units/ros-network-setup.md) shows how to set this up, with the master, `roscore`, on the PC. When the master runs:
+
+1. Start the bringup **on the robot**. The navigation needs the lidar, so use [`bringup_with_laser.launch`]({{ ekf_src_url }}/diffbot_bringup/launch/bringup_with_laser.launch), which does the same as `bringup.launch` and also starts the lidar:
+
+    ```console
+    roslaunch diffbot_bringup bringup_with_laser.launch model:=remo ekf:=true
+    ```
+
+2. Start the navigation and RViz **on the PC**, from [`diffbot_hw.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/diffbot_hw.launch). In place of `/path/to/map.yaml`, give the [map](../../../diffbot_navigation.md#parameter-configuration) of your rooms:
+
+    ```console
+    roslaunch diffbot_navigation diffbot_hw.launch model:=remo ekf:=true map_file:=/path/to/map.yaml
+    ```
+
+Use the same `ekf` value in both commands. On the robot, `ekf:=true` starts the EKF. On the PC, the argument starts no EKF. It only tells the planner to read the EKF's odometry, as [The planners' odometry topic](configuration.md#the-planners-odometry-topic) explains.
 
 ### When the pose looks wrong
 
@@ -211,7 +249,7 @@ The checks look at the route with tools of their own. Even when all four pass, t
 
 ## What RViz shows with the EKF
 
-The [command for simulation with RViz and without navigation](#running-it) loads [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz). In the global options, look for the [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176), the frame in which RViz draws the scene. The excerpt from [`diffbot.rviz`, lines 212–216]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216) shows the setting [`odom`](pose-estimation.md#where-the-odom-frame-sits).
+The [command for Gazebo and RViz](#the-simulation-on-the-pc-alone) loads [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz). In the global options, look for the [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176), the frame in which RViz draws the scene. The excerpt from [`diffbot.rviz`, lines 212–216]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216) shows the setting [`odom`](pose-estimation.md#where-the-odom-frame-sits).
 
 ```yaml title="diffbot.rviz: the Fixed Frame is odom" linenums="212"
 --8<-- "{{ ekf_switch_src_raw }}/diffbot_control/rviz/diffbot.rviz:212:216"
