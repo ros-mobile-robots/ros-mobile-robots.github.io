@@ -138,9 +138,9 @@ This exercise drives the simulated Remo through a left turn and shows both paths
     </figure>
 
 3. Add the EKF's path. In the **Displays** panel, click **Add**, select **Odometry** on the tab **By display type**, enter the name `EKF` and click **OK**. Set the display's **[Topic](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/message_filter_display.h#L58)** to [`/diffbot/odometry/filtered`](pose-estimation.md#the-two-outputs) and its color, under **[Shape](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.cpp#L68-L74)**, to green.
-4. Add the wheels' path in the same way, with the name `Wheels`, the topic [`/diffbot/mobile_base_controller/odom`](pose-estimation.md#how-it-fits-together) and the color blue.
+4. Add the wheels' path in the same way, with the name `Wheels`, the topic [`/diffbot/mobile_base_controller/odom`](pose-estimation.md#nodes-and-topics-in-the-localization-loop) and the color blue.
 5. Make the arrows short. By default, they are far longer than the robot. In both displays, switch **[Covariance](#comparing-the-two-odometries)** off, so that only the arrows remain. Under **Shape**, set Shaft Length to 0.05, Shaft Radius to 0.008, Head Length to 0.03 and Head Radius to 0.02, all in m.
-6. Check that both displays receive messages. Open **Status** in each display: the [number of messages](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/message_filter_display.h#L214-L223) next to **Topic** has to rise, also while the robot stands still. The two displays need different topics, and **Fixed Frame** under Global Options, the frame in which RViz draws everything, has to be `odom`. If the number of the display `EKF` doesn't rise, go through [Does the EKF get the IMU's samples?](#does-the-ekf-get-the-imus-samples) before you drive.
+6. Check that both displays receive messages. Open **Status** in each display: the [number of messages](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/message_filter_display.h#L214-L223) next to **Topic** has to rise, also while the robot stands still. The two displays need different topics, and **Fixed Frame** under Global Options, the frame in which RViz draws everything, has to be `odom`. If the number of the display `EKF` doesn't rise, go through [Checking the IMU data path to the EKF](#checking-the-imu-data-path-to-the-ekf) before you drive.
 7. In a second terminal, drive the robot. The command asks for a forward speed $v_x^*$ of 0.2 m/s and a yaw rate $\omega_z^*$ of 0.5 rad/s to the left, 20 times per second of simulation time. The star marks a commanded value. After 5 s on your PC's clock, `timeout` ends the command:
 
     ```console
@@ -157,7 +157,7 @@ This exercise drives the simulated Remo through a left turn and shows both paths
 <figcaption>Wheel odometry in blue and the EKF in green, with Remo's own wheel separation and its real STL files. For the picture, the grid's cells are 0.1 m wide. diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
-**What the overlap doesn't show:** without usable IMU samples, the EKF has only the wheels' velocities, and the two paths can overlap too. The four checks under [Does the EKF get the IMU's samples?](#does-the-ekf-get-the-imus-samples) follow the route that the samples take to the EKF. The [Gazebo test](tests/gazebo.md) checks with a wrong wheel separation that the EKF's turn follows the robot and not the wheels.
+**What the overlap doesn't show:** without usable IMU samples, the EKF has only the wheels' velocities, and the two paths can overlap too. The four checks under [Checking the IMU data path to the EKF](#checking-the-imu-data-path-to-the-ekf) follow the route that the samples take to the EKF. The [Gazebo test](tests/gazebo.md) checks with a wrong wheel separation that the EKF's turn follows the robot and not the wheels.
 
 ### The commands for the robot and the simulation
 
@@ -233,17 +233,17 @@ Run these checks while the simulation or the robot is running, in a second termi
 | The wheels' path bends more or less than the robot really turned | A wrong wheel separation, or a wheel that slips | `rosparam get /diffbot/mobile_base_controller/wheel_separation` prints the loaded value in m. It has to be the distance between the middles of the two tires: [0.144 m for Remo]({{ ekf_src_url }}/diffbot_control/config/remo/geometry.yaml#L15) and [0.138 m for DiffBot]({{ ekf_src_url }}/diffbot_control/config/diffbot/geometry.yaml#L15). If it is, a wheel may slip |
 | The EKF's path turns the wrong way, the wheels' path the right way | The IMU's axes don't match the robot's URDF model | Start `rostopic echo /diffbot/imu/data_raw/angular_velocity/z`, then turn the robot to the left. During the turn, the values have to be positive, as in the [bench checks](../driver-bno055.md#bench-checks). If they are negative, check that the IMU's z axis points up. If they are positive, compare the yaw rates of the wheels and of the EKF [in two terminals](#comparing-the-two-odometries). If only the EKF's has the wrong sign, `rosrun tf tf_echo base_footprint imu_link` prints the IMU's rotation in the robot's URDF model. Compare it with how the board really sits on the robot. For Remo, a yaw of −90° is right and doesn't change the yaw rate's sign, as [the mounting on each robot](../simulation/position-and-axes.md#the-mounting-on-each-robot) explains |
 | In RViz with the Fixed Frame `odom`, the robot jumps between two poses | Two nodes publish the transform `odom → base_footprint` | With the EKF on, `rosparam get /diffbot/mobile_base_controller/enable_odom_tf` has to print `false`, as [What the launch files do with `ekf`](configuration.md#what-the-launch-files-do-with-ekf) explains. If it does, look for a second bringup or simulation |
-| The two paths always nearly overlap | Normal with the right wheel separation and no slip. Otherwise both displays may show the same topic, or the EKF doesn't get the IMU's samples | Compare the **Topic** of the two displays. Then go through [Does the EKF get the IMU's samples?](#does-the-ekf-get-the-imus-samples) |
+| The two paths always nearly overlap | Normal with the right wheel separation and no slip. Otherwise both displays may show the same topic, or the EKF doesn't get the IMU's samples | Compare the **Topic** of the two displays. Then go through [Checking the IMU data path to the EKF](#checking-the-imu-data-path-to-the-ekf) |
 | The two paths separate after `/gazebo/reset_simulation` | By the code, the reset clears the EKF's pose, but not the wheel odometry's. In a recorded run, the wheel odometry also paused after the reset | Stop the launch file and start it again. [Limits](configuration.md#limits) explains the reset |
 
 Both paths also drift in the `odom` frame. That is normal for an odometry. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, makes up for the drift. It adjusts the transform `map → odom`, where `map` is the frame of the map. The two paths in `odom` can still drift.
 
-#### Does the EKF get the IMU's samples?
+#### Checking the IMU data path to the EKF
 
 The samples go from the IMU through the validator to the filter. The checks follow this way and narrow down where the samples stop:
 
 1. **Both nodes are registered:** `rosnode list` shows `/diffbot/imu_validator` and `/diffbot/ekf_localization`. If both are missing, check that the command that started the robot or the simulation has `ekf:=true`, which starts both. `diffbot_hw.launch` starts neither.
-2. **The IMU publishes:** `rostopic hz` with the topic [`/diffbot/imu/data_raw`](pose-estimation.md#how-it-fits-together) prints about 50 Hz. If nothing arrives in the simulation, check that Gazebo isn't paused. On the robot, check the connection to the Teensy. `rostopic info /diffbot/imu/data_raw` shows which node publishes.
+2. **The IMU publishes:** `rostopic hz` with the topic [`/diffbot/imu/data_raw`](pose-estimation.md#nodes-and-topics-in-the-localization-loop) prints about 50 Hz. If nothing arrives in the simulation, check that Gazebo isn't paused. On the robot, check the connection to the Teensy. `rostopic info /diffbot/imu/data_raw` shows which node publishes.
 3. **The validator forwards the samples:** `rostopic hz` with the topic [`/diffbot/imu/data_validated`](validator.md) also prints about 50 Hz. If not, look for the validator's entry in `rostopic echo /diagnostics`. The validator reports once per second of ROS time:
 
     - **The count of a reason rises from report to report:** the validator drops samples for [that reason](validator.md#the-validators-diagnostics).
@@ -280,7 +280,7 @@ The configuration has no [Odometry](https://github.com/ros-visualization/rviz/bl
 
 To see what the filter does, compare the two odometries while the robot turns:
 
-- **The wheel odometry:** the drive controller's estimate, on the topic [`/diffbot/mobile_base_controller/odom`](pose-estimation.md#how-it-fits-together).
+- **The wheel odometry:** the drive controller's estimate, on the topic [`/diffbot/mobile_base_controller/odom`](pose-estimation.md#nodes-and-topics-in-the-localization-loop).
 - **The filtered odometry:** the EKF's estimate, on the topic [`/diffbot/odometry/filtered`](pose-estimation.md#the-two-outputs).
 
 You can compare them in two ways:

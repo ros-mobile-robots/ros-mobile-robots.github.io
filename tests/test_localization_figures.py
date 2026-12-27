@@ -1271,7 +1271,7 @@ class TestPlacesOfTheFigures(unittest.TestCase):
         """Find the anchor and the next section's heading on the pose estimation page."""
         self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
                                            '<a id="where-the-odom-frame-sits"></a>',
-                                           '## What goes in and what comes out')
+                                           "## The EKF's inputs and outputs")
 
 
 class TestFramesFigure(unittest.TestCase):
