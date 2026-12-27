@@ -34,13 +34,13 @@ The EKF is a node of the [`robot_localization`](http://docs.ros.org/en/noetic/ap
 
 ### The drift in `odom` and its correction on a map
 
-During navigation on a map, a second node makes up for the drift: [amcl](http://wiki.ros.org/amcl) estimates the robot's pose on a known map. The map has a frame of its own, [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18). The origin of `odom` stays where the odometry started. amcl estimates where on the map this place is and which way the axes of `odom` point there. It publishes this estimate as the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) and revises it while the robot drives. The pose in `odom` stays as it is.
+During navigation on a map, a second node makes up for the drift: [amcl](http://wiki.ros.org/amcl) estimates the robot's pose on a known map. The map has a frame of its own, [`map`]({{ ekf_src_url }}/diffbot_control/config/ekf.yaml#L18). The origin of `odom` stays where the odometry started. amcl estimates where on the map this place is and which way the axes of `odom` point there. It publishes this estimate as the transform [`map → odom`](https://www.ros.org/reps/rep-0105.html#relationship-between-frames) and corrects it from time to time. While the robot drives, the odometry keeps updating the pose in `odom`. A correction by amcl doesn't change this pose.
 
 To find this transform, amcl compares the laser scan with the walls on the map. The figure shows one correction. Both drawings show the same moment and the same scan. Compare the laser points with the walls:
 
 --8<-- "includes/localization-drift.html"
 
-1. **Before the correction:** in this example, the robot started at the origin of the map and faced along its x axis, so the axes of `odom` lie on the axes of `map`. The odometry has drifted since then, and the estimated pose is beside the true pose. The laser measures the walls from the true pose, but ROS places the points from the estimated pose. That's why they lie beside the walls.
+1. **Before the correction:** in this example, the robot started at the origin of the map and faced along its x axis. amcl hasn't corrected anything yet, so the axes of `odom` still lie on the axes of `map`. The odometry has drifted since the start, and the estimated pose is beside the true pose. The laser measures the walls from the true pose, but ROS places the points from the estimated pose. That's why they lie beside the walls.
 2. **After the correction:** amcl has revised where `odom` lies on the map. The estimated path and the estimated pose move with the frame, and the laser points lie on the walls. The pose in `odom` hasn't changed: seen from the origin of `odom`, the robot has the same position and the same heading in both drawings.
 
 The robot's pose on the map consists of two transforms, one after the other:
@@ -51,7 +51,7 @@ $$
 
 Here, $T_{A \to B}$ is the pose of the frame $B$ in the frame $A$, and $\text{base}$ stands for the robot's frame `base_footprint`. amcl [calculates and publishes the first transform](https://github.com/ros-planning/navigation/blob/1.17.3/amcl/src/amcl_node.cpp#L1455-L1494) from its pose on the map and the pose in `odom` at the time of the scan. The second transform is the [pose in `odom`](#the-two-outputs). [What the launch files do with `ekf`](configuration.md#what-the-launch-files-do-with-ekf) decides whether the EKF or the drive controller publishes it.
 
-- **When amcl updates its estimate:** after its first scan, amcl [uses a scan only when the robot has moved enough](https://github.com/ros-planning/navigation/blob/1.17.3/amcl/src/amcl_node.cpp#L1183-L1213) since the last scan that it used. The limits in [`amcl.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/amcl.launch#L22-L23) are 0.15 m along the x or the y axis of `odom` and 0.15 rad, about 9°. Between two updates, the odometry keeps the pose on the map up to date.
+- **When amcl updates its estimate:** after the first scan, amcl normally waits until the robot has moved. It [uses a new scan](https://github.com/ros-planning/navigation/blob/1.17.3/amcl/src/amcl_node.cpp#L1183-L1213) when the pose in `odom` has changed enough since the last update: by more than 0.15 m along the x or the y axis of `odom`, or by more than 0.15 rad, about 9°. [`amcl.launch`]({{ ekf_src_url }}/diffbot_navigation/launch/amcl.launch#L22-L23) sets these limits. A node can also request an update while the robot stands still. Between two updates, the odometry keeps the pose on the map up to date.
 - **The pose on the map can jump:** an update can leave it nearly unchanged or move it far. The pose in `odom` has none of these jumps, but it keeps its drift.
 - **An error remains:** amcl's pose is an estimate too. The figure leaves this error out.
 

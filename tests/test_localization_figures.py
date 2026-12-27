@@ -1284,20 +1284,26 @@ def read_drift_drawing(root: ElementTree.Element) -> DriftDrawing:
     """Read a drawing. Its frame axes come in pairs, x before y, and odom's pair is the last."""
     laser_points = [DrawnPoint(float(point.attrib['cx']), float(point.attrib['cy']))
                     for point in root.iter('circle') if point.get('class') == 'laser-point']
-    path, = (path for path in root.iter('path') if path.get('class') == 'estimated-path')
+    paths = [path for path in root.iter('path') if path.get('class') == 'estimated-path']
+    if len(paths) != 1:
+        raise AssertionError(f'expected one estimated path, found {len(paths)}')
     axes = drawn_arrows(root, 'frame-axis')
     return DriftDrawing(
         laser_points, [distance_to_walls(root, point) for point in laser_points],
         [DrawnPoint(float(x), float(y))
-         for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', path.attrib['d'])],
+         for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', paths[0].attrib['d'])],
         drawn_robots(root), axes[0], axes[-2], drawn_arrows(root, 'correction'))
 
 
 class TestDriftFigure(unittest.TestCase):
     """The two drawings of the drift: amcl moves the odom frame, and the pose in odom stays."""
 
-    ROUNDING = 0.3  # units of the drawing, whose coordinates have one decimal place
-    TURN_ROUNDING = 0.5  # degrees, between two directions that rounded coordinates give
+    # Coordinates and headings that the drawing gives directly
+    PLACE_TOLERANCE = 0.1  # units of the drawing
+    HEADING_TOLERANCE = 0.1  # degrees
+    # Values that a test calculates from several rounded coordinates
+    CALCULATED_PLACE_TOLERANCE = 0.3  # units of the drawing
+    CALCULATED_HEADING_TOLERANCE = 0.5  # degrees
 
     def setUp(self) -> None:
         """Read both drawings as the script makes them."""
@@ -1308,15 +1314,18 @@ class TestDriftFigure(unittest.TestCase):
 
     def assert_same_place(self, first: PlaceInFrame, second: PlaceInFrame) -> None:
         """Assert that a point has the same distance and direction in two frames."""
-        self.assertAlmostEqual(first.distance, second.distance, delta=self.ROUNDING)
+        self.assertAlmostEqual(first.distance, second.distance,
+                               delta=self.CALCULATED_PLACE_TOLERANCE)
         # Near a frame's origin, the rounding turns the direction, not the point
-        across = math.radians(first.direction - second.direction) * first.distance
-        self.assertAlmostEqual(across, 0, delta=self.ROUNDING)
+        turn = math.remainder(first.direction - second.direction, 360)
+        self.assertAlmostEqual(math.radians(turn) * first.distance, 0,
+                               delta=self.CALCULATED_PLACE_TOLERANCE)
 
     def test_laser_points_lie_on_the_walls_only_after_the_correction(self) -> None:
+        """Compare the mean distance before with the largest one after."""
         clearly_beside = 10  # units of the drawing, whose robot is 48 long
         self.assertGreater(statistics.mean(self.before.laser_distances), clearly_beside)
-        self.assertLess(max(self.after.laser_distances), self.ROUNDING)
+        self.assertLess(max(self.after.laser_distances), self.PLACE_TOLERANCE)
 
     def test_robot_sees_the_same_scan_in_both_drawings(self) -> None:
         """Compare each laser point's place as seen from the estimated robot."""
@@ -1336,8 +1345,9 @@ class TestDriftFigure(unittest.TestCase):
         corrected, = self.after.robots
         self.assertEqual(true_pose.body_class, 'start-robot')
         self.assertGreater(math.dist(true_pose.place, estimate.place), clearly_beside)
-        self.assertLess(math.dist(true_pose.place, corrected.place), self.ROUNDING)
-        self.assertAlmostEqual(true_pose.heading, corrected.heading, delta=self.TURN_ROUNDING)
+        self.assertLess(math.dist(true_pose.place, corrected.place), self.PLACE_TOLERANCE)
+        self.assertAlmostEqual(true_pose.heading, corrected.heading,
+                               delta=self.HEADING_TOLERANCE)
 
     def test_estimated_path_is_the_same_in_odom_in_both_drawings(self) -> None:
         """Compare each point of the two curves as seen from the odom frame of its drawing."""
@@ -1348,15 +1358,17 @@ class TestDriftFigure(unittest.TestCase):
                 for drawing, point in ((self.before, before), (self.after, after))))
 
     def test_estimated_path_runs_from_the_odom_frame_to_the_robot(self) -> None:
+        """Compare the ends of each curve with the frame's origin and the middle of the axle."""
         for drawing in (self.before, self.after):
             start, end = drawing.estimated_path[0], drawing.estimated_path[-1]
-            self.assertLess(math.dist(start, drawing.odom_axis.start), self.ROUNDING)
-            self.assertLess(math.dist(end, drawing.robots[-1].place), self.ROUNDING)
+            self.assertLess(math.dist(start, drawing.odom_axis.start), self.PLACE_TOLERANCE)
+            self.assertLess(math.dist(end, drawing.robots[-1].place), self.PLACE_TOLERANCE)
 
     def test_heading_in_odom_is_the_same_in_both_drawings(self) -> None:
+        """Compare the angles between the x axis of odom and the robot."""
         before, after = (drawing.robots[-1].heading - direction_of(drawing.odom_axis)
                          for drawing in (self.before, self.after))
-        self.assertAlmostEqual(before, after, delta=self.TURN_ROUNDING)
+        self.assertAlmostEqual(before, after, delta=self.CALCULATED_HEADING_TOLERANCE)
 
     def test_only_the_correction_moves_odom_away_from_map(self) -> None:
         """Compare the two frames of each drawing, and the dashed arrow between their origins."""

@@ -260,7 +260,7 @@ The [command for Gazebo and RViz](#the-simulation-on-the-pc-alone) loads [`diffb
 
 <figure markdown="span">
 ![RViz's list of displays. The Fixed Frame under Global Options is odom. Below are the four displays, all ticked and numbered: 1 Grid, 2 RobotModel, 3 TF and 4 LaserScan.](../images/localization-rviz-displays.png){ width="270" style="display: inline-block; vertical-align: top; margin: 2px" }
-![RViz's view of the simulated DiffBot from behind and above, with the same numbers: 1 points to a line of the grid, 2 to the robot's body, 3 to the axes of a frame on the robot and 4 to a red dot of the scan beside the robot.](../images/localization-rviz-view.png){ width="400" style="display: inline-block; vertical-align: top; margin: 2px" }
+![RViz's view of the simulated DiffBot from behind and above, with the same numbers: 1 points to a line of the grid, 2 to the robot's body, 3 to the axes of a frame on the robot and 4 to the red dots of the scan beside the robot.](../images/localization-rviz-view.png){ width="400" style="display: inline-block; vertical-align: top; margin: 2px" }
 <figcaption>RViz with the simulated DiffBot. The numbers were added to the pictures. The view is closer to the robot than after the start, and the displays' settings are folded.</figcaption>
 </figure>
 
@@ -280,14 +280,14 @@ The configuration has four displays. Their numbers are those in the pictures:
 With [`ekf:=true`](configuration.md#what-the-launch-files-do-with-ekf), the EKF publishes the transform [`odom → base_footprint`](pose-estimation.md#the-two-outputs). RViz uses that transform to place the robot's frames and URDF model at the pose the EKF estimates. What the RobotModel display adds to the frames depends on the robot.
 
 - **DiffBot:** the display draws DiffBot's body, as in the picture above.
-- **Remo:** the public [`remo_description`](../../remo_description.md) repository has empty [STL files](../../remo_description.md#stl-files) as placeholders. With those files, you see Remo's frames, the scan and the ball of the caster, which the URDF model describes without a file. The setting **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** adds a simplified body. To see the detailed body, install Remo's meshes, the 3D shapes stored in the STL files.
+- **Remo:** the public [`remo_description`](../../remo_description.md) repository has empty [STL files](../../remo_description.md#stl-files) as placeholders. With those files, you see Remo's frames, the scan and the gray ball of the caster. The URDF model [describes the ball as a sphere](https://github.com/ros-mobile-robots/remo_description/blob/2.5.0/urdf/include/remo_caster_macro.urdf.xacro#L147-L156), so RViz draws it without an STL file. The setting **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** adds a simplified body. To see the detailed body, install Remo's meshes, the 3D shapes stored in the STL files.
 
 The next two pictures show Remo from the same place, first with the empty public files and then with the real ones:
 
 <figure markdown="span">
 ![RViz's view of the simulated Remo with the empty public files: a tangle of red, green and blue axes with the frames' names, and the gray ball of the caster at the bottom.](../images/localization-rviz-remo-public.png){ width="330" style="display: inline-block; vertical-align: top; margin: 2px" }
 ![RViz's view of the simulated Remo with the real files: the black chassis with the lidar on top, the white breadboard, the green Raspberry Pi and the right wheel. The axes and the names stick out of the body.](../images/localization-rviz-remo-real.png){ width="330" style="display: inline-block; vertical-align: top; margin: 2px" }
-<figcaption>RViz with the simulated Remo and all four displays. The labels were added to the pictures.</figcaption>
+<figcaption>RViz with the simulated Remo and all four displays. The black labels were added to the pictures.</figcaption>
 </figure>
 
 The configuration has no [Odometry](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.h#L61) display. [Try it in the simulation](#try-it-in-the-simulation) adds one for each odometry.
