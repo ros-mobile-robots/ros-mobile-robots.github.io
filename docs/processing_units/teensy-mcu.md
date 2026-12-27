@@ -1,4 +1,6 @@
-## Why a Microcontroller?
+DiffBot and Remo each use a Teensy board to control their motors. This page explains what the board does and which one each robot has. You need the name of your robot's board to choose the matching firmware build.
+
+## Tasks of the Microcontroller
 
 A [microcontroller](https://en.wikipedia.org/wiki/Microcontroller) (MCU) is a small computer on a single chip, with its own processor, memory and input and output pins. It runs one program, usually without an operating system, so it can react to a signal within microseconds.
 
@@ -9,11 +11,11 @@ The robot's single board computer, a Raspberry Pi, runs Linux and ROS: mapping, 
 
 So the microcontroller does this time-critical work: it counts the encoder pulses, runs the speed control and drives the motors through the motor driver. Over USB, it receives the commanded wheel speeds from the Raspberry Pi and sends back the wheels' measured positions and speeds, computed from the encoder counts.
 
-## Which Microcontroller?
+## Teensy Boards for DiffBot and Remo
 
 The firmware in [`diffbot_firmware`](https://github.com/ros-mobile-robots/diffbot/tree/noetic-devel/diffbot_firmware) runs on a [Teensy](https://www.pjrc.com/teensy/), a small board by PJRC with a 32-bit ARM processor. It's programmed like an Arduino, with the [Teensyduino](https://www.pjrc.com/teensy/teensyduino.html) add-on or PlatformIO, so most Arduino code works on it. Two things make it a good fit here:
 
-- **Interrupts on every digital pin:** the firmware counts the encoders with PJRC's [Encoder library](https://www.pjrc.com/teensy/td_libs_Encoder.html), which works best when both signals of an encoder are on interrupt pins. On the Teensy, all digital pins are; an Arduino Uno has only two, pins 2 and 3.
+- **Interrupts on every digital pin:** the firmware counts the encoders with PJRC's [Encoder library](https://www.pjrc.com/teensy/td_libs_Encoder.html), which works best when both signals of an encoder are on interrupt pins. On the Teensy, all digital pins are interrupt pins. An Arduino Uno has only two, pins 2 and 3.
 - **Speed and memory to spare:** a faster processor and much more RAM than the classic Arduinos, which leaves room for rosserial (see [below](#other-boards-such-as-an-arduino)).
 
 The firmware has two PlatformIO environments, and CI builds both:

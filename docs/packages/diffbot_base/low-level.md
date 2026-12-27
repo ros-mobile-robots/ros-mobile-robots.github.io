@@ -10,7 +10,7 @@ tags: [2wd, differential drive, robot, ros, noetic, raspberry, pi, autonomous, u
 
 [DiffBot Base](index.md) introduces the two parts of the base controller. This
 page explains both: first the low-level firmware on the
-[microcontroller (MCU)](../../processing_units/teensy-mcu.md#why-a-microcontroller),
+[microcontroller (MCU)](../../processing_units/teensy-mcu.md#tasks-of-the-microcontroller),
 a Teensy, then the high-level hardware interface on the robot's computer.
 
 ## Implementing the low-level base controller for Remo

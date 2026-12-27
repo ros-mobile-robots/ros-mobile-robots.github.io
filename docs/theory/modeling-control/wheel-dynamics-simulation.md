@@ -10,7 +10,7 @@ A simulated robot can show effects that its kinematic model can't explain:
 - Its wheels jitter when it turns on the spot.
 - A higher motor gain, meant to follow the commands better, makes the model explode at spawn.
 
-All three come from parts of the simulation that the [kinematic model](modeling-differential-drive-robot.md) and [odometry](odometry.md) leave out: where the wheels touch the ground, how the physics engine computes the contact forces, and how a simulated motor turns a velocity command into a torque. This page explains these parts and the parameters that set them, for [ROS 1 Noetic](https://wiki.ros.org/noetic) with [Gazebo Classic 11](../../simulators.md#what-diffbot-and-remo-use-gazebo-classic-11) and its default physics engine, [ODE](https://www.ode.org/) (Open Dynamics Engine). Two kinds of parameters are specific to that setup: the friction and contact settings ([`mu1`](#how-much-tangential-force-can-a-contact-carry), `mu2`, `fdir1`, [`kp`](#how-stiff-is-a-contact), `kd`, [`minDepth`](#how-much-penetration-is-tolerated), `maxVel`) are written for ODE, and the wheel's velocity PID comes from [`gazebo_ros_control`](#turning-a-wheel-speed-command-into-torque). The [new Gazebo for ROS 2](../../simulators.md#the-new-gazebo-for-ros-2) has no ODE: it uses DART by default and [`gz_ros2_control`](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html) instead, so these settings can have other names, other effects or none there, and have to be checked again. The ideas carry over: where a wheel pushes on the ground, how its inertia responds to a torque, and, when a sampled motor controller computes the torque, why its gain depends on the update interval.
+All three come from parts of the simulation that the [kinematic model](modeling-differential-drive-robot.md) and [odometry](odometry.md) leave out: where the wheels touch the ground, how the physics engine computes the contact forces, and how a simulated motor turns a velocity command into a torque. This page explains these parts and the parameters that set them, for [ROS 1 Noetic](https://wiki.ros.org/noetic) with [Gazebo Classic 11](../../simulators.md#what-diffbot-and-remo-use-gazebo-classic-11) and its default physics engine, [ODE](https://www.ode.org/) (Open Dynamics Engine). Two kinds of parameters are specific to that setup: the friction and contact settings ([`mu1`](#friction-limits-and-directions), `mu2`, `fdir1`, [`kp`](#contact-stiffness-and-damping), `kd`, [`minDepth`](#penetration-allowance-and-correction-speed), `maxVel`) are written for ODE, and the wheel's velocity PID comes from [`gazebo_ros_control`](#turning-a-wheel-speed-command-into-torque). The [new Gazebo for ROS 2](../../simulators.md#the-new-gazebo-for-ros-2) has no ODE: it uses DART by default and [`gz_ros2_control`](https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html) instead, so these settings can have other names, other effects or none there, and have to be checked again. The ideas carry over: where a wheel pushes on the ground, how its inertia responds to a torque, and, when a sampled motor controller computes the torque, why its gain depends on the update interval.
 
 After this page, you can:
 
@@ -65,7 +65,7 @@ A [URDF link](https://wiki.ros.org/urdf/XML/link) can serve just as a coordinate
 
 The [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/f5f282eed7b6a2b146d40c7d5fd641b8a339a77d/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo](https://github.com/ros-mobile-robots/remo_description/blob/ab75923ddcffd4c7f9bc68ba662ffd2713599d9e/urdf/include/common_macros.urdf.xacro#L56-L71) URDFs give each drive wheel a spherical collision shape and the inertia of a solid cylinder. In [Explore DiffBot](../../robot-description.md#explore-diffbot), compare the treaded tire with the collision sphere and the box that has the same mass and inertia as the wheel.
 
-### Where does a wheel push on the ground?
+### Contact points and effective wheel separation
 
 The [kinematic model](modeling-differential-drive-robot.md) assumes that each wheel pushes on the ground in its center plane. With the wheel separation $b$ between the wheel centers, the robot then turns at $\omega = (v_r - v_l) / b$, and the odometry uses the same $b$. (The kinematic model and [odometry](odometry.md) pages write this distance as $2L$.) If the wheels push at an effective separation $b_\text{eff}$ instead, the same wheel speeds turn the robot $b / b_\text{eff}$ of what its odometry reports: less, if $b_\text{eff}$ is larger than $b$.
 
@@ -84,7 +84,7 @@ The cylinders sometimes behave as if they pushed at their outer edges. The exper
 
 A sphere has limits too. It doesn't reproduce the tire's width, deformation or contact patch, and it only represents an upright wheel on flat ground: on a slope or an edge, it can touch the ground beside the real tire. Other tasks may need another shape.
 
-### How does the mass distribution enter?
+### Mass distribution and moment of inertia
 
 How fast a wheel spins up depends on its moment of inertia $J$ about the axle: its resistance to angular acceleration, which grows with its mass and with how far that mass is from the axle. A solid cylinder of mass $m$ and radius $r$ has
 
@@ -92,9 +92,9 @@ $$
 J = \frac{1}{2} m r^2 .
 $$
 
-The net torque $\tau$ about the axle decides how the wheel's speed changes: $\dot{\omega} = \tau / J$. This is Newton's second law for rotation; OpenStax's free *University Physics*, volume 1, explains [torque](https://openstax.org/books/university-physics-volume-1/pages/10-6-torque), the [moment of inertia](https://openstax.org/books/university-physics-volume-1/pages/10-4-moment-of-inertia-and-rotational-kinetic-energy) and [the second law for rotation](https://openstax.org/books/university-physics-volume-1/pages/10-7-newtons-second-law-for-rotation). The net torque is the motor's torque, here the torque that the velocity PID applies to the wheel joint, minus the torque of the friction force $f_t$ where the tire touches the ground, which acts at the wheel radius $r$: $\tau = \tau_\text{motor} - r f_t$. When the wheel drives the robot forward, the ground pushes the tire in the direction of travel, and that force turns the wheel back, against the motor. So the motor's torque has two jobs, spinning up the wheel and moving the robot. And with less inertia, the same net torque speeds up the wheel faster. That is good for following commands, but it also means that the same motor correction changes the wheel's speed more within one physics step; [Why the time step matters](#why-the-time-step-matters) estimates when a simple P controller starts to overshoot. Remo's 32 g wheels with a radius of 0.033 m have $J = 0.5 \cdot 0.032 \cdot 0.033^2 = 1.74 \cdot 10^{-5}\,\mathrm{kg\,m^2}$.
+The net torque $\tau$ about the axle decides how the wheel's speed changes: $\dot{\omega} = \tau / J$. This is Newton's second law for rotation. OpenStax's free *University Physics*, volume 1, explains [torque](https://openstax.org/books/university-physics-volume-1/pages/10-6-torque), the [moment of inertia](https://openstax.org/books/university-physics-volume-1/pages/10-4-moment-of-inertia-and-rotational-kinetic-energy) and [the second law for rotation](https://openstax.org/books/university-physics-volume-1/pages/10-7-newtons-second-law-for-rotation). The net torque is the motor's torque, here the torque that the velocity PID applies to the wheel joint, minus the torque of the friction force $f_t$ where the tire touches the ground, which acts at the wheel radius $r$: $\tau = \tau_\text{motor} - r f_t$. When the wheel drives the robot forward, the ground pushes the tire in the direction of travel, and that force turns the wheel back, against the motor. So the motor's torque has two jobs, spinning up the wheel and moving the robot. And with less inertia, the same net torque speeds up the wheel faster. That is good for following commands, but it also means that the same motor correction changes the wheel's speed more within one physics step. [Why the time step matters](#why-the-time-step-matters) estimates when a simple P controller starts to overshoot. Remo's 32 g wheels with a radius of 0.033 m have $J = 0.5 \cdot 0.032 \cdot 0.033^2 = 1.74 \cdot 10^{-5}\,\mathrm{kg\,m^2}$.
 
-The collision shape doesn't change the inertia. A wheel with a sphere collision is still modeled with a cylinder's inertia; a solid sphere's $\frac{2}{5} m r^2$ would be 20 % less. A real wheel with a heavy tire has more inertia than a uniform disk of the same mass, so the solid cylinder is an approximation.
+The collision shape doesn't change the inertia. A wheel with a sphere collision is still modeled with a cylinder's inertia. A solid sphere's $\frac{2}{5} m r^2$ would be 20 % less. A real wheel with a heavy tire has more inertia than a uniform disk of the same mass, so the solid cylinder is an approximation.
 
 Check that the model's $\frac{1}{2} m r^2$ is about the wheel's joint axis. A wrong rotation of the inertia doesn't show in RViz, but changes how the wheel spins up.
 
@@ -105,7 +105,7 @@ Check that the model's $\frac{1}{2} m r^2$ is about the wheel's joint axis. A wr
 
 ODE treats a contact as a constraint: the two bodies must not move into each other, and the friction force must not exceed its limit. Gazebo creates these constraints from the collision shapes in each time step, with the parameters below. The [ODE user guide](https://ode.org/ode-latest-userguide.html) and Gazebo's [Friction](https://classic.gazebosim.org/tutorials?tut=friction) and [Physics Parameters](https://classic.gazebosim.org/tutorials?tut=physics_params) tutorials describe them in full.
 
-### How much tangential force can a contact carry?
+### Friction limits and directions
 
 Coulomb's friction model limits the tangential contact force $f_t$ by the normal force $f_n$:
 
@@ -121,21 +121,21 @@ $$
 
 `mu1` and `mu2` are these two coefficients, not a static and a dynamic friction coefficient. For each contact, Gazebo uses the smaller coefficient of the two surfaces ([`ODEPhysics.cc`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/gazebo/physics/ode/ODEPhysics.cc#L1257-L1261)). Gazebo's ground plane has `mu` 100 and `mu2` 50, so with lower wheel coefficients, the wheel's decide.
 
-`fdir1` sets the first friction direction, in the collision's own frame; without it, ODE picks the two directions itself. **For a sphere wheel with equal coefficients, as on DiffBot and Remo, leave `fdir1` unset.** The direction is easy to get wrong on a wheel: ODE requires it to lie in the contact plane and uses it as given, without projecting it ([`contact.cpp`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/deps/opende/src/joints/contact.cpp#L272-L287)), and Gazebo turns it with the collision's pose ([`ODEPhysics.cc`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/gazebo/physics/ode/ODEPhysics.cc#L1127-L1133)):
+`fdir1` sets the first friction direction, in the collision's own frame. Without it, ODE picks the two directions itself. **For a sphere wheel with equal coefficients, as on DiffBot and Remo, leave `fdir1` unset.** The direction is easy to get wrong on a wheel: ODE requires it to lie in the contact plane and uses it as given, without projecting it ([`contact.cpp`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/deps/opende/src/joints/contact.cpp#L272-L287)), and Gazebo turns it with the collision's pose ([`ODEPhysics.cc`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/gazebo/physics/ode/ODEPhysics.cc#L1127-L1133)):
 
 - A URDF wheel cylinder is usually rotated so that its z axis is the axle, which doesn't move as the wheel spins. `fdir1` `0 0 1` then stays along the axle, in the contact plane.
-- A sphere has no such rotation: its frame spins with the wheel, so the same `0 0 1` tilts into the contact normal. On Remo, a sphere with `fdir1` `0 0 1` made the robot drive about 2 % less than its odometry; without `fdir1`, the two agree.
+- A sphere has no such rotation: its frame spins with the wheel, so the same `0 0 1` tilts into the contact normal. On Remo, a sphere with `fdir1` `0 0 1` made the robot drive about 2 % less than its odometry. Without `fdir1`, the two agree.
 
 A direction along the axle in the sphere's frame would stay in the contact plane. But Gazebo Classic applies only the `fdir1` of the first of the two collisions in a contact and ignores the second's ([`ODEPhysics.cc`](https://github.com/gazebosim/gazebo-classic/blob/b22c6e15e52299865b31093b8feebc9ca19e26e8/gazebo/physics/ode/ODEPhysics.cc#L1127-L1166)), so whether a wheel's `fdir1` takes effect depends on whether Gazebo treats the wheel as the first or the second collision.
 
-Friction limits the force; it doesn't make a wheel roll. Higher friction doesn't fix a wrong wheel speed or a wrong geometry.
+Friction limits the force. It doesn't make a wheel roll. Higher friction doesn't fix a wrong wheel speed or a wrong geometry.
 
-### How stiff is a contact?
+### Contact stiffness and damping
 
 A contact in ODE isn't perfectly rigid: two bodies can press into each other a little, and the solver pushes them apart again. In each time step, ODE corrects a part of the penetration between the two bodies. Two parameters control how hard such a constraint is ([ODE user guide, sections 3.7 and 3.8](https://ode.org/ode-latest-userguide.html#sec_3_7_0)):
 
 - **ERP**, the error reduction parameter, between 0 and 1: the fraction of the penetration that is corrected in the next step.
-- **CFM**, the constraint force mixing: 0 makes the constraint hard; a positive value lets the bodies press into each other, more the larger it is.
+- **CFM**, the constraint force mixing: 0 makes the constraint hard. A positive value lets the bodies press into each other, more the larger it is.
 
 A spring with stiffness $k_p$ and a damper with damping $k_d$ correspond to ([ODE user guide, section 3.8.2](https://ode.org/ode-latest-userguide.html#sec_3_8_2))
 
@@ -153,11 +153,11 @@ For each contact, Gazebo combines the two surfaces' settings: the stiffnesses li
 | Stiff: Gazebo's defaults | $10^{12}$, 1 | $5 \cdot 10^{11}$, 2 | 0.999999996 | $2.0 \cdot 10^{-9}$ |
 | Compliant | $10^{7}$, 1 | $10^{7}$, 2 | 0.9998 | $1.0 \cdot 10^{-4}$ |
 
-Both rows have an ERP close to 1, so they ask for a similar position correction. That doesn't mean that either one removes almost all of a penetration in one step: the penetration allowance, the compliance, the load and other constraints matter too ([How much penetration is tolerated?](#how-much-penetration-is-tolerated)). The rows differ in the CFM, by a factor of about 50 000. The CFM sets how soft the constraint is: the compliant contact acts like a spring of $10^7$ N/m, the stiff one like $5 \cdot 10^{11}$ N/m.
+Both rows have an ERP close to 1, so they ask for a similar position correction. That doesn't mean that either one removes almost all of a penetration in one step: the penetration allowance, the compliance, the load and other constraints matter too ([Penetration allowance and correction speed](#penetration-allowance-and-correction-speed)). The rows differ in the CFM, by a factor of about 50 000. The CFM sets how soft the constraint is: the compliant contact acts like a spring of $10^7$ N/m, the stiff one like $5 \cdot 10^{11}$ N/m.
 
 These are equivalences, not material properties: `kp` and `kd` set ERP and CFM, and it doesn't help to treat the two pairs as independent settings. A real tire's stiffness is a starting point at most. Each robot's settings are in [Tuning the simulated robot](../../diffbot_gazebo.md#contacts).
 
-### How much penetration is tolerated?
+### Penetration allowance and correction speed
 
 Two more parameters limit the correction:
 
@@ -172,7 +172,7 @@ For a wheel on the static ground plane, ODE uses the wheel's own `minDepth` and 
 
 --8<-- "includes/wheel-dynamics-sinkage.html"
 
-In the E2 settling plot, with 1 mm, the wheels sink to the configured 1 mm within 3 s. With 10 mm, they creep at a steady 0.37 mm/s for about 20 s and stop at about 8.3 mm, a quarter of the wheel radius, not at 10 mm. With 0, no sinkage is measurable. The run doesn't show why the creep stops at 8.3 mm; the compliance, the load and the other contacts all play a part. DiffBot's stiff default contacts, with `minDepth` 0, don't sink either.
+In the E2 settling plot, with 1 mm, the wheels sink to the configured 1 mm within 3 s. With 10 mm, they creep at a steady 0.37 mm/s for about 20 s and stop at about 8.3 mm, a quarter of the wheel radius, not at 10 mm. With 0, no sinkage is measurable. The run doesn't show why the creep stops at 8.3 mm. The compliance, the load and the other contacts all play a part. DiffBot's stiff default contacts, with `minDepth` 0, don't sink either.
 
 A positive allowance isn't always wrong: the ODE user guide suggests a small surface layer to keep contacts from being created and broken in every step ([ODE user guide, section 5.2](https://ode.org/ode-latest-userguide.html#sec_5_2_0)). For small, light wheels with compliant contacts, start with zero, and check the settling height and the wheel speeds.
 
@@ -243,9 +243,9 @@ The [PID Controllers](../../packages/diffbot_base/pid.md) page and [*Feedback Sy
 
 `DefaultRobotHWSim` limits the torque to the joint's effort limit, from the URDF's `<limit effort="...">` or the `joint_limits` parameters ([lines 404–454](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/src/default_robot_hw_sim.cpp#L404-L454)). Without either, as on DiffBot and Remo, a simulated motor has no torque limit, unlike a real one.
 
-### Which contact setting makes the wheels miss their commands?
+### Contact settings and wheel-speed tracking
 
-The velocity loop is the PID from the section above, the loop between the PID and the wheel in the [diagram at the top](#what-determines-the-motion): in every step, it measures the wheel's speed, compares it with the command and sets the torque. How closely a wheel's measured speed follows its command is called its *tracking*: at 100 %, the wheel turns exactly as fast as commanded. The ground contact loads the wheel: the contact settings decide how much torque the wheel needs and how quickly its speed reacts, so they can change the tracking. **Experiment E3** asks which of the wheels' contact settings makes Remo's wheels miss their speed commands. It starts from Remo's reference contacts, a sphere collision with friction 1, `kp` $10^7$, `kd` 1 and `minDepth` 0, and changes one wheel setting to a much harder value per run: friction 200, `kp` $10^{12}$ or `kd` 0, and in one more run all three. Gazebo combines each with the ground's surface, as explained above: wheel friction 200 acts as the ground's 100 and 50, and wheel damping 0 still gives a combined damping of 1. Remo turns on the spot to the left and to the right, in two runs per setting. The E3 wheel-speed plot shows the left turns; the right turns agree with them.
+The velocity loop is the PID from the section above, the loop between the PID and the wheel in the [diagram at the top](#what-determines-the-motion): in every step, it measures the wheel's speed, compares it with the command and sets the torque. How closely a wheel's measured speed follows its command is called its *tracking*: at 100 %, the wheel turns exactly as fast as commanded. The ground contact loads the wheel: the contact settings decide how much torque the wheel needs and how quickly its speed reacts, so they can change the tracking. **Experiment E3** asks which of the wheels' contact settings makes Remo's wheels miss their speed commands. It starts from Remo's reference contacts, a sphere collision with friction 1, `kp` $10^7$, `kd` 1 and `minDepth` 0, and changes one wheel setting to a much harder value per run: friction 200, `kp` $10^{12}$ or `kd` 0, and in one more run all three. Gazebo combines each with the ground's surface, as explained above: wheel friction 200 acts as the ground's 100 and 50, and wheel damping 0 still gives a combined damping of 1. Remo turns on the spot to the left and to the right, in two runs per setting. The E3 wheel-speed plot shows the left turns. The right turns agree with them.
 
 --8<-- "includes/wheel-dynamics-wheel-speeds.html"
 
@@ -288,7 +288,7 @@ The estimate assumes a lot: one free wheel with a constant inertia, only a P gai
 
 The time step is the physics step of the world, `max_step_size`, not its real-time update rate, nor the rate of `/cmd_vel` or of the joint states. DiffBot's simulation test uses `diffbot_empty.world`, with 1 ms. Other worlds can differ: `playground.world` has 10 ms, which lowers Remo's limit tenfold, to about 0.0035, below its P 0.03. Check the physics of the world you use before you carry gains over. `gazebo_ros_control` writes the torque in every physics step, but reads the joint states and updates the controllers only every `controlPeriod`, which defaults to the physics step (same source as above). A longer `controlPeriod` adds a delay that this estimate doesn't include.
 
-## Troubleshooting: which check first?
+## Troubleshooting by symptom
 
 A symptom rarely has one cause, but it suggests which measurement to take first. Change one setting at a time, as in [Tuning the simulated robot](../../diffbot_gazebo.md#how-to-tune):
 
@@ -305,7 +305,7 @@ A symptom rarely has one cause, but it suggests which measurement to take first.
 To go further on one topic, start with the official reference next to its explanation above, then one chapter of a book:
 
 - **ODE user guide** ([ode.org](https://ode.org/ode-latest-userguide.html)) and Gazebo Classic's tutorials [Friction](https://classic.gazebosim.org/tutorials?tut=friction), [Physics Parameters](https://classic.gazebosim.org/tutorials?tut=physics_params), [Using a URDF in Gazebo](https://classic.gazebosim.org/tutorials?tut=ros_urdf) and [ROS Control](https://classic.gazebosim.org/tutorials?tut=ros_control): the reference for the contact model and the parameters that Gazebo Classic actually uses.
-- OpenStax, *University Physics*, volume 1, [chapter 10](https://openstax.org/books/university-physics-volume-1/pages/10-introduction) (free online): torque, the moment of inertia and Newton's second law for rotation, the basics behind [How does the mass distribution enter?](#how-does-the-mass-distribution-enter)
+- OpenStax, *University Physics*, volume 1, [chapter 10](https://openstax.org/books/university-physics-volume-1/pages/10-introduction) (free online): torque, the moment of inertia and Newton's second law for rotation, the basics behind [Mass distribution and moment of inertia](#mass-distribution-and-moment-of-inertia)
 - Karl Johan Åström and Richard M. Murray, *Feedback Systems: An Introduction for Scientists and Engineers*, 2nd edition, Princeton University Press 2021 ([book website](https://fbsbook.org); [Amazon.com][amazon_book_feedback_systems_us], [Amazon.de][amazon_book_feedback_systems_ger], affiliate links): chapter 11, PID control, with integral windup and tuning.
 - Kevin M. Lynch and Frank C. Park, *Modern Robotics: Mechanics, Planning, and Control*, Cambridge University Press 2017 ([free preprint and videos at modernrobotics.org](http://modernrobotics.org); [Amazon.com][amazon_book_modern_robotics_us], [Amazon.de][amazon_book_modern_robotics_ger], affiliate links): section 8.2 for the inertia of a rigid body, chapter 13 for wheeled mobile robots and their rolling constraints.
 

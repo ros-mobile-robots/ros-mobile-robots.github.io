@@ -105,7 +105,7 @@ Not every service of the Gazebo server uses the global queue. Gazebo's ROS inter
 
 **The fact about the controller manager:** its services wait for `update()`. The controller spawner is a separate ROS node, which [`diffbot_control.launch`]({{ imu_sim_src_url }}/diffbot_control/launch/diffbot_control.launch#L39-L41) starts. The spawner loads and starts the controllers with two of the controller manager's services, [`load_controller`](https://github.com/ros-controls/ros_control/blob/0.20.0/controller_manager/src/controller_manager.cpp#L58) and `switch_controller`. Their callbacks don't change the running controllers themselves, because `update()` may be using the controllers at that moment. The callbacks note the change and wait until `update()` has taken it, as the two collapsed boxes of [step 4](#one-request-with-each-plugin) show. `switch_controller` can give up after a time limit. The spawner asks for none: it passes 0 as the last argument, in [line 212 of its source](https://github.com/ros-controls/ros_control/blob/0.20.0/controller_manager/scripts/spawner#L212).
 
-### Why not just wait?
+### Other approaches to the deadlock
 
 The deadlock comes from the physics thread running a callback that waits for the physics thread. The first three ideas below wait differently and don't remove that dependency. The fourth removes it in another place:
 
