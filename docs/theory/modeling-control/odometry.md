@@ -14,12 +14,16 @@ as they know where they started from.
 Odometry comes from the Greek words ὁδός [odos] (route)
 and μέτρον [metron] (measurement), which literally mean: "measurement of the route".
 
-Odometry gives an estimated pose for each moment. The poses of all moments, one after the other, are the robot's
-estimated path, its trajectory. In ROS, odometry is also the name of a message,
+Odometry updates the last estimated pose with a measurement of how the robot moved since then.
+In wheel odometry, the measurement is how far each wheel rolled. The estimated poses, one after the other,
+are the robot's estimated path. Together with their times, they are its estimated trajectory.
+This result is often called odometry too.
+
+In ROS, odometry is also the name of a message,
 [`nav_msgs/Odometry`](../../packages/imu/robot_localization/configuration.md#the-messages-and-their-fields).
-It carries the pose of one moment and the robot's velocity at that moment.
+Each message holds two estimates for one moment: the pose, and the velocity, which says how fast the robot moves and turns.
 [The wheel odometry and the gyroscope](../../packages/imu/robot_localization/index.md#the-wheel-odometry-and-the-gyroscope)
-shows what DiffBot and Remo use the two for.
+explains both for DiffBot and Remo.
 
 The odometry problem can be formulated as: 
 given an initial pose $q$ of $t_0$ at some initial time,
