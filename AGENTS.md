@@ -33,7 +33,7 @@ venv/bin/codespell                                  # as in CI. Prints nothing
 venv/bin/python scripts/figures/<name>_figures.py   # regenerate a figure script's includes
 ```
 
-Each of the four checks passes when its exit status is 0. The strict build downloads the pinned code excerpts, so it needs network access. `hooks/excerpt_store.py` keeps them in `.cache/excerpts`, so later builds download only the ones that are missing there. When a download fails, `hooks/download_retries.py` tries it again up to three times before the build fails. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
+Each of the four checks passes when its exit status is 0. The strict build downloads the code excerpts and other files, so it needs network access. `hooks/excerpt_store.py` keeps the excerpts' files at a full commit ID in `.cache/excerpts`, and later builds read them there. When a download fails, `hooks/download_retries.py` tries it again up to three times before the build fails. `venv/bin/mkdocs serve` shows the site at `http://127.0.0.1:8000` while you write.
 
 ### Checks on a pull request
 
@@ -58,7 +58,7 @@ The preview site is at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`. 
 
 ## How the site works
 
-- **Code excerpts:** `--8<-- "{{ diffbot_src_raw }}/path:start:end"` includes lines from diffbot at the commit pinned by `diffbot_src_raw` and `diffbot_src_url` in `mkdocs.yml`. When you repin, check that every range still covers the code the text describes, including `hl_lines`. A workflow that builds the site uses the action `.github/actions/build-site`, which keeps the downloaded files between the runs.
+- **Code excerpts:** `--8<-- "{{ diffbot_src_raw }}/path:start:end"` includes lines from diffbot at the commit pinned by `diffbot_src_raw` and `diffbot_src_url` in `mkdocs.yml`. When you repin, check that every range still covers the code the text describes, including `hl_lines`. Use a full commit ID in an excerpt's address, not a branch or a tag: only a file at a commit is kept for later builds. A workflow job that builds the site uses the action `.github/actions/keep-code-excerpts` before the build. The action keeps these files between the runs.
 - **Figures:** `scripts/figures/*.py` write inline SVG to `includes/*.html`, with the site's light and dark colors. Edit the script and regenerate. A figure's example values can be defined in its script; measured data it plots goes in `scripts/figures/data/`.
 - **Interactive figures:** the generator writes a static figure and the inputs for its browser controls into one include. On pages with the figure's `data-ix` marker, `docs/custom_theme/main.html` loads the matching JavaScript module from `docs/custom_theme/js/interactive/`. Check the static and interactive versions. The unit tests check the include against its script. The [browser tests](docs/development/interactive-figures.md#run-the-tests) open the built page in a separate run. Serve libraries from the site, pinned, never from another host.
 - **Glossary:** `includes/glossary.yml` feeds the hover definitions on every page (`hooks/glossary.py`) and the Glossary page. A term's `link` points to the page that explains it.

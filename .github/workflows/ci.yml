@@ -27,8 +27,9 @@ jobs:
       # The parts lists' macro (macros/parts.py) with catalog mistakes the build must reject
       - name: test the parts lists
         run: python -m unittest discover -s tests -v
+      - uses: ./.github/actions/keep-code-excerpts
       - name: build documentation
-        uses: ./.github/actions/build-site
+        run: mkdocs build --strict
 
   browser:
     # The interactive figures in the built pages, in headless Chromium: they start without errors,
@@ -46,8 +47,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt -r tests/browser/requirements.txt
       - run: python -m playwright install --with-deps chromium
+      - uses: ./.github/actions/keep-code-excerpts
       - name: build documentation
-        uses: ./.github/actions/build-site
+        run: mkdocs build --strict
       - name: test the interactive figures
         run: python -m unittest discover -s tests/browser -v
 
@@ -71,10 +73,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - uses: ./.github/actions/keep-code-excerpts
       - name: build documentation
-        uses: ./.github/actions/build-site
-      # The site is already built, GitHub Pages must not run Jekyll on it
-      - run: touch site/.nojekyll
+        run: |
+          mkdocs build --strict
+          # The site is already built, GitHub Pages must not run Jekyll on it
+          touch site/.nojekyll
       # Unlike mkdocs gh-deploy, this keeps the pr-preview folder on gh-pages (preview.yml)
       - name: publish to gh-pages
         uses: JamesIves/github-pages-deploy-action@v4
