@@ -56,7 +56,7 @@ Read the figure from the robot at the top down to the filter and to RViz, and th
 
 --8<-- "includes/localization-loop.html"
 
-[Nodes and topics in the localization loop](#nodes-and-topics-in-the-localization-loop) goes through the nodes and the topics of the figure one by one.
+For a step-by-step explanation of the figure, see [Nodes and topics in the localization loop](#nodes-and-topics-in-the-localization-loop).
 
 The formulas below write the two measurements and the published estimate as vectors, with the symbols of the figure and of [the filter's state](#the-filters-state). The position $x$, $y$ is in m, the heading $\theta$ in rad, the speeds $v_x$, $v_y$ in m/s and the yaw rate $\omega_z$ in rad/s. The entries name the quantities in order. Each $\mathbf z$ contains values from its named input, and $\hat{\mathbf x}$ contains the filter's estimates.
 
