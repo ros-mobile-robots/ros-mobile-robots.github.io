@@ -169,7 +169,7 @@ What you want to run decides which computer needs a command. The **bringup** is 
 | [The robot without the navigation](#the-robot-without-the-navigation) | the bringup | nothing, or `roscore` first |
 | [The robot with the navigation](#the-robot-with-the-navigation-on-the-pc) | the bringup with the lidar | `roscore` first, then the navigation |
 
-On the PC, the commands run in the [dev container](../../../development/dev-container.md#in-the-container). All commands are for Remo. For DiffBot, use `model:=diffbot`. [Launch files and the nodes they start](configuration.md#launch-files-and-the-nodes-they-start) shows the files that the commands read and the nodes that they start.
+On the PC, the commands run in the [dev container](../../../development/dev-container.md#in-the-container). All commands are for Remo. For DiffBot, use `model:=diffbot`. To trace how the robot and the simulation start the EKF, see [Launch files and the nodes they start](configuration.md#launch-files-and-the-nodes-they-start).
 
 #### The simulation, on the PC alone
 
