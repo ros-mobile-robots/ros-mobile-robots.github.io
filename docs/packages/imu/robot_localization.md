@@ -7,7 +7,7 @@ description: "How to start the optional robot_localization EKF of DiffBot and Re
 
 A robot's position on the floor and its heading, the direction that it faces, together are its **pose**. DiffBot and Remo estimate their pose from how far their wheels turn. One wrong turn in this estimate is enough to send the next straight stretch of the estimated path in the wrong direction. An **extended Kalman filter (EKF)** can improve the estimate with the gyroscope in the robot's **inertial measurement unit (IMU)**, which measures how fast the robot turns.
 
-This page shows [the estimated path with and without the EKF](#the-estimated-path-with-and-without-the-ekf), [how to start it](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
+This page shows [the estimated path with and without the EKF](#the-estimated-path-with-and-without-the-ekf), [how to start the EKF](#running-it) and [what to check when the pose looks wrong](#when-the-pose-looks-wrong). Four other pages explain the details:
 
 - **[How the Robot Estimates Its Pose](robot_localization/pose-estimation.md):** how the filter estimates the pose from the wheels and the gyroscope, how sure it is of the estimate, and why the error can grow.
 - <a id="which-launch-file-starts-what"></a><a id="what-the-filter-fuses"></a><a id="the-other-settings"></a>**[Configuration](robot_localization/configuration.md):** [which launch file starts what](robot_localization/configuration.md#which-launch-file-starts-what), [which measured values the filter combines](robot_localization/configuration.md#what-the-filter-fuses) and [the other settings of the filter](robot_localization/configuration.md#the-other-settings), for example what happens when the clock goes back.
@@ -33,12 +33,12 @@ $$
 \Delta\theta = \frac{d_r - d_l}{b_c}
 $$
 
-- **$d_r$ and $d_l$ (m):** the distances that the right and the left wheel rolled in this step.
+- **$d_r$ and $d_l$ (m):** how far the right and the left wheel rolled in this step, positive forward and negative backward.
 - **$b_c$ (m):** the configured **wheel separation**. The real wheel separation $b$ (m) is the distance between the middles of the two tires.
 
 The calculated turn can be wrong when a wheel slips, or when $b_c$ isn't equal to $b$. When $b_c$ is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called [drift](robot_localization/pose-estimation.md#the-robots-pose-in-the-odom-frame).
 
-The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheels and the gyroscope. The gyroscope's yaw rate [gets more weight](robot_localization/configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
+The EKF combines the wheels with the IMU. It takes the forward speed $v_x$ from the wheels alone. For the yaw rate $\omega_z$, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate [gets more weight](robot_localization/configuration.md#why-these-values-and-no-others), because the value for its uncertainty, its [variance](../../theory/preliminaries/noise-and-covariance.md#the-variance-and-the-standard-deviation), is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The EKF can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.
 
 !!! warning "Not tested on the robot yet"
     The EKF has run in Gazebo and in an automated test with a simulated clock. [Tests of the Localization](robot_localization/tests/index.md) lists the tests. On Remo, the IMU's rate, axes and noise passed the [bench checks](driver-bno055.md#bench-checks), but the EKF itself hasn't run on a robot yet. Remo's URDF model places the IMU, a BNO055, in the orientation that a tilt test on the robot showed, and at the position that was checked separately on the breadboard. [The mounting on each robot](simulation/position-and-axes.md#the-mounting-on-each-robot) gives both. DiffBot uses the same IMU, but its mounting and the firmware still need checking on DiffBot. The settings for how uncertain the readings of the wheels and of the IMU are, and the time limits for the IMU's samples, are [starting values](robot_localization/configuration.md#limits), not measurements.
@@ -49,7 +49,7 @@ In a test in the simulator [Gazebo](../../diffbot_gazebo.md), Remo drove 1.6 m: 
 
 The EKF improved the estimate, not the drive. The test sent Remo the same commands in every run, whatever the estimate said.
 
-The table shows how far the estimated position was from the true one at the end. For comparison, the same drive also ran three times with the right wheel separation:
+The table shows how far the estimated position was from the true one at the end. For comparison, the same drive also ran three times with the right wheel separation. Each drive gave both estimates:
 
 | Configured wheel separation | Wheels alone | Wheels and gyroscope (EKF) |
 |:--|--:|--:|
@@ -57,7 +57,7 @@ The table shows how far the estimated position was from the true one at the end.
 | Right, 0.144 m, three runs | 0.5 mm in each | 2.3, 4.2 and 9.2 mm |
 
 - **Too large:** the wheels reported a wrong turn. With the EKF, the estimated position was 400 mm closer to the true one.
-- **Right:** the wheels were nearly exact, because the simulated wheels hardly slip. The EKF had no wrong turn to correct, and its estimate was 2 to 9 mm farther off than the wheels'.
+- **Right:** the wheels already estimated the turn accurately. With the EKF, the estimated position was 2 to 9 mm farther from the true one.
 
 In these runs, the EKF cost a few millimeters when the wheels were right, and saved 400 mm when the wheels reported a wrong turn.
 
