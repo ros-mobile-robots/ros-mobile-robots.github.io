@@ -236,11 +236,11 @@ Run these checks while the simulation or the robot is running, in a second termi
 | The two paths always nearly overlap | Normal with the right wheel separation and no slip. Otherwise both displays may show the same topic, or the EKF doesn't get the IMU's samples | Compare the **Topic** of the two displays. Then follow the steps in [Checking the IMU data path to the EKF](#checking-the-imu-data-path-to-the-ekf) |
 | The two paths separate after `/gazebo/reset_simulation` | By the code, the reset clears the EKF's pose, but not the wheel odometry's. In a recorded run, the wheel odometry also paused after the reset | Stop the launch file and start it again. [Limits](configuration.md#limits) explains the reset |
 
-Both paths also drift in the `odom` frame. That is normal for an odometry. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, makes up for the drift by moving the `odom` frame on the map. The two paths in `odom` still drift. The figure under [The drift in `odom` and its correction on a map](pose-estimation.md#the-drift-in-odom-and-its-correction-on-a-map) shows both.
+Both paths can also drift in the `odom` frame. That is normal for an odometry, because its small errors add up. During navigation on a map, [amcl](http://wiki.ros.org/amcl), the node that estimates the robot's pose on a known map, makes up for the drift. [The drift in `odom` and its correction on a map](pose-estimation.md#the-drift-in-odom-and-its-correction-on-a-map) shows an estimated path before and after such a correction.
 
 #### Checking the IMU data path to the EKF
 
-The samples go from the IMU through the validator to the filter. The checks follow this way and narrow down where the samples stop:
+The checks follow the IMU's branch in [the figure of the localization loop](pose-estimation.md#the-loop), from the IMU through the validator to the EKF. They narrow down where the samples stop:
 
 1. **Both nodes are registered:** `rosnode list` shows `/diffbot/imu_validator` and `/diffbot/ekf_localization`. If both are missing, check that the command that started the robot or the simulation has `ekf:=true`, which starts both. `diffbot_hw.launch` starts neither.
 2. **The IMU publishes:** `rostopic hz` with the topic [`/diffbot/imu/data_raw`](pose-estimation.md#nodes-and-topics-in-the-localization-loop) prints about 50 Hz. If nothing arrives in the simulation, check that Gazebo isn't paused. On the robot, check the connection to the Teensy. `rostopic info /diffbot/imu/data_raw` shows which node publishes.
@@ -256,23 +256,39 @@ The checks look at the route with tools of their own. Even when all four pass, t
 
 ## What RViz shows with the EKF
 
-The [command for Gazebo and RViz](#the-simulation-on-the-pc-alone) loads [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz). In the global options, look for the [Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176), the frame in which RViz draws the scene. The excerpt from [`diffbot.rviz`, lines 212–216]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216) shows the setting [`odom`](pose-estimation.md#where-the-odom-frame-sits).
+The [command for Gazebo and RViz](#the-simulation-on-the-pc-alone) loads [`diffbot_control/rviz/diffbot.rviz`]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz). The two pictures show RViz's list of displays and its view, here with DiffBot (`model:=diffbot`):
+
+<figure markdown="span">
+![RViz's list of displays. The Fixed Frame under Global Options is odom. Below are the four displays, all ticked and numbered: 1 Grid, 2 RobotModel, 3 TF and 4 LaserScan.](../images/localization-rviz-displays.png){ width="270" style="display: inline-block; vertical-align: top; margin: 2px" }
+![RViz's view of the simulated DiffBot from behind and above, with the same numbers: 1 points to a line of the grid, 2 to the robot's body, 3 to the axes of a frame on the robot and 4 to a red dot of the scan beside the robot.](../images/localization-rviz-view.png){ width="400" style="display: inline-block; vertical-align: top; margin: 2px" }
+<figcaption>RViz with the simulated DiffBot. The numbers were added to the pictures. The view is closer to the robot than after the start, and the displays' settings are folded.</figcaption>
+</figure>
+
+The **[Fixed Frame](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176)** at the top of the list is the frame in which RViz draws the scene. The excerpt from [`diffbot.rviz`, lines 212–216]({{ ekf_switch_src_url }}/diffbot_control/rviz/diffbot.rviz#L212-L216) shows the setting [`odom`](pose-estimation.md#where-the-odom-frame-sits).
 
 ```yaml title="diffbot.rviz: the Fixed Frame is odom" linenums="212"
 --8<-- "{{ ekf_switch_src_raw }}/diffbot_control/rviz/diffbot.rviz:212:216"
 ```
 
-The configuration has four displays:
+The configuration has four displays. Their numbers are those in the pictures:
 
-- **[Grid](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/grid_display.h#L51):** a grid with cells of 1 m on the ground plane of the `odom` frame.
-- **[RobotModel](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.h#L62):** the robot's URDF model, which [`diffbot_view.launch`](configuration.md#in-the-simulation) loads into the parameter [`/diffbot/robot_description`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot_view.launch#L35). RobotModel shows the visual shapes that describe the robot's appearance. By default it hides the simpler shapes Gazebo uses to detect collisions.
-- **[TF](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/tf_display.h#L65):** the `odom` frame and the frames of the robot's links, as axes with their names.
-- **[LaserScan](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/laser_scan_display.h#L48):** the lidar's scan from the topic [`/diffbot/scan`](../../../diffbot_slam.md#launch-files).
+1. **[Grid](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/grid_display.h#L51):** a grid with cells of 1 m on the ground plane of the `odom` frame.
+2. **[RobotModel](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.h#L62):** the robot's URDF model, which [`diffbot_view.launch`](configuration.md#in-the-simulation) loads into the parameter [`/diffbot/robot_description`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot_view.launch#L35). RobotModel shows the visual shapes that describe the robot's appearance. By default it hides the simpler shapes Gazebo uses to detect collisions.
+3. **[TF](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/tf_display.h#L65):** the `odom` frame and the frames of the robot's links, as axes with their names.
+4. **[LaserScan](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/laser_scan_display.h#L48):** the lidar's scan as dots, from the topic [`/diffbot/scan`](../../../diffbot_slam.md#launch-files).
 
 With [`ekf:=true`](configuration.md#what-the-launch-files-do-with-ekf), the EKF publishes the transform [`odom → base_footprint`](pose-estimation.md#the-two-outputs). RViz uses that transform to place the robot's frames and URDF model at the pose the EKF estimates. What the RobotModel display adds to the frames depends on the robot.
 
-- **DiffBot:** the display draws DiffBot's body.
-- **Remo:** the public [`remo_description`](../../remo_description.md) repository has empty [STL files](../../remo_description.md#stl-files) as placeholders. With those files, you see Remo's frames and the scan. The setting **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** adds a simplified body. To see the detailed body, install Remo's meshes, the 3D shapes stored in the STL files.
+- **DiffBot:** the display draws DiffBot's body, as in the picture above.
+- **Remo:** the public [`remo_description`](../../remo_description.md) repository has empty [STL files](../../remo_description.md#stl-files) as placeholders. With those files, you see Remo's frames, the scan and the ball of the caster, which the URDF model describes without a file. The setting **[Collision Enabled](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/robot_model_display.cpp#L64)** adds a simplified body. To see the detailed body, install Remo's meshes, the 3D shapes stored in the STL files.
+
+The next two pictures show Remo from the same place, first with the empty public files and then with the real ones:
+
+<figure markdown="span">
+![RViz's view of the simulated Remo with the empty public files: a tangle of red, green and blue axes with the frames' names, and the gray ball of the caster at the bottom.](../images/localization-rviz-remo-public.png){ width="330" style="display: inline-block; vertical-align: top; margin: 2px" }
+![RViz's view of the simulated Remo with the real files: the black chassis with the lidar on top, the white breadboard, the green Raspberry Pi and the right wheel. The axes and the names stick out of the body.](../images/localization-rviz-remo-real.png){ width="330" style="display: inline-block; vertical-align: top; margin: 2px" }
+<figcaption>RViz with the simulated Remo and all four displays. The labels were added to the pictures.</figcaption>
+</figure>
 
 The configuration has no [Odometry](https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/default_plugin/odometry_display.h#L61) display. [Try it in the simulation](#try-it-in-the-simulation) adds one for each odometry.
 
