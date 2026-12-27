@@ -18,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import statistics
 import sys
 import tempfile
 from types import ModuleType
@@ -510,6 +511,7 @@ class TestIncludes(unittest.TestCase):
         self.assert_script_writes_the_repository_includes('localization_gazebo_test_figures.py')
 
     def test_drift_script_writes_the_repository_include_with_an_ascii_locale(self) -> None:
+        """Run the drift figure's script in a copy of the repository."""
         self.assert_script_writes_the_repository_includes('localization_drift_figure.py')
 
 
@@ -1253,58 +1255,116 @@ def distance_to_walls(root: ElementTree.Element, point: DrawnPoint) -> float:
     return min(distances)
 
 
+class PlaceInFrame(NamedTuple):
+    """Where a point of a drawing is, seen from a frame: how far away and in which direction."""
+
+    distance: float  # in units of the drawing
+    direction: float  # degrees, from the frame's x direction to the left
+
+
+def seen_from(origin: DrawnPoint, heading: float, point: DrawnPoint) -> PlaceInFrame:
+    """Return a point's place in a frame, whose x axis has a heading (degrees) in the drawing."""
+    direction = direction_of(DrawnLine(origin, point)) - heading
+    return PlaceInFrame(math.dist(origin, point), (direction + 180) % 360 - 180)
+
+
+class DriftDrawing(NamedTuple):
+    """What a test reads from one drawing of the drift: places, and the frames of map and odom."""
+
+    laser_points: List[DrawnPoint]
+    laser_distances: List[float]  # of each laser point to the nearest wall
+    estimated_path: List[DrawnPoint]
+    robots: List[DrawnRobot]  # the last one is the estimate
+    map_axis: DrawnLine
+    odom_axis: DrawnLine
+    corrections: List[DrawnLine]
+
+
+def read_drift_drawing(root: ElementTree.Element) -> DriftDrawing:
+    """Read a drawing. Its frame axes come in pairs, x before y, and odom's pair is the last."""
+    laser_points = [DrawnPoint(float(point.attrib['cx']), float(point.attrib['cy']))
+                    for point in root.iter('circle') if point.get('class') == 'laser-point']
+    path, = (path for path in root.iter('path') if path.get('class') == 'estimated-path')
+    axes = drawn_arrows(root, 'frame-axis')
+    return DriftDrawing(
+        laser_points, [distance_to_walls(root, point) for point in laser_points],
+        [DrawnPoint(float(x), float(y))
+         for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', path.attrib['d'])],
+        drawn_robots(root), axes[0], axes[-2], drawn_arrows(root, 'correction'))
+
+
 class TestDriftFigure(unittest.TestCase):
     """The two drawings of the drift: amcl moves the odom frame, and the pose in odom stays."""
 
+    ROUNDING = 0.3  # units of the drawing, whose coordinates have one decimal place
+    TURN_ROUNDING = 0.5  # degrees, between two directions that rounded coordinates give
+
     def setUp(self) -> None:
+        """Read both drawings as the script makes them."""
         figures = load_script('localization_drift_figure.py')
-        self.before, self.after = (ElementTree.fromstring(figures.drift_figure(corrected).svg())
-                                   for corrected in (False, True))
+        self.before, self.after = (
+            read_drift_drawing(ElementTree.fromstring(figure.svg()))
+            for figure in (figures.before_correction_figure(), figures.after_correction_figure()))
 
-    def laser_distances(self, root: ElementTree.Element) -> List[float]:
-        """Return each laser point's distance to the nearest wall."""
-        return [distance_to_walls(root, DrawnPoint(float(point.attrib['cx']),
-                                                   float(point.attrib['cy'])))
-                for point in root.iter('circle') if point.get('class') == 'laser-point']
-
-    def odom_axis(self, root: ElementTree.Element) -> DrawnLine:
-        """Return the x axis of the odom frame, which each drawing adds last, before its y axis."""
-        return drawn_arrows(root, 'frame-axis')[-2]
+    def assert_same_place(self, first: PlaceInFrame, second: PlaceInFrame) -> None:
+        """Assert that a point has the same distance and direction in two frames."""
+        self.assertAlmostEqual(first.distance, second.distance, delta=self.ROUNDING)
+        # Near a frame's origin, the rounding turns the direction, not the point
+        across = math.radians(first.direction - second.direction) * first.distance
+        self.assertAlmostEqual(across, 0, delta=self.ROUNDING)
 
     def test_laser_points_lie_on_the_walls_only_after_the_correction(self) -> None:
-        before, after = self.laser_distances(self.before), self.laser_distances(self.after)
-        self.assertEqual(len(before), len(after))
-        self.assertGreater(len(after), 10)
-        self.assertLess(max(after), 0.1)
-        self.assertGreater(sum(before) / len(before), 10)
+        clearly_beside = 10  # units of the drawing, whose robot is 48 long
+        self.assertGreater(statistics.mean(self.before.laser_distances), clearly_beside)
+        self.assertLess(max(self.after.laser_distances), self.ROUNDING)
+
+    def test_robot_sees_the_same_scan_in_both_drawings(self) -> None:
+        """Compare each laser point's place as seen from the estimated robot."""
+        enough_for_both_walls = 10
+        self.assertGreater(len(self.before.laser_points), enough_for_both_walls)
+        self.assertEqual(len(self.before.laser_points), len(self.after.laser_points))
+        for before, after in zip(self.before.laser_points, self.after.laser_points):
+            self.assert_same_place(*(
+                seen_from(robot.place, robot.heading, point)
+                for robot, point in ((self.before.robots[-1], before),
+                                     (self.after.robots[-1], after))))
 
     def test_estimated_robot_stands_on_the_true_pose_only_after_the_correction(self) -> None:
         """Compare the solid robots of both drawings with the dashed one, the true pose."""
-        true_pose, estimate = drawn_robots(self.before)
-        corrected, = drawn_robots(self.after)
+        clearly_beside = 20  # units of the drawing
+        true_pose, estimate = self.before.robots
+        corrected, = self.after.robots
         self.assertEqual(true_pose.body_class, 'start-robot')
-        self.assertGreater(math.dist(true_pose.place, estimate.place), 20)
-        self.assertLess(math.dist(true_pose.place, corrected.place), 0.1)
-        self.assertAlmostEqual(true_pose.heading, corrected.heading, delta=0.1)
+        self.assertGreater(math.dist(true_pose.place, estimate.place), clearly_beside)
+        self.assertLess(math.dist(true_pose.place, corrected.place), self.ROUNDING)
+        self.assertAlmostEqual(true_pose.heading, corrected.heading, delta=self.TURN_ROUNDING)
 
-    def test_pose_in_odom_is_the_same_in_both_drawings(self) -> None:
-        """Compare the robot's distance, direction and heading as seen from the odom frame."""
-        poses = []
-        for root in (self.before, self.after):
-            axis = self.odom_axis(root)
-            robot = drawn_robots(root)[-1]
-            to_robot = DrawnLine(axis.start, robot.place)
-            poses.append((math.dist(*to_robot), direction_of(to_robot) - direction_of(axis),
-                          robot.heading - direction_of(axis)))
-        for before, after in zip(*poses):
-            self.assertAlmostEqual(before, after, delta=0.3)
+    def test_estimated_path_is_the_same_in_odom_in_both_drawings(self) -> None:
+        """Compare each point of the two curves as seen from the odom frame of its drawing."""
+        self.assertEqual(len(self.before.estimated_path), len(self.after.estimated_path))
+        for before, after in zip(self.before.estimated_path, self.after.estimated_path):
+            self.assert_same_place(*(
+                seen_from(drawing.odom_axis.start, direction_of(drawing.odom_axis), point)
+                for drawing, point in ((self.before, before), (self.after, after))))
 
-    def test_correction_runs_from_the_map_frame_to_the_odom_frame(self) -> None:
-        """Compare the dashed arrow of the second drawing with the origins of the two frames."""
-        self.assertEqual(drawn_arrows(self.before, 'correction'), [])
-        correction, = drawn_arrows(self.after, 'correction')
-        self.assertEqual(correction.start, drawn_arrows(self.after, 'frame-axis')[0].start)
-        self.assertEqual(correction.end, self.odom_axis(self.after).start)
+    def test_estimated_path_runs_from_the_odom_frame_to_the_robot(self) -> None:
+        for drawing in (self.before, self.after):
+            start, end = drawing.estimated_path[0], drawing.estimated_path[-1]
+            self.assertLess(math.dist(start, drawing.odom_axis.start), self.ROUNDING)
+            self.assertLess(math.dist(end, drawing.robots[-1].place), self.ROUNDING)
+
+    def test_heading_in_odom_is_the_same_in_both_drawings(self) -> None:
+        before, after = (drawing.robots[-1].heading - direction_of(drawing.odom_axis)
+                         for drawing in (self.before, self.after))
+        self.assertAlmostEqual(before, after, delta=self.TURN_ROUNDING)
+
+    def test_only_the_correction_moves_odom_away_from_map(self) -> None:
+        """Compare the two frames of each drawing, and the dashed arrow between their origins."""
+        self.assertEqual(self.before.map_axis, self.before.odom_axis)
+        self.assertEqual(self.before.corrections, [])
+        self.assertEqual(self.after.corrections,
+                         [DrawnLine(self.after.map_axis.start, self.after.odom_axis.start)])
+        self.assertNotEqual(self.after.map_axis.start, self.after.odom_axis.start)
 
 
 class TestFiguresOnOnePage(unittest.TestCase):
@@ -1354,10 +1414,10 @@ class TestPlacesOfTheFigures(unittest.TestCase):
                                            '<a id="where-the-odom-frame-sits"></a>',
                                            '### The drift in `odom`')
 
-    def test_drift_figure_stands_between_its_introduction_and_its_two_steps(self) -> None:
-        """Find the section's heading and the step that describes the first drawing."""
+    def test_drift_figure_stands_between_its_introduction_and_its_first_step(self) -> None:
+        """Find the sentence that says what to compare, and the step for the first drawing."""
         self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-drift.html',
-                                           '### The drift in `odom`',
+                                           'Compare the laser points with the walls',
                                            '1. **Before the correction:**')
 
 
