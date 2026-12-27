@@ -1,8 +1,8 @@
 """Generate the figures of the Localization pages as inline SVG with HTML legends.
 
-The pages are docs/packages/imu/robot_localization.md and pose-estimation.md, configuration.md
-and validator.md in the folder robot_localization next to it. The script writes these includes,
-which follow the site's light and dark colors:
+The pages are index.md, pose-estimation.md, configuration.md and validator.md in the folder
+docs/packages/imu/robot_localization. The script writes these includes, which follow the site's
+light and dark colors:
 
 - includes/localization-pose.html: what a pose is. The floor from above with the start and the
   robot, and its x, y and heading θ, in plain words and without the frames' names.

@@ -1,6 +1,6 @@
 # Coordinate Frames and Rotation Matrices
 
-A sensor measures along its own axes. The inertial measurement unit (IMU) of the robot Remo is mounted turned by a quarter turn, so the IMU reports the robot's forward acceleration in its y value. The [extended Kalman filter (EKF)](../../packages/imu/robot_localization.md) of the site's two robots, DiffBot and Remo, needs the measurements along the robot's axes.
+A sensor measures along its own axes. The inertial measurement unit (IMU) of the robot Remo is mounted turned by a quarter turn, so the IMU reports the robot's forward acceleration in its y value. The [extended Kalman filter (EKF)](../../packages/imu/robot_localization/index.md) of the site's two robots, DiffBot and Remo, needs the measurements along the robot's axes.
 
 A **coordinate frame**, or frame, is a point, the frame's **origin**, with three axes x, y and z at right angles to each other. ROS, the robot software framework that the robots run, gives each frame a name. On Remo, [`imu_link`](../../packages/imu/simulation/position-and-axes.md#the-two-frames-and-their-fixed-joint) is the IMU's frame, and `chassis_link` the frame at the center of the robot's base plate.
 

@@ -104,9 +104,9 @@ DRAWN_ANGLE_TOLERANCE = 0.5
 UNTURNED_ROBOT_HEADING = 90
 # The measured data that the scripts read, from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
-LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization.md'
-POSE_ESTIMATION_PAGE = LOCALIZATION_PAGE.with_suffix('') / 'pose-estimation.md'
-CONFIGURATION_PAGE = LOCALIZATION_PAGE.with_suffix('') / 'configuration.md'
+LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization' / 'index.md'
+POSE_ESTIMATION_PAGE = LOCALIZATION_PAGE.with_name('pose-estimation.md')
+CONFIGURATION_PAGE = LOCALIZATION_PAGE.with_name('configuration.md')
 QUATERNIONS_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'quaternions.md'
 POSITION_AND_AXES_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'simulation' / 'position-and-axes.md'
 # The joint origin of DiffBot's IMU as Position and Axes gives it: its rpy

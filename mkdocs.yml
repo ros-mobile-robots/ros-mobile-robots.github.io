@@ -327,7 +327,7 @@ nav:
     - Move Base Flex: diffbot_mbf.md
     - Perception: diffbot_perception.md
     - Localization (robot_localization):
-      - Overview: packages/imu/robot_localization.md
+      - packages/imu/robot_localization/index.md
       - How the Robot Estimates Its Pose: packages/imu/robot_localization/pose-estimation.md
       - Configuration: packages/imu/robot_localization/configuration.md
       - IMU Sample Validator: packages/imu/robot_localization/validator.md

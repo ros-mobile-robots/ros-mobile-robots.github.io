@@ -93,13 +93,13 @@ graph TB
 
 `diffbot_gazebo/launch/diffbot.launch` also includes [`diffbot_view.launch`]({{ ekf_switch_src_url }}/diffbot_gazebo/launch/diffbot_view.launch) directly. The diagram omits that branch. To start Gazebo, `diffbot_view.launch` includes [`empty_world.launch`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_ros/launch/empty_world.launch) from [gazebo_ros](https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_ros). `diffbot_view.launch` also starts the adapter [`imu_raw_adapter.py`](../simulation/measurement-to-message.md#part-3-the-adapter) and the node that puts the robot into Gazebo. Gazebo runs the drive controller.
 
-To open RViz with the same simulation, use [diffbot `27d72a4` or another version that forwards `ekf`](../robot_localization.md#running-it). Run [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch) instead.
+To open RViz with the same simulation, use [diffbot `27d72a4` or another version that forwards `ekf`](index.md#running-it). Run [`diffbot_control/launch/diffbot.launch`]({{ ekf_switch_src_url }}/diffbot_control/launch/diffbot.launch) instead.
 
 ```console
 roslaunch diffbot_control diffbot.launch model:=remo ekf:=true
 ```
 
-Only the first launch file in the figure changes. `diffbot_control/launch/diffbot.launch` includes the same two files, `diffbot_view.launch` and `diffbot_control.launch`, and passes `ekf` to `diffbot_control.launch`. RViz is the only extra node. [What RViz shows with the EKF](../robot_localization.md#what-rviz-shows-with-the-ekf) explains how RViz places the robot in the window.
+Only the first launch file in the figure changes. `diffbot_control/launch/diffbot.launch` includes the same two files, `diffbot_view.launch` and `diffbot_control.launch`, and passes `ekf` to `diffbot_control.launch`. RViz is the only extra node. [What RViz shows with the EKF](index.md#what-rviz-shows-with-the-ekf) explains how RViz places the robot in the window.
 
 ### What the launch files do with `ekf`
 
