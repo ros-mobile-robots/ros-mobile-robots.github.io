@@ -173,6 +173,11 @@ See the [catkin-tools cheat sheet](https://catkin-tools.readthedocs.io/en/latest
 | Lint | [`.github/workflows/lint.yml`]({{ docs_repo_url }}/.github/workflows/lint.yml) | Checks the spelling with [codespell](https://github.com/codespell-project/codespell). Its settings are in [`.codespellrc`]({{ docs_repo_url }}/.codespellrc). It runs for pull requests into `main`. |
 | PR preview | [`.github/workflows/preview.yml`]({{ docs_repo_url }}/.github/workflows/preview.yml) | Builds each pull request from a branch in this repository, whichever branch it targets, and publishes it at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`, so changes can be checked on the real site before merging. The preview is removed when the PR is closed. Pull requests from forks get no preview. |
 
+Each build downloads files: the pinned code excerpts, and the fonts, scripts and pictures from other hosts. [`hooks/download_retries.py`]({{ docs_repo_url }}/hooks/download_retries.py) decides what happens when one download fails:
+
+- **A temporary problem:** the server doesn't answer in time, the connection breaks, or the server reports an error of its own, such as HTTP status 503. The build waits 5 seconds and tries the same file again. If the problem continues, it waits 20 and then 60 seconds. It gives up on the file after the fourth try, or earlier when the server gives a date or asks for a longer wait than the next one. Then the build fails.
+- **A mistake in the site:** for example, the path of a code excerpt is wrong and the server answers with HTTP status 404. The build doesn't try the file again and fails.
+
 A stacked pull request targets a branch other than `main`. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run. For a stacked pull request from a fork, Documentation CI and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation CI and Lint by hand on a branch or tag of this repository. [Checks on a pull request]({{ docs_repo_url }}/AGENTS.md#checks-on-a-pull-request) lists the four cases.
 
 On your PC, create the Python 3.12 environment in the repository root and check spelling.

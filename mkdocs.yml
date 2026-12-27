@@ -197,6 +197,7 @@ markdown_extensions:
 # Turns includes/glossary.yml into abbreviations with tooltips on every page
 hooks:
   - hooks/glossary.py
+  - hooks/download_retries.py
 
 plugins:
   - search
