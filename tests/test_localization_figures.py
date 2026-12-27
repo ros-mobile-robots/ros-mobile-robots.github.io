@@ -1,6 +1,7 @@
 """Tests for the figure scripts of the Localization chapter, scripts/figures/localization_*.py.
 
-localization_figures.py writes the figures of the Localization page as fourteen includes.
+localization_figures.py writes the figures of the Localization pages as fourteen includes, and
+localization_drift_figure.py writes the figure of amcl's correction as one.
 localization_control_test_figures.py and localization_gazebo_test_figures.py write the figures
 of the chapter's test pages as twelve and three includes.
 
@@ -17,6 +18,7 @@ import os
 from pathlib import Path
 import re
 import socket
+import statistics
 import sys
 import tempfile
 from types import ModuleType
@@ -75,6 +77,7 @@ INCLUDE_NAMES = {
         'localization-test-validator-silence-grows.html',
         'localization-test-validator-silence-restart.html',
         'localization-test-validator-silence-zero.html'],
+    'localization_drift_figure.py': ['localization-drift.html'],
     'localization_gazebo_test_figures.py': [
         'localization-test-gazebo.html', 'localization-test-odom-tf.html',
         'localization-test-switch.html'],
@@ -104,7 +107,9 @@ DRAWN_ANGLE_TOLERANCE = 0.5
 UNTURNED_ROBOT_HEADING = 90
 # The measured data that the scripts read, from the repository's root
 MEASURED_DATA = 'scripts/figures/data'
-LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization.md'
+LOCALIZATION_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'robot_localization' / 'index.md'
+POSE_ESTIMATION_PAGE = LOCALIZATION_PAGE.with_name('pose-estimation.md')
+CONFIGURATION_PAGE = LOCALIZATION_PAGE.with_name('configuration.md')
 QUATERNIONS_PAGE = ROOT / 'docs' / 'theory' / 'preliminaries' / 'quaternions.md'
 POSITION_AND_AXES_PAGE = ROOT / 'docs' / 'packages' / 'imu' / 'simulation' / 'position-and-axes.md'
 # The joint origin of DiffBot's IMU as Position and Axes gives it: its rpy
@@ -158,6 +163,12 @@ def localization_includes_by_page() -> Dict[str, List[str]]:
         if found:
             includes[str(page.relative_to(ROOT))] = found
     return includes
+
+
+def pages_that_include(include_name: str) -> List[str]:
+    """Return a page for each time that the docs include a Localization figure."""
+    return [page for page, include_names in localization_includes_by_page().items()
+            for name in include_names if name == include_name]
 
 
 def load_script(script_name: str = 'localization_figures.py') -> ModuleType:
@@ -498,6 +509,10 @@ class TestIncludes(unittest.TestCase):
     def test_gazebo_test_script_writes_the_repository_includes_with_an_ascii_locale(
             self) -> None:
         self.assert_script_writes_the_repository_includes('localization_gazebo_test_figures.py')
+
+    def test_drift_script_writes_the_repository_include_with_an_ascii_locale(self) -> None:
+        """Run the drift figure's script in a copy of the repository."""
+        self.assert_script_writes_the_repository_includes('localization_drift_figure.py')
 
 
 class TestIncludeComment(unittest.TestCase):
@@ -1222,33 +1237,207 @@ class TestFloorFromAbove(unittest.TestCase):
                 self.assertTrue(top < point.y < top + height, f'{figure.name}, {point}')
 
 
-class TestPoseFiguresOnThePage(unittest.TestCase):
-    """The page shows the pose in plain words first, and with the frames' names further down."""
+def distance_to_walls(root: ElementTree.Element, point: DrawnPoint) -> float:
+    """Return how far a point of the drift figure is from the nearest drawn wall."""
+    distances = []
+    for path in root.iter('path'):
+        if path.get('class') != 'wall':
+            continue
+        corners = [DrawnPoint(float(x), float(y))
+                   for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', path.attrib['d'])]
+        for start, end in zip(corners, corners[1:]):
+            along_x, along_y = end.x - start.x, end.y - start.y
+            share = ((point.x - start.x) * along_x + (point.y - start.y) * along_y) / (
+                along_x ** 2 + along_y ** 2)
+            share = min(max(share, 0), 1)
+            distances.append(math.hypot(point.x - start.x - share * along_x,
+                                        point.y - start.y - share * along_y))
+    return min(distances)
 
-    def assert_included_once_between(self, include_name: str, before: str, after: str) -> None:
-        """Assert that the page includes a figure once, between two of its texts."""
-        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
-        include = f'--8<-- "includes/{include_name}"'
-        self.assertEqual(page.count(include), 1)
-        self.assertLess(page.index(before), page.index(include))
-        self.assertLess(page.index(include), page.index(after))
+
+class PlaceInFrame(NamedTuple):
+    """Where a point of a drawing is, seen from a frame: how far away and in which direction."""
+
+    distance: float  # in units of the drawing
+    direction: float  # degrees, from the frame's x direction to the left
+
+
+def seen_from(origin: DrawnPoint, heading: float, point: DrawnPoint) -> PlaceInFrame:
+    """Return a point's place in a frame, whose x axis has a heading (degrees) in the drawing."""
+    direction = direction_of(DrawnLine(origin, point)) - heading
+    return PlaceInFrame(math.dist(origin, point), (direction + 180) % 360 - 180)
+
+
+class DriftDrawing(NamedTuple):
+    """What a test reads from one drawing of the drift: places, and the frames of map and odom."""
+
+    laser_points: List[DrawnPoint]
+    laser_distances: List[float]  # of each laser point to the nearest wall
+    estimated_path: List[DrawnPoint]
+    robots: List[DrawnRobot]  # the last one is the estimate
+    map_axis: DrawnLine
+    odom_axis: DrawnLine
+    corrections: List[DrawnLine]
+
+
+def read_drift_drawing(root: ElementTree.Element) -> DriftDrawing:
+    """Read a drawing. Its frame axes come in pairs, x before y, and odom's pair is the last."""
+    laser_points = [DrawnPoint(float(point.attrib['cx']), float(point.attrib['cy']))
+                    for point in root.iter('circle') if point.get('class') == 'laser-point']
+    paths = [path for path in root.iter('path') if path.get('class') == 'estimated-path']
+    if len(paths) != 1:
+        raise AssertionError(f'expected one estimated path, found {len(paths)}')
+    axes = drawn_arrows(root, 'frame-axis')
+    return DriftDrawing(
+        laser_points, [distance_to_walls(root, point) for point in laser_points],
+        [DrawnPoint(float(x), float(y))
+         for x, y in re.findall(r'(-?[\d.]+),(-?[\d.]+)', paths[0].attrib['d'])],
+        drawn_robots(root), axes[0], axes[-2], drawn_arrows(root, 'correction'))
+
+
+class TestDriftFigure(unittest.TestCase):
+    """The two drawings of the drift: amcl moves the odom frame, and the pose in odom stays."""
+
+    # Coordinates and headings that the drawing gives directly
+    PLACE_TOLERANCE = 0.1  # units of the drawing
+    HEADING_TOLERANCE = 0.1  # degrees
+    # Values that a test calculates from several rounded coordinates
+    CALCULATED_PLACE_TOLERANCE = 0.3  # units of the drawing
+    CALCULATED_HEADING_TOLERANCE = 0.5  # degrees
+
+    def setUp(self) -> None:
+        """Read both drawings as the script makes them."""
+        figures = load_script('localization_drift_figure.py')
+        self.before, self.after = (
+            read_drift_drawing(ElementTree.fromstring(figure.svg()))
+            for figure in (figures.before_correction_figure(), figures.after_correction_figure()))
+
+    def assert_same_place(self, first: PlaceInFrame, second: PlaceInFrame) -> None:
+        """Assert that a point has the same distance and direction in two frames."""
+        self.assertAlmostEqual(first.distance, second.distance,
+                               delta=self.CALCULATED_PLACE_TOLERANCE)
+        # Near a frame's origin, the rounding turns the direction, not the point
+        turn = math.remainder(first.direction - second.direction, 360)
+        self.assertAlmostEqual(math.radians(turn) * first.distance, 0,
+                               delta=self.CALCULATED_PLACE_TOLERANCE)
+
+    def test_laser_points_lie_on_the_walls_only_after_the_correction(self) -> None:
+        """Compare the mean distance before with the largest one after."""
+        clearly_beside = 10  # units of the drawing, whose robot is 48 long
+        self.assertGreater(statistics.mean(self.before.laser_distances), clearly_beside)
+        self.assertLess(max(self.after.laser_distances), self.PLACE_TOLERANCE)
+
+    def test_robot_sees_the_same_scan_in_both_drawings(self) -> None:
+        """Compare each laser point's place as seen from the estimated robot."""
+        enough_for_both_walls = 10
+        self.assertGreater(len(self.before.laser_points), enough_for_both_walls)
+        self.assertEqual(len(self.before.laser_points), len(self.after.laser_points))
+        for before, after in zip(self.before.laser_points, self.after.laser_points):
+            self.assert_same_place(*(
+                seen_from(robot.place, robot.heading, point)
+                for robot, point in ((self.before.robots[-1], before),
+                                     (self.after.robots[-1], after))))
+
+    def test_estimated_robot_stands_on_the_true_pose_only_after_the_correction(self) -> None:
+        """Compare the solid robots of both drawings with the dashed one, the true pose."""
+        clearly_beside = 20  # units of the drawing
+        true_pose, estimate = self.before.robots
+        corrected, = self.after.robots
+        self.assertEqual(true_pose.body_class, 'start-robot')
+        self.assertGreater(math.dist(true_pose.place, estimate.place), clearly_beside)
+        self.assertLess(math.dist(true_pose.place, corrected.place), self.PLACE_TOLERANCE)
+        self.assertAlmostEqual(true_pose.heading, corrected.heading,
+                               delta=self.HEADING_TOLERANCE)
+
+    def test_estimated_path_is_the_same_in_odom_in_both_drawings(self) -> None:
+        """Compare each point of the two curves as seen from the odom frame of its drawing."""
+        self.assertEqual(len(self.before.estimated_path), len(self.after.estimated_path))
+        for before, after in zip(self.before.estimated_path, self.after.estimated_path):
+            self.assert_same_place(*(
+                seen_from(drawing.odom_axis.start, direction_of(drawing.odom_axis), point)
+                for drawing, point in ((self.before, before), (self.after, after))))
+
+    def test_estimated_path_runs_from_the_odom_frame_to_the_robot(self) -> None:
+        """Compare the ends of each curve with the frame's origin and the middle of the axle."""
+        for drawing in (self.before, self.after):
+            start, end = drawing.estimated_path[0], drawing.estimated_path[-1]
+            self.assertLess(math.dist(start, drawing.odom_axis.start), self.PLACE_TOLERANCE)
+            self.assertLess(math.dist(end, drawing.robots[-1].place), self.PLACE_TOLERANCE)
+
+    def test_heading_in_odom_is_the_same_in_both_drawings(self) -> None:
+        """Compare the angles between the x axis of odom and the robot."""
+        before, after = (drawing.robots[-1].heading - direction_of(drawing.odom_axis)
+                         for drawing in (self.before, self.after))
+        self.assertAlmostEqual(before, after, delta=self.CALCULATED_HEADING_TOLERANCE)
+
+    def test_only_the_correction_moves_odom_away_from_map(self) -> None:
+        """Compare the two frames of each drawing, and the dashed arrow between their origins."""
+        self.assertEqual(self.before.map_axis, self.before.odom_axis)
+        self.assertEqual(self.before.corrections, [])
+        self.assertEqual(self.after.corrections,
+                         [DrawnLine(self.after.map_axis.start, self.after.odom_axis.start)])
+        self.assertNotEqual(self.after.map_axis.start, self.after.odom_axis.start)
+
+
+class TestFiguresOnOnePage(unittest.TestCase):
+    """The docs show each figure of the robot's pose and frames once, on the page it belongs to."""
+
+    def assert_included_only_on(self, page_path: Path, include_name: str) -> None:
+        """Assert that the docs include a figure exactly once, on the given page."""
+        self.assertEqual(pages_that_include(include_name), [str(page_path.relative_to(ROOT))])
+
+    def test_pose_figure_is_only_on_the_overview(self) -> None:
+        """Search all pages for the pose in plain words, without the frames' names."""
+        self.assert_included_only_on(LOCALIZATION_PAGE, 'localization-pose.html')
+
+    def test_odom_frame_figure_is_only_on_the_pose_estimation_page(self) -> None:
+        """Search all pages for the drawing of the floor with the two frames."""
+        self.assert_included_only_on(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html')
+
+    def test_drift_figure_is_only_on_the_pose_estimation_page(self) -> None:
+        """Search all pages for the two drawings of amcl's correction."""
+        self.assert_included_only_on(POSE_ESTIMATION_PAGE, 'localization-drift.html')
+
+    def test_frame_tree_figure_is_only_on_the_configuration_page(self) -> None:
+        """Search all pages for the tree of the transforms from odom to the IMU and the wheels."""
+        self.assert_included_only_on(CONFIGURATION_PAGE, 'localization-frames.html')
+
+
+class TestPlacesOfTheFigures(unittest.TestCase):
+    """Each figure stands next to the text that prepares the reader for it."""
+
+    def assert_include_stands_between(self, page_path: Path, include_name: str, before: str,
+                                      after: str) -> None:
+        """Assert that a page's figure comes after one of its texts and before another."""
+        page = page_path.read_text(encoding='utf-8')
+        include = page.index(f'--8<-- "includes/{include_name}"')
+        self.assertLess(page.index(before), include)
+        self.assertLess(include, page.index(after))
 
     def test_pose_figure_stands_between_the_definitions_of_the_pose_and_the_odometry(
             self) -> None:
-        self.assert_included_once_between('localization-pose.html', 'its **pose**',
-                                          '[**odometry**]')
+        """Find the bold terms that define the pose and the odometry on the overview."""
+        self.assert_include_stands_between(LOCALIZATION_PAGE, 'localization-pose.html',
+                                           'its **pose**', '[**Odometry**]')
 
-    def test_frames_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
-        self.assert_included_once_between('localization-odom-frame.html',
-                                          '<a id="where-the-odom-frame-sits"></a>',
-                                          '## What goes in and what comes out')
+    def test_odom_frame_figure_stands_below_the_anchor_that_other_pages_link(self) -> None:
+        """Find the anchor and the next section's heading on the pose estimation page."""
+        self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-odom-frame.html',
+                                           '<a id="where-the-odom-frame-sits"></a>',
+                                           '### The drift in `odom`')
+
+    def test_drift_figure_stands_between_its_introduction_and_its_first_step(self) -> None:
+        """Find the sentence that says what to compare, and the step for the first drawing."""
+        self.assert_include_stands_between(POSE_ESTIMATION_PAGE, 'localization-drift.html',
+                                           'Compare the laser points with the walls',
+                                           '1. **Before the correction:**')
 
 
 class TestFramesFigure(unittest.TestCase):
     """The tree of the robots' frames: the URDF models' frames and who publishes each transform.
 
     A dotted arrow is a transform on /tf that can change, a solid one a fixed joint on
-    /tf_static. The page shows the figure once, on the Localization page.
+    /tf_static. The EKF's Configuration page shows the figure once.
     """
 
     def test_each_layout_draws_the_frames_from_odom_to_the_imu_and_the_wheels(self) -> None:
@@ -1404,18 +1593,9 @@ class TestFramesFigure(unittest.TestCase):
         self.assertIn('Solid arrows are fixed joints on /tf_static: base_footprint to '
                       'base_link; base_link to chassis_link; chassis_link to imu_link', title)
 
-    def test_localization_page_shows_the_frames_figure_once_right_after_its_anchor(
-            self) -> None:
-        """Check that the figure stands once on the page and that its anchor leads to it.
-
-        Between the anchor and the include stands the sentence that says what to trace, and no
-        other include.
-        """
-        pages = localization_includes_by_page()
-        showing = {page: names.count('localization-frames.html')
-                   for page, names in pages.items() if 'localization-frames.html' in names}
-        self.assertEqual(showing, {str(LOCALIZATION_PAGE.relative_to(ROOT)): 1})
-        page = LOCALIZATION_PAGE.read_text(encoding='utf-8')
+    def test_frame_tree_follows_its_anchor_without_another_figure_or_heading(self) -> None:
+        """Read the text from the anchor to the figure, which only says what to trace."""
+        page = CONFIGURATION_PAGE.read_text(encoding='utf-8')
         anchor = page.index('<a id="the-robots-frames"></a>')
         include = page.index('--8<-- "includes/localization-frames.html"')
         self.assertLess(anchor, include)

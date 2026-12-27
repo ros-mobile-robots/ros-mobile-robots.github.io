@@ -147,7 +147,7 @@ If the controls are available, compare both robots at the same instant.
 
 In the ideal drive, each wheel rolls without slipping at a constant fraction of its commanded speed. With all settings at the robot's values, the predicted turn and odometry both give 1.500 rad. Gazebo also simulates motor control and contact forces. With the separation 5 % too small, [DiffBot failed the angle comparison and Remo passed](https://github.com/ros-mobile-robots/diffbot/commit/7190c9a902d2205133967d32db5ce3548f24f0a8).
 
-The figure follows [diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). By default the point tracked on the ground, the origin of [`base_footprint`](../packages/imu/robot_localization.md#where-the-odom-frame-sits), is halfway between the wheels. After a turn that point must end within 0.02 m of its start. The [code walkthrough](#code-walkthrough) follows [diffbot `7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). At that revision the frame origin lies behind the axle and the limit is 0.15 m.
+The figure follows [diffbot `f5f282e`]({{ motion_lab_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). By default the point tracked on the ground, the origin of [`base_footprint`](../packages/imu/robot_localization/pose-estimation.md#where-the-odom-frame-sits), is halfway between the wheels. After a turn that point must end within 0.02 m of its start. The [code walkthrough](#code-walkthrough) follows [diffbot `7190c9a`]({{ diffbot_src_url }}/diffbot_gazebo/test/test_drive.py#L213-L217). At that revision the frame origin lies behind the axle and the limit is 0.15 m.
 
 ??? note "Settings and predicted checks"
 

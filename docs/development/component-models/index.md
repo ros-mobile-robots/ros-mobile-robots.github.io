@@ -211,7 +211,7 @@ The attribute `xyz` occurs in two places and means something different in each. 
 
 When the fork turns, the wheel's axle turns with it.
 
-At the first look in RViz, the fork and the wheel may be white and in the wrong place, as in the left picture. Your URDF can still be right. RViz learns from the program [`robot_state_publisher`](../../packages/imu/robot_localization.md#the-robots-frames) where each link is. The place of the fork and of the wheel depends on how far they have turned. As long as no program sends these two angles, `robot_state_publisher` can't say where the two links are.
+At the first look in RViz, the fork and the wheel may be white and in the wrong place, as in the left picture. Your URDF can still be right. RViz learns from the program [`robot_state_publisher`](../../packages/imu/robot_localization/configuration.md#the-robots-frames) where each link is. The place of the fork and of the wheel depends on how far they have turned. As long as no program sends these two angles, `robot_state_publisher` can't say where the two links are.
 
 <figure markdown="span">
   ![Left: the base alone, with a white fork and a white wheel beside it. Right: the complete caster]({{ asset_dir }}/rviz_caster_joint_angles.png){ width="1012" height="330" loading="lazy" }
