@@ -5505,6 +5505,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="The commands for the robot and the simulation">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-simulation-on-the-pc-alone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The simulation, on the PC alone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-robot-without-the-navigation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The robot without the navigation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-robot-with-the-navigation-on-the-pc" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The robot with the navigation on the PC
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5791,7 +5830,7 @@
 </ul>
 <p>The calculated turn can be wrong when a wheel slips, or when <span class="arithmatex">\(b_c\)</span> isn't equal to <span class="arithmatex">\(b\)</span>. When <span class="arithmatex">\(b_c\)</span> is too large and nothing else is wrong, the estimated turn is too small. Even when the robot then drives straight, its estimated position can get farther and farther from the true one. This growing error is called <a href="pose-estimation/#the-robots-pose-in-the-odom-frame">drift</a>.</p>
 <p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> combines the wheels with the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>. Of the two estimates in the wheels' message, it takes <a href="configuration/#the-two-lists">only the velocity</a> and calculates its own pose. It gets the forward speed <span class="arithmatex">\(v_x\)</span> from the wheels alone. For the yaw rate <span class="arithmatex">\(\omega_z\)</span>, it has two sources: the wheel odometry and the gyroscope. The gyroscope's yaw rate <a href="configuration/#why-these-values-and-no-others">gets more weight</a>, because the value for its uncertainty, its <a href="../../../theory/preliminaries/noise-and-covariance/#the-variance-and-the-standard-deviation">variance</a>, is smaller than the wheels'. The gyroscope also measures the turn independently of the wheels. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> can therefore improve the estimated heading when the wheels report a wrong turn. For the distance, it still relies on the wheels.</p>
-<p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> sends its own pose and velocity in the same type of message. The visualization program <a href="#what-rviz-shows-with-the-ekf">RViz</a> can therefore draw both paths in the same way, with arrows at selected poses from each source.</p>
+<p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> sends its own pose and velocity as a <code>nav_msgs/Odometry</code> message too. The visualization program <a href="#what-rviz-shows-with-the-ekf">RViz</a> can therefore draw both paths in the same way, with arrows at selected poses from each source.</p>
 <h2 id="the-estimated-path-with-and-without-the-ekf">The estimated path with and without the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h2>
 <p>In a test in the simulator <a href="../../../diffbot_gazebo/">Gazebo</a>, Remo drove 1.6 m: straight, through a left turn and straight again. The wheel separation in the drive controller's configuration was too large on purpose. The wheels therefore reported a smaller turn than Remo really made. The gyroscope measured the real turn, and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> gave it more weight than the wheels. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s heading was therefore nearly right after the turn, and its path followed the last straight stretch in nearly the true direction.</p>
 <p>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> improved the estimate, not the drive. The test sent Remo the same commands in every run, whatever the estimate said.</p>
@@ -5825,7 +5864,7 @@
 <p>The video shows one of the four drives with the wrong wheel separation. The configured value <span class="arithmatex">\(b_c\)</span> was 0.180 m, although the wheels are <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/config/remo/geometry.yaml#L9-L15"><span class="arithmatex">\(b\)</span> = 0.144 m</a> apart. Both halves show the same drive, lined up by Gazebo's clock:</p>
 <ul>
 <li><strong>Left, Gazebo:</strong> Remo drives in the simulation.</li>
-<li><strong>Right, <a href="#what-rviz-shows-with-the-ekf">RViz</a>:</strong> the program that draws the robot's data shows the paths from above. The white band is the robot's true path in Gazebo. The thin blue arrows are the wheels' estimate, and the thicker green arrows are the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s. Each arrow stands at an estimated position <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and points in the estimated heading <span class="arithmatex">\(\theta\)</span>. RViz draws Remo at the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s pose.</li>
+<li><strong>Right, <a href="#what-rviz-shows-with-the-ekf">RViz</a>:</strong> the program that draws the robot's data shows the paths from above. The white band is the path that Remo really drove, the <strong>ground truth</strong>. Gazebo knows this path, because it moves the simulated robot. The thin blue arrows are the wheels' estimate, and the thicker green arrows are the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s. Each arrow stands at an estimated position <span class="arithmatex">\(x\)</span>, <span class="arithmatex">\(y\)</span> and points in the estimated heading <span class="arithmatex">\(\theta\)</span>. RViz draws Remo at the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s pose.</li>
 </ul>
 <p>Follow the white band through the left turn. The blue arrows leave the band to the outside, and the green arrows stay on it:</p>
 <figure>
@@ -5836,7 +5875,7 @@
 <figcaption><a href="../images/localization-drive.png">Open the final view at full size</a>. One second in Gazebo takes one second in the video. The video has no sound and lasts 12 s, and its last 2 s hold the final view. The grid cells are 0.1 m wide. The labels were added to the video. The simulation used the dev container image and diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
 
-<p>The red and the green line on the right meet at Remo's start. The label below them, <a href="pose-estimation/#the-robots-pose-in-the-odom-frame"><code>odom</code></a>, is the name of the fixed coordinate system, the <strong>frame</strong>, in which the pose is given. The red line points along <span class="arithmatex">\(x\)</span>, to the right in the video. The green line points along <span class="arithmatex">\(y\)</span>, up in the video and to Remo's left at the start. The white band comes from an extra script and doesn't appear when you start the simulation yourself.</p>
+<p>The red and the green line on the right are the <span class="arithmatex">\(x\)</span> axis and the <span class="arithmatex">\(y\)</span> axis of <a href="pose-estimation/#the-robots-pose-in-the-odom-frame"><code>odom</code></a>, the fixed coordinate system, the <strong>frame</strong>, in which the pose is given. They meet at its origin, the place where Remo started. The red <span class="arithmatex">\(x\)</span> axis points to the right in the video, the direction that Remo faced at the start. The green <span class="arithmatex">\(y\)</span> axis points up in the video, to Remo's left at the start.</p>
 <p>The two paths part because of <span class="arithmatex">\(b_c\)</span>. The drive controller uses it twice: to turn a command into wheel speeds, and to calculate the robot's turn from the wheels' movements. With <span class="arithmatex">\(b_c\)</span> = 0.180 m, the controller gives the two wheels a larger speed difference than the commanded turn needs. The simulated Remo therefore turned <span class="arithmatex">\(b_c / b\)</span> = 1.25 times as far as the wheel odometry reported. The gyroscope measured this real turn. In the last recorded position of the drive in the video:</p>
 <ul>
 <li><strong>The wheels alone:</strong> the blue path has left the true path in the turn. The wheels report a turn that is 0.625 rad too small. The blue path ends 0.40 m away from the true position.</li>
@@ -5849,7 +5888,7 @@
 <ul>
 <li><strong>Blue arrows:</strong> the wheel odometry, as an Odometry display with Keep 2000 and a Position Tolerance of 0.045 m. <a href="#comparing-the-two-odometries">Comparing the two odometries</a> explains these settings.</li>
 <li><strong>Green arrows:</strong> the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s estimate, as a second Odometry display with Keep 2000 and a Position Tolerance of 0.09 m. The larger tolerance spaces the green arrows more widely along the path. Both displays have an Angle Tolerance of 0.5 rad.</li>
-<li><strong>White band:</strong> the robot's true path. A small script outside the repository reads the robot's pose from Gazebo's topic <a href="../../../development/simulation-test/#three-views-of-the-motion"><code>/gazebo/model_states</code></a> and publishes the path in the <code>odom</code> frame.</li>
+<li><strong>White band:</strong> the robot's true path. A small script outside the repository reads the robot's pose from Gazebo's topic <a href="../../../development/simulation-test/#three-views-of-the-motion"><code>/gazebo/model_states</code></a> and publishes the path in the <code>odom</code> frame. When you start the simulation yourself, RViz therefore shows no white band.</li>
 <li><strong>The robot:</strong> both halves show Remo with its <a href="../../remo_description/#stl-files">real <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> files</a>. The public files are empty placeholders.</li>
 <li><strong>The two halves:</strong> a simulated camera above the floor filmed the left half, and the right half is RViz's window. The simulation ran at a tenth of its normal speed, so that both programs could draw enough pictures. Each picture was saved with its time on Gazebo's clock. The video plays the pictures at the pace of this clock.</li>
 </ul>
@@ -5902,41 +5941,92 @@
 
 <figcaption>Wheel odometry in blue and the EKF in green, with Remo's own wheel separation and its real STL files. For the picture, the grid's cells are 0.1 m wide. diffbot commit <code>27d72a4</code>.</figcaption>
 </figure>
-<p><strong>What the overlap doesn't show:</strong> without usable <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> samples, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> has only the wheels' velocities, and the two paths can overlap too. The four checks under "Does the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> get the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples?" follow the route that the samples take to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. The <a href="tests/gazebo/">Gazebo test</a> checks with a wrong wheel separation that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s turn follows the robot and not the wheels.</p>
+<p><strong>What the overlap doesn't show:</strong> without usable <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> samples, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> has only the wheels' velocities, and the two paths can overlap too. The four checks under <a href="#does-the-ekf-get-the-imus-samples">Does the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> get the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s samples?</a> follow the route that the samples take to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. The <a href="tests/gazebo/">Gazebo test</a> checks with a wrong wheel separation that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s turn follows the robot and not the wheels.</p>
 <h3 id="the-commands-for-the-robot-and-the-simulation">The commands for the robot and the simulation</h3>
-<p>The first command runs on the robot, the other four in the dev container on your PC. Next to the robot container, don't start a second bringup, as <a href="configuration/#on-the-real-robot">On the real robot</a> explains. The last command starts the navigation and RViz, but not the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. Its <code>ekf:=true</code> tells the planner to read the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s odometry. The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> itself runs on the robot, started by the robot's bringup.</p>
+<p>What you want to run decides which computer needs a command. The <strong>bringup</strong> is the launch file that starts the robot's own programs:</p>
 <table>
 <thead>
 <tr>
-<th style="text-align: left;">Where</th>
+<th style="text-align: left;">What you want to run</th>
+<th style="text-align: left;">On the robot</th>
+<th style="text-align: left;">On your PC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><a href="#the-simulation-on-the-pc-alone">The simulation</a></td>
+<td style="text-align: left;">nothing</td>
+<td style="text-align: left;">one of three commands</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#the-robot-without-the-navigation">The robot without the navigation</a></td>
+<td style="text-align: left;">the bringup</td>
+<td style="text-align: left;">nothing, or <code>roscore</code> first</td>
+</tr>
+<tr>
+<td style="text-align: left;"><a href="#the-robot-with-the-navigation-on-the-pc">The robot with the navigation</a></td>
+<td style="text-align: left;">the bringup with the lidar</td>
+<td style="text-align: left;"><code>roscore</code> first, then the navigation</td>
+</tr>
+</tbody>
+</table>
+<p>On the PC, the commands run in the <a href="../../../development/dev-container/#in-the-container">dev container</a>. All commands are for Remo. For DiffBot, use <code>model:=diffbot</code>. <a href="configuration/#which-launch-file-starts-what">Which launch file starts what</a> shows the files that the commands read and the nodes that they start.</p>
+<h4 id="the-simulation-on-the-pc-alone">The simulation, on the PC alone</h4>
+<p>Gazebo takes the place of the robot. One of these three commands is enough:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">What you get</th>
 <th style="text-align: left;">Command</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;">On the robot, when you start the bringup yourself</td>
-<td style="text-align: left;"><code>roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true</code> (or <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_bringup/launch/bringup_with_laser.launch"><code>bringup_with_laser.launch</code></a>)</td>
-</tr>
-<tr>
-<td style="text-align: left;">Simulation without navigation or RViz</td>
+<td style="text-align: left;">Gazebo</td>
 <td style="text-align: left;"><code>roslaunch diffbot_gazebo diffbot.launch model:=remo ekf:=true</code></td>
 </tr>
 <tr>
-<td style="text-align: left;">Simulation with RViz, without navigation</td>
+<td style="text-align: left;">Gazebo and <a href="#what-rviz-shows-with-the-ekf">RViz</a></td>
 <td style="text-align: left;"><code>roslaunch diffbot_control diffbot.launch model:=remo ekf:=true</code></td>
 </tr>
 <tr>
-<td style="text-align: left;">Simulation with navigation</td>
+<td style="text-align: left;">Gazebo, RViz and the navigation</td>
 <td style="text-align: left;"><code>roslaunch diffbot_navigation diffbot.launch model:=remo ekf:=true</code></td>
-</tr>
-<tr>
-<td style="text-align: left;">Navigation on the development PC, for a robot that runs with the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></td>
-<td style="text-align: left;"><code>roslaunch diffbot_navigation diffbot_hw.launch model:=remo ekf:=true</code></td>
 </tr>
 </tbody>
 </table>
-<p>The five commands start these launch files: <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_bringup/launch/bringup.launch"><code>diffbot_bringup/launch/bringup.launch</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_gazebo/launch/diffbot.launch"><code>diffbot_gazebo/launch/diffbot.launch</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/launch/diffbot.launch"><code>diffbot_control/launch/diffbot.launch</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_navigation/launch/diffbot.launch"><code>diffbot_navigation/launch/diffbot.launch</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_navigation/launch/diffbot_hw.launch"><code>diffbot_navigation/launch/diffbot_hw.launch</code></a>. <a href="configuration/#which-launch-file-starts-what">Which launch file starts what</a> shows what the first three files include and start for the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. <a href="configuration/#the-planners-odometry-topic">The planners' odometry topic</a> describes the two navigation files.</p>
-<p>Both commands for simulation without navigation start Gazebo with the robot, the robot's controllers, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> and the <a href="validator/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a>, which forwards the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> samples that pass its checks. <code>diffbot_control/launch/diffbot.launch</code> also opens <a href="#what-rviz-shows-with-the-ekf">RViz with the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s pose estimate</a>.</p>
+<p>Each command also starts the robot's controllers, the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> and the <a href="validator/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a>, which forwards the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> samples that pass its checks. The commands read these launch files, in the order of the table: <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_gazebo/launch/diffbot.launch"><code>diffbot_gazebo/launch/diffbot.launch</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/launch/diffbot.launch"><code>diffbot_control/launch/diffbot.launch</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_navigation/launch/diffbot.launch"><code>diffbot_navigation/launch/diffbot.launch</code></a>. The second command starts the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> since the diffbot commit that <a href="#try-it-in-the-simulation">Try it in the simulation</a> names.</p>
+<h4 id="the-robot-without-the-navigation">The robot without the navigation</h4>
+<p>The bringup starts the connection to the Teensy, the drive controller, the validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>:</p>
+<ol>
+<li>Check that ROS Noetic and the built diffbot workspace are installed on the Raspberry Pi itself, as <a href="../../../processing_units/ros-setup/">ROS Installation</a> and <a href="../../packages-setup/">Packages Setup</a> show. If ROS runs only in the <a href="../../../processing_units/robot-container/">robot container</a>, leave the container running and skip these steps. Its settings have <a href="configuration/#on-the-real-robot">no switch for the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> yet.</li>
+<li>If the robot container runs next to this installation, <a href="../../../processing_units/robot-container/usage/#stop">stop the container</a>. It has already started a bringup, without the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>, and two bringups would use the same Teensy.</li>
+<li>If the robot uses the PC's ROS master, as in <a href="../../../processing_units/ros-network-setup/">ROS Network Setup</a>, <code>roscore</code> has to run in the dev container on the PC. Start it if it isn't running yet, and leave it running. Without <code>ROS_MASTER_URI</code>, the next command starts a master on the robot, and the PC has nothing to do.</li>
+<li>
+<p>Start the bringup <strong>on the robot</strong>, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_bringup/launch/bringup.launch"><code>bringup.launch</code></a>:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">roslaunch diffbot_bringup bringup.launch model:=remo ekf:=true</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>To start the lidar too, use <code>bringup_with_laser.launch</code> in place of <code>bringup.launch</code>.</p>
+</li>
+</ol>
+<h4 id="the-robot-with-the-navigation-on-the-pc">The robot with the navigation on the PC</h4>
+<p>The robot runs the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>, and the PC runs the navigation and RViz. The two computers need the same ROS master, the program through which ROS nodes find each other. <a href="../../../processing_units/ros-network-setup/">ROS Network Setup</a> shows how to set this up, with the master on the PC:</p>
+<ol>
+<li>Go through steps 1 and 2 of <a href="#the-robot-without-the-navigation">the robot without the navigation</a>. The Raspberry Pi needs its own ROS installation, and no second bringup may run.</li>
+<li>Start <code>roscore</code> in the dev container <strong>on the PC</strong> if it isn't running yet, and leave it running.</li>
+<li>
+<p>Start the bringup <strong>on the robot</strong>. The navigation needs the lidar, so use <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_bringup/launch/bringup_with_laser.launch"><code>bringup_with_laser.launch</code></a>, which does the same as <code>bringup.launch</code> and also starts the lidar:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">roslaunch diffbot_bringup bringup_with_laser.launch model:=remo ekf:=true</span>
+</code></pre></div></td></tr></tbody></table></div>
+</li>
+<li>
+<p>Start the navigation and RViz in a second terminal <strong>on the PC</strong>, from <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_navigation/launch/diffbot_hw.launch"><code>diffbot_hw.launch</code></a>:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">roslaunch diffbot_navigation diffbot_hw.launch model:=remo ekf:=true map_file:=/path/to/map.yaml</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>In place of <code>/path/to/map.yaml</code>, give the <a href="../../../diffbot_navigation/#parameter-configuration">map</a> of your rooms. The YAML file and its image have to be readable in the dev container. Without <code>map_file</code>, the command loads <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_navigation/maps/office.yaml"><code>office.yaml</code></a>, the map of an office.</p>
+</li>
+</ol>
+<p>Use the same <code>ekf</code> value on both computers. On the robot, <code>ekf:=true</code> starts the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. On the PC, the argument starts no <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>. It only tells the planner to read the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s odometry, as <a href="configuration/#the-planners-odometry-topic">The planners' odometry topic</a> explains.</p>
 <h3 id="when-the-pose-looks-wrong">When the pose looks wrong</h3>
 <p>Run these checks while the simulation or the robot is running, in a second terminal of the same machine or container. <code>rostopic echo</code>, <code>rostopic hz</code> and <code>tf_echo</code> print until you press Ctrl+C. The checks use these terms:</p>
 <ul>
@@ -6000,7 +6090,7 @@
 </ol>
 <p>The checks look at the route with tools of their own. Even when all four pass, they don't prove that the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> receives the samples and uses them.</p>
 <h2 id="what-rviz-shows-with-the-ekf">What RViz shows with the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></h2>
-<p>The <a href="#running-it">command for simulation with RViz and without navigation</a> loads <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/rviz/diffbot.rviz"><code>diffbot_control/rviz/diffbot.rviz</code></a>. In the global options, look for the <a href="https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176">Fixed Frame</a>, the frame in which RViz draws the scene. The excerpt from <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/rviz/diffbot.rviz#L212-L216"><code>diffbot.rviz</code>, lines 212–216</a> shows the setting <a href="pose-estimation/#where-the-odom-frame-sits"><code>odom</code></a>.</p>
+<p>The <a href="#the-simulation-on-the-pc-alone">command for Gazebo and RViz</a> loads <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/rviz/diffbot.rviz"><code>diffbot_control/rviz/diffbot.rviz</code></a>. In the global options, look for the <a href="https://github.com/ros-visualization/rviz/blob/1.14.26/src/rviz/visualization_manager.cpp#L176">Fixed Frame</a>, the frame in which RViz draws the scene. The excerpt from <a href="https://github.com/ros-mobile-robots/diffbot/blob/27d72a42785ca00d59ff197ada39ca91666c3490/diffbot_control/rviz/diffbot.rviz#L212-L216"><code>diffbot.rviz</code>, lines 212–216</a> shows the setting <a href="pose-estimation/#where-the-odom-frame-sits"><code>odom</code></a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">diffbot.rviz: the Fixed Frame is odom</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">212</span>
 <span class="normal">213</span>
 <span class="normal">214</span>
