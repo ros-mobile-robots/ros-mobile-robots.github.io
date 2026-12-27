@@ -1712,15 +1712,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#teensy-boards-for-diffbot-and-remo" class="md-nav__link">
+  <a href="#choosing-a-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Teensy Boards for DiffBot and Remo
+        Choosing a Microcontroller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Teensy Boards for DiffBot and Remo">
+    <nav class="md-nav" aria-label="Choosing a Microcontroller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5577,15 +5577,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#teensy-boards-for-diffbot-and-remo" class="md-nav__link">
+  <a href="#choosing-a-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Teensy Boards for DiffBot and Remo
+        Choosing a Microcontroller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Teensy Boards for DiffBot and Remo">
+    <nav class="md-nav" aria-label="Choosing a Microcontroller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5753,7 +5753,7 @@
 <li><strong>Speed control:</strong> the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> controllers that keep the wheels at the commanded speed have to run at a steady rate (see the <a href="../../packages/diffbot_base/low-level/">low-level <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> approach</a>).</li>
 </ul>
 <p>So the microcontroller does this time-critical work: it counts the encoder pulses, runs the speed control and drives the motors through the motor driver. Over USB, it receives the commanded wheel speeds from the Raspberry Pi and sends back the wheels' measured positions and speeds, computed from the encoder counts.</p>
-<h2 id="teensy-boards-for-diffbot-and-remo">Teensy Boards for DiffBot and Remo</h2>
+<h2 id="choosing-a-microcontroller">Choosing a Microcontroller</h2>
 <p>The firmware in <a href="https://github.com/ros-mobile-robots/diffbot/tree/noetic-devel/diffbot_firmware"><code>diffbot_firmware</code></a> runs on a <a href="https://www.pjrc.com/teensy/">Teensy</a>, a small board by PJRC with a 32-bit ARM processor. It's programmed like an Arduino, with the <a href="https://www.pjrc.com/teensy/teensyduino.html">Teensyduino</a> add-on or PlatformIO, so most Arduino code works on it. Two things make it a good fit here:</p>
 <ul>
 <li><strong>Interrupts on every digital pin:</strong> the firmware counts the encoders with PJRC's <a href="https://www.pjrc.com/teensy/td_libs_Encoder.html">Encoder library</a>, which works best when both signals of an encoder are on interrupt pins. On the Teensy, all digital pins are interrupt pins. An Arduino Uno has only two, pins 2 and 3.</li>

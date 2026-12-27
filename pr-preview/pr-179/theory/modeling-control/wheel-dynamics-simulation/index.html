@@ -4295,10 +4295,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#friction-limits-and-directions" class="md-nav__link">
+  <a href="#contact-friction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Friction limits and directions
+        Contact friction
       
     </span>
   </a>
@@ -5748,10 +5748,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#friction-limits-and-directions" class="md-nav__link">
+  <a href="#contact-friction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Friction limits and directions
+        Contact friction
       
     </span>
   </a>
@@ -5958,7 +5958,7 @@
 <li>Its wheels jitter when it turns on the spot.</li>
 <li>A higher motor gain, meant to follow the commands better, makes the model explode at spawn.</li>
 </ul>
-<p>All three come from parts of the simulation that the <a href="../modeling-differential-drive-robot/">kinematic model</a> and <a href="../odometry/">odometry</a> leave out: where the wheels touch the ground, how the physics engine computes the contact forces, and how a simulated motor turns a velocity command into a torque. This page explains these parts and the parameters that set them, for <a href="https://wiki.ros.org/noetic">ROS 1 Noetic</a> with <a href="../../../simulators/#what-diffbot-and-remo-use-gazebo-classic-11">Gazebo Classic 11</a> and its default physics engine, <a href="https://www.ode.org/"><abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr></a> (Open Dynamics Engine). Two kinds of parameters are specific to that setup: the friction and contact settings (<a href="#friction-limits-and-directions"><code>mu1</code></a>, <code>mu2</code>, <code>fdir1</code>, <a href="#contact-stiffness-and-damping"><code>kp</code></a>, <code>kd</code>, <a href="#penetration-allowance-and-correction-speed"><code>minDepth</code></a>, <code>maxVel</code>) are written for <abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr>, and the wheel's velocity <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> comes from <a href="#turning-a-wheel-speed-command-into-torque"><code>gazebo_ros_control</code></a>. The <a href="../../../simulators/#the-new-gazebo-for-ros-2">new Gazebo for ROS 2</a> has no <abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr>: it uses <abbr title="Dynamic Animation and Robotics Toolkit. A physics engine for robots; the new Gazebo uses it by default, instead of Gazebo Classic's ODE.">DART</abbr> by default and <a href="https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html"><code>gz_ros2_control</code></a> instead, so these settings can have other names, other effects or none there, and have to be checked again. The ideas carry over: where a wheel pushes on the ground, how its inertia responds to a torque, and, when a sampled motor controller computes the torque, why its gain depends on the update interval.</p>
+<p>All three come from parts of the simulation that the <a href="../modeling-differential-drive-robot/">kinematic model</a> and <a href="../odometry/">odometry</a> leave out: where the wheels touch the ground, how the physics engine computes the contact forces, and how a simulated motor turns a velocity command into a torque. This page explains these parts and the parameters that set them, for <a href="https://wiki.ros.org/noetic">ROS 1 Noetic</a> with <a href="../../../simulators/#what-diffbot-and-remo-use-gazebo-classic-11">Gazebo Classic 11</a> and its default physics engine, <a href="https://www.ode.org/"><abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr></a> (Open Dynamics Engine). Two kinds of parameters are specific to that setup: the friction and contact settings (<a href="#contact-friction"><code>mu1</code></a>, <code>mu2</code>, <code>fdir1</code>, <a href="#contact-stiffness-and-damping"><code>kp</code></a>, <code>kd</code>, <a href="#penetration-allowance-and-correction-speed"><code>minDepth</code></a>, <code>maxVel</code>) are written for <abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr>, and the wheel's velocity <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> comes from <a href="#turning-a-wheel-speed-command-into-torque"><code>gazebo_ros_control</code></a>. The <a href="../../../simulators/#the-new-gazebo-for-ros-2">new Gazebo for ROS 2</a> has no <abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr>: it uses <abbr title="Dynamic Animation and Robotics Toolkit. A physics engine for robots; the new Gazebo uses it by default, instead of Gazebo Classic's ODE.">DART</abbr> by default and <a href="https://control.ros.org/jazzy/doc/gz_ros2_control/doc/index.html"><code>gz_ros2_control</code></a> instead, so these settings can have other names, other effects or none there, and have to be checked again. The ideas carry over: where a wheel pushes on the ground, how its inertia responds to a torque, and, when a sampled motor controller computes the torque, why its gain depends on the update interval.</p>
 <p>After this page, you can:</p>
 <ul>
 <li>tell apart a wheel's three descriptions in the <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr>: how it looks, where it collides and how its mass is distributed;</li>
@@ -6227,7 +6227,7 @@ J = \frac{1}{2} m r^2 .
 </details>
 <h2 id="modeling-ground-contact">Modeling ground contact</h2>
 <p><abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr> treats a contact as a constraint: the two bodies must not move into each other, and the friction force must not exceed its limit. Gazebo creates these constraints from the collision shapes in each time step, with the parameters below. The <a href="https://ode.org/ode-latest-userguide.html"><abbr title="Open Dynamics Engine. The physics engine that Gazebo Classic uses by default; it computes contacts and joints as constraints in each time step.">ODE</abbr> user guide</a> and Gazebo's <a href="https://classic.gazebosim.org/tutorials?tut=friction">Friction</a> and <a href="https://classic.gazebosim.org/tutorials?tut=physics_params">Physics Parameters</a> tutorials describe them in full.</p>
-<h3 id="friction-limits-and-directions">Friction limits and directions</h3>
+<h3 id="contact-friction">Contact friction</h3>
 <p>Coulomb's friction model limits the tangential contact force <span class="arithmatex">\(f_t\)</span> by the normal force <span class="arithmatex">\(f_n\)</span>:</p>
 <div class="arithmatex">\[
 \lVert f_t \rVert \le \mu \, f_n .
