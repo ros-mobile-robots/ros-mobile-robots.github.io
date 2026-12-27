@@ -3303,6 +3303,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3322,8 +3330,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../packages/imu/robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3337,8 +3346,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3352,20 +3367,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../../packages/imu/robot_localization/" class="md-nav__link">
+      <a href="../../../packages/imu/robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../packages/imu/robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../packages/imu/robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3415,7 +3488,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3437,14 +3510,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5709,6 +5782,15 @@ it is important for them to know where they are.</p>
 as they know where they started from.</p>
 <p>Odometry comes from the Greek words ὁδός [odos] (route)
 and μέτρον [metron] (measurement), which literally mean: "measurement of the route".</p>
+<p>Odometry updates the last estimated pose with a measurement of how the robot moved since then.
+In wheel odometry, the measurement is how far each wheel rolled. The resulting pose estimate is often called odometry too.
+The estimated poses, one after the other, are the robot's estimated path.
+Together with their times, they are its estimated trajectory.</p>
+<p>In ROS, odometry is also the name of a message,
+<a href="../../../packages/imu/robot_localization/configuration/#the-messages-and-their-fields"><code>nav_msgs/Odometry</code></a>.
+Each message holds two estimates for one moment: the pose, and the velocity, which says how fast the robot moves and turns.
+<a href="../../../packages/imu/robot_localization/#the-wheel-odometry-and-the-gyroscope">The wheel odometry and the gyroscope</a>
+explains both for DiffBot and Remo.</p>
 <p>The odometry problem can be formulated as: 
 given an initial pose <span class="arithmatex">\(q\)</span> of <span class="arithmatex">\(t_0\)</span> at some initial time,
 find the pose at any future time <span class="arithmatex">\(t_0 + \Delta t\)</span>.</p>

@@ -3597,6 +3597,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3619,8 +3627,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../imu/robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3634,8 +3643,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3649,20 +3664,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../imu/robot_localization/" class="md-nav__link">
+      <a href="../../imu/robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../imu/robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../imu/robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3712,7 +3785,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3734,14 +3807,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6894,7 +6967,7 @@ subscribes to <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f
 <li><strong>Zero speeds:</strong> Every valid command counts, also one with zero speeds. While
   the <a href="../../../diffbot_bringup/">bringup</a> runs, a robot that stands still keeps getting commands and doesn't
   time out.
-  So the timeout doesn't tell how old the last velocity command on <a href="../../imu/robot_localization/#how-it-fits-together"><code>cmd_vel</code></a> is.
+  So the timeout doesn't tell how old the last velocity command on <a href="../../imu/robot_localization/pose-estimation/#nodes-and-topics-in-the-localization-loop"><code>cmd_vel</code></a> is.
   When <code>cmd_vel</code> stops,
   <code>diff_drive_controller</code> requests
   zero velocity after its <a href="https://github.com/ros-controls/ros_controllers/blob/c2348e85abf35cf33cf654a84d61db206abe9a73/diff_drive_controller/src/diff_drive_controller.cpp#L237-L239"><code>cmd_vel_timeout</code></a>, <a href="https://github.com/ros-controls/ros_controllers/blob/c2348e85abf35cf33cf654a84d61db206abe9a73/diff_drive_controller/src/diff_drive_controller.cpp#L149-L159">0.5 s by default</a>.
@@ -7488,7 +7561,7 @@ On a narrow screen, the diagram scrolls sideways.</p>
 <p><code>BaseController</code> still mixes control logic with hardware access and calls Arduino functions such as <a href="#timing-with-the-mcus-clock"><code>millis()</code></a> directly. The firmware on <code>noetic-devel</code>, which this page shows, keeps rosserial and receives fixes only. <a href="https://github.com/ros-mobile-robots/diffbot/issues/148">diffbot#148</a> plans the firmware's new structure for the ROS 2 branch, where a new link replaces rosserial, with <a href="https://github.com/ros-mobile-robots/diffbot/issues/165">diffbot#165</a> for the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sampler and <a href="https://github.com/ros-mobile-robots/diffbot/issues/166">diffbot#166</a> for the settings.</p>
 <details class="info">
 <summary>Comparison with ros_control on the robot's computer</summary>
-<p>On the robot's computer, <a href="../../../development/simulation-test/#what-runs-in-the-simulation">ros_control</a> separates the controllers from the hardware in a similar way, although it doesn't use these words. <a href="../../imu/robot_localization/#how-it-fits-together"><code>diff_drive_controller</code></a> works on wheel joint handles, which a hardware interface registers: <a href="#ros-control-high-level-hardware-interface-for-a-differential-drive-robot"><code>DiffBotHWInterface</code></a> on the robot, <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/include/gazebo_ros_control/default_robot_hw_sim.h"><code>DefaultRobotHWSim</code></a> in Gazebo. Both derive from <code>RobotHW</code>, which lets the controller manager find the joint interfaces. So the same controller runs on the robot and in the simulation, as <code>WheelControl</code> runs on the microcontroller and in the unit tests. The separation is weaker, though: the controller and its manager still depend on ROS, while <code>WheelControl</code> needs only C++.</p>
+<p>On the robot's computer, <a href="../../../development/simulation-test/#what-runs-in-the-simulation">ros_control</a> separates the controllers from the hardware in a similar way, although it doesn't use these words. <a href="../../imu/robot_localization/pose-estimation/#nodes-and-topics-in-the-localization-loop"><code>diff_drive_controller</code></a> works on wheel joint handles, which a hardware interface registers: <a href="#ros-control-high-level-hardware-interface-for-a-differential-drive-robot"><code>DiffBotHWInterface</code></a> on the robot, <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/include/gazebo_ros_control/default_robot_hw_sim.h"><code>DefaultRobotHWSim</code></a> in Gazebo. Both derive from <code>RobotHW</code>, which lets the controller manager find the joint interfaces. So the same controller runs on the robot and in the simulation, as <code>WheelControl</code> runs on the microcontroller and in the unit tests. The separation is weaker, though: the controller and its manager still depend on ROS, while <code>WheelControl</code> needs only C++.</p>
 <p>An outer loop transfers the states and commands. On the robot, <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_base/src/diffbot_base.cpp"><code>diffbot_base.cpp</code></a> calls <code>read()</code>, updates the controller manager and calls <code>write()</code>. In Gazebo, the <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/blob/cd9cc952402375be5f274f39b29399c4087aa839/gazebo_ros_control/src/gazebo_ros_control_plugin.cpp">plugin</a> calls <code>readSim()</code>, updates the manager and calls <code>writeSim()</code>. The simulation path ends in Gazebo and doesn't send commands to the <abbr title="Microcontroller unit. A small computer on one chip that runs one program in real time, such as the Teensy that controls the motors.">MCU</abbr>.</p>
 </details>
 <p>The next section describes the other end of the USB cable: the hardware
@@ -7555,7 +7628,7 @@ its control loop:</p>
 <li>
 <p>Then the pass runs the control loop's steps: read, update and write. The
    <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_base/src/diffbot_hw_interface.cpp#L136-L161"><code>read()</code></a> method is here to get sensor values, while <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_base/src/diffbot_hw_interface.cpp#L163-L262"><code>write()</code></a> writes commands
-   that were computed by <a href="../../imu/robot_localization/#how-it-fits-together"><code>diff_drive_controller</code></a> during the <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_base/src/diffbot_base.cpp#L43"><code>update()</code></a> step:</p>
+   that were computed by <a href="../../imu/robot_localization/pose-estimation/#nodes-and-topics-in-the-localization-loop"><code>diff_drive_controller</code></a> during the <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_base/src/diffbot_base.cpp#L43"><code>update()</code></a> step:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span>
 <span class="normal">2</span>
 <span class="normal">3</span>

@@ -3511,6 +3511,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3533,8 +3541,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../../robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3548,8 +3557,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3563,20 +3578,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../../robot_localization/" class="md-nav__link">
+      <a href="../../robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3626,7 +3699,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3648,14 +3721,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -6554,7 +6627,7 @@ SUMMARY
 <li>
 <p><strong>The rest of the simulation after a reset:</strong> <code>test_imu_reset.py</code> checks the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s topic after one reset, about 3 s after the start. A pass doesn't show that the other publishers come back at once. Two of them don't:</p>
 <ul>
-<li><strong>The drive controller's odometry:</strong> <a href="../../robot_localization/#limits">the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s limits</a> on the Localization page explain why, with the times of a run.</li>
+<li><strong>The drive controller's odometry:</strong> <a href="../../robot_localization/configuration/#limits">the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s limits</a> explain why, with the times of a run.</li>
 <li>
 <p><strong>The joint states:</strong> <a href="../../../../development/simulation-test/#what-runs-in-the-simulation"><code>joint_state_controller</code></a> publishes only when the clock has passed <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L105"><code>last_publish_time_</code></a> by one publishing period. A reset sets the clock back to zero, and <code>last_publish_time_</code> keeps its value from before the reset. So the controller publishes the joint states again only when the clock has reached that time again. The issue <a href="https://github.com/ros-mobile-robots/diffbot/issues/188">Simulation: odometry and joint states silent after a reset (diffbot#188)</a> measured it: after a reset at 8.66 s of simulation time, the first joint states came with the stamp 8.68 s. The excerpt shows the condition in the controller's <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L102"><code>update()</code></a>, from <a href="https://github.com/ros-controls/ros_controllers/blob/0.22.0/joint_state_controller/src/joint_state_controller.cpp#L104-L110"><code>joint_state_controller.cpp</code> in ros_controllers 0.22.0, lines 104–110</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">joint_state_controller.cpp: when update() publishes the joint states</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">104</span>
@@ -6575,7 +6648,7 @@ SUMMARY
 </ul>
 </li>
 <li>
-<p><strong>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>:</strong> these tests read <code>/diffbot/imu/data_raw</code>, the validator's input. Whether the validator forwards the samples and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses them is the subject of the <a href="../../robot_localization/#how-its-tested"><abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s tests</a> on the Localization page.</p>
+<p><strong>The <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>:</strong> these tests read <code>/diffbot/imu/data_raw</code>, the validator's input. Whether the validator forwards the samples and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> uses them is the subject of the <a href="../../robot_localization/tests/"><abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s tests</a>.</p>
 </li>
 </ul>
 <h2 id="reference-how-the-tests-wait">Reference: how the tests wait</h2>

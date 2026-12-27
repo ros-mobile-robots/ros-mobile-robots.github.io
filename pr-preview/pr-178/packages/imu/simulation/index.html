@@ -3339,6 +3339,14 @@
     
       
         
+          
+        
+      
+        
+      
+        
+      
+        
       
         
       
@@ -3361,8 +3369,9 @@
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14">
         
           
-          <label class="md-nav__link" for="__nav_4_14" id="__nav_4_14_label" tabindex="">
-            
+          <div class="md-nav__link md-nav__container">
+            <a href="../robot_localization/" class="md-nav__link ">
+              
   
   
   <span class="md-ellipsis">
@@ -3376,8 +3385,14 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_14" id="__nav_4_14_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
         
         <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_14_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_4_14">
@@ -3391,20 +3406,78 @@
           <ul class="md-nav__list" data-md-scrollfix="">
             
               
+            
+              
                 
   
   
   
   
     <li class="md-nav__item">
-      <a href="../robot_localization/" class="md-nav__link">
+      <a href="../robot_localization/pose-estimation/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Overview
+    How the Robot Estimates Its Pose
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot_localization/configuration/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../robot_localization/validator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IMU Sample Validator
   
 
     
@@ -3454,7 +3527,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_2">
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_14_5">
         
           
           <div class="md-nav__link md-nav__container">
@@ -3476,14 +3549,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_4_14_2" id="__nav_4_14_2_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_4_14_5" id="__nav_4_14_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_14_2">
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_14_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_14_5">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5652,14 +5725,14 @@
 </details>
 <p><a href="#what-the-simulated-imu-publishes">What the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> publishes</a> explains every field.</p>
 <h2 id="the-parts-and-where-to-read-on">The parts, and where to read on</h2>
-<p>Three parts make the message, one after the other: Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor, the robots' <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin and an adapter. Two branches read the message. The tests run in <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> run only when the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> is enabled, with <a href="../robot_localization/#what-the-launch-files-do-with-ekf"><code>ekf:=true</code></a>. These pages show the validator and this switch at another commit of the diffbot repository than the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, as the box "Reading the code" says.</p>
+<p>Three parts make the message, one after the other: Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor, the robots' <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin and an adapter. Two branches read the message. The tests run in <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>. The <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> run only when the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> is enabled, with <a href="../robot_localization/configuration/#what-the-launch-files-do-with-ekf"><code>ekf:=true</code></a>. These pages show the validator and this switch at another commit of the diffbot repository than the simulated <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, as the box "Reading the code" says.</p>
 <div class="mermaid">graph TB
   SENSOR["Gazebo's IMU sensor"] --&gt; PLUGIN["IMU plugin"]
   PLUGIN --&gt;|imu/gazebo| ADAPTER["adapter"]
   ADAPTER --&gt;|imu/data_raw| TEST["tests&lt;br/&gt;in CI"]
   ADAPTER --&gt;|imu/data_raw| VALIDATOR["validator&lt;br/&gt;with the EKF enabled"]
   VALIDATOR --&gt;|imu/data_validated| EKF["EKF&lt;br/&gt;with the EKF enabled"]</div>
-<p>The topics are in the <a href="measurement-to-message/#part-3-the-adapter"><code>/diffbot</code></a> namespace, for both robots: <a href="#from-the-sensor-to-the-ekf"><code>/diffbot/imu/gazebo</code></a>, <a href="#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a> and <a href="../robot_localization/#the-imu-sample-validator"><code>/diffbot/imu/data_validated</code></a>. <a href="#from-the-sensor-to-the-ekf">From the sensor to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> says what each part adds to the message.</p>
+<p>The topics are in the <a href="measurement-to-message/#part-3-the-adapter"><code>/diffbot</code></a> namespace, for both robots: <a href="#from-the-sensor-to-the-ekf"><code>/diffbot/imu/gazebo</code></a>, <a href="#what-the-simulated-imu-publishes"><code>/diffbot/imu/data_raw</code></a> and <a href="../robot_localization/validator/"><code>/diffbot/imu/data_validated</code></a>. <a href="#from-the-sensor-to-the-ekf">From the sensor to the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> says what each part adds to the message.</p>
 <p>Four more pages go into the details. Each answers one question:</p>
 <ul>
 <li><strong>Which axis of the message is forward on my robot?</strong> <a href="position-and-axes/">Position and Axes</a> shows where the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sits on each robot and which way its axes point, with the lines of the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model that put the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> there. Read it to change the mounting, too.</li>
@@ -6097,7 +6170,7 @@
 <li><strong>Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor</strong> measures the true angular velocity <span class="arithmatex">\(\boldsymbol\omega\)</span> and the true specific force <span class="arithmatex">\(\mathbf f\)</span>, both without noise, at <a href="position-and-axes/#the-two-frames-and-their-fixed-joint"><code>imu_link</code></a>, the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>'s frame, at the rate that the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model sets, 50 times per second. Gazebo computes both from the simulated robot's motion. <a href="measurement-to-message/#part-1-gazebos-imu-sensor-measures">Part 1: Gazebo's <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor measures</a> shows the lines of Gazebo's source code, and <a href="position-and-axes/">Position and Axes</a> shows where <code>imu_link</code> sits on each robot.</li>
 <li><strong>The robots' own <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin</strong> reads the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sensor's latest values when it publishes. The plugin publishes at most 50 times per second, and only while its topic has a subscriber. The plugin makes a <a href="#what-the-simulated-imu-publishes"><code>sensor_msgs/Imu</code></a> message from these values and publishes the message on <a href="measurement-to-message/#the-header-and-publishing"><code>/diffbot/imu/gazebo</code></a>. The plugin adds the noise to both vectors, writes the variance <span class="arithmatex">\(\sigma^2\)</span> into their covariances and sets the stamp and the frame. The noise's <span class="arithmatex">\(\sigma\)</span> of 0.005 rad/s and 0.005 m/s² is the plugin's parameter <a href="measurement-to-message/#reading-the-sensor-and-adding-noise"><code>gaussianNoise</code></a> in the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model. <a href="measurement-to-message/#reading-the-sensor-and-adding-noise">Reading the sensor and adding noise</a> shows where the robot's <abbr title="Unified Robot Description Format. The XML format that describes a robot's links, joints, sensors and their geometry for ROS.">URDF</abbr> model sets this parameter and which lines of the plugin use it. The plugin is a copy of the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> plugin of ROS's <a href="https://github.com/ros-simulation/gazebo_ros_pkgs/tree/2.9.3/gazebo_plugins">gazebo_plugins</a> package, because the original can stop the simulation's clock for good while the controllers start. <a href="plugin/">The Robots' Own <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> Plugin</a> explains why.</li>
 <li><strong>The adapter</strong>, <a href="measurement-to-message/#part-3-the-adapter"><code>imu_raw_adapter.py</code></a>, gives the simulated message the form of the message that the real robot's firmware publishes. The plugin's message has an orientation <span class="arithmatex">\(\tilde{\mathbf q}\)</span>, and the firmware's message has none. The firmware reads only the BNO055's angular velocity and acceleration, because the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> fuses only the yaw rate, as <a href="../driver-bno055/#what-the-firmware-publishes">what the firmware publishes</a> explains. So the adapter subscribes to <code>/diffbot/imu/gazebo</code>, marks the orientation unavailable and publishes the message on <code>/diffbot/imu/data_raw</code>. The stamp, the frame, the two vectors and their covariances stay as the plugin set them. The plugin's orientation is not ready to use, because the plugin adds noise to each of the quaternion's four numbers. <a href="measurement-to-message/#part-3-the-adapter">Part 3: the adapter</a> shows the adapter's code.</li>
-<li><strong>The <a href="../robot_localization/#the-imu-sample-validator"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a></strong> subscribes to <code>/diffbot/imu/data_raw</code> and forwards the samples that pass its checks on <a href="../robot_localization/#the-imu-sample-validator"><code>/diffbot/imu/data_validated</code></a>, which the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> subscribes to. A forwarded sample keeps its stamp, its frame, its measurements and its covariances. Its <code>header.seq</code> is the validator's own count, as for <a href="measurement-to-message/#part-3-the-adapter">the adapter</a>. The validator drops a sample while the ROS time is still zero, when the sample's frame isn't <code>imu_link</code>, when a value or a variance isn't usable, or when the sample's stamp is too old, too far ahead or not newer than the last one. The validator's code is <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/scripts/imu_validator.py"><code>imu_validator.py</code> in <code>diffbot_control</code></a>, at the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s merge commit <code>ead3402</code>. The validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> run only with <a href="../robot_localization/#what-the-launch-files-do-with-ekf"><code>ekf:=true</code></a>, as <a href="../robot_localization/#running-it">running the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> shows.</li>
+<li><strong>The <a href="../robot_localization/validator/"><abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> sample validator</a></strong> subscribes to <code>/diffbot/imu/data_raw</code> and forwards the samples that pass its checks on <a href="../robot_localization/validator/"><code>/diffbot/imu/data_validated</code></a>, which the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> subscribes to. A forwarded sample keeps its stamp, its frame, its measurements and its covariances. Its <code>header.seq</code> is the validator's own count, as for <a href="measurement-to-message/#part-3-the-adapter">the adapter</a>. The validator drops a sample while the ROS time is still zero, when the sample's frame isn't <code>imu_link</code>, when a value or a variance isn't usable, or when the sample's stamp is too old, too far ahead or not newer than the last one. The validator's code is <a href="https://github.com/ros-mobile-robots/diffbot/blob/ead34027a9507c65d7415f93817177340d60d549/diffbot_control/scripts/imu_validator.py"><code>imu_validator.py</code> in <code>diffbot_control</code></a>, at the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr>'s merge commit <code>ead3402</code>. The validator and the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr> run only with <a href="../robot_localization/configuration/#what-the-launch-files-do-with-ekf"><code>ekf:=true</code></a>, as <a href="../robot_localization/#running-it">running the <abbr title="Extended Kalman filter. A Kalman filter for nonlinear systems, which linearizes the motion and measurement models around the current estimate.">EKF</abbr></a> shows.</li>
 <li><strong>The tests</strong>, <a href="tests/#the-test-at-rest"><code>test_imu.py</code></a> and <a href="tests/#the-reset-test"><code>test_imu_reset.py</code></a>, subscribe to <code>/diffbot/imu/data_raw</code> and check the messages in <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>, as <a href="tests/">Tests</a> explains.</li>
 </ol>
 <h2 id="the-simulation-and-the-real-robot">The simulation and the real robot</h2>
