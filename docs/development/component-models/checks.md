@@ -9,21 +9,21 @@ Each part in the package has a script that builds it, its [generator](generators
 
 This page says what each check catches, how it works and what to do when it fails. [Component Models](index.md) shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.
 
-## Which check failed?
+## Find the failed check
 
 The names in the first column are the ones on your pull request. Open the failed check there and look for the step that failed. Its message usually names the file or the test.
 
 | Check | The mistake it catches | What to do first |
 |:--|:--|:--|
-| [Regenerate meshes](#regenerate-meshes-do-the-files-come-from-the-generator) | The files in `meshes/` aren't the ones that the generators write. | Look which files differ. If you expected the change, write all files again [in the container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container) and commit them with the [manifest]({{ component_models_src_url }}/meshes/manifest.yaml). If not, find the cause in the generator first. |
-| [Mesh checks](#mesh-checks-is-every-file-a-sound-mesh) | A mesh is damaged, or a part has [the wrong size](#unit-tests-does-the-caster-have-the-right-size). | Run the failed script or test on your PC. Its message names the file or the two numbers that differ. Change a reading in a test only if its source says so. |
+| [Regenerate meshes](#regenerate-meshes-file-comparison) | The files in `meshes/` aren't the ones that the generators write. | Look which files differ. If you expected the change, write all files again [in the container]({{ component_models_src_url }}/CONTRIBUTING.md#the-generator-environment-in-a-container) and commit them with the [manifest]({{ component_models_src_url }}/meshes/manifest.yaml). If not, find the cause in the generator first. |
+| [Mesh checks](#mesh-checks-files-triangles-and-size) | A mesh is damaged, or a part has [the wrong size](#unit-tests-the-25-mm-caster). | Run the failed script or test on your PC. Its message names the file or the two numbers that differ. Change a reading in a test only if its source says so. |
 | [glTF validator](#gltf-validator) | A `.glb` file breaks the rules of its format. | Write the named file again. If the validator reports the same error or warning for the new file, look at the code that writes it. |
-| [ROS noetic, catkin](#ros-builds-is-everything-installed)<br>ROS noetic, colcon<br>ROS humble, colcon | The package doesn't build, or a file is missing from the installed package. | If the build failed, read its message. Otherwise compare the names in the log with the install rules in [`CMakeLists.txt`]({{ component_models_src_url }}/CMakeLists.txt). |
+| [ROS noetic, catkin](#ros-builds-the-installed-files)<br>ROS noetic, colcon<br>ROS humble, colcon | The package doesn't build, or a file is missing from the installed package. | If the build failed, read its message. Otherwise compare the names in the log with the install rules in [`CMakeLists.txt`]({{ component_models_src_url }}/CMakeLists.txt). |
 | [Code style](#code-style) | The Python code breaks a style rule, or a function doesn't say which types it takes and returns. | Run [flake8 and mypy]({{ component_models_src_url }}/CONTRIBUTING.md#the-code-style-check) on your PC. |
 
 [Run CI's checks locally]({{ component_models_src_url }}/CONTRIBUTING.md#run-cis-checks-locally) has the commands for most of these checks. The [workflow file]({{ component_models_src_url }}/.github/workflows/ci.yml) defines them all.
 
-## Regenerate meshes: do the files come from the generator?
+## Regenerate meshes: file comparison
 
 It is easy to change a generator and to forget to write its files again. It is just as easy to repair a file by hand. In both cases, the files in the repository aren't the ones that the generator writes.
 
@@ -197,9 +197,9 @@ The command that writes these files accepts only a folder that doesn't exist yet
     --8<-- "{{ component_models_src_raw }}/scripts/check_millimetre_option.py:239:263"
     ```
 
-## Mesh checks: is every file a sound mesh?
+## Mesh checks: files, triangles and size
 
-This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. It can't find a wheel that misses its axle, because the files of the wheel and the fork are both sound. The [unit tests](#unit-tests-does-the-caster-have-the-right-size) look for that. The check finds four main kinds of mistakes.
+This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. It can't find a wheel that misses its axle, because the files of the wheel and the fork are both sound. The [unit tests](#unit-tests-the-25-mm-caster) look for that. The check finds four main kinds of mistakes.
 
 **A file is missing, left over or changed:** the [manifest]({{ component_models_src_url }}/meshes/manifest.yaml) has the size and the checksum of every mesh file, and the names of the license files beside them. The folder `meshes/` must hold these files, the manifest and nothing else.
 
@@ -215,7 +215,7 @@ Some viewers draw only the front. A flipped triangle then looks like a hole, alt
 
 ??? example "How the script goes through the files"
 
-    The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L58-L64) install the Python packages of the generators and start the script. The last step runs the [unit tests](#unit-tests-does-the-caster-have-the-right-size). The check has a container of its own, from the same image as [Regenerate meshes](#regenerate-meshes-do-the-files-come-from-the-generator).
+    The [steps of the check]({{ component_models_src_url }}/.github/workflows/ci.yml#L58-L64) install the Python packages of the generators and start the script. The last step runs the [unit tests](#unit-tests-the-25-mm-caster). The check has a container of its own, from the same image as [Regenerate meshes](#regenerate-meshes-file-comparison).
 
     ```yaml title="ci.yml" linenums="58"
     --8<-- "{{ component_models_src_raw }}/.github/workflows/ci.yml:58:64"
@@ -385,7 +385,7 @@ The `.glb` files have to follow the rules of their format, or a web page may ref
     --8<-- "{{ component_models_src_raw }}/scripts/gltf-validator/validate.js:11:27"
     ```
 
-## ROS builds: is everything installed?
+## ROS builds: the installed files
 
 A new file can be in the repository and still be missing on the robot, because ROS installs only what the build rules name. This check builds and installs the package in the three environments of the table. Then it goes through the installed files.
 
@@ -475,7 +475,7 @@ flake8 checks the format of the Python files. In this package, a line may have 9
     --8<-- "{{ component_models_src_raw }}/setup.cfg:8:21"
     ```
 
-## Unit tests: does the caster have the right size?
+## Unit tests: the 25 mm caster
 
 The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".
 
@@ -607,8 +607,8 @@ The package has **266 test cases** in 15 files. A method that two test classes i
 | Cases | Test file and what its cases check |
 |--:|:--|
 | 9 | [`test_board_parts.py`]({{ component_models_src_url }}/tests/test_board_parts.py): the connectors on the boards: the rows of contacts, the openings, a cut corner and wrong names of materials. |
-| 39 | [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py): the script that checks the [installed files](#ros-builds-is-everything-installed): missing and extra files, changed content, links that lead nowhere and files that can't be read. |
-| 10 | [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py): the comparison of [two meshes triangle by triangle](#mesh-checks-is-every-file-a-sound-mesh): rounding, missing and extra triangles, moved corners and flipped triangles. |
+| 39 | [`test_check_install.py`]({{ component_models_src_url }}/tests/test_check_install.py): the script that checks the [installed files](#ros-builds-the-installed-files): missing and extra files, changed content, links that lead nowhere and files that can't be read. |
+| 10 | [`test_check_meshes.py`]({{ component_models_src_url }}/tests/test_check_meshes.py): the comparison of [two meshes triangle by triangle](#mesh-checks-files-triangles-and-size): rounding, missing and extra triangles, moved corners and flipped triangles. |
 | 20 | [`test_collada_normals.py`]({{ component_models_src_url }}/tests/test_collada_normals.py): the lists of positions and normals in a COLLADA file, and the messages when they don't fit together. |
 | 37 | [`test_dg01d_e_gearmotor.py`]({{ component_models_src_url }}/tests/test_dg01d_e_gearmotor.py): the gear motor: its housing, shaft and fittings, their materials, and dimensions that can't work. |
 | 21 | [`test_generators_command.py`]({{ component_models_src_url }}/tests/test_generators_command.py): the command that writes the files: the choice of parts, [the check that changes nothing](#the-check-leaves-your-files-alone), temporary folders and the ways to start several processes. |
@@ -619,7 +619,7 @@ The package has **266 test cases** in 15 files. A method that two test classes i
 | 10 | [`test_port_depths.py`]({{ component_models_src_url }}/tests/test_port_depths.py): the sockets on the boards: how deep each opening is, and the shape of the tongue in the USB-C socket. |
 | 7 | [`test_registrations.py`]({{ component_models_src_url }}/tests/test_registrations.py): whether every part has its pictures and its page, and whether the package's README links this page. The tests of [the caster's pictures](#the-picture-shows-the-wrong-place) are here too. |
 | 2 | [`test_rplidar_a1.py`]({{ component_models_src_url }}/tests/test_rplidar_a1.py): the function of the A1 scanner that sorts solids by their material. It must keep both materials of a connector and reject a misspelled name. |
-| 43 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): the [25 mm caster](#unit-tests-does-the-caster-have-the-right-size): the size and place of all its pieces, the gaps between them and dimensions that can't work. |
+| 43 | [`test_swivel_caster_25mm.py`]({{ component_models_src_url }}/tests/test_swivel_caster_25mm.py): the [25 mm caster](#unit-tests-the-25-mm-caster): the size and place of all its pieces, the gaps between them and dimensions that can't work. |
 | 31 | [`test_tt_motor_wheel_65mm.py`]({{ component_models_src_url }}/tests/test_tt_motor_wheel_65mm.py): the drive wheel: the five bulges around its hub, the pins, which must not stand too close to the centre or too far out, and dimensions that can't work. In some cases, a piece of a bulge is cut away, and the generator must notice. |
 
 ??? example "How 17 test methods give 21 generator command cases"
