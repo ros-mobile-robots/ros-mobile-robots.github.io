@@ -235,7 +235,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#why-a-microcontroller" class="md-skip">
+        <a href="#tasks-of-the-microcontroller" class="md-skip">
           Skip to content
         </a>
       
@@ -1699,10 +1699,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#why-a-microcontroller" class="md-nav__link">
+  <a href="#tasks-of-the-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why a Microcontroller?
+        Tasks of the Microcontroller
       
     </span>
   </a>
@@ -1710,15 +1710,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#which-microcontroller" class="md-nav__link">
+  <a href="#choosing-a-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which Microcontroller?
+        Choosing a Microcontroller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Which Microcontroller?">
+    <nav class="md-nav" aria-label="Choosing a Microcontroller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5564,10 +5564,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#why-a-microcontroller" class="md-nav__link">
+  <a href="#tasks-of-the-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why a Microcontroller?
+        Tasks of the Microcontroller
       
     </span>
   </a>
@@ -5575,15 +5575,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#which-microcontroller" class="md-nav__link">
+  <a href="#choosing-a-microcontroller" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which Microcontroller?
+        Choosing a Microcontroller
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Which Microcontroller?">
+    <nav class="md-nav" aria-label="Choosing a Microcontroller">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5742,7 +5742,8 @@
 
   <h1>Microcontroller</h1>
 
-<h2 id="why-a-microcontroller">Why a Microcontroller?</h2>
+<p>DiffBot and Remo each use a Teensy board to control their motors. This page explains what the board does and which one each robot has. You need the name of your robot's board to choose the matching firmware build.</p>
+<h2 id="tasks-of-the-microcontroller">Tasks of the Microcontroller</h2>
 <p>A <a href="https://en.wikipedia.org/wiki/Microcontroller">microcontroller</a> (<abbr title="Microcontroller unit. A small computer on one chip that runs one program in real time, such as the Teensy that controls the motors.">MCU</abbr>) is a small computer on a single chip, with its own processor, memory and input and output pins. It runs one program, usually without an operating system, so it can react to a signal within microseconds.</p>
 <p>The robot's single board computer, a Raspberry Pi, runs Linux and ROS: mapping, navigation and the connection to your PC. But the standard Linux setup used here doesn't guarantee when an ordinary program gets its turn, because many processes share the processor. Linux can be configured for <a href="https://en.wikipedia.org/wiki/Real-time_operating_system">real-time</a> work, but this setup isn't. Driving the motors needs exactly that guarantee:</p>
 <ul>
@@ -5750,10 +5751,10 @@
 <li><strong>Speed control:</strong> the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> controllers that keep the wheels at the commanded speed have to run at a steady rate (see the <a href="../../packages/diffbot_base/low-level/">low-level <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> approach</a>).</li>
 </ul>
 <p>So the microcontroller does this time-critical work: it counts the encoder pulses, runs the speed control and drives the motors through the motor driver. Over USB, it receives the commanded wheel speeds from the Raspberry Pi and sends back the wheels' measured positions and speeds, computed from the encoder counts.</p>
-<h2 id="which-microcontroller">Which Microcontroller?</h2>
+<h2 id="choosing-a-microcontroller">Choosing a Microcontroller</h2>
 <p>The firmware in <a href="https://github.com/ros-mobile-robots/diffbot/tree/noetic-devel/diffbot_firmware"><code>diffbot_firmware</code></a> runs on a <a href="https://www.pjrc.com/teensy/">Teensy</a>, a small board by PJRC with a 32-bit ARM processor. It's programmed like an Arduino, with the <a href="https://www.pjrc.com/teensy/teensyduino.html">Teensyduino</a> add-on or PlatformIO, so most Arduino code works on it. Two things make it a good fit here:</p>
 <ul>
-<li><strong>Interrupts on every digital pin:</strong> the firmware counts the encoders with PJRC's <a href="https://www.pjrc.com/teensy/td_libs_Encoder.html">Encoder library</a>, which works best when both signals of an encoder are on interrupt pins. On the Teensy, all digital pins are; an Arduino Uno has only two, pins 2 and 3.</li>
+<li><strong>Interrupts on every digital pin:</strong> the firmware counts the encoders with PJRC's <a href="https://www.pjrc.com/teensy/td_libs_Encoder.html">Encoder library</a>, which works best when both signals of an encoder are on interrupt pins. On the Teensy, all digital pins are interrupt pins. An Arduino Uno has only two, pins 2 and 3.</li>
 <li><strong>Speed and memory to spare:</strong> a faster processor and much more RAM than the classic Arduinos, which leaves room for rosserial (see <a href="#other-boards-such-as-an-arduino">below</a>).</li>
 </ul>
 <p>The firmware has two PlatformIO environments, and <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr> builds both:</p>

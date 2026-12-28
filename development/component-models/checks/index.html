@@ -5151,10 +5151,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#which-check-failed" class="md-nav__link">
+  <a href="#find-the-failed-check" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which check failed?
+        Find the failed check
       
     </span>
   </a>
@@ -5162,15 +5162,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#regenerate-meshes-do-the-files-come-from-the-generator" class="md-nav__link">
+  <a href="#regenerate-meshes-file-comparison" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regenerate meshes: do the files come from the generator?
+        Regenerate meshes: file comparison
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Regenerate meshes: do the files come from the generator?">
+    <nav class="md-nav" aria-label="Regenerate meshes: file comparison">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5201,10 +5201,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mesh-checks-is-every-file-a-sound-mesh" class="md-nav__link">
+  <a href="#mesh-checks-files-triangles-and-size" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Mesh checks: is every file a sound mesh?
+        Mesh checks: files, triangles and size
       
     </span>
   </a>
@@ -5223,10 +5223,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ros-builds-is-everything-installed" class="md-nav__link">
+  <a href="#ros-builds-the-installed-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ROS builds: is everything installed?
+        ROS builds: the installed files
       
     </span>
   </a>
@@ -5245,15 +5245,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unit-tests-does-the-caster-have-the-right-size" class="md-nav__link">
+  <a href="#unit-tests-the-25-mm-caster" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unit tests: does the caster have the right size?
+        Unit tests: the 25 mm caster
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unit tests: does the caster have the right size?">
+    <nav class="md-nav" aria-label="Unit tests: the 25 mm caster">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5655,10 +5655,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
       
         <li class="md-nav__item">
-  <a href="#which-check-failed" class="md-nav__link">
+  <a href="#find-the-failed-check" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Which check failed?
+        Find the failed check
       
     </span>
   </a>
@@ -5666,15 +5666,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#regenerate-meshes-do-the-files-come-from-the-generator" class="md-nav__link">
+  <a href="#regenerate-meshes-file-comparison" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regenerate meshes: do the files come from the generator?
+        Regenerate meshes: file comparison
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Regenerate meshes: do the files come from the generator?">
+    <nav class="md-nav" aria-label="Regenerate meshes: file comparison">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5705,10 +5705,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#mesh-checks-is-every-file-a-sound-mesh" class="md-nav__link">
+  <a href="#mesh-checks-files-triangles-and-size" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Mesh checks: is every file a sound mesh?
+        Mesh checks: files, triangles and size
       
     </span>
   </a>
@@ -5727,10 +5727,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#ros-builds-is-everything-installed" class="md-nav__link">
+  <a href="#ros-builds-the-installed-files" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ROS builds: is everything installed?
+        ROS builds: the installed files
       
     </span>
   </a>
@@ -5749,15 +5749,15 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unit-tests-does-the-caster-have-the-right-size" class="md-nav__link">
+  <a href="#unit-tests-the-25-mm-caster" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unit tests: does the caster have the right size?
+        Unit tests: the 25 mm caster
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Unit tests: does the caster have the right size?">
+    <nav class="md-nav" aria-label="Unit tests: the 25 mm caster">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -5933,7 +5933,7 @@
 <li><strong>A check that you write:</strong> the shared checks don't know what your part really looks like. When you <a href="../generators/#add-a-part">add a part</a>, you write a check of a property that a reader can see, and compare it with its source. For a laser scanner, this can be the diameter of the base or the number of mounting holes from the data sheet.</li>
 </ul>
 <p>This page says what each check catches, how it works and what to do when it fails. <a href="../">Component Models</a> shows how to use the parts. The checks compare files and shapes with numbers. They can't tell you whether a part fits a real robot.</p>
-<h2 id="which-check-failed">Which check failed?</h2>
+<h2 id="find-the-failed-check">Find the failed check</h2>
 <p>The names in the first column are the ones on your pull request. Open the failed check there and look for the step that failed. Its message usually names the file or the test.</p>
 <table>
 <thead>
@@ -5945,13 +5945,13 @@
 </thead>
 <tbody>
 <tr>
-<td style="text-align: left;"><a href="#regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes</a></td>
+<td style="text-align: left;"><a href="#regenerate-meshes-file-comparison">Regenerate meshes</a></td>
 <td style="text-align: left;">The files in <code>meshes/</code> aren't the ones that the generators write.</td>
 <td style="text-align: left;">Look which files differ. If you expected the change, write all files again <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/CONTRIBUTING.md#the-generator-environment-in-a-container">in the container</a> and commit them with the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/meshes/manifest.yaml">manifest</a>. If not, find the cause in the generator first.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="#mesh-checks-is-every-file-a-sound-mesh">Mesh checks</a></td>
-<td style="text-align: left;">A mesh is damaged, or a part has <a href="#unit-tests-does-the-caster-have-the-right-size">the wrong size</a>.</td>
+<td style="text-align: left;"><a href="#mesh-checks-files-triangles-and-size">Mesh checks</a></td>
+<td style="text-align: left;">A mesh is damaged, or a part has <a href="#unit-tests-the-25-mm-caster">the wrong size</a>.</td>
 <td style="text-align: left;">Run the failed script or test on your PC. Its message names the file or the two numbers that differ. Change a reading in a test only if its source says so.</td>
 </tr>
 <tr>
@@ -5960,7 +5960,7 @@
 <td style="text-align: left;">Write the named file again. If the validator reports the same error or warning for the new file, look at the code that writes it.</td>
 </tr>
 <tr>
-<td style="text-align: left;"><a href="#ros-builds-is-everything-installed">ROS noetic, catkin</a><br>ROS noetic, colcon<br>ROS humble, colcon</td>
+<td style="text-align: left;"><a href="#ros-builds-the-installed-files">ROS noetic, catkin</a><br>ROS noetic, colcon<br>ROS humble, colcon</td>
 <td style="text-align: left;">The package doesn't build, or a file is missing from the installed package.</td>
 <td style="text-align: left;">If the build failed, read its message. Otherwise compare the names in the log with the install rules in <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/CMakeLists.txt"><code>CMakeLists.txt</code></a>.</td>
 </tr>
@@ -5972,7 +5972,7 @@
 </tbody>
 </table>
 <p><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/CONTRIBUTING.md#run-cis-checks-locally">Run <abbr title="Continuous integration. Building and testing the code automatically on every push and pull request.">CI</abbr>'s checks locally</a> has the commands for most of these checks. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/.github/workflows/ci.yml">workflow file</a> defines them all.</p>
-<h2 id="regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes: do the files come from the generator?</h2>
+<h2 id="regenerate-meshes-file-comparison">Regenerate meshes: file comparison</h2>
 <p>It is easy to change a generator and to forget to write its files again. It is just as easy to repair a file by hand. In both cases, the files in the repository aren't the ones that the generator writes.</p>
 <p>This check therefore builds all parts from scratch and compares every file with the one in the repository, byte by byte. It does so twice, because a generator that writes something else each time is a mistake too. The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/.github/workflows/ci.yml#L31-L34">steps of the check</a> named "first run" and "second run" start the same command:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">31</span>
@@ -6665,8 +6665,8 @@
     <span class="k">return</span> <span class="n">problems</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<h2 id="mesh-checks-is-every-file-a-sound-mesh">Mesh checks: is every file a sound mesh?</h2>
-<p>This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. It can't find a wheel that misses its axle, because the files of the wheel and the fork are both sound. The <a href="#unit-tests-does-the-caster-have-the-right-size">unit tests</a> look for that. The check finds four main kinds of mistakes.</p>
+<h2 id="mesh-checks-files-triangles-and-size">Mesh checks: files, triangles and size</h2>
+<p>This check reads the finished files again. It uses other libraries than the generators, so it can find mistakes that happened while a file was written. It can't find a wheel that misses its axle, because the files of the wheel and the fork are both sound. The <a href="#unit-tests-the-25-mm-caster">unit tests</a> look for that. The check finds four main kinds of mistakes.</p>
 <p><strong>A file is missing, left over or changed:</strong> the <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/meshes/manifest.yaml">manifest</a> has the size and the checksum of every mesh file, and the names of the license files beside them. The folder <code>meshes/</code> must hold these files, the manifest and nothing else.</p>
 <p><strong>A triangle is missing:</strong> the surface then has a hole. In a closed surface, every edge has a triangle on both sides. The check goes through all edges of the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file and reports when one has a triangle on one side only.</p>
 <p><strong>A triangle is flipped:</strong> a triangle has a front and a back. The order of its corners decides which is which: seen from the front, they run counterclockwise.</p>
@@ -6724,7 +6724,7 @@
 <p><strong>The size is wrong:</strong> a part is a thousand times too large when the numbers in its file are millimetres and a program reads them as metres. The longest side of every <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> file must be between 5 mm and 0.5 m. The outer dimensions must also match the manifest to about a thousandth of a millimetre.</p>
 <details class="example">
 <summary>How the script goes through the files</summary>
-<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/.github/workflows/ci.yml#L58-L64">steps of the check</a> install the Python packages of the generators and start the script. The last step runs the <a href="#unit-tests-does-the-caster-have-the-right-size">unit tests</a>. The check has a container of its own, from the same image as <a href="#regenerate-meshes-do-the-files-come-from-the-generator">Regenerate meshes</a>.</p>
+<p>The <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/.github/workflows/ci.yml#L58-L64">steps of the check</a> install the Python packages of the generators and start the script. The last step runs the <a href="#unit-tests-the-25-mm-caster">unit tests</a>. The check has a container of its own, from the same image as <a href="#regenerate-meshes-file-comparison">Regenerate meshes</a>.</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">ci.yml</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">58</span>
 <span class="normal">59</span>
 <span class="normal">60</span>
@@ -7476,7 +7476,7 @@
 <span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<h2 id="ros-builds-is-everything-installed">ROS builds: is everything installed?</h2>
+<h2 id="ros-builds-the-installed-files">ROS builds: the installed files</h2>
 <p>A new file can be in the repository and still be missing on the robot, because ROS installs only what the build rules name. This check builds and installs the package in the three environments of the table. Then it goes through the installed files.</p>
 <table>
 <thead>
@@ -7870,7 +7870,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 <span class="na">exclude</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">(^|/)(build|install|log|node_modules)/</span>
 </code></pre></div></td></tr></tbody></table></div>
 </details>
-<h2 id="unit-tests-does-the-caster-have-the-right-size">Unit tests: does the caster have the right size?</h2>
+<h2 id="unit-tests-the-25-mm-caster">Unit tests: the 25 mm caster</h2>
 <p>The checks so far compare files with files. Every file of a caster can be sound while the wheel misses its axle. The unit tests therefore compare the shapes with the caliper readings and the design. They run as the last step of the check "Mesh checks".</p>
 <p>Each example starts with a mistake. The first four check the size of the 25 mm caster. The first one rounds the places of the standoffs to 0.001 mm and compares them exactly. In the others, a length may differ by 0.001 mm from the expected one. The fifth checks the caster's picture.</p>
 <p>The tests of the 25 mm caster share one model. <a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_swivel_caster_25mm.py#L63-L71"><code>setUpClass()</code></a> builds the base, the fork and the wheel once and moves the wheel onto the fork's axle. <code>arms</code> is the steel of the fork without the axle:</p>
@@ -8281,11 +8281,11 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </tr>
 <tr>
 <td style="text-align: right;">39</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_check_install.py"><code>test_check_install.py</code></a>: the script that checks the <a href="#ros-builds-is-everything-installed">installed files</a>: missing and extra files, changed content, links that lead nowhere and files that can't be read.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_check_install.py"><code>test_check_install.py</code></a>: the script that checks the <a href="#ros-builds-the-installed-files">installed files</a>: missing and extra files, changed content, links that lead nowhere and files that can't be read.</td>
 </tr>
 <tr>
 <td style="text-align: right;">10</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_check_meshes.py"><code>test_check_meshes.py</code></a>: the comparison of <a href="#mesh-checks-is-every-file-a-sound-mesh">two meshes triangle by triangle</a>: rounding, missing and extra triangles, moved corners and flipped triangles.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_check_meshes.py"><code>test_check_meshes.py</code></a>: the comparison of <a href="#mesh-checks-files-triangles-and-size">two meshes triangle by triangle</a>: rounding, missing and extra triangles, moved corners and flipped triangles.</td>
 </tr>
 <tr>
 <td style="text-align: right;">20</td>
@@ -8329,7 +8329,7 @@ apt-get<span class="w"> </span>install<span class="w"> </span>-y<span class="w">
 </tr>
 <tr>
 <td style="text-align: right;">43</td>
-<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_swivel_caster_25mm.py"><code>test_swivel_caster_25mm.py</code></a>: the <a href="#unit-tests-does-the-caster-have-the-right-size">25 mm caster</a>: the size and place of all its pieces, the gaps between them and dimensions that can't work.</td>
+<td style="text-align: left;"><a href="https://github.com/ros-mobile-robots/robot_component_models/blob/07e741130da5150f480579ce17ffff74f35ece5b/tests/test_swivel_caster_25mm.py"><code>test_swivel_caster_25mm.py</code></a>: the <a href="#unit-tests-the-25-mm-caster">25 mm caster</a>: the size and place of all its pieces, the gaps between them and dimensions that can't work.</td>
 </tr>
 <tr>
 <td style="text-align: right;">31</td>

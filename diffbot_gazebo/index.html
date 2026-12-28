@@ -6052,21 +6052,21 @@
 <td>1, 1</td>
 <td>1, 1</td>
 <td>selected</td>
-<td>A usual order of magnitude for rubber on a hard floor, not measured for these tires and floors. Gazebo uses the smaller coefficient of the wheel and the ground. Friction 200 changed nothing measurable in Remo's wheel tracking (<a href="../theory/modeling-control/wheel-dynamics-simulation/#which-contact-setting-makes-the-wheels-miss-their-commands">experiment E3</a>).</td>
+<td>A usual order of magnitude for rubber on a hard floor, not measured for these tires and floors. Gazebo uses the smaller coefficient of the wheel and the ground. Friction 200 changed nothing measurable in Remo's wheel tracking (<a href="../theory/modeling-control/wheel-dynamics-simulation/#contact-settings-and-wheel-speed-tracking">experiment E3</a>).</td>
 </tr>
 <tr>
 <td><code>fdir1</code></td>
 <td>not set</td>
 <td>not set</td>
 <td>selected</td>
-<td>Left unset to avoid a direction that turns with the sphere's frame and leaves the contact plane, as <code>0 0 1</code> would; a direction along the axle would stay in the contact plane, but Gazebo Classic uses only one of the two surfaces' <code>fdir1</code> in each contact.</td>
+<td>Left unset to avoid a direction that turns with the sphere's frame and leaves the contact plane, as <code>0 0 1</code> would. A direction along the axle would stay in the contact plane, but Gazebo Classic uses only one of the two surfaces' <code>fdir1</code> in each contact.</td>
 </tr>
 <tr>
 <td>Contact <code>kp</code>, <code>kd</code></td>
 <td><span class="arithmatex">\(10^{7}\)</span> N/m, 1 N s/m</td>
 <td><span class="arithmatex">\(10^{7}\)</span> N/m, 1 N s/m</td>
 <td>selected</td>
-<td>With Gazebo's stiff default (<span class="arithmatex">\(10^{12}\)</span> N/m), both robots' light wheels missed their speed commands; DiffBot then turned only 0.33 to 0.87 of what its odometry said (<a href="https://github.com/ros-mobile-robots/diffbot/pull/137">diffbot#137</a>). Damping 0 alone made no difference (<a href="../theory/modeling-control/wheel-dynamics-simulation/#which-contact-setting-makes-the-wheels-miss-their-commands">experiment E3</a>).</td>
+<td>With Gazebo's stiff default (<span class="arithmatex">\(10^{12}\)</span> N/m), both robots' light wheels missed their speed commands. DiffBot then turned only 0.33 to 0.87 of what its odometry said (<a href="https://github.com/ros-mobile-robots/diffbot/pull/137">diffbot#137</a>). Setting only the wheels' damping to 0 had no measurable effect on Remo's wheel tracking (<a href="../theory/modeling-control/wheel-dynamics-simulation/#contact-settings-and-wheel-speed-tracking">experiment E3</a>).</td>
 </tr>
 <tr>
 <td><code>minDepth</code></td>
@@ -6087,11 +6087,15 @@
 <td>friction 1, <span class="arithmatex">\(10^{7}\)</span> N/m, 1 N s/m</td>
 <td>friction 0.01, <span class="arithmatex">\(10^{12}\)</span> N/m, 0 N s/m, <code>minDepth</code> 0.01</td>
 <td>DiffBot: selected; Remo: configured</td>
-<td>DiffBot: with the stiff default, its 18 g caster wheel made the drive wheels' speeds jitter in right turns. Remo's low friction lets its caster slide; it wasn't varied in these experiments.</td>
+<td>DiffBot: with the stiff default, its 18 g caster wheel made the drive wheels' speeds jitter in right turns. Remo's low friction lets its caster slide. This friction wasn't varied in these experiments.</td>
 </tr>
 </tbody>
 </table>
-<p>Sources: DiffBot's drive-wheel contacts in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L72-L86"><code>common_macros.urdf.xacro</code></a> and its caster's in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L172-L180"><code>diffbot_caster_macro.urdf.xacro</code></a>; Remo's <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L39-L66">drive-wheel</a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L68-L87">caster</a> contacts, with the <code>friction</code> argument of <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/remo.urdf.xacro#L192-L194"><code>remo.urdf.xacro</code></a>.</p>
+<p>These files hold the settings:</p>
+<ul>
+<li><strong>DiffBot:</strong> the drive-wheel contacts in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L72-L86"><code>common_macros.urdf.xacro</code></a> and the caster wheel's contacts in <a href="https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L172-L180"><code>diffbot_caster_macro.urdf.xacro</code></a>.</li>
+<li><strong>Remo:</strong> the <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L39-L66">drive-wheel</a> and <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L68-L87">caster</a> contacts, with the <code>friction</code> argument of <a href="https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/remo.urdf.xacro#L192-L194"><code>remo.urdf.xacro</code></a>.</li>
+</ul>
 <h4 id="control-and-world">Control and world</h4>
 <table>
 <thead>
