@@ -37,7 +37,7 @@ The following pages guide you on how to setup the hardware of your robot (either
 
         === "Remo"
 
-            --8<-- "includes/remo-wiring-warning.md"
+            Before you wire Remo, read [its section on Electronics](../hardware_setup/electronics.md#remo). It has the precautions and lists every connection of this picture.
 
             [![Remo Fritzing]][Remo Fritzing]
 

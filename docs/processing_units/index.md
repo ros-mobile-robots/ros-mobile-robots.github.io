@@ -15,7 +15,7 @@ are interfaced through the GPIO pins of the microcontroller. The following shows
 connection diagram of the components:
 
 
---8<-- "includes/remo-wiring-warning.md"
+Before you wire Remo, read [its section on Electronics](../hardware_setup/electronics.md#remo). It has the precautions and lists every connection of this picture.
 
 [![Remo Fritzing]][Remo Fritzing]
 

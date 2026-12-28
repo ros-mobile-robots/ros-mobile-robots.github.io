@@ -72,16 +72,18 @@ Fix the board with four screws.
 
 ### Step 7: Motor cables
 
---8<-- "includes/remo-wiring-warning.md"
+Before you wire Remo, read [its section on Electronics](electronics.md#remo). It has the precautions, and its [table of the motors and encoders](electronics.md#remos-motors-and-encoders) names the terminal, pin or rail of each wire.
 
-![Step 7: in the Fritzing view, the red and brown wire of each motor go to the screw terminals on the right side of the motor driver](../fritzing/remo_architecture.svg)
+[![Step 7: in the Fritzing view, the red and brown wire of each motor go to the screw terminals on the right side of the motor driver](../fritzing/remo_architecture.svg)](../fritzing/remo_architecture.svg)
 
-Connect the two motors as shown in the Fritzing view above, apart from the three connections in the warning:
+Look down at the upside-down chassis, with the open end of the battery compartment on your left. The motor farther from you is Remo's left motor.
 
-- **Red (M+) and brown (M−):** these two wires of each cable drive the motor. Screw them into the two terminals of the motor's output on the motor driver.
-- **Blue (G), green (H1), yellow (H2) and orange (V):** these four wires belong to the encoder. They go to the breadboard, not to the motor driver. Orange goes to the plus rail and blue to the minus rail. Green and yellow are the two signal wires, and go to the two Teensy pins of this motor.
+Each cable has two groups of wires:
 
-The battery cable follows in step 10. The Fritzing view also shows the I2C wires from the board to the Grove I2C hub.
+- **Red (M+) and brown (M−):** these two wires drive the motor. Put each one into the terminal that the table names, and tighten its screw.
+- **Blue (G), green (H1), yellow (H2) and orange (V):** these four wires belong to the encoder. They go to the breadboard, not to the motor driver. Set them aside until [step 15](#step-15-breadboard-parts).
+
+The battery cable follows in step 10. The motor driver's four wires to the breadboard, for I2C and for the supply of its logic, follow in step 15.
 
 **Parts:** 2 × motor cable (comes with the motors)
 
@@ -151,14 +153,18 @@ Push the wheels onto the motor shafts.
 ## Decks and sensors
 
 Steps 15 to 22 add the electronics, the LiDAR and the camera on top of the frame.
-The drawings from step 16 on are rendered from the STL files; again, the dashed magenta lines show where a part goes.
+The drawings from step 16 on are rendered from the STL files. The dashed magenta lines show again where a part goes.
 
 ### Step 15: Breadboard parts
 
-![Step 15: the Teensy and the BNO055 IMU plug into the breadboard](images/bread_board.svg)
+![Remo from the rear left without its LiDAR platform: the Teensy and the IMU sit lengthwise on the breadboard behind the Raspberry Pi](../packages/imu/images/remo-imu-overview.webp)
 
-Push the Teensy 4.0 into the breadboard. The drawing also shows the BNO055 IMU, which is optional.
-[Step 7](#step-7-motor-cables) shows the wiring and the three connections that differ from its picture. The IMU isn't in that picture. [BNO055 Driver](../packages/imu/driver-bno055.md#wiring-to-the-teensy) shows how to connect it.
+The picture shows where the two boards sit on the finished robot. The breadboard itself goes onto Remo in step 18.
+
+1. **Solder the pin headers:** both boards need them before they fit into the breadboard.
+2. **Place the Teensy 4.0:** push it in lengthwise along the gap in the middle of the breadboard, with one row of pins on each side of the gap.
+3. **Place the BNO055 IMU, if you use one:** push it in the same way, at the end of the Teensy with the USB socket. There is less than 2 cm between the two boards, so use a USB cable with an angled plug.
+4. **Connect the wires:** leave all USB cables unplugged. Start with the Teensy's 3.3 V and GND pins. Then connect the four wires of each encoder, the four wires of the motor driver and, if you placed the IMU, its four wires. The tables in [Remo's section on Electronics](electronics.md#remo) name the pin or the rail of each wire.
 
 **Parts:** 400-point breadboard, Teensy 4.0, BNO055 IMU (optional)
 
@@ -265,8 +271,8 @@ If a wheel doesn't pass, find what you saw in the table. Change wires only after
 | What you see | What to do |
 |:--|:--|
 | No messages arrive | The wires of the encoders can't be judged. Check the ROS master, the firmware and the USB cable, as [Check](../processing_units/robot-container/usage.md#check) shows |
-| The left wheel changes only the second angle, and the right wheel only the first | The two encoders are exchanged. Put both signal wires of each encoder on the Teensy pins that the warning in [step 7](#step-7-motor-cables) names |
-| Only the angle of the turned wheel changes, but it falls when the wheel turns forward and rises when it turns back | Swap the green and the yellow wire of this wheel's encoder at the Teensy |
+| The left wheel changes only the second angle, and the right wheel only the first | The two encoders are exchanged. Put both signal wires of each encoder on the Teensy pins that the [table of the motors and encoders](electronics.md#remos-motors-and-encoders) names for its wheel |
+| Only the angle of the turned wheel changes, but it falls when the wheel turns forward and rises when it turns back | Swap the two signal wires of this encoder, H1 and H2, at the Teensy, and only these two |
 | The angles stay the same, both change for one wheel, or an angle jumps back and forth | Check the four wires of both encoders, from the motor to the breadboard and the Teensy |
 
-The check doesn't show which motor each output of the motor driver turns. With the power bank off, follow the red and the brown wire of the left motor to `M4` and those of the right motor to `M3`. This page has no tested procedure for the first drive with motor power.
+The check shows the side and the direction of each encoder. It doesn't show which motor an output of the motor driver turns, or which way that motor turns with power. With the power bank off and the holder empty, follow the red and the brown wire of the left motor to `M4` and those of the right motor to `M3`. Compare each wire with the [table of the motors and encoders](electronics.md#remos-motors-and-encoders). This page has no tested procedure for the first drive with motor power.
