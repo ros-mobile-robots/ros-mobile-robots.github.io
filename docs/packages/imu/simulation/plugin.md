@@ -105,7 +105,7 @@ Not every service of the Gazebo server uses the global queue. Gazebo's ROS inter
 
 **The fact about the controller manager:** its services wait for `update()`. The controller spawner is a separate ROS node, which [`diffbot_control.launch`]({{ imu_sim_src_url }}/diffbot_control/launch/diffbot_control.launch#L39-L41) starts. The spawner loads and starts the controllers with two of the controller manager's services, [`load_controller`](https://github.com/ros-controls/ros_control/blob/0.20.0/controller_manager/src/controller_manager.cpp#L58) and `switch_controller`. Their callbacks don't change the running controllers themselves, because `update()` may be using the controllers at that moment. The callbacks note the change and wait until `update()` has taken it, as the two collapsed boxes of [step 4](#one-request-with-each-plugin) show. `switch_controller` can give up after a time limit. The spawner asks for none: it passes 0 as the last argument, in [line 212 of its source](https://github.com/ros-controls/ros_control/blob/0.20.0/controller_manager/scripts/spawner#L212).
 
-### Why not just wait?
+### Other approaches to the deadlock
 
 The deadlock comes from the physics thread running a callback that waits for the physics thread. The first three ideas below wait differently and don't remove that dependency. The fourth removes it in another place:
 
@@ -131,7 +131,7 @@ The excerpt shows the original's rate limit, from [`gazebo_ros_imu_sensor.cpp` i
 --8<-- "https://raw.githubusercontent.com/ros-simulation/gazebo_ros_pkgs/2.9.3/gazebo_plugins/src/gazebo_ros_imu_sensor.cpp:97:100"
 ```
 
-The IMU sample validator and the EKF start over when the clock goes back, as [the IMU sample validator](../robot_localization.md#the-imu-sample-validator) and [the EKF's limits](../robot_localization.md#limits) on the Localization page explain. So both need the IMU's samples right after a reset. [The reset test](tests.md#the-reset-test) checks that the samples come.
+The IMU sample validator and the EKF start over when the clock goes back, as [the validator's check 5](../robot_localization/validator.md#check-5-the-stamp-against-the-last-forwarded-sample) and [the EKF's limits](../robot_localization/configuration.md#limits) explain. So both need the IMU's samples right after a reset. [The reset test](tests.md#the-reset-test) checks that the samples come.
 
 The [`gazebo_ros_p3d`](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_plugins/src/gazebo_ros_p3d.cpp) plugin of gazebo_plugins also [resets its stored time](https://github.com/ros-simulation/gazebo_ros_pkgs/blob/2.9.3/gazebo_plugins/src/gazebo_ros_p3d.cpp#L240-L244) when the clock goes back, as the copy does. `gazebo_ros_p3d` publishes a link's true pose and velocity in the simulation, as an odometry message. This page names `gazebo_ros_p3d` only as an example of the same handling. `gazebo_ros_p3d` can't stand in for the IMU plugin: it reads no IMU sensor, and it publishes no acceleration and no [`sensor_msgs/Imu`](index.md#what-the-simulated-imu-publishes) message.
 

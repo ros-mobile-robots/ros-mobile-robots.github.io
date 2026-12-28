@@ -313,7 +313,7 @@ EXTRA_RULES = (
                             'stroke-dasharray:1.5 2.5'),
     ('.lv-fig .clock-jump', f'fill:none;stroke:{FG};stroke-width:1.6'),
     # Larger letters, signs and indices on the time axes, the figures with two layouts. The
-    # selectors name that class, so that they don't match the Localization page's figures: a
+    # selectors name that class, so that they don't match the Localization pages' figures: a
     # preview of a section, which the theme shows over a link, adds its rules to the page
     ('.lv-large.lv-layouts .lv-fig .letter', 'font-size:11px'),
     ('.lv-large.lv-layouts .lv-fig .sign', 'font-size:12.5px;font-weight:700'),
@@ -403,7 +403,7 @@ WIDE = Layout(WIDE_LAYOUT, '-wide', WIDE_WIDTH / DRAWING_WIDTH)
 class DecisionStep(NamedTuple):
     """One step of the validator's decision about a sample, as the two layouts show it."""
 
-    number: str  # the check's number on the Localization page, '' for a step that isn't one
+    number: str  # the check's number on IMU Sample Validator, '' for a step that isn't one
     lines: Tuple[str, ...]  # the step's text in the narrow layout: what lets the sample go on
     wide_lines: Tuple[str, ...]  # the same text in the lines of the wide layout
     wide_width: float  # of the step's box in the wide layout
