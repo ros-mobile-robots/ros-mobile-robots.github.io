@@ -19,49 +19,124 @@ How a simulated robot drives depends on more than its kinematics: on its collisi
 
 ### The current settings
 
-The tables show the settings of the [diffbot repository](https://github.com/ros-mobile-robots/diffbot/tree/5631e7b5957b4d6a34a090e1d7032cca81c9e34f) at `5631e7b` and of [remo_description 2.0.0](https://github.com/ros-mobile-robots/remo_description/tree/2.0.0); the source links below are pinned to these revisions. The experiments on the theory page used earlier revisions, which its box [About the experiments](theory/modeling-control/wheel-dynamics-simulation.md) names. The **Basis** column says where a value comes from: *measured* on the robot, *derived* from other values, Gazebo's *default*, *selected* and tested in the simulation, *configured* (set in the model, but not varied in these experiments), a *placeholder*, or *not modeled*. The **Reason / limitation** column says what the value is for and what it doesn't cover.
+The tables show the settings of the [diffbot repository](https://github.com/ros-mobile-robots/diffbot/tree/5631e7b5957b4d6a34a090e1d7032cca81c9e34f) at `5631e7b` and of [remo_description 2.0.0](https://github.com/ros-mobile-robots/remo_description/tree/2.0.0). The source links below are pinned to these revisions. On the theory page, [About the experiments](theory/modeling-control/wheel-dynamics-simulation.md) lists the earlier revisions that the experiments E1 to E3 used.
+
+The **Basis** column says where a value comes from:
+
+- **measured:** measured or weighed on the real robot.
+- **derived:** calculated from other values.
+- **selected:** chosen and tested in the simulation.
+- **default:** Gazebo's own value.
+- **inherited:** set by the world, not by the robot.
+- **not modeled:** left out of the simulation.
+
+The list below each table says what the values are for and what they don't cover.
 
 #### Geometry and mass
 
-| Setting | DiffBot | Remo | Basis | Reason / limitation |
-|---|---|---|---|---|
-| Wheel radius | 0.0333 m | 0.0330 m | measured | Half the mean of the two wheels' diameters. The loaded rolling radius isn't measured. |
-| Wheel separation | 0.138 m | 0.144 m | measured | Center to center, as the kinematic model and odometry use it. |
-| Wheel width | 0.025 m | 0.025 m | measured | Used for the inertia; the collision is a sphere. |
-| Wheel collision | sphere with the wheel radius | sphere with the wheel radius | selected, tested on flat ground | Puts an upright wheel's ideal contact in its center plane, where the kinematic model assumes it. It doesn't reproduce a tire's footprint, or contacts on slopes and edges. |
-| Wheel mass | 0.032 kg | 0.032 kg | measured | The same wheels on both robots. |
-| Wheel inertia about the axle | $1.77 \cdot 10^{-5}$ kg m² | $1.74 \cdot 10^{-5}$ kg m² | derived: $\frac{1}{2} m r^2$ of a solid cylinder | Follows the mass and radius, independent of the collision shape. A real wheel with a heavy tire has somewhat more. |
-| Caster mass | 38 g | 22 g | measured; DiffBot's split between its parts estimated | DiffBot's caster was weighed as one part (38 g); the model gives its base, hub and wheel 10, 10 and 18 g. Remo's parts were weighed one by one; its whole caster weighs 23 g. |
-| Robot mass, model / weighed | 1145 g / about 1145 g, estimated | 1154 g / 1303 g | model: sum of the links; weighed | DiffBot: 705 g weighed with its AA battery pack, plus its lidar (190 g, RPLidar A2M8 datasheet) and its power bank (250 g, the value of Remo's model for the same power bank). Its base, a thin box, carries everything not modeled separately, so its center of mass and inertia are approximations. Remo's model lacks about 149 g, for example cables and screws. |
+<div class="readable-table" markdown="1">
 
-Sources: DiffBot's [`config/diffbot`](https://github.com/ros-mobile-robots/diffbot/tree/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot) (`front_wheel.yaml`, `caster_wheel.yaml`, `base.yaml`, `motor.yaml`, `sensors.yaml`), Remo's [`config/remo`](https://github.com/ros-mobile-robots/remo_description/tree/2.0.0/config/remo), [`geometry.yaml`](https://github.com/ros-mobile-robots/diffbot/tree/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config), the wheel collision and `cylinder_inertia` in [DiffBot's](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70) and [Remo's](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/common_macros.urdf.xacro#L55-L70) `common_macros.urdf.xacro`.
+| Setting | DiffBot | Remo | Basis |
+|:--|:--|:--|:--|
+| Wheel radius $r$ | 0.0333&nbsp;m | 0.0330&nbsp;m | measured |
+| Wheel separation | 0.138&nbsp;m | 0.144&nbsp;m | measured |
+| Wheel width | 0.025&nbsp;m | 0.025&nbsp;m | measured |
+| Wheel collision | sphere | sphere | selected |
+| Wheel mass $m$ | 32&nbsp;g | 32&nbsp;g | measured |
+| Wheel inertia $J$ about the axle | $1.77 \cdot 10^{-5}$ kg&nbsp;m² | $1.74 \cdot 10^{-5}$ kg&nbsp;m² | derived |
+| Caster mass | 38&nbsp;g | 22&nbsp;g | measured |
+| Robot mass in the URDF model | 1145&nbsp;g | 1154&nbsp;g | derived |
+| Mass of the real robot | about 1145&nbsp;g, estimated | 1303&nbsp;g, weighed | see below |
 
-#### Contacts
+</div>
 
-| Setting | DiffBot | Remo | Basis | Reason / limitation |
-|---|---|---|---|---|
-| Friction `mu1`, `mu2` | 1, 1 | 1, 1 | selected | A usual order of magnitude for rubber on a hard floor, not measured for these tires and floors. Gazebo uses the smaller coefficient of the wheel and the ground. Friction 200 changed nothing measurable in Remo's wheel tracking ([experiment E3](theory/modeling-control/wheel-dynamics-simulation.md#contact-settings-and-wheel-speed-tracking)). |
-| `fdir1` | not set | not set | selected | Left unset to avoid a direction that turns with the sphere's frame and leaves the contact plane, as `0 0 1` would. A direction along the axle would stay in the contact plane, but Gazebo Classic uses only one of the two surfaces' `fdir1` in each contact. |
-| Contact `kp`, `kd` | $10^{7}$ N/m, 1 N s/m | $10^{7}$ N/m, 1 N s/m | selected | With Gazebo's stiff default ($10^{12}$ N/m), both robots' light wheels missed their speed commands. DiffBot then turned only 0.33 to 0.87 of what its odometry said ([diffbot#137](https://github.com/ros-mobile-robots/diffbot/pull/137)). Setting only the wheels' damping to 0 had no measurable effect on Remo's wheel tracking ([experiment E3](theory/modeling-control/wheel-dynamics-simulation.md#contact-settings-and-wheel-speed-tracking)). |
-| `minDepth` | 0 | 0 | selected | With Remo's compliant contacts, a positive value let the wheels creep into the ground. Zero is the tested choice for these wheels, not a universal rule. |
-| `maxVel` | 0.01 m/s | 0.01 m/s | default | Limits how fast a penetration is corrected. |
-| Caster wheel contact | friction 1, $10^{7}$ N/m, 1 N s/m | friction 0.01, $10^{12}$ N/m, 0 N s/m, `minDepth` 0.01 | DiffBot: selected; Remo: configured | DiffBot: with the stiff default, its 18 g caster wheel made the drive wheels' speeds jitter in right turns. Remo's low friction lets its caster slide. This friction wasn't varied in these experiments. |
+- **Wheel radius:** half the mean of the two wheels' diameters. The loaded rolling radius isn't measured.
+- **Wheel separation:** from center to center, as the kinematic model and odometry use it.
+- **Wheel width:** used for the wheel's inertia, not for its collision shape.
+- **Wheel collision:** a sphere with the wheel radius, tested on flat ground. The sphere puts an upright wheel's ideal contact in the wheel's center plane, where the kinematic model assumes the contact. A sphere doesn't reproduce a tire's footprint, or contacts on slopes and edges.
+- **Wheel mass:** both robots have the same type of wheel.
+- **Wheel inertia:** $J = \frac{1}{2} m r^2$ of a solid cylinder, whatever the collision shape is. A real wheel with a heavy tire has somewhat more inertia about the axle.
+- **Caster mass:** DiffBot's caster was weighed as one part. Its URDF model divides the 38 g into three estimated masses: 10 g for the base, 10 g for the hub and 18 g for the wheel ([`caster_wheel.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot/caster_wheel.yaml#L1-L25)). Remo's caster parts were weighed one by one and add up to 22 g. Remo's whole caster weighs 23 g.
+- **Robot mass in the URDF model:** the sum of the masses of all links. Remo's sum is for the [default options](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/remo.urdf.xacro#L4-L10), the Raspberry Pi and its camera. DiffBot's base is a thin box that carries everything not modeled separately, so its center of mass and its inertia are approximations.
+- **Mass of the real robot:** Remo was [weighed ready to drive](https://github.com/ros-mobile-robots/diffbot/issues/118#issuecomment-6278078520). The sum of its URDF model is 149 g lower, because parts such as cables and screws are missing there. DiffBot weighed 705 g with its AA battery pack, but without its lidar and its power bank. The estimate adds 190 g for the lidar, from the RPLidar A2M8's datasheet, and 250 g for the power bank, the value of Remo's model for the same power bank.
 
 These files hold the settings:
 
-- **DiffBot:** the drive-wheel contacts in [`common_macros.urdf.xacro`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L72-L86) and the caster wheel's contacts in [`diffbot_caster_macro.urdf.xacro`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L172-L180).
-- **Remo:** the [drive-wheel](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L39-L66) and [caster](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L68-L87) contacts, with the `friction` argument of [`remo.urdf.xacro`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/remo.urdf.xacro#L192-L194).
+- **DiffBot:** [`front_wheel.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot/front_wheel.yaml), `caster_wheel.yaml`, [`base.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot/base.yaml), [`motor.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot/motor.yaml) and [`sensors.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/config/diffbot/sensors.yaml), the controller's [`geometry.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/diffbot/geometry.yaml), and the wheel's collision and inertia in [`common_macros.urdf.xacro`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L55-L70).
+- **Remo:** the folder [`config/remo`](https://github.com/ros-mobile-robots/remo_description/tree/2.0.0/config/remo), the controller's [`geometry.yaml`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/remo/geometry.yaml), and the wheel's collision and inertia in [`common_macros.urdf.xacro`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/common_macros.urdf.xacro#L55-L70).
+
+#### Contacts
+
+The drive wheels of both robots have the same contact settings:
+
+<div class="readable-table" markdown="1">
+
+| Setting | DiffBot | Remo | Basis |
+|:--|:--|:--|:--|
+| Friction [`mu1`](theory/modeling-control/wheel-dynamics-simulation.md#contact-friction), `mu2` | 1, 1 | 1, 1 | selected |
+| First friction direction `fdir1` | not set | not set | selected |
+| Stiffness [`kp`](theory/modeling-control/wheel-dynamics-simulation.md#contact-stiffness-and-damping) | $10^{7}$&nbsp;N/m | $10^{7}$&nbsp;N/m | selected |
+| Damping `kd` | 1&nbsp;N&nbsp;s/m | 1&nbsp;N&nbsp;s/m | selected |
+| Penetration allowance [`minDepth`](theory/modeling-control/wheel-dynamics-simulation.md#penetration-allowance-and-correction-speed) | 0&nbsp;m | 0&nbsp;m | selected |
+| Correction speed `maxVel` | 0.01&nbsp;m/s | 0.01&nbsp;m/s | default |
+
+</div>
+
+- **Friction:** the coefficients for two directions in the contact plane. The value 1 is a usual order of magnitude for rubber on a hard floor, not measured for these tires and floors. Gazebo uses the smaller coefficient of the wheel and the ground. A friction of 200 didn't measurably change how closely Remo's wheels follow their speed commands ([experiment E3](theory/modeling-control/wheel-dynamics-simulation.md#contact-settings-and-wheel-speed-tracking)).
+- **First friction direction:** `0 0 1` would turn with the sphere's frame and leave the contact plane. A direction along the axle would stay in the contact plane, but Gazebo Classic uses only one of the two surfaces' `fdir1` in each contact.
+- **Stiffness:** a softer contact lets the wheel and the ground overlap a little. With Gazebo's stiff default of $10^{12}$ N/m, both robots' light wheels missed their speed commands. DiffBot then turned only 0.33 to 0.87 of what its odometry said ([diffbot#137](https://github.com/ros-mobile-robots/diffbot/pull/137)).
+- **Damping:** setting only the wheels' damping to 0 N s/m didn't measurably change how closely Remo's wheels follow their speed commands ([experiment E3](theory/modeling-control/wheel-dynamics-simulation.md#contact-settings-and-wheel-speed-tracking)).
+- **Penetration allowance:** with Remo's soft contacts, a positive value let the wheels sink slowly into the ground ([experiment E2](theory/modeling-control/wheel-dynamics-simulation.md#penetration-allowance-and-correction-speed)). Zero is the tested choice for these wheels, not a universal rule.
+- **Correction speed:** limits how fast Gazebo corrects an overlap of the wheel and the ground.
+
+The caster wheels' contacts differ between the robots:
+
+<div class="readable-table" markdown="1">
+
+| Setting | DiffBot | Remo |
+|:--|:--|:--|
+| Friction `mu1`, `mu2` | 1, 1 | 0.01, 0.01 |
+| Stiffness `kp` | $10^{7}$&nbsp;N/m | $10^{12}$&nbsp;N/m |
+| Damping `kd` | 1&nbsp;N&nbsp;s/m | 0&nbsp;N&nbsp;s/m |
+| Penetration allowance `minDepth` | 0&nbsp;m | 0.01&nbsp;m |
+
+</div>
+
+- **DiffBot's caster wheel:** the URDF model sets the stiffness and the damping. The friction and the penetration allowance are [Gazebo's defaults](https://github.com/gazebosim/sdformat/blob/1774642ee6ac2d46f9fb335470dd7e881d0e6cc5/sdf/1.7/surface.sdf#L52-L199). With the stiff default of $10^{12}$ N/m, the 18 g caster wheel made the drive wheels' speeds jitter in right turns ([diffbot#137](https://github.com/ros-mobile-robots/diffbot/pull/137)).
+- **Remo's caster wheel:** the URDF model sets all four values. The experiments E1 to E3 varied the drive wheels' properties, not these values. The low friction lets the caster slide.
+
+These files hold the settings:
+
+- **DiffBot:** the drive wheels' contacts in [`common_macros.urdf.xacro`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/common_macros.urdf.xacro#L72-L86) and the caster wheel's contacts in [`diffbot_caster_macro.urdf.xacro`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_description/urdf/include/diffbot_caster_macro.urdf.xacro#L172-L180).
+- **Remo:** the [drive wheels' contacts](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L39-L66), with the `friction` argument of [`remo.urdf.xacro`](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/remo.urdf.xacro#L192-L194), and the [caster wheel's contacts](https://github.com/ros-mobile-robots/remo_description/blob/d966e189eab1c6e9b8844d9ddacff874755cea10/urdf/include/robot.gazebo.xacro#L79-L87).
 
 #### Control and world
 
-| Setting | DiffBot | Remo | Basis | Reason / limitation |
-|---|---|---|---|---|
-| Wheel velocity PID `p`, `i`, `d` | 0.02, 0.6, 0 | 0.03, 0.6, 0 | selected, tested at a 1 ms step | Both P are below the free-wheel limit of about 0.035 for their 32 g wheels. For DiffBot, P 0.01, 0.02 and 0.03 tracked equally well; 0.02 keeps more distance to the limit. Neither is shown to be optimal. |
-| `i_clamp`, `antiwindup` | 0.05 N m, true | 0.05 N m, true | selected | The I term can supply up to 0.05 N m; without `i_clamp`, an I gain does nothing. |
-| Wheel torque limit | none | none | not modeled | A real motor has a stall torque. |
-| Physics | ODE, quick solver with 150 iterations, 1 ms step | the same | inherited from the world | The simulation test's `diffbot_empty.world`. Other worlds differ, for example `playground.world` with a 10 ms step, and the gains depend on the step. |
+In Gazebo, a PID controller for each drive wheel turns the difference between the commanded and the actual wheel speed into a torque. [Turning a wheel-speed command into torque](theory/modeling-control/wheel-dynamics-simulation.md#turning-a-wheel-speed-command-into-torque) explains this controller. The gains of both robots were tested with a time step of 1 ms:
 
-Sources: `pid.yaml` of [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/diffbot/pid.yaml) and [Remo](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/remo/pid.yaml), [the test world](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_gazebo/worlds/diffbot_empty.world#L13-L32).
+<div class="readable-table" markdown="1">
+
+| Setting | DiffBot | Remo | Basis |
+|:--|:--|:--|:--|
+| P gain `p` | 0.02 N&nbsp;m&nbsp;s/rad | 0.03 N&nbsp;m&nbsp;s/rad | selected |
+| I gain `i` | 0.6 N&nbsp;m/rad | 0.6 N&nbsp;m/rad | selected |
+| D gain `d` | 0 N&nbsp;m&nbsp;s²/rad | 0 N&nbsp;m&nbsp;s²/rad | selected |
+| Limit of the I term `i_clamp` | 0.05&nbsp;N&nbsp;m | 0.05&nbsp;N&nbsp;m | selected |
+| Stop at the limit `antiwindup` | true | true | selected |
+| Wheel torque limit | none | none | not modeled |
+| Physics engine | ODE | ODE | inherited |
+| Solver | quick, 150 iterations | quick, 150 iterations | inherited |
+| Time step $h$ | 1&nbsp;ms | 1&nbsp;ms | inherited |
+
+</div>
+
+- **P gain:** both values are below the limit for a free wheel, $2J/h$, which is about 0.035 N m s/rad with the wheel inertia $J$ from the first table. On DiffBot, the gains 0.01, 0.02 and 0.03 N m s/rad tracked the command equally well, and 0.02 leaves more margin than 0.03. Neither robot's gain is shown to be optimal.
+- **I gain and D gain:** the I term removes a lasting speed error. The D term is off.
+- **Limit of the I term:** the I term can supply up to 0.05 N m. Without `i_clamp`, an I gain does nothing. With `antiwindup`, the integral stops growing once the I term reaches this limit.
+- **Wheel torque limit:** a real motor has a stall torque, which the simulation leaves out.
+- **Physics engine, solver and time step:** the values of [`diffbot_empty.world`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_gazebo/worlds/diffbot_empty.world#L13-L32), the simulation test's world. Other worlds differ, for example [`playground.world`](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_gazebo/worlds/playground.world#L21-L26) with a time step of 10 ms. The gains depend on the time step.
+
+The gains are in the `pid.yaml` files of [DiffBot](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/diffbot/pid.yaml) and [Remo](https://github.com/ros-mobile-robots/diffbot/blob/5631e7b5957b4d6a34a090e1d7032cca81c9e34f/diffbot_control/config/remo/pid.yaml).
 
 How these values were found: [diffbot#119](https://github.com/ros-mobile-robots/diffbot/pull/119) (geometry), [diffbot#120](https://github.com/ros-mobile-robots/diffbot/pull/120) and [remo_description#2](https://github.com/ros-mobile-robots/remo_description/pull/2) (collisions and contacts), [diffbot#121](https://github.com/ros-mobile-robots/diffbot/pull/121) (gains), [diffbot#137](https://github.com/ros-mobile-robots/diffbot/pull/137) (DiffBot's masses, contacts and gain).
 
