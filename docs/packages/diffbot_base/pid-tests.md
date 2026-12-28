@@ -256,7 +256,7 @@ In the pictures, each checked zero has the same two calls, whatever the command 
 
 ### A start after a stop
 
-The last test gives `AdafruitMotorController` three commands: 120, 0 and 5. The third one requests forward drive again, the direction from before the zero, [lines 97–105]({{ pid_src_url }}/diffbot_firmware/test/googletest/test_adafruit_motor_controller/test_adafruit_motor_controller.cpp#L97-L105). Its first call has to be [`fullOff()`](../../theory/actuation.md#a-new-direction), as for a change of the direction. `setSpeed()` has to be the last call, because it ends the full off:
+The last test gives [`AdafruitMotorController`](#the-order-of-the-calls-to-the-motor-driver) three commands: 120, 0 and 5. The third one requests forward drive again, the direction from before the zero, [lines 97–105]({{ pid_src_url }}/diffbot_firmware/test/googletest/test_adafruit_motor_controller/test_adafruit_motor_controller.cpp#L97-L105). Its first call has to be [`fullOff()`](../../theory/actuation.md#a-new-direction), as for a change of the direction. `setSpeed()` has to be the last call, because it ends the full off:
 
 ```cpp title="test_adafruit_motor_controller.cpp: a start after a stop" linenums="97"
 --8<-- "{{ pid_src_raw }}/diffbot_firmware/test/googletest/test_adafruit_motor_controller/test_adafruit_motor_controller.cpp:97:105"

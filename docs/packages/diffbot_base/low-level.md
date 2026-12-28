@@ -549,10 +549,11 @@ The command timeout doesn't cover these cases yet:
 
 - **A firmware that hangs:** the firmware never reaches the next check, and the
   motor driver keeps its last output.
-- **A restart of the firmware:** no check runs while `setup()` waits for the
-  robot's computer, and the motor driver keeps its last output until `begin()`
-  switches the outputs off after that wait. This follows from the order in
-  [`setup()`](#connecting-the-firmware-in-maincpp) and wasn't tried on the robot.
+- **A restart of the firmware:** no check runs while
+  [`setup()`](#connecting-the-firmware-in-maincpp) waits for the robot's
+  computer, and the motor driver keeps its last output until `begin()` switches
+  the outputs off after that wait. This follows from the order of the calls in
+  `setup()` and wasn't tried on the robot.
 - **A slow pass of `loop()`:** nothing bounds how late it makes the request.
 - **A failed write:** the motor driver's library confirms no write, so nothing
   tells the firmware whether the release reached the motors.

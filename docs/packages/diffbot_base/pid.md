@@ -18,11 +18,12 @@ low-level base controller firmware.
 !!! note "In the simulation"
     In Gazebo, there is no firmware: `gazebo_ros_control` controls each wheel's speed with its own PID, with each robot's gains in `diffbot_control/config/<model>/pid.yaml`. [Wheel Dynamics in Simulation](../../theory/modeling-control/wheel-dynamics-simulation.md#turning-a-wheel-speed-command-into-torque) explains that PID and why its gains depend on the wheel's inertia and the time step.
 
-Regardless of the location (high or low-level), each PID is passed the error
-between velocity measured by the encoders and the target velocity computed by
-the `diff_drive_controller` for a specific wheel joint. The
-`diff_drive_controller` doesn't have a PID controller integrated, and doesn't
-take care if the wheels of the robot are actually turning. As mentioned above,
+Regardless of the location (high or low-level), each PID gets two velocities of
+its wheel joint: the target velocity computed by the `diff_drive_controller` and
+the velocity measured by the encoder. The PID calculates the error, the target
+minus the measured velocity, itself. The `diff_drive_controller` doesn't have a
+PID controller integrated, and doesn't take care if the wheels of the robot are
+actually turning. As mentioned above,
 ROS Control expects that the commands sent by the controller are actually
 applied on the real robot hardware and that the joint states are always up
 to date. This means that the `diff_drive_controller` just uses the `twist_msg`
@@ -38,17 +39,11 @@ motors into account.
 
 A feedback loop measures the value that it controls and corrects the difference to the value that is wanted.
 Here, the controlled value is a wheel's angular velocity $\dot{\phi}$, in rad/s.
-Each wheel has its own loop. Both loops run in the firmware on the Teensy, 20 times per second ([`UPDATE_RATE_CONTROL`]({{ pid_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L30) in `diffbot_base_config.h`).
+Each wheel has its own loop. Both loops run in the firmware on the Teensy, at a nominal rate of 20 times per second ([`UPDATE_RATE_CONTROL`]({{ pid_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L30) in `diffbot_base_config.h`).
 In each of these control steps, [`WheelControl::step()`]({{ pid_src_url }}/diffbot_firmware/lib/wheel_control/wheel_control.h#L86-L95) calls two functions of [`BaseController`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L42-L55):
 
 1. [`read()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L450-L470) measures both wheel speeds with the encoders.
 2. [`write()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491) computes a new motor command for each wheel with its PID and sends the command to the motor driver. After one second without a valid wheel command from the Raspberry Pi ([`COMMAND_TIMEOUT_MS`]({{ pid_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L39)), the firmware requests the release of both motors and skips `write()` until the next valid command arrives.
-
-??? info "Reading the code on these pages"
-    - The excerpts on this page and on [Wheel PID Tests](pid-tests.md) show the diffbot repository's [firmware](low-level.md) at one fixed revision, which can differ from the newest code.
-    - The link in the sentence before an excerpt opens that revision and those lines on GitHub.
-    - The line numbers next to an excerpt are the file's own. The text uses them when it names a line.
-    - The code's names in the text link to their lines at the same revision, or to the section that explains them.
 
 The figure shows the loop of Remo's left wheel. The right wheel's loop is the same, with its own PID, motor and encoder.
 
@@ -70,6 +65,12 @@ The blue values in the figure are one control step of Remo's left wheel.
 In that run, Remo was commanded to drive at 0.2 m/s with its wheels off the ground ([bench record](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745)).
 The firmware logged the target, the measured speed, the PID's three terms and the motor command of this step.
 The PWM duty cycle (4) and the ticks (6) are calculated from the logged values.
+
+??? info "Reading the code on these pages"
+    - The C++ excerpts with a file name above them, on this page and on [Wheel PID Tests](pid-tests.md), show one revision of diffbot's firmware and its tests. The newest code can differ.
+    - In the paragraph above each of these excerpts, the link with the line numbers opens the same lines on GitHub.
+    - The numbers beside the code are the line numbers in the original file.
+    - Some code names in the text are links too. They lead to the source code, to an explanation on this site or to a library's documentation.
 
 A control step measures first and commands second.
 The firmware's main loop calls `step()` on every pass, and `step()` returns early until the next control step is due, [lines 86–95]({{ pid_src_url }}/diffbot_firmware/lib/wheel_control/wheel_control.h#L86-L95):
