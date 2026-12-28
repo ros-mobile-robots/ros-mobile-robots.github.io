@@ -44,6 +44,12 @@ In each of these control steps, [`WheelControl::step()`]({{ pid_src_url }}/diffb
 1. [`read()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L450-L470) measures both wheel speeds with the encoders.
 2. [`write()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491) computes a new motor command for each wheel with its PID and sends the command to the motor driver. After one second without a valid wheel command from the Raspberry Pi ([`COMMAND_TIMEOUT_MS`]({{ pid_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L39)), the firmware requests the release of both motors and skips `write()` until the next valid command arrives.
 
+??? info "Reading the code on these pages"
+    - The excerpts on this page and on [Wheel PID Tests](pid-tests.md) show the diffbot repository's [firmware](low-level.md) at one fixed revision, which can differ from the newest code.
+    - The link in the sentence before an excerpt opens that revision and those lines on GitHub.
+    - The line numbers next to an excerpt are the file's own. The text uses them when it names a line.
+    - The code's names in the text link to their lines at the same revision, or to the section that explains them.
+
 The figure shows the loop of Remo's left wheel. The right wheel's loop is the same, with its own PID, motor and encoder.
 
 --8<-- "includes/pid-feedback-loop.html"

@@ -28,7 +28,7 @@ Run both suites in the [firmware container](../../development/firmware-container
 
 PlatformIO prints each test case with `[PASSED]` or `[FAILED]`, and the last line counts 32 test cases. This page takes the PID's suite first, then the motor driver's, and follows the order of the tests within each suite. [Firmware Unit Tests](../../development/firmware-unit-tests.md#run-the-tests) explains the command and what a failed test looks like.
 
-## What the PID's tests share
+## The shared setup of the PID's tests
 
 The firmware calculates the motor command of each wheel in control steps, at a nominal rate of 20 Hz. The error is the target speed minus the measured speed. In each step, the PID adds three parts, which the pictures call P, I and D:
 
