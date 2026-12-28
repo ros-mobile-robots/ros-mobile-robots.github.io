@@ -15,12 +15,12 @@ that new features are first exclusively released to sponsors as part of
 
 <iframe width="560" height="315" data-consent-src="https://www.youtube-nocookie.com/embed/6aAEbtfVbAk" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
 
-  [Insiders]: #what-is-insiders
+  [Insiders]: #sponsor-access-and-public-releases
   [what sponsorships achieve]: #what-sponsorships-achieve
   [how to become a sponsor]: #how-to-become-a-sponsor
   [available features]: #available-features
 
-## What is Insiders?
+## Sponsor access and public releases
 
 DiffBot and Remo Insiders are private forks of DiffBot and Remo respectively, hosted as
 a private GitHub repository. Almost[^1] all new features are developed as part of

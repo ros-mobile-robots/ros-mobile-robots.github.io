@@ -113,7 +113,7 @@ The runner reads every line that the script prints, and runs the workflow comman
 
 #### EKF tests
 
-The [EKF](../packages/imu/robot_localization.md#how-its-tested) that fuses the wheel odometry with the IMU is checked without the robot. In `diffbot_control`, [`test_imu_validator.py`]({{ diffbot_repo_url }}/diffbot_control/test/test_imu_validator.py) checks the IMU sample validator, and [`ekf_synthetic.test`]({{ diffbot_repo_url }}/diffbot_control/test/ekf_synthetic.test) and [`ekf_synthetic_robot_rates.test`]({{ diffbot_repo_url }}/diffbot_control/test/ekf_synthetic_robot_rates.test) run the EKF on a stepped simulated clock, the second at the robot's rates. In `diffbot_gazebo`, both robots drive in Gazebo with a wrong wheel separation, and [`test_ekf_switch.py`]({{ diffbot_repo_url }}/diffbot_gazebo/test/test_ekf_switch.py) checks the `ekf` switch in the launch files.
+The EKF fuses the wheel odometry with the IMU. The [EKF tests](../packages/imu/robot_localization/tests/index.md) check it without the robot. In `diffbot_control`, [`test_imu_validator.py`]({{ diffbot_repo_url }}/diffbot_control/test/test_imu_validator.py) checks the IMU sample validator, and [`ekf_synthetic.test`]({{ diffbot_repo_url }}/diffbot_control/test/ekf_synthetic.test) and [`ekf_synthetic_robot_rates.test`]({{ diffbot_repo_url }}/diffbot_control/test/ekf_synthetic_robot_rates.test) run the EKF on a stepped simulated clock, the second at the robot's rates. In `diffbot_gazebo`, both robots drive in Gazebo with a wrong wheel separation, and [`test_ekf_switch.py`]({{ diffbot_repo_url }}/diffbot_gazebo/test/test_ekf_switch.py) checks the `ekf` switch in the launch files.
 
 #### Firmware unit tests
 
@@ -170,10 +170,34 @@ See the [catkin-tools cheat sheet](https://catkin-tools.readthedocs.io/en/latest
 | Workflow | File | What it does |
 |:---------|:-----|:-------------|
 | Documentation CI | [`.github/workflows/ci.yml`]({{ docs_repo_url }}/.github/workflows/ci.yml) | On pull requests into `main` and pushes to `main`, `build` runs the [unit tests](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests) and builds the site in [strict mode](https://www.mkdocs.org/user-guide/configuration/#strict). Any warning fails the build, including a [broken link or anchor](https://www.mkdocs.org/user-guide/configuration/#validation). The `browser` job builds the site separately and runs [`tests/browser/`](https://github.com/ros-mobile-robots/ros-mobile-robots.github.io/tree/main/tests/browser) in headless Chromium. [Interactive Figures](interactive-figures.md#what-the-tests-check) lists the checks. On pushes to `main` only, `deploy` publishes to `gh-pages` after both jobs pass. GitHub Pages serves that branch at ros-mobile-robots.com. |
-| Lint | [`.github/workflows/lint.yml`]({{ docs_repo_url }}/.github/workflows/lint.yml) | Checks the spelling with [codespell](https://github.com/codespell-project/codespell). Its settings are in [`.codespellrc`]({{ docs_repo_url }}/.codespellrc). It runs for pull requests into `main`. |
-| PR preview | [`.github/workflows/preview.yml`]({{ docs_repo_url }}/.github/workflows/preview.yml) | Builds each pull request from a branch in this repository, whichever branch it targets, and publishes it at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`, so changes can be checked on the real site before merging. The preview is removed when the PR is closed. Pull requests from forks get no preview. |
+| Lint | [`.github/workflows/lint.yml`]({{ docs_repo_url }}/.github/workflows/lint.yml) | Checks the spelling with [codespell](https://github.com/codespell-project/codespell). Its settings are in [`.codespellrc`]({{ docs_repo_url }}/.codespellrc). Lint runs for pull requests into `main`. |
+| PR preview | [`.github/workflows/preview.yml`]({{ docs_repo_url }}/.github/workflows/preview.yml) | Builds the site for each pull request from a branch in this repository, whichever branch it targets, and publishes the built site at `https://ros-mobile-robots.com/pr-preview/pr-<number>/`, so changes can be checked on the real site before merging. The preview is removed when the PR is closed. Pull requests from forks get no preview. |
 
-A stacked pull request targets a branch other than `main`. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run. For a stacked pull request from a fork, Documentation CI and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation CI and Lint by hand on a branch or tag of this repository. [Checks on a pull request]({{ docs_repo_url }}/AGENTS.md#checks-on-a-pull-request) lists the four cases.
+Each build needs files from other servers: the code excerpts from GitHub, and the fonts, scripts and pictures from other hosts. Two hooks, Python files that MkDocs runs during a build, handle the downloads.
+
+[`hooks/excerpt_store.py`]({{ docs_repo_url }}/hooks/excerpt_store.py) keeps the files of the code excerpts on disk:
+
+- **A file at a commit:** the file's address has a full commit ID, so the file never changes. The first build that needs the file saves it in the folder `.cache/excerpts`, and later builds read it there.
+- **A file at a branch or a tag:** a branch or a tag can point to another commit later, so every build downloads the file.
+
+The hook doesn't keep the fonts, scripts and pictures. Each job on GitHub that builds the site downloads them.
+
+Each job on GitHub runs on a fresh machine, where the folder `.cache/excerpts` doesn't exist. The jobs therefore reuse a copy of the folder from GitHub's cache:
+
+1. **Before the build:** the action [`keep-code-excerpts`]({{ docs_repo_url }}/.github/actions/keep-code-excerpts/action.yml) looks for a saved copy. The name of a copy, its key, comes from the content of `mkdocs.yml` and the Markdown pages. When no copy has the job's key, the action takes the newest earlier copy.
+2. **During the build:** MkDocs downloads the files that are missing in the copy or damaged, and all files at a branch or a tag.
+3. **After the job:** when the job passed and no copy had its key, the action saves the folder under this key.
+
+[The cache](firmware-container.md#the-cache) on the Firmware Container page shows with an example how a job finds a copy by its key.
+
+A job for a pull request [can use a copy that a job on `main` saved](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache). A job on `main` never uses a copy from a pull request. GitHub [deletes a copy](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy) that no job has used for more than 7 days, or earlier when the repository's cache is full. A build without a copy downloads all files again.
+
+[`hooks/download_retries.py`]({{ docs_repo_url }}/hooks/download_retries.py) decides what happens when one download fails:
+
+- **A temporary problem:** the server doesn't answer in time, the connection breaks, or the server reports an error of its own. For example, after HTTP status 503, the build waits 5 seconds and tries the same file again. If the problem continues, it waits 20 and then 60 seconds. The hook gives up on the file after the fourth try, or earlier when the server gives a date or asks for a longer wait than the next one. Then the build fails.
+- **A mistake in the site:** for example, the path of a code excerpt is wrong and the server answers with HTTP status 404. The build doesn't try the file again and fails.
+
+A stacked pull request targets a branch other than `main`. For a stacked pull request from this repository, only the preview runs automatically. The unit tests, browser tests and spelling check do not run automatically. For a stacked pull request from a fork, Documentation CI and Lint do not start automatically. PR preview skips its only job, so no preview is published. A maintainer can start Documentation CI and Lint by hand on a branch or tag of this repository. [Checks on a pull request]({{ docs_repo_url }}/AGENTS.md#checks-on-a-pull-request) lists the four cases.
 
 On your PC, create the Python 3.12 environment in the repository root and check spelling.
 

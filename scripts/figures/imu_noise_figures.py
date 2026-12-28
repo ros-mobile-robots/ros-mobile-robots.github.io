@@ -174,7 +174,7 @@ NOISE_RULES = (
     # A label among the readings keeps a margin of the page's background around its glyphs
     ('.lv-noise .lv-fig .halo', f'paint-order:stroke;stroke:{BG};stroke-width:3px;'
                                 'stroke-linejoin:round'),
-    # A deviation is a dashed arrow in the color of the Localization page's wheels, which these
+    # A deviation is a dashed arrow in the color of the Localization pages' wheels, which these
     # figures don't show. Its dashes and its head tell it from the solid line of the mean
     ('.lv-noise .lv-fig .deviation-line', 'fill:none;stroke:var(--lv-wheels);stroke-width:1.8;'
                                           'stroke-dasharray:5 3'),
@@ -3668,7 +3668,7 @@ def covariance_grid(figure: Figure, covariance: Box) -> None:
     """Add the message's covariance: each cell with its index in the array and its value.
 
     The diagonal holds the firmware's setting, the other cells hold zero. The cell that the EKF
-    reads has a thick edge and a check mark before its index, as on the Localization page.
+    reads has a thick edge and a check mark before its index, as on the EKF's Configuration page.
     """
     figure.text(covariance.middle_x, covariance.y + 11, COVARIANCE_FIELD, 'mono', 'middle')
     figure.text(covariance.middle_x, covariance.y + 26,
