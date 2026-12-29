@@ -252,13 +252,15 @@ Two other events clear the sum as well:
 
 ### Stopping times on Remo
 
-Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so the wheels turned in the air. Its Teensy ran the firmware that this page's code excerpts show.
+Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so its wheels turned in the air. The Teensy ran the firmware of the [pull request about the wheel stop](https://github.com/ros-mobile-robots/diffbot/pull/230), whose description says how the runs were measured.
 
-In each run, a test program on the Raspberry Pi sent wheel targets straight to the firmware, nominally 20 times per second. The targets were zero for 1 s, then the values in the table for 4 s, then zero again. The figure shows the end of the drive in run 2. Follow the marks from left to right: both wheels still turn in the first measurement after the zero target, and then lose most of their speed within about 0.1 s.
+In each run, a test program on the Raspberry Pi sent wheel targets straight to the firmware, nominally 20 times per second. The targets were zero for 1 s, then the values in the table for 4 s, then zero again. The first pair of zero targets after the 4 s is the **stop request**. All times below count from the moment when the Raspberry Pi sent it.
+
+The figure shows the end of the drive in run 2. Follow the marks from left to right. In the first measurement after the stop request, both wheels still turn. They then lose most of their speed within about 0.1 s.
 
 --8<-- "includes/pid-stop.html"
 
-The time to rest counts from sending the first zero target to receiving the first measurement from which on the wheel stands. A new measurement arrived about every 0.05 s, so the times are no more exact than that:
+The table shows how long each driven wheel took to stop. The time ends when the Raspberry Pi received the first measurement of the standing wheel. A wheel counts as standing when its speed stayed zero and its angle didn't change until the end of the recording. The time therefore includes the communication between the Raspberry Pi and the Teensy. A new measurement arrived about every 0.05 s, so the times are no more exact than that:
 
 | Run | Target of the left and the right wheel (rad/s) | Left wheel stands after | Right wheel stands after |
 | --: | --: | --: | --: |
@@ -270,9 +272,9 @@ The time to rest counts from sending the first zero target to receiving the firs
 | 6 | 6, 0 | 0.21 s | target zero all the time |
 | 7 | 0, 6 | target zero all the time | 0.18 s |
 
-No wheel turned again after it had stopped. The [description of diffbot#230](https://github.com/ros-mobile-robots/diffbot/pull/230) says how the runs were measured.
+After each driven wheel had stopped, the recording went on for at least 4.2 s, and the wheel didn't turn again.
 
-On the floor, the robot's mass pushes the wheels on. How far Remo rolls there after a zero target isn't measured yet. The [issue about the wheel stop](https://github.com/ros-mobile-robots/diffbot/issues/192) lists this measurement.
+These runs can't show how far Remo rolls on the floor. The [issue about the wheel stop](https://github.com/ros-mobile-robots/diffbot/issues/192) plans to measure this distance with the firmware before and after the change.
 
 ## Driving straight
 
