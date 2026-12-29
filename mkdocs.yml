@@ -88,8 +88,8 @@ extra:
   # scripts/figures/firmware_unit_tests_figures.py takes its values from: the merge of the diffbot
   # pull request that adds the GoogleTest environment. Update both when that code changes, and
   # check the excerpts' line ranges and the script's values against the new commit
-  firmware_tests_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/0c1fc754f7dcf17abeadd081dd7cf30f89134133
-  firmware_tests_src_url: https://github.com/ros-mobile-robots/diffbot/blob/0c1fc754f7dcf17abeadd081dd7cf30f89134133
+  firmware_tests_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
+  firmware_tests_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
   # The diffbot commit that the code excerpts on Geometry Test show. Update both when that code
   # changes, and check the excerpts' line ranges and highlighted lines against the new commit
   geometry_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/332c95fd10d83aadd52ea32656a917a2efd4b885
@@ -99,12 +99,12 @@ extra:
   # links on DC Motors and Motor Drivers (theory/actuation.md) show this commit too. Update all three
   # when that code changes, and check the excerpts' line ranges and highlighted lines on both pages
   # against the new commit
-  pid_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/0c1fc754f7dcf17abeadd081dd7cf30f89134133
-  pid_src_url: https://github.com/ros-mobile-robots/diffbot/blob/0c1fc754f7dcf17abeadd081dd7cf30f89134133
+  pid_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
+  pid_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
   # The diffbot commit that the firmware excerpts on Low-Level Base Controller show. Update both when
   # that code changes, and check the excerpts' line ranges and highlighted lines against the new commit
-  low_level_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/0c1fc754f7dcf17abeadd081dd7cf30f89134133
-  low_level_src_url: https://github.com/ros-mobile-robots/diffbot/blob/0c1fc754f7dcf17abeadd081dd7cf30f89134133
+  low_level_src_raw: https://raw.githubusercontent.com/ros-mobile-robots/diffbot/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
+  low_level_src_url: https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c
   # The diffbot commit that the code excerpts on the IMU Simulation pages show, and that
   # scripts/figures/imu_sim_test_figures.py takes its test constants from: the merge commit of
   # diffbot #221, which made the IMU tests stricter. Update both when that code changes, and check

@@ -268,7 +268,7 @@ In the picture, the first two commands only prepare the third one, whose calls a
 
 ## What the tests don't show
 
-- **The motion of a wheel:** the tests give the PID chosen speeds. They have no motor, no friction and no battery. How fast the wheels stop with this firmware hasn't been measured on the robot.
+- **The motion of a wheel:** the tests give the PID chosen speeds. They have no motor, no friction and no battery. [Stopping times on Remo](pid.md#stopping-times-on-remo) has the times that were measured on the robot, with its wheels off the ground.
 - **The way from the PID to the motor:** no test here runs [`BaseController::write()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491), which calls the PIDs of both wheels and passes their outputs on.
 - **The signals:** the stand-in only writes down the calls. The voltage at the motor and the time between two transfers to the motor driver aren't checked.
 - **A failed transfer:** `setSpeed()` gets no result from the library's calls, and the stand-in has no bus on which a transfer could fail.

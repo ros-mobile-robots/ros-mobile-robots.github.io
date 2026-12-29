@@ -241,7 +241,7 @@ Each row of the table is an example of its own. The three rows aren't steps of t
 
 In the second row, the wheel has lost most of its speed within one step. The D part then outweighs the P part, and the command points in the direction of the rotation for this step. In the last row, the raw output lies between −1 and 1. Without its fraction, the motor command is zero, and a [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor. The next control step calculates again, so it can drive the motor once more.
 
-These numbers are calculated from the gains and example speeds. How long the wheels take to stop with this firmware hasn't been measured on the robot.
+These numbers are calculated from the gains and example speeds. [Stopping times on Remo](#stopping-times-on-remo) has measured stops.
 
 Two other events clear the sum as well:
 
@@ -249,6 +249,30 @@ Two other events clear the sum as well:
 - **A new gain $K_I$ of zero:** [`updateConstants()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L56-L67) clears the sum at once. Otherwise, two messages with gains between two control steps, the first with $K_I = 0$ and the second with the old value, would bring the old sum back.
 
 [Wheel PID Tests](pid-tests.md) walks through the unit tests of these rules.
+
+### Stopping times on Remo
+
+Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so the wheels turned in the air. Its Teensy ran the firmware from which this page's C++ excerpts with a file name come.
+
+In each run, a test program on the Raspberry Pi sent wheel targets straight to the firmware, nominally 20 times per second. The targets were zero for 1 s, then the values in the table for 4 s, then zero again. The figure shows the end of the drive in run 2. Follow the marks from left to right: both wheels still turn in the first measurement after the zero target, and then lose most of their speed within about 0.1 s.
+
+--8<-- "includes/pid-stop.html"
+
+The time to rest counts from sending the first zero target to receiving the first measurement from which on the wheel stands. A new measurement arrived about every 0.05 s, so the times are no more exact than that:
+
+| Run | Target of the left and the right wheel (rad/s) | Left wheel stands after | Right wheel stands after |
+| --: | --: | --: | --: |
+| 1 | 4, 4 | 0.25 s | 0.25 s |
+| 2 | 6, 6 | 0.18 s | 0.23 s |
+| 3 | 6, 6 | 0.27 s | 0.23 s |
+| 4 | 6, 6 | 0.23 s | 0.13 s |
+| 5 | −6, −6 | 0.13 s | 0.13 s |
+| 6 | 6, 0 | 0.21 s | target zero all the time |
+| 7 | 0, 6 | target zero all the time | 0.18 s |
+
+No wheel turned again after it had stopped. The [description of diffbot#230](https://github.com/ros-mobile-robots/diffbot/pull/230) says how the runs were measured.
+
+On the floor, the robot's mass pushes the wheels on. How far Remo rolls there after a zero target isn't measured yet. The [issue about the wheel stop](https://github.com/ros-mobile-robots/diffbot/issues/192) lists this measurement.
 
 ## Driving straight
 

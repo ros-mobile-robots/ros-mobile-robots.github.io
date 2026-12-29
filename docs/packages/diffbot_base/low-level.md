@@ -97,7 +97,8 @@ The firmware stores the newest targets, and `write()` computes with them in the
 next control step. At a target of zero, the PIDs use no sum of the errors. A
 motor command of zero requests the release of its motor for this step.
 [A wheel that stops](pid.md#a-wheel-that-stops) calculates the motor commands of
-such a stop.
+such a stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists
+how long the wheels took.
 
 Two other stops don't need a zero command. A bench test on Remo's Teensy 4.0,
 with the wheels off the ground, shows how the command timeout differs from a loss
