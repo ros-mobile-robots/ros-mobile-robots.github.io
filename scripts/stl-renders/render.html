@@ -16,10 +16,11 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 
-const PRINTED = 0x3c3c3c, HIGHLIGHT = 0x767676, GUIDE = 0xff00ff;
+const PRINTED = 0x3c3c3c, HIGHLIGHT = 0x767676, GUIDE = 0xff00ff, RIM = 0xe0b000, TIRE = 0x1c1c1c;
+const TIRE_THRESHOLD = 0.0265;  // m from the wheel's axis: in wheel.stl, only triangles of the tire reach farther out
 const COLORS = [  // by link name, first match wins
   [/rpi_link|jetson/, 0x2f7d46], [/breadboard/, 0xf2f2ee], [/mcu/, 0x2b6b3a], [/motor_driver/, 0x1f1f1f],
-  [/power_bank/, 0x1a1a1a], [/battery_pack/, 0x202020], [/motor$/, 0xd0d0d0], [/wheel/, 0xe0b000],
+  [/power_bank/, 0x1a1a1a], [/battery_pack/, 0x202020], [/motor$/, 0xd0d0d0], [/wheel$/, RIM],
   [/rplidar/, 0x2a2a2a], [/camera_link/, 0x3b6e3b], [/slamtec_usb/, 0x2a4f8a], [/.*/, PRINTED],
 ];
 const loader = new STLLoader();
@@ -32,99 +33,175 @@ const edgesOf = (path, g) => {
   if (!edges.has(path)) edges.set(path, new THREE.EdgesGeometry(g, 35));
   return edges.get(path);
 };
+const surface = color => new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05,
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+// wheel.stl holds the rim and the tire in one piece, and the wheel turns about the file's z axis
+const belongsToTire = (positions, corners) =>
+  corners.some(corner => Math.hypot(positions.getX(corner), positions.getY(corner)) > TIRE_THRESHOLD);
+const rimAndTireCorners = positions => {
+  const rim = [], tire = [];
+  for (let firstCorner = 0; firstCorner < positions.count; firstCorner += 3) {
+    const corners = [firstCorner, firstCorner + 1, firstCorner + 2];
+    (belongsToTire(positions, corners) ? tire : rim).push(...corners);
+  }
+  return { rim, tire };
+};
+const meshOfCorners = (shape, corners, color) => {
+  const selection = new THREE.BufferGeometry().setIndex(corners);
+  selection.setAttribute('position', shape.attributes.position);
+  selection.setAttribute('normal', shape.attributes.normal);
+  return new THREE.Mesh(selection, surface(color));
+};
+const wheelMeshes = wheel => {
+  const { rim, tire } = rimAndTireCorners(wheel.attributes.position);
+  return [meshOfCorners(wheel, rim, RIM), meshOfCorners(wheel, tire, TIRE)];
+};
+const edgeLines = (path, shape, color) =>
+  new THREE.LineSegments(edgesOf(path, shape), new THREE.LineBasicMaterial({ color: color > 0x808080 ? 0x777777 : 0x0d0d0d }));
+const coloredPart = (path, shape, color) => {
+  const meshes = path.endsWith('/wheel.stl') ? wheelMeshes(shape) : [new THREE.Mesh(shape, surface(color))];
+  return new THREE.Group().add(...meshes, edgeLines(path, shape, color));
+};
 const IDENTITY = [[1, 0, 0, 0], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]];
+const MM = 0.001;  // m
+const PIXEL_RATIO = 2;  // render larger than the picture, then scale down for smooth edges
+const BOTTOM_CENTER = [0.5, 0.5, 0];  // as fractions of a part's bounding box
+const STEEL = new THREE.MeshStandardMaterial({ color: 0xb8b8b8, roughness: 0.35, metalness: 0.6 });
+const STEEL_EDGE = new THREE.LineBasicMaterial({ color: 0x555555 });
+const translation = offset => new THREE.Matrix4().makeTranslation(...offset);
+const pointFromMm = coordinates => new THREE.Vector3(...coordinates).multiplyScalar(MM);
 
-window.renderJob = async (cfg) => {
-  const W = cfg.width || 1440, H = cfg.height || 810, ratio = 2;
+const litScene = () => {
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6), fill = new THREE.DirectionalLight(0xffffff, 0.6);
+  sun.position.set(0.6, -0.8, 1.4); fill.position.set(-1, 0.6, 0.4);
+  return new THREE.Scene().add(new THREE.HemisphereLight(0xffffff, 0x606060, 2.2), sun, fill);
+};
+
+// Parts: a job shows one STL file or the parts of a scene file
+const jobParts = async job => job.stl
+  ? [{ link: 'part', mesh: job.stl, matrix: IDENTITY, scale: [MM, MM, MM] }]
+  : (await (await fetch(job.scene)).json()).parts;
+const shownParts = async job => {
+  const shownLinks = new RegExp(job.show || '.*');
+  return (await jobParts(job)).filter(part => shownLinks.test(part.link));
+};
+const partColor = (link, job) => {
+  const color = job.colors?.[link] ?? COLORS.find(([linkPattern]) => linkPattern.test(link))[1];
+  const isHighlighted = job.highlight && new RegExp(job.highlight).test(link);
+  return isHighlighted && color === PRINTED ? HIGHLIGHT : color;
+};
+const partPose = (part, job) => {
+  const pose = new THREE.Matrix4().fromArray(part.matrix.flat()).transpose().multiply(new THREE.Matrix4().makeScale(...part.scale));
+  for (const offset of [job.adjust?.[part.link], job.explode?.[part.link]]) if (offset) pose.premultiply(translation(offset));
+  return pose;
+};
+const sampledPoints = (shape, pose) => {
+  const positions = shape.attributes.position, step = Math.max(1, Math.floor(positions.count / 4000)), points = [];
+  for (let corner = 0; corner < positions.count; corner += step) points.push(new THREE.Vector3().fromBufferAttribute(positions, corner).applyMatrix4(pose));
+  return points;
+};
+const pointInBox = (box, fractions) => box.getSize(new THREE.Vector3()).multiply(new THREE.Vector3(...fractions)).add(box.min);
+const liftGuides = (liftedPart, link, job) => {  // from a lifted part back to its place
+  if (!job.explode?.[link]) return [];
+  const box = new THREE.Box3().setFromObject(liftedPart), offset = new THREE.Vector3(...job.explode[link]);
+  const anchors = job.anchors?.[link] || (job.noAutoGuide ? [] : [BOTTOM_CENTER]);
+  return anchors.map(anchor => pointInBox(box, anchor)).map(start => ({ start, end: start.clone().sub(offset) }));
+};
+const addPart = async (drawing, part, job) => {
+  const shape = await geometry(part.mesh), pose = partPose(part, job);
+  const placedPart = coloredPart(part.mesh, shape, partColor(part.link, job));
+  placedPart.matrixAutoUpdate = false; placedPart.matrix.copy(pose); placedPart.updateMatrixWorld(true);
+  drawing.scene.add(placedPart);
+  drawing.points.push(...sampledPoints(shape, pose));
+  drawing.guides.push(...liftGuides(placedPart, part.link, job));
+};
+
+// Screws hang above their hole, with a guide line from the tip down to the hole
+const screwShapes = (diameter, length) => [  // shaft and head along z, the tip at the origin
+  new THREE.CylinderGeometry(diameter / 2, diameter / 2, length, 20).rotateX(Math.PI / 2).translate(0, 0, length / 2),
+  new THREE.CylinderGeometry(diameter * 0.95, diameter * 0.95, diameter * 0.8, 24).rotateX(Math.PI / 2).translate(0, 0, length + diameter * 0.4),
+];
+const addScrew = (drawing, screw) => {
+  const diameter = screw.d * MM, length = screw.len * MM, hole = pointFromMm(screw.at);
+  const tip = hole.clone().add(new THREE.Vector3(0, 0, screw.lift * MM));
+  const screwGroup = new THREE.Group();
+  for (const shape of screwShapes(diameter, length)) {
+    screwGroup.add(new THREE.Mesh(shape, STEEL), new THREE.LineSegments(new THREE.EdgesGeometry(shape, 30), STEEL_EDGE));
+  }
+  screwGroup.position.copy(tip);
+  drawing.scene.add(screwGroup);
+  drawing.points.push(tip.clone().add(new THREE.Vector3(0, 0, length + diameter)));
+  drawing.guides.push({ start: tip, end: hole });
+};
+
+// An orthographic camera along the job's view, fitted to the projected points
+const cameraAlong = (view, target) => {
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
+  camera.up.set(0, 0, 1);
+  camera.position.copy(target).add(new THREE.Vector3(...view).normalize());
+  camera.lookAt(target); camera.updateMatrixWorld(true);
+  return camera;
+};
+const fitCamera = (camera, points, picture, margin) => {
+  const { min, max } = new THREE.Box3().setFromPoints(points.map(point => point.clone().applyMatrix4(camera.matrixWorldInverse)));
+  let width = (max.x - min.x) * (1 + 2 * margin), height = (max.y - min.y) * (1 + 2 * margin);
+  if (width / height > picture.width / picture.height) height = width * picture.height / picture.width;
+  else width = height * picture.width / picture.height;
+  Object.assign(camera, { left: (min.x + max.x - width) / 2, right: (min.x + max.x + width) / 2,
+    bottom: (min.y + max.y - height) / 2, top: (min.y + max.y + height) / 2 });
+  camera.updateProjectionMatrix();
+};
+const fittedCamera = (points, picture, job) => {
+  const target = new THREE.Box3().setFromPoints(points).getCenter(new THREE.Vector3());
+  const camera = cameraAlong(job.view || [1, -1.2, 0.9], target);
+  fitCamera(camera, points, picture, job.margin ?? 0.07);
+  return camera;
+};
+
+const guideLines = (guides, span, picture) => {  // span: the longer side of the view in m
+  const ends = guides.flatMap(({ start, end }) => [...start.toArray(), ...end.toArray()]);
+  const material = new LineMaterial({ color: GUIDE, linewidth: 3 * PIXEL_RATIO, dashed: true, dashSize: span * 0.009, gapSize: span * 0.006 });
+  material.resolution.set(picture.width * PIXEL_RATIO, picture.height * PIXEL_RATIO);
+  return new LineSegments2(new LineSegmentsGeometry().setPositions(ends), material).computeLineDistances();
+};
+const guideDots = (guides, span) => {  // a dot at the end of each guide line
+  const shape = new THREE.SphereGeometry(span * 0.003, 12, 8), material = new THREE.MeshBasicMaterial({ color: GUIDE });
+  return guides.map(({ end }) => {
+    const dot = new THREE.Mesh(shape, material); dot.position.copy(end);
+    return dot;
+  });
+};
+const addGuides = (drawing, camera, picture) => {
+  if (!drawing.guides.length) return;
+  const span = Math.max(camera.right - camera.left, camera.top - camera.bottom);
+  drawing.scene.add(guideLines(drawing.guides, span, picture), ...guideDots(drawing.guides, span));
+};
+
+const renderedCanvas = (renderer, scene, camera, picture) => {
+  renderer.setPixelRatio(PIXEL_RATIO); renderer.setSize(picture.width, picture.height); renderer.setClearColor(0xffffff, 1);
+  renderer.render(scene, camera);
+  return renderer.domElement;
+};
+const jpegUrl = (canvas, picture, quality) => {
+  const scaled = document.createElement('canvas'); scaled.width = picture.width; scaled.height = picture.height;
+  const context = scaled.getContext('2d'); context.imageSmoothingQuality = 'high';
+  context.drawImage(canvas, 0, 0, picture.width, picture.height);
+  return scaled.toDataURL('image/jpeg', quality);
+};
+
+window.renderJob = async job => {
+  const picture = { width: job.width || 1440, height: job.height || 810 };
+  const drawing = { scene: litScene(), points: [], guides: [] };  // points: what the picture has to show
+  for (const part of await shownParts(job)) await addPart(drawing, part, job);
+  for (const screw of job.screws || []) addScrew(drawing, screw);
+  for (const [start, end] of job.lines || []) drawing.guides.push({ start: pointFromMm(start), end: pointFromMm(end) });
+  drawing.points.push(...drawing.guides.flatMap(({ start, end }) => [start, end]));
+  const camera = fittedCamera(drawing.points, picture, job);
+  addGuides(drawing, camera, picture);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(ratio); renderer.setSize(W, H); renderer.setClearColor(0xffffff, 1);
-  const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x606060, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(0.6, -0.8, 1.4); scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.6); fill.position.set(-1, 0.6, 0.4); scene.add(fill);
-
-  const data = cfg.stl ? { parts: [{ link: 'part', mesh: cfg.stl, matrix: IDENTITY, scale: [0.001, 0.001, 0.001] }] }
-                       : await (await fetch(cfg.scene)).json();
-  const show = new RegExp(cfg.show || '.*'), highlight = cfg.highlight ? new RegExp(cfg.highlight) : null;
-  const explode = cfg.explode || {}, adjust = cfg.adjust || {};
-  const fit = [], guides = [], lines = [];
-  for (const p of data.parts) {
-    if (!show.test(p.link)) continue;
-    const g = await geometry(p.mesh);
-    let color = (cfg.colors && cfg.colors[p.link]) ?? COLORS.find(([re]) => re.test(p.link))[1];
-    if (highlight && highlight.test(p.link) && color === PRINTED) color = HIGHLIGHT;
-    const pose = new THREE.Matrix4().fromArray(p.matrix.flat()).transpose().multiply(new THREE.Matrix4().makeScale(...p.scale));
-    if (adjust[p.link]) pose.premultiply(new THREE.Matrix4().makeTranslation(...adjust[p.link]));
-    const off = explode[p.link];
-    if (off) pose.premultiply(new THREE.Matrix4().makeTranslation(...off));
-    const part = new THREE.Group();
-    part.add(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05,
-      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 })));
-    part.add(new THREE.LineSegments(edgesOf(p.mesh, g), new THREE.LineBasicMaterial({ color: color > 0x808080 ? 0x777777 : 0x0d0d0d })));
-    part.matrixAutoUpdate = false; part.matrix.copy(pose); scene.add(part); part.updateMatrixWorld(true);
-    const pos = g.attributes.position, step = Math.max(1, Math.floor(pos.count / 4000));
-    for (let i = 0; i < pos.count; i += step) fit.push(new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(pose));
-    if (off) {
-      const box = new THREE.Box3().setFromObject(part);
-      const anchors = (cfg.anchors && cfg.anchors[p.link]) || (cfg.noAutoGuide ? [] : [[0.5, 0.5, 0]]);
-      for (const [ax, ay, az] of anchors) {
-        const a = new THREE.Vector3(box.min.x + ax * (box.max.x - box.min.x), box.min.y + ay * (box.max.y - box.min.y),
-                                    box.min.z + az * (box.max.z - box.min.z));
-        lines.push([a, a.clone().sub(new THREE.Vector3(...off))]);
-      }
-    }
-  }
-  // screws hang above their hole, with a guide line from the tip down to the hole
-  const steel = new THREE.MeshStandardMaterial({ color: 0xb8b8b8, roughness: 0.35, metalness: 0.6 });
-  const steelEdge = new THREE.LineBasicMaterial({ color: 0x555555 });
-  for (const s of cfg.screws || []) {
-    const d = s.d / 1000, L = s.len / 1000, at = new THREE.Vector3(...s.at).multiplyScalar(0.001);
-    const tip = at.clone().add(new THREE.Vector3(0, 0, s.lift / 1000));
-    const shaft = new THREE.CylinderGeometry(d / 2, d / 2, L, 20).rotateX(Math.PI / 2).translate(0, 0, L / 2);
-    const head = new THREE.CylinderGeometry(d * 0.95, d * 0.95, d * 0.8, 24).rotateX(Math.PI / 2).translate(0, 0, L + d * 0.4);
-    for (const g of [shaft, head]) {
-      const m = new THREE.Mesh(g, steel); m.position.copy(tip); scene.add(m);
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), steelEdge); e.position.copy(tip); scene.add(e);
-    }
-    fit.push(tip.clone().add(new THREE.Vector3(0, 0, L + d)));
-    lines.push([tip, at]);
-  }
-  for (const [a, b] of cfg.lines || []) lines.push([new THREE.Vector3(...a).multiplyScalar(0.001), new THREE.Vector3(...b).multiplyScalar(0.001)]);
-  for (const [a, b] of lines) fit.push(a, b);
-
-  // orthographic camera along cfg.view, fitted to the projected geometry
-  const centre = new THREE.Box3().setFromPoints(fit).getCenter(new THREE.Vector3());
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -10, 10);
-  cam.up.set(0, 0, 1);
-  cam.position.copy(centre).add(new THREE.Vector3(...(cfg.view || [1, -1.2, 0.9])).normalize());
-  cam.lookAt(centre); cam.updateMatrixWorld(true);
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  for (const q of fit) {
-    const c = q.clone().applyMatrix4(cam.matrixWorldInverse);
-    x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); y0 = Math.min(y0, c.y); y1 = Math.max(y1, c.y);
-  }
-  const margin = 1 + 2 * (cfg.margin ?? 0.07);
-  let w = (x1 - x0) * margin, h = (y1 - y0) * margin;
-  if (w / h > W / H) h = w * H / W; else w = h * W / H;
-  Object.assign(cam, { left: (x0 + x1 - w) / 2, right: (x0 + x1 + w) / 2, bottom: (y0 + y1 - h) / 2, top: (y0 + y1 + h) / 2 });
-  cam.updateProjectionMatrix();
-
-  if (lines.length) {
-    const span = Math.max(w, h);
-    const geom = new LineSegmentsGeometry().setPositions(lines.flatMap(([a, b]) => [...a.toArray(), ...b.toArray()]));
-    const mat = new LineMaterial({ color: GUIDE, linewidth: 3 * ratio, dashed: true, dashSize: span * 0.009, gapSize: span * 0.006 });
-    mat.resolution.set(W * ratio, H * ratio);
-    const guide = new LineSegments2(geom, mat); guide.computeLineDistances(); scene.add(guide);
-    const dot = new THREE.SphereGeometry(span * 0.003, 12, 8), dotMat = new THREE.MeshBasicMaterial({ color: GUIDE });
-    for (const [, b] of lines) { const m = new THREE.Mesh(dot, dotMat); m.position.copy(b); scene.add(m); }
-  }
-  renderer.render(scene, cam);
-  // downsample the 2x render for smooth edges and return a JPEG
-  const out = document.createElement('canvas'); out.width = W; out.height = H;
-  const ctx = out.getContext('2d'); ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(renderer.domElement, 0, 0, W, H);
+  const url = jpegUrl(renderedCanvas(renderer, drawing.scene, camera, picture), picture, job.quality || 0.86);
   renderer.dispose();
-  return out.toDataURL('image/jpeg', cfg.quality || 0.86);
+  return url;
 };
 window.ready = true;
 </script>
