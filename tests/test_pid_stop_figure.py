@@ -43,8 +43,8 @@ class TestStop(unittest.TestCase):
     def test_caption_names_the_time_of_rest_of_each_wheel(self) -> None:
         left = pid_stop_figure.rest_time(self.measurements, lambda m: m.left)
         right = pid_stop_figure.rest_time(self.measurements, lambda m: m.right)
-        self.assertIn(f'The left wheel stands from {left:.2f} s on, and the right wheel from '
-                      f'{right:.2f} s on.', pid_stop_figure.CAPTION)
+        self.assertIn(f'The left wheel stands from {left:.2f}&nbsp;s on, and the right wheel from '
+                      f'{right:.2f}&nbsp;s on.', pid_stop_figure.CAPTION)
 
     def test_table_on_the_page_has_the_same_times_for_run_2(self) -> None:
         left = pid_stop_figure.rest_time(self.measurements, lambda m: m.left)

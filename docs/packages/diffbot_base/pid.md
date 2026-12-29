@@ -252,7 +252,7 @@ Two other events clear the sum as well:
 
 ### Stopping times on Remo
 
-Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so the wheels turned in the air. Its Teensy ran the firmware from which this page's C++ excerpts with a file name come.
+Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so the wheels turned in the air. Its Teensy ran the firmware that this page's code excerpts show.
 
 In each run, a test program on the Raspberry Pi sent wheel targets straight to the firmware, nominally 20 times per second. The targets were zero for 1 s, then the values in the table for 4 s, then zero again. The figure shows the end of the drive in run 2. Follow the marks from left to right: both wheels still turn in the first measurement after the zero target, and then lose most of their speed within about 0.1 s.
 

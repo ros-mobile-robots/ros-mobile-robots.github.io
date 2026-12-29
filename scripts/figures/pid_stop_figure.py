@@ -38,10 +38,10 @@ MARK_RADIUS = 3.2
 
 TITLE = "Measured speeds of Remo's wheels around the first zero target of a run"
 CAPTION = (
-    'The end of the drive in run 2, measured on Remo with the wheels off the ground. Each mark is '
-    "one measurement of a wheel's speed, about every 0.05 s. The dashed line is the target of both "
-    'wheels. It drops from 6 rad/s to zero at the time 0. The left wheel stands from 0.18 s on, '
-    'and the right wheel from 0.23 s on.')
+    'The end of the drive in run 2, measured on Remo with the wheels off the ground. Each mark '
+    "is one measurement of a wheel's speed, about every 0.05&nbsp;s. The dashed line is the "
+    'target of both wheels. It drops from 6&nbsp;rad/s to zero at the time 0. The left wheel '
+    'stands from 0.18&nbsp;s on, and the right wheel from 0.23&nbsp;s on.')
 
 FG = 'var(--md-default-fg-color)'
 FG_LIGHT = 'var(--md-default-fg-color--light)'
