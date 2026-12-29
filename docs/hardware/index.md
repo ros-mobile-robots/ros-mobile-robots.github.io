@@ -37,10 +37,11 @@ The following pages guide you on how to setup the hardware of your robot (either
 
         === "Remo"
 
+            Before you wire Remo, read [its section on Electronics](../hardware_setup/electronics.md#remo). It has the precautions and lists every connection of this picture.
+
             [![Remo Fritzing]][Remo Fritzing]
 
             [Remo Fritzing]: /fritzing/remo_architecture.svg
-            
 
         === "DiffBot"
 
