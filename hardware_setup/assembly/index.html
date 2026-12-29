@@ -1523,6 +1523,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#check-the-encoders-before-you-put-the-cells-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the encoders before you put the cells in
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6038,6 +6049,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#check-the-encoders-before-you-put-the-cells-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check the encoders before you put the cells in
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -6174,23 +6196,15 @@ The cables are connected in step 7, once the board is screwed in.</p>
 <p>Fix the board with four screws.</p>
 <p><strong>Parts:</strong> 4 × M2 self-tapping screw</p>
 <h3 id="step-7-motor-cables">Step 7: Motor cables</h3>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Step 7: in the Fritzing view, the red and brown wire of each motor go to the screw terminals on the right side of the motor driver" src="../../fritzing/remo_architecture.svg"></a></p>
-<p>Connect the motors to the motor driver as shown in the Fritzing view above (also on the <a href="../electronics/">Electronics</a> page):</p>
+<p>Before you wire Remo, read <a href="../electronics/#remo">its section on Electronics</a>. It has the precautions, and its <a href="../electronics/#remos-motors-and-encoders">table of the motors and encoders</a> names the terminal, pin or rail of each wire.</p>
+<p><a href="../../fritzing/remo_architecture.svg"><img alt="Step 7: in the Fritzing view, the red and brown wire of each motor go to the screw terminals on the right side of the motor driver" src="../../fritzing/remo_architecture.svg"></a></p>
+<p>Look down at the upside-down chassis, with the open end of the battery compartment on your left. The motor farther from you is Remo's left motor.</p>
+<p>Each cable has two groups of wires:</p>
 <ul>
-<li>Screw the red (M+) and brown (M−) wire of each motor cable into the <code>M3</code>/<code>M4</code> terminal block of the board.
-  The firmware expects the left motor on <code>M4</code> and the right motor on <code>M3</code> (<code>MOTOR_LEFT</code> and <code>MOTOR_RIGHT</code> in <code>diffbot_base_config.h</code>, see <a href="../../packages/diffbot_base/low-level/">low-level base controller</a>).
-  If a wheel turns the wrong way later, swap its red and brown wire.</li>
-<li>The other four wires of each motor cable (blue G, green H1, yellow H2, orange V) belong to the encoder.
-  They go to the Teensy on the breadboard, not to the motor driver.
-  Keep each encoder with its motor: H1 and H2 of the left motor go to Teensy pins 5 and 6, those of the right motor to pins 7 and 8.</li>
+<li><strong>Red (M+) and brown (M−):</strong> these two wires drive the motor. Put each one into the terminal that the table names, and tighten its screw.</li>
+<li><strong>Blue (G), green (H1), yellow (H2) and orange (V):</strong> these four wires belong to the encoder. They go to the breadboard, not to the motor driver. Set them aside until <a href="#step-15-breadboard-parts">step 15</a>.</li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">The Fritzing view pairs the motors the other way round</p>
-<p>In the Fritzing view, the motor on <code>M3</code> has its encoder on pins 5 and 6.
-The firmware reads pins 5 and 6 for the motor on <code>M4</code>.
-Follow the text above until the diagram is fixed.</p>
-</div>
-<p>The battery cable follows in step 10. The Fritzing view also shows the <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> wires from the board to the Grove <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> hub.</p>
+<p>The battery cable follows in step 10. The motor driver's four wires to the breadboard, for <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> and for the supply of its logic, follow in step 15.</p>
 <p><strong>Parts:</strong> 2 × motor cable (comes with the motors)</p>
 <h3 id="step-8-caster">Step 8: Caster</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Step 8: the caster goes into the round opening of the chassis" src="../images/frame/08-caster.svg"></a></p>
@@ -6202,7 +6216,7 @@ Follow the text above until the diagram is fixed.</p>
 <p><strong>Parts:</strong> 4 × M2 self-tapping screw</p>
 <h3 id="step-10-battery-pack">Step 10: Battery pack</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Step 10: the battery pack slides into the compartment under the top plate" src="../images/frame/10-battery-pack.svg"></a></p>
-<p>The battery holder stays empty in this step. The cells go in only after all the wiring is done.</p>
+<p>The battery holder stays empty in this step. The cells stay out until both wheels have passed the <a href="#check-the-encoders-before-you-put-the-cells-in">check of the encoders</a>.</p>
 <ol>
 <li><strong>Connect the empty holder:</strong> While the chassis is still upside down, screw the holder's cable into the 2-pin power terminal of the motor driver. The black wire goes to − and the red wire to +, as marked on the board next to the terminal.</li>
 <li><strong>Slide the holder in:</strong> Turn the chassis right side up again and slide the battery holder into the compartment under the top plate, as the drawing shows.</li>
@@ -6229,11 +6243,16 @@ It can be at most 135.5 × 71 × 18 mm (L × W × H).</p>
 <p><strong>Parts:</strong> 2 × wheel</p>
 <h2 id="decks-and-sensors">Decks and sensors</h2>
 <p>Steps 15 to 22 add the electronics, the <abbr title="Light detection and ranging. A sensor that measures distances with laser light; a 2D laser scanner turns to measure them all around.">LiDAR</abbr> and the camera on top of the frame.
-The drawings from step 16 on are rendered from the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> files; again, the dashed magenta lines show where a part goes.</p>
+The drawings from step 16 on are rendered from the <abbr title="Stereolithography. A 3D file format that describes a surface as triangles, used for 3D printing and robot meshes.">STL</abbr> files. The dashed magenta lines show again where a part goes.</p>
 <h3 id="step-15-breadboard-parts">Step 15: Breadboard parts</h3>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Step 15: the Teensy and the BNO055 IMU plug into the breadboard" src="../images/bread_board.svg"></a></p>
-<p>Push the Teensy 4.0 into the breadboard. The drawing also shows the BNO055 <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, which is optional.
-The wiring follows the Fritzing view on the <a href="../electronics/">Electronics</a> page.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Remo from the rear left without its LiDAR platform: the Teensy and the IMU sit lengthwise on the breadboard behind the Raspberry Pi" src="../../packages/imu/images/remo-imu-overview.webp"></a></p>
+<p>The picture shows where the two boards sit on the finished robot. The breadboard itself goes onto Remo in step 18.</p>
+<ol>
+<li><strong>Solder the pin headers:</strong> both boards need them before they fit into the breadboard.</li>
+<li><strong>Place the Teensy 4.0:</strong> push it in lengthwise along the gap in the middle of the breadboard, with one row of pins on each side of the gap.</li>
+<li><strong>Place the BNO055 <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, if you use one:</strong> push it in the same way, at the end of the Teensy with the USB socket. There is less than 2 cm between the two boards, so use a USB cable with an angled plug.</li>
+<li><strong>Connect the wires:</strong> leave all USB cables unplugged. Start with the Teensy's 3.3 V and GND pins. Then connect the four wires of each encoder, the four wires of the motor driver and, if you placed the <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>, its four wires. The tables in <a href="../electronics/#remo">Remo's section on Electronics</a> name the pin or the rail of each wire.</li>
+</ol>
 <p><strong>Parts:</strong> 400-point breadboard, Teensy 4.0, BNO055 <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> (optional)</p>
 <h3 id="step-16-raspberry-pi-deck">Step 16: Raspberry Pi deck</h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" data-desc-position="bottom"><img alt="Step 16: the Raspberry Pi deck goes on top of the chassis, with four screws into the threaded inserts" src="../images/decks/16-rpi-deck.jpg"></a></p>
@@ -6284,6 +6303,52 @@ Then set the camera into the adapter, where its weight holds it, or fix it with 
 </div>
 </div>
 </div>
+<h2 id="check-the-encoders-before-you-put-the-cells-in">Check the encoders before you put the cells in</h2>
+<p>The encoder of each motor tells the firmware how fast the wheel turns, and in which direction. If the two signal wires of an encoder are swapped, the firmware measures the speed with the wrong sign. The <a href="../../packages/diffbot_base/pid/"><abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> controller</a> of this wheel subtracts the measured speed from the commanded one (<a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_firmware/lib/pid/pid.cpp#L16-L44"><code>pid.cpp</code></a>). With the wrong sign, this difference grows instead of shrinking, and the motor's output can rise to its limit. So check the direction by hand while the motors have no power. The steps follow from the firmware's code. They haven't been tried in this form on a robot.</p>
+<p>You need the base controller's firmware on the Teensy 4.0 (<a href="../../development/firmware-container/#use-it">Firmware Container</a> shows how to flash it).</p>
+<ol>
+<li>Leave the battery holder empty. The Raspberry Pi gets its power from the power bank, and the Teensy gets its power over the USB cable.</li>
+<li>Start the robot's nodes and check them, as <a href="../../processing_units/robot-container/usage/#start">Start, Check and Stop</a> shows. Send no drive commands.</li>
+<li>
+<p>Print the wheels' angles. On your PC, in the dev container, run:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="go">rostopic echo /diffbot/measured_joint_states/position</span>
+</code></pre></div></td></tr></tbody></table></div>
+<p>Each message has two angles in rad, <a href="https://github.com/ros-mobile-robots/diffbot/blob/baea84f8619f2e06cc2df2121fd90aaf8ec2d5a5/diffbot_firmware/lib/base_controller/base_controller.h#L447-L466">the left wheel's first and then the right wheel's</a>.</p>
+</li>
+<li>
+<p>Turn the left wheel by hand as if the robot drove forward, so that the top of the wheel moves towards the camera mount. The first angle has to rise in small steps, and the second has to stay the same. Turn the wheel back, and the first angle has to fall.</p>
+</li>
+<li>Turn the right wheel in the same way. The second angle has to rise and fall, and the first has to stay the same.</li>
+<li><a href="../../processing_units/robot-container/usage/#stop">Stop the robot's nodes</a> and switch off the power bank.</li>
+</ol>
+<p>If a wheel doesn't pass, find what you saw in the table. Change wires only after step 6, and repeat the whole check after each change:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">What you see</th>
+<th style="text-align: left;">What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;">No messages arrive</td>
+<td style="text-align: left;">The wires of the encoders can't be judged. Check the ROS master, the firmware and the USB cable, as <a href="../../processing_units/robot-container/usage/#check">Check</a> shows</td>
+</tr>
+<tr>
+<td style="text-align: left;">The left wheel changes only the second angle, and the right wheel only the first</td>
+<td style="text-align: left;">The two encoders are exchanged. Put both signal wires of each encoder on the Teensy pins that the <a href="../electronics/#remos-motors-and-encoders">table of the motors and encoders</a> names for its wheel</td>
+</tr>
+<tr>
+<td style="text-align: left;">Only the angle of the turned wheel changes, but it falls when the wheel turns forward and rises when it turns back</td>
+<td style="text-align: left;">Swap the two signal wires of this encoder, H1 and H2, at the Teensy, and only these two</td>
+</tr>
+<tr>
+<td style="text-align: left;">The angles stay the same, both change for one wheel, or an angle jumps back and forth</td>
+<td style="text-align: left;">Check the four wires of both encoders, from the motor to the breadboard and the Teensy</td>
+</tr>
+</tbody>
+</table>
+<p>The check shows the side and the direction of each encoder. It doesn't show which motor an output of the motor driver turns, or which way that motor turns with power. With the power bank off and the holder empty, follow the red and the brown wire of the left motor to <code>M4</code> and those of the right motor to <code>M3</code>. Compare each wire with the <a href="../electronics/#remos-motors-and-encoders">table of the motors and encoders</a>. This page has no tested procedure for the first drive with motor power.</p>
 <!-- Mechanical parts and tools -->
 <!-- Human machine interface -->
 <!-- DiffBot parts list -->

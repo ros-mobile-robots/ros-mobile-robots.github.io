@@ -5547,13 +5547,14 @@
 <h1 id="processing-units">Processing Units</h1>
 <p>Our robot consists of components which are connected as shown in the block diagram below:</p>
 <p><a href="../resources/processing_units/block-diagram-remo.svg"><img alt="Block Diagram Remo" src="../resources/processing_units/block-diagram-remo.svg"></a></p>
-<p>The Teensy 3.2 microcontroller board is connected to the encoder and optional <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>
+<p>The Teensy 4.0 microcontroller board is connected to the encoder and optional <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr>
 sensor as well as the motor driver actuator. It communicates to the Raspberry Pi 4 B via
 USB over the <code>rosserial</code> protocol. The motor driver and the optional <abbr title="Inertial measurement unit. A sensor that measures acceleration and rotation rate, and often the magnetic field, to estimate orientation.">IMU</abbr> exchange
 data over <abbr title="Inter-Integrated Circuit. A two-wire bus, with a data line (SDA) and a clock line (SCL), that connects sensors and drivers to a computer.">I2C</abbr> with the microcontroller. The RPLIDAR has a serial-to-USB converter and
 is therefore connected to one of the USB ports of the <abbr title="Single-board computer. A complete computer on one board that runs Linux and ROS, such as the Raspberry Pi or the Jetson Nano.">SBC</abbr>. The motor encoder sensors
 are interfaced through the <abbr title="General-purpose input/output. Pins of a single-board computer or microcontroller that software can read or switch.">GPIO</abbr> pins of the microcontroller. The following shows the
 connection diagram of the components:</p>
+<p>Before you wire Remo, read <a href="../hardware_setup/electronics/#remo">its section on Electronics</a>. It has the precautions and lists every connection of this picture.</p>
 <p><a href="../fritzing/remo_architecture.svg"><img alt="Remo Fritzing" src="../fritzing/remo_architecture.svg"></a></p>
 <h2 id="overview-of-ros-nodes-and-topics-for-the-remo-robot">Overview of ROS nodes and topics for the Remo robot</h2>
 <p>The following launch file will bring up the hardware nodes, load the robot description
