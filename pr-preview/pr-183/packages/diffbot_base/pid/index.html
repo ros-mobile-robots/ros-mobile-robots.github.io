@@ -6229,7 +6229,7 @@ u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
                  &amp; + K_D \cdot (e - e_\text{previous})
 \end{aligned}
 \]</div>
-<p><span class="arithmatex">\(\sum e\)</span> is the sum of the errors, with the error of this control step. <a href="#the-sum-of-the-errors">The sum of the errors</a> says when the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> clears the sum, and when it doesn't keep the new error. The last part, <span class="arithmatex">\(e - e_\text{previous}\)</span>, is the change of the error since the previous step. The gains are <span class="arithmatex">\(K_P = 0.6\)</span>, <span class="arithmatex">\(K_I = 0.3\)</span> and <span class="arithmatex">\(K_D = 0.5\)</span> (<a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L23"><code>K_P</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L24"><code>K_I</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L25"><code>K_D</code></a> in <code>diffbot_base_config.h</code>). In the example, the sum is 322.20 rad/s, and the error is the same as in the previous step:</p>
+<p><span class="arithmatex">\(\sum e\)</span> is the sum of the errors, with the error of this control step. <a href="#the-sum-of-the-errors">The sum of the errors</a> says when the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> clears the sum, and when it doesn't keep the new error. The last part, <span class="arithmatex">\(e - e_\text{previous}\)</span>, is the change of the error since the previous step. The gains are <span class="arithmatex">\(K_P = 0.6\)</span>, <span class="arithmatex">\(K_I = 0.3\)</span> and <span class="arithmatex">\(K_D = 0.5\)</span> (<a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L23"><code>K_P</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L24"><code>K_I</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/config/diffbot_base_config.h#L25"><code>K_D</code></a> in <code>diffbot_base_config.h</code>). In the example, the sum is 322.20 rad/s, a value from the firmware's debug output in the folded box below this list. The <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> has added one error per control step since the drive began. The steps before this one contributed 321.70 rad/s, and this step adds its error of 0.50 rad/s. The error is the same as in the previous step:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
@@ -6444,23 +6444,70 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <p>The example shows three properties of this <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> that matter for tuning:</p>
 <ul>
 <li><strong>The sum of the errors holds the motor command:</strong> It contributes 96.66 of the 96.96. When a wheel has turned at its target speed for several control steps, the error and its change are zero, and so are the first and the third term. Only the sum then keeps the motor command at the value that the motor needs for this speed.</li>
-<li><strong>The sum has rules of its own:</strong> A sum that took every error would keep driving the motor after the target has become zero, and would grow without a limit while a wheel is held back. The next section shows how the firmware prevents both.</li>
+<li><strong>The sum has rules of its own:</strong> A sum that took every error would keep driving the motor after the target has become zero, and would grow without a limit while a wheel can't reach its target speed. The next section shows how the firmware prevents both.</li>
 <li><strong>The gains belong to the control rate:</strong> The firmware adds the error to the sum once per control step, and it takes the change of the error from one step to the next. It doesn't multiply or divide by the elapsed time between two steps. With another <code>UPDATE_RATE_CONTROL</code>, the same <span class="arithmatex">\(K_I\)</span> and <span class="arithmatex">\(K_D\)</span> have another effect.</li>
 </ul>
 <h2 id="the-sum-of-the-errors">The sum of the errors</h2>
-<p>The sum of the errors <span class="arithmatex">\(\sum e\)</span> is the memory of the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr>. In the example above, the sum supplies almost the whole motor command. It would supply as much in a step in which the wheel has exactly the target speed. The same memory would do harm in two situations:</p>
+<p>The sum of the errors <span class="arithmatex">\(\sum e\)</span> is the memory of the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr>. A <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> that adds every error to its sum would do harm in two situations:</p>
 <ul>
-<li><strong>The target becomes zero:</strong> the sum still asks for the drive of the last speed. Each step only takes the wheel's speed away from it. With the example's sum of 322.20 rad/s and a wheel that keeps turning at 6.06 rad/s, the sum would stay above zero for 53 control steps, which take about 2.7 s.</li>
-<li><strong>The output is at its limit:</strong> a wheel that is held back stays slower than its target. The motor command can't rise above 255, but the sum would grow in every step. When the wheel is free again, the sum would keep the motor command at the limit until enough negative errors have reduced it. This is called integral windup.</li>
+<li><strong>The target becomes zero:</strong> the sum would still ask for the drive of the last speed. For a wheel that keeps turning at 6.06 rad/s, each step would add an error of −6.06 rad/s. The example's sum of 322.20 rad/s would stay above zero for 53 control steps, which take about 2.7 s.</li>
+<li><strong>The output is at its limit:</strong> an obstacle, a steep ramp or a weak battery can keep a wheel slower than its target, even at the largest motor command. The command can't rise above 255, but the sum would grow in every step. This is called integral windup. A sum that has grown large can keep the command at 255 even after the wheel speeds up.</li>
 </ul>
-<p>To prevent both, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L16-L54"><code>PID::compute()</code></a> decides in every control step which sum stays stored. Each wheel has a <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> of its own, so the rules hold for each wheel separately. The first rule that applies decides:</p>
+<p>To prevent both, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L16-L54"><code>PID::compute()</code></a> stores the sum for the next step by three rules. The first rule that applies is used. Each wheel has a <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> of its own, so the rules hold for each wheel separately:</p>
 <ol>
-<li><strong>The target or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum is zero. Only <span class="arithmatex">\(K_P\)</span> and <span class="arithmatex">\(K_D\)</span> act.</li>
-<li><strong>The new error pushes the raw output further beyond a limit:</strong> the sum from before the step stays stored. The raw output is calculated with the new error, and <code>ki_ * integral_change</code> is what this error adds to it. The rule applies when the raw output is above 255 and this product is positive, or when the raw output is below −255 and the product is negative.</li>
-<li><strong>In every other case:</strong> the sum with the new error stays stored. This holds for a raw output within the limits or exactly at one of them. It also holds beyond a limit when the new error pulls the output back or is zero.</li>
+<li><strong>The target or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum becomes zero. Only <span class="arithmatex">\(K_P\)</span> and <span class="arithmatex">\(K_D\)</span> act.</li>
+<li><strong>The raw output is beyond a limit, and the new error pushes it further out:</strong> the old sum stays stored, without the new error. Beyond a limit means above 255 or below −255.</li>
+<li><strong>In every other case:</strong> the old sum plus the new error is stored. This also holds for a raw output exactly at a limit. It holds beyond a limit too, when the new error pulls the raw output back or is zero.</li>
 </ol>
-<p>A target that changes its sign without a zero in between doesn't clear the sum by itself. The same three rules apply. In the <a href="../pid-tests/#a-target-that-changes-its-sign">unit test of such a target</a>, the sum shrinks step by step.</p>
-<p>In the code, lines 24–26 apply the first rule, line 29 adds <code>integral_change</code> to the sum, and lines 38–42 apply the second rule, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L20-L42">lines 20–42 of <code>pid.cpp</code></a>. Follow <code>previous_integral</code>, the sum that this step starts from, and <code>integral_change</code>, what the step adds. Under the first rule, both are zero:</p>
+<p>A target that changes its sign without a zero in between doesn't clear the sum by itself. In the <a href="../pid-tests/#a-target-that-changes-its-sign">unit test of such a target</a>, the sum shrinks step by step.</p>
+<p>A calculation with Remo's gains shows the second rule. New commands keep the target at 6 rad/s, but the wheel is blocked. Its measured speed is 0 rad/s, so the error is 6 rad/s in every control step. The sum starts at zero. The three terms of the raw output are:</p>
+<ul>
+<li><strong>P term:</strong> 0.6 · 6 = 3.6 in every step.</li>
+<li><strong>I term:</strong> each step adds 6 rad/s to the sum, so the term grows by 0.3 · 6 = 1.8 per step until the raw output crosses the limit.</li>
+<li><strong>D term:</strong> 0.5 · 6 = 3 in step 1, in which the error rises from 0 to 6 rad/s. The term is zero from step 2 on, because the error stays the same.</li>
+</ul>
+<p>After 138 steps, the sum is 138 · 6 = 828 rad/s. The table shows the next three steps, in which the raw output crosses the limit of 255. The second column is the sum that the step calculates with. The last column is the sum that the next step starts from:</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Control step</th>
+<th style="text-align: right;">Sum with the new error (rad/s)</th>
+<th style="text-align: right;">Raw output</th>
+<th style="text-align: right;">Returned output</th>
+<th style="text-align: right;">Stored sum (rad/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">139</td>
+<td style="text-align: right;">828 + 6 =&nbsp;834</td>
+<td style="text-align: right;">3.6 + 0.3 ·&nbsp;834 =&nbsp;253.8</td>
+<td style="text-align: right;">253.8</td>
+<td style="text-align: right;">834</td>
+</tr>
+<tr>
+<td style="text-align: right;">140</td>
+<td style="text-align: right;">834 + 6 =&nbsp;840</td>
+<td style="text-align: right;">3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6</td>
+<td style="text-align: right;">255</td>
+<td style="text-align: right;">834</td>
+</tr>
+<tr>
+<td style="text-align: right;">141</td>
+<td style="text-align: right;">834 + 6 =&nbsp;840</td>
+<td style="text-align: right;">3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6</td>
+<td style="text-align: right;">255</td>
+<td style="text-align: right;">834</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Step 139:</strong> the raw output is below 255, so the new sum of 834 rad/s is stored.</li>
+<li><strong>Step 140:</strong> the raw output is above 255. The <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> returns 255, and the old sum of 834 rad/s stays stored.</li>
+<li><strong>Step 141 and later:</strong> each step starts from the same sum as step 140, so the result stays the same while the wheel is blocked.</li>
+</ul>
+<p>At the nominal rate of 20 control steps per second, the 200 steps after step 139 take 10 s. Without the second rule, the sum would grow to 834 + 200 · 6 = 2034 rad/s in this time.</p>
+<p>Follow <code>integral_</code>, the sum, through step 140 in the code. Line 29 adds the new error to the sum for this calculation. Line 41 can put the old sum back for the next step, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L20-L42">lines 20–42 of <code>pid.cpp</code></a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">pid.cpp: the sum of the errors</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">20</span>
 <span class="normal">21</span>
 <span class="normal">22</span>
@@ -6507,53 +6554,37 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <span class="w">    </span><span class="n">integral_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">previous_integral</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><code>output</code>, the raw output, is calculated in line 33 with the sum from line 29. When <code>output</code> is beyond a limit and <code>output_change</code> has the same direction, line 41 puts <code>previous_integral</code> back for the next step.</p>
-<p>A small example shows the limit. All three gains are 1, the limit is 10, and the error is 4 rad/s in both steps. The three parts and both outputs are in <abbr title="Pulse-width modulation. Switching a signal on and off quickly, so the share of on-time sets, for example, a motor's average voltage.">PWM</abbr> units, the unit of the motor command. The third column is the I part, which is the I gain times the sum with the new error. The last column is the sum that stays stored:</p>
-<table>
-<thead>
-<tr>
-<th style="text-align: right;">Step</th>
-<th style="text-align: right;"><span class="arithmatex">\(K_P \cdot e\)</span></th>
-<th style="text-align: right;"><span class="arithmatex">\(K_I \cdot \sum e\)</span></th>
-<th style="text-align: right;"><span class="arithmatex">\(K_D \cdot (e - e_\text{previous})\)</span></th>
-<th style="text-align: right;">Raw output</th>
-<th style="text-align: right;">Returned</th>
-<th style="text-align: right;">Stored sum (rad/s)</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align: right;">1</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">12</td>
-<td style="text-align: right;">10</td>
-<td style="text-align: right;">0</td>
-</tr>
-<tr>
-<td style="text-align: right;">2</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">0</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">4</td>
-</tr>
-</tbody>
-</table>
-<p>In step 1, the raw output 12 is above the limit, so the error of 4 rad/s isn't kept. In step 2, the change of the error is zero, the raw output is within the limit, and the error is kept. A <a href="../pid-tests/#an-error-that-the-limit-keeps-out">unit test runs these two steps</a>.</p>
+<p>In step 140, the lines do the following:</p>
+<ol>
+<li><strong>Lines 24–26, prepare the sum:</strong> the target and <span class="arithmatex">\(K_I\)</span> aren't zero, so <code>uses_integral</code> is true. Lines 25 and 26 then take the value before the colon. <code>previous_integral</code> is the old sum, 834 rad/s, and <code>integral_change</code> is the new error, 6 rad/s. With a target or a gain <span class="arithmatex">\(K_I\)</span> of zero, both lines take the zero after the colon. This is the first rule.</li>
+<li><strong>Lines 28–31, calculate the inputs of the three terms:</strong> <code>proportional_</code> is the error, 6 rad/s. <code>integral_</code> becomes 834 + 6 = 840 rad/s. <code>derivative_</code> is 0 rad/s, because the previous error was 6 rad/s too. Line 31 keeps the error for the next step.</li>
+<li><strong>Line 33, add the three terms:</strong> <code>output</code>, the raw output, becomes 0.6 · 6 + 0.3 · 840 + 0.5 · 0 = 255.6.</li>
+<li><strong>Lines 38–42, check the limits:</strong> <code>output_change</code> is what the new error adds to the I term, 0.3 · 6 = 1.8. <code>output</code> is above <code>max_val_</code>, which is 255, and <code>output_change</code> is positive. This is the second rule, so line 41 sets <code>integral_</code> back to 834 rad/s. <code>output</code> isn't calculated again, and the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> returns 255.</li>
+</ol>
+<p>Line 41 also puts the old sum back when <code>output</code> is below <code>min_val_</code>, which is −255, and <code>output_change</code> is negative.</p>
+<p>In step 139, the condition in line 39 is false, so <code>integral_</code> keeps the value from line 29. This is the third rule.</p>
+<p>The unit test <a href="../pid-tests/#an-error-that-the-limit-keeps-out">An error that the limit keeps out</a> checks the second rule with small numbers.</p>
 <h3 id="a-wheel-that-stops">A wheel that stops</h3>
-<p>A normal stop begins when a control step computes with a target of exactly zero. The wheel can still be turning then. The sum is zero in this step, and the error is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error jumps from 0 to −6 rad/s:</p>
+<p>A normal stop begins when a control step computes with a target of exactly zero. The wheel can still be turning then. The first rule clears the sum in this step, so that the old sum can't keep driving the motor. The error is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error jumps from 0 to −6 rad/s:</p>
 <div class="arithmatex">\[
-u_\text{raw} = 0.6 \cdot (-6) + 0.5 \cdot (-6 - 0) = -6.6
+\begin{aligned}
+u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
+                 &amp; + K_D \cdot (e - e_\text{previous}) \\
+             = {} &amp; 0.6 \cdot (-6) + 0.3 \cdot 0 \\
+                 &amp; + 0.5 \cdot (-6 - 0) = -6.6
+\end{aligned}
 \]</div>
 <p>The motor command is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.</p>
-<p>The steps after that depend on how fast the wheel loses its speed. While the target stays zero, the raw output depends only on the wheel's speed in this step, <span class="arithmatex">\(\dot\phi_k\)</span>, and in the step before, <span class="arithmatex">\(\dot\phi_{k-1}\)</span>:</p>
+<p>The steps after that depend on how fast the wheel loses its speed. The sum stays zero while the target is zero. The wheel's speed is <span class="arithmatex">\(\dot\phi_k\)</span> in this step and <span class="arithmatex">\(\dot\phi_{k-1}\)</span> in the step before. From the second step with a target of zero on, the error is <span class="arithmatex">\(e = -\dot\phi_k\)</span> and the previous error is <span class="arithmatex">\(e_\text{previous} = -\dot\phi_{k-1}\)</span>. The same formula then needs only these two speeds:</p>
 <div class="arithmatex">\[
-u_\text{raw} = 0.5 \cdot \dot\phi_{k-1} - 1.1 \cdot \dot\phi_k
+\begin{aligned}
+u_\text{raw} = {} &amp; K_P \cdot (-\dot\phi_k) \\
+                 &amp; + K_D \cdot (-\dot\phi_k - (-\dot\phi_{k-1})) \\
+             = {} &amp; K_D \cdot \dot\phi_{k-1} - (K_P + K_D) \cdot \dot\phi_k \\
+             = {} &amp; 0.5 \cdot \dot\phi_{k-1} - 1.1 \cdot \dot\phi_k
+\end{aligned}
 \]</div>
-<p>Each row of the table is an example of its own. The three rows aren't steps of the same stop:</p>
+<p>Each row of the table is a separate example:</p>
 <table>
 <thead>
 <tr>
