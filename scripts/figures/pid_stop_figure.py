@@ -67,7 +67,7 @@ RULES = (
 class Measurement(NamedTuple):
     """The speeds of both wheels in one message."""
 
-    time: float   # s after sending the first zero target
+    time: float   # s, relative to sending the stop request
     left: float   # rad/s
     right: float  # rad/s
 
@@ -118,14 +118,14 @@ def draw_axes(drawing: Drawing) -> None:
     drawing.line(f'M{LEFT_X:g},{TOP_Y:g} V{BOTTOM_Y:g} H{RIGHT_X:g}', 'axis')
     drawing.line(f'M{LEFT_X:g},{y_for_speed(0):g} H{RIGHT_X:g}', 'axis')
     for speed in SPEED_TICKS:
-        y = y_for_speed(speed)
-        drawing.line(f'M{LEFT_X - 4:g},{y:g} h4', 'axis')
-        drawing.text(LEFT_X - 7, y + 4, str(speed), 'note', 'end')
+        tick_y = y_for_speed(speed)
+        drawing.line(f'M{LEFT_X - 4:g},{tick_y:g} h4', 'axis')
+        drawing.text(LEFT_X - 7, tick_y + 4, str(speed), 'note', 'end')
     for time in TIME_TICKS:
-        x = x_for_time(time)
-        drawing.line(f'M{x:g},{BOTTOM_Y:g} v4', 'axis')
+        tick_x = x_for_time(time)
+        drawing.line(f'M{tick_x:g},{BOTTOM_Y:g} v4', 'axis')
         label = '0' if time == 0 else f'{time:g}'.replace('-', '\N{MINUS SIGN}')
-        drawing.text(x, BOTTOM_Y + 17, label, 'note', 'middle')
+        drawing.text(tick_x, BOTTOM_Y + 17, label, 'note', 'middle')
     drawing.text(6, TOP_Y - 8, 'Wheel speed (rad/s)', 'note')
     drawing.text(RIGHT_X, BOTTOM_Y + 35, 'Time from stop request (s)', 'note', 'end')
 
@@ -149,10 +149,11 @@ def draw_legend(drawing: Drawing) -> None:
     """Add the names of the three lines above the chart."""
     drawing.line(f'M{TARGET_LEGEND_X:g},{LEGEND_Y:g} h{LEGEND_LINE_LENGTH:g}', 'target')
     drawing.text(TARGET_LEGEND_X + LEGEND_LINE_LENGTH + 5, LEGEND_Y + 4, 'target')
-    for wheel, x in WHEEL_LEGEND_X.items():
-        drawing.line(f'M{x:g},{LEGEND_Y:g} h{LEGEND_LINE_LENGTH:g}', wheel.value)
-        drawing.circle(x + LEGEND_LINE_LENGTH / 2, LEGEND_Y, MARK_RADIUS, f'{wheel.value}-mark')
-        drawing.text(x + LEGEND_LINE_LENGTH + 5, LEGEND_Y + 4, f'{wheel.value} wheel')
+    for wheel, legend_x in WHEEL_LEGEND_X.items():
+        drawing.line(f'M{legend_x:g},{LEGEND_Y:g} h{LEGEND_LINE_LENGTH:g}', wheel.value)
+        drawing.circle(legend_x + LEGEND_LINE_LENGTH / 2, LEGEND_Y, MARK_RADIUS,
+                       f'{wheel.value}-mark')
+        drawing.text(legend_x + LEGEND_LINE_LENGTH + 5, LEGEND_Y + 4, f'{wheel.value} wheel')
 
 
 def stop_figure(measurements: List[Measurement]) -> str:

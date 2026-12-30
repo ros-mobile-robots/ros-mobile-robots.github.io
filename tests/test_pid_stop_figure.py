@@ -15,11 +15,19 @@ sys.path[:0] = [str(ROOT / 'scripts' / 'figures'), str(ROOT / 'tests')]
 
 from figure_script_runs import run_with_an_ascii_locale  # noqa: E402
 from pid_stop_figure import (  # noqa: E402
+    BOTTOM_Y,
+    FIRST_TIME,
+    HIGHEST_SPEED,
+    LAST_TIME,
+    LEFT_X,
+    LOWEST_SPEED,
     Measurement,
     read_measurements,
     rest_time,
+    RIGHT_X,
     stop_caption,
     stop_figure,
+    TOP_Y,
     Wheel,
 )
 
@@ -30,10 +38,13 @@ PAGE = ROOT / 'docs' / 'packages' / 'diffbot_base' / 'pid.md'
 TARGET_BEFORE_THE_STOP = 6.0  # rad/s
 LEFT_REST_TIME, RIGHT_REST_TIME = '0.18', '0.23'  # s
 MEASUREMENTS_IN_THE_CLIP = 13
+STILL_TURNING = Measurement(time=0.030, left=5.39, right=5.63)
+ONLY_LEFT_STANDS = Measurement(time=0.183, left=0.0, right=-0.23)
 MINUS_SIGN = '\N{MINUS SIGN}'  # as in the figure's labels
-# Half of the last digit that the figure's coordinates keep, in the units of the axes
-TIME_TOLERANCE = 0.0006   # s
-SPEED_TOLERANCE = 0.006  # rad/s
+# The marks' coordinates keep one decimal place. The largest rounding error is half of that place
+COORDINATE_ERROR = 0.0501  # px, with room for the binary representation
+TIME_TOLERANCE = COORDINATE_ERROR * (LAST_TIME - FIRST_TIME) / (RIGHT_X - LEFT_X)         # s
+SPEED_TOLERANCE = COORDINATE_ERROR * (HIGHEST_SPEED - LOWEST_SPEED) / (BOTTOM_Y - TOP_Y)  # rad/s
 
 
 class ReadMark(NamedTuple):
@@ -67,7 +78,8 @@ def read_axis(figure: str, tick_pattern: str, label_anchor: str) -> Axis:
     """Return the scale that an axis's ticks and labels show."""
     positions = [float(position) for position in re.findall(tick_pattern, figure)]
     values = label_values(figure, label_anchor)
-    assert len(positions) == len(values)
+    if len(positions) != len(values):
+        raise ValueError(f'{len(positions)} ticks have {len(values)} labels')
     return Axis(values[0], positions[0], values[-1], positions[-1])
 
 
@@ -85,7 +97,8 @@ def read_marks(figure: str, wheel_name: str) -> List[ReadMark]:
     """Return the marks of a wheel in the chart, without the one in the legend."""
     circles = re.findall(rf'<circle class="{wheel_name}-mark" cx="([\d.]+)" cy="([\d.]+)"', figure)
     times, speeds = time_axis(figure), speed_axis(figure)
-    return [ReadMark(times.value_at(float(x)), speeds.value_at(float(y))) for x, y in circles[1:]]
+    return [ReadMark(times.value_at(float(center_x)), speeds.value_at(float(center_y)))
+            for center_x, center_y in circles[1:]]
 
 
 class TestInclude(unittest.TestCase):
@@ -104,11 +117,13 @@ class TestChart(unittest.TestCase):
         """Draw the figure from the recording."""
         self.figure = stop_figure(read_measurements())
 
-    def assert_mark(self, wheel_name: str, time: float, speed: float) -> None:
-        """Check the speed that a wheel's mark shows at a time."""
-        mark = min(read_marks(self.figure, wheel_name), key=lambda mark: abs(mark.time - time))
-        self.assertAlmostEqual(mark.time, time, delta=TIME_TOLERANCE)
-        self.assertAlmostEqual(mark.speed, speed, delta=SPEED_TOLERANCE)
+    def assert_marks_show(self, measurement: Measurement) -> None:
+        """Check that each wheel has a mark at the measurement's time and at its own speed."""
+        for wheel_name, speed in (('left', measurement.left), ('right', measurement.right)):
+            mark = min(read_marks(self.figure, wheel_name),
+                       key=lambda mark: abs(mark.time - measurement.time))
+            self.assertAlmostEqual(mark.time, measurement.time, delta=TIME_TOLERANCE)
+            self.assertAlmostEqual(mark.speed, speed, delta=SPEED_TOLERANCE)
 
     def test_target_drops_from_its_speed_to_zero_at_the_stop_request(self) -> None:
         """Read the height and the time of the target's step."""
@@ -124,22 +139,17 @@ class TestChart(unittest.TestCase):
 
     def test_marks_show_each_wheel_at_its_own_speed(self) -> None:
         """Read marks at which the two wheels have different speeds."""
-        self.assert_mark('left', 0.030, 5.39)
-        self.assert_mark('right', 0.030, 5.63)
-        self.assert_mark('left', 0.183, 0.0)
-        self.assert_mark('right', 0.183, -0.23)
+        self.assert_marks_show(STILL_TURNING)
+        self.assert_marks_show(ONLY_LEFT_STANDS)
 
     def test_every_measurement_has_its_mark_within_the_axes(self) -> None:
-        """Count the marks of each wheel and compare them with the ends of the axes."""
-        times, speeds = time_axis(self.figure), speed_axis(self.figure)
+        """Count the marks of each wheel and compare them with the times and speeds of the ends."""
         for wheel_name in ('left', 'right'):
             marks = read_marks(self.figure, wheel_name)
             self.assertEqual(len(marks), MEASUREMENTS_IN_THE_CLIP)
             for mark in marks:
-                self.assertLess(times.first_value - 0.05, mark.time)
-                self.assertLess(mark.time, times.last_value)
-                self.assertLess(-1, mark.speed)
-                self.assertLess(mark.speed, speeds.last_value + 1)
+                self.assertTrue(FIRST_TIME <= mark.time <= LAST_TIME, mark)
+                self.assertTrue(LOWEST_SPEED <= mark.speed <= HIGHEST_SPEED, mark)
 
 
 class TestTimesOfRest(unittest.TestCase):
@@ -147,11 +157,15 @@ class TestTimesOfRest(unittest.TestCase):
 
     def test_wheel_rests_only_after_its_last_motion(self) -> None:
         """Give the left wheel a zero speed before its last motion."""
-        measurements = [Measurement(0.0, 1.0, 0.0), Measurement(0.1, 0.0, 0.0),
-                        Measurement(0.2, -0.1, 0.0), Measurement(0.3, 0.0, 0.0),
-                        Measurement(0.4, 0.0, 0.0)]
-        self.assertEqual(rest_time(measurements, Wheel.LEFT), 0.3)
-        self.assertEqual(rest_time(measurements, Wheel.RIGHT), 0.0)
+        turning = Measurement(time=0.0, left=1.0, right=0.0)
+        zero_before_the_last_motion = Measurement(time=0.1, left=0.0, right=0.0)
+        last_motion = Measurement(time=0.2, left=-0.1, right=0.0)
+        first_at_rest = Measurement(time=0.3, left=0.0, right=0.0)
+        still_at_rest = Measurement(time=0.4, left=0.0, right=0.0)
+        measurements = [turning, zero_before_the_last_motion, last_motion, first_at_rest,
+                        still_at_rest]
+        self.assertEqual(rest_time(measurements, Wheel.LEFT), first_at_rest.time)
+        self.assertEqual(rest_time(measurements, Wheel.RIGHT), turning.time)
 
     def test_caption_names_the_target_and_the_times_of_rest(self) -> None:
         """Compare the caption with the values read from the recording by hand."""
