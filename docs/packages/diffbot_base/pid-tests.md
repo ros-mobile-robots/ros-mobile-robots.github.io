@@ -81,7 +81,9 @@ This test uses small numbers, so that you can calculate both steps by hand. It m
 --8<-- "{{ pid_src_raw }}/diffbot_firmware/test/googletest/test_pid/test_pid.cpp:57:69"
 ```
 
-In step 1, the change of the error is 4 rad/s too, and the raw output, the output before the limit, is 12. The PID has to return 10. It must not keep the error in the sum, because this error pushes the output further beyond the limit. In step 2, the change is zero and the raw output is 8, so the PID returns 8 and keeps the error. In the picture, compare the two output bars with the dashed line:
+In step 1, the change of the error is 4 rad/s too. The P, I and D terms give the raw output, 4 + 4 + 4 = 12. This is above the limit, and the new error pushes the raw output up. The PID has to return 10, and the stored sum has to stay at 0 rad/s.
+
+Step 2 therefore starts from a sum of zero again. The error is still 4 rad/s, so its change is zero, and the raw output is 4 + 4 + 0 = 8. The PID has to return 8 and to store the sum of 4 rad/s. In the picture, compare the two output bars with the dashed line:
 
 --8<-- "includes/pid-tests-small-limit.html"
 
