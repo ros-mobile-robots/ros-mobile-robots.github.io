@@ -12,6 +12,7 @@ import tempfile
 from typing import Counter as CounterType
 from typing import Dict
 from typing import List
+from typing import NamedTuple
 from typing import Set
 from typing import Tuple
 import unittest
@@ -22,7 +23,8 @@ sys.path.insert(0, str(ROOT / 'scripts' / 'figures'))
 import low_level_figures  # noqa: E402
 
 SCRIPT = ROOT / 'scripts' / 'figures' / 'low_level_figures.py'
-INCLUDE_NAMES = ['low-level-ports.html', 'low-level-wiring.html']
+INCLUDE_NAMES = ['low-level-ports.html', 'low-level-stops.html', 'low-level-wiring.html']
+PAGES = ROOT / 'docs' / 'packages' / 'diffbot_base'
 TEXT = re.compile(r'<text(?: class="([^"]*)")?[^>]*>([^<]*)</text>')
 CODE_TEXT = re.compile(r'<text class="code" x="([^"]+)" y="([^"]+)"[^>]*>([^<]*)</text>')
 NOTE_TEXT = re.compile(r'<text class="note" x="[^"]+" y="([^"]+)"[^>]*>([^<]*)</text>')
@@ -164,6 +166,100 @@ class TestLayouts(unittest.TestCase):
         labels = texts(low_level_figures.wide_wiring(), 'note')
         self.assertIn('left: M4, pins 5 and 6', labels)
         self.assertIn('right: M3, pins 7 and 8', labels)
+
+
+def page_section(page_name: str, heading: str) -> str:
+    """Return a page's text from a heading to the next one."""
+    text = (PAGES / page_name).read_text(encoding='utf-8').split(f'{heading}\n')[1]
+    return re.split(r'^#+ ', text, maxsplit=1, flags=re.MULTILINE)[0]
+
+
+class DrawnStop(NamedTuple):
+    """What a reader sees in one row of the stops figure."""
+
+    number: str
+    name: str
+    commands: List[Tuple[str, str]]  # per arrow: the line below it, and the value above it
+
+
+def attribute(element: str, name: str) -> float:
+    """Return the number in an attribute of an SVG element."""
+    match = re.search(rf' {name}="([^"]+)"', element)
+    if match is None:
+        raise ValueError(f'no attribute {name} in {element}')
+    return float(match[1])
+
+
+def only_text(elements: List[str], css_class: str) -> str:
+    """Return the text of the one element that has the CSS class."""
+    found = [element for element in elements if f'<text class="{css_class}"' in element]
+    if len(found) != 1:
+        raise ValueError(f'{len(found)} texts of the class {css_class}')
+    return re.sub(r'<[^>]+>', '', found[0])
+
+
+def drawn_commands(row: List[str]) -> List[Tuple[str, str]]:
+    """Return a row's arrows from left to right, each with its line and the value above it."""
+    commands = []
+    for arrow in (element for element in row if '<path class="arrow"' in element):
+        (start_x, _), (end_x, _) = [
+            (float(x), float(y)) for x, y in re.findall(r'[ML]([\d.]+),([\d.]+)', arrow)]
+        lines = [kind.name for kind in low_level_figures.LineKind for element in row
+                 for x1, x2 in re.findall(rf'class="{kind.value}" d="M([\d.]+),[\d.]+ '
+                                          r'L([\d.]+),', element)
+                 if float(x1) <= start_x and end_x <= float(x2)]
+        values = [re.sub(r'<[^>]+>', '', element) for element in row
+                  if '<text class="value"' in element
+                  and start_x <= attribute(element, 'x') <= end_x]
+        commands.append((' '.join(lines), ' '.join(values)))
+    return commands
+
+
+def drawn_stops() -> List[DrawnStop]:
+    """Read the rows of the whole stops figure as it is written into the include."""
+    elements = low_level_figures.stops().svg(low_level_figures.STOPS_TITLE).splitlines()
+    starts = [index for index, element in enumerate(elements) if '<rect class="row"' in element]
+    rows = [elements[start:end] for start, end in zip(starts, [*starts[1:], len(elements)])]
+    stops = []
+    for row in rows:
+        disc = next((element for element in row if '<circle class="number-disc"' in element), None)
+        number = only_text(row, 'number') if disc else 'no disc'
+        stops.append(DrawnStop(number, only_text(row, 'stop-name'), drawn_commands(row)))
+    return stops
+
+
+class TestStops(unittest.TestCase):
+    """The figure of the three stops agrees with the page's list and with the firmware's PID."""
+
+    def test_rows_have_the_names_and_the_order_of_the_pages_list(self) -> None:
+        section = page_section('low-level.md', '### Three ways the wheels stop')
+        listed = re.findall(r'^(\d)\. \*\*(.+?):\*\*', section, re.MULTILINE)
+        self.assertEqual(listed, [(stop.number, stop.name) for stop in drawn_stops()])
+
+    def test_first_motor_command_is_the_one_that_the_pid_page_calculates(self) -> None:
+        # 0.6 * (-6) + 0.5 * (-6 - 0) = -6.6, without its fraction
+        self.assertEqual(low_level_figures.first_stop_command(), -6)
+        self.assertIn('The motor command $u$ is \N{MINUS SIGN}6.',
+                      page_section('pid.md', '### A wheel that stops'))
+        self.assertIn('The \N{MINUS SIGN}6 is calculated for', low_level_figures.stops_caption())
+
+    def test_arrows_show_only_the_commands_that_are_sent(self) -> None:
+        a_target_of_zero = [('USB', '0 rad/s'), ('I2C', '\N{MINUS SIGN}6')]
+        no_new_commands = [('I2C', '0')]
+        no_power: List[Tuple[str, str]] = []
+        self.assertEqual([stop.commands for stop in drawn_stops()],
+                         [a_target_of_zero, no_new_commands, no_power])
+
+    def test_check_reports_a_motor_command_from_a_teensy_without_power(self) -> None:
+        without_power = low_level_figures.STOPS[2]
+        low_level_figures.check_stop(without_power)
+        with self.assertRaisesRegex(ValueError, 'no power in "No power for the Teensy"'):
+            low_level_figures.check_stop(without_power._replace(motor_command=0))
+
+    def test_check_reports_a_wheel_command_to_a_teensy_without_power(self) -> None:
+        without_power = low_level_figures.STOPS[2]
+        with self.assertRaisesRegex(ValueError, 'no power in "No power for the Teensy"'):
+            low_level_figures.check_stop(without_power._replace(wheel_command='0 rad/s'))
 
 
 if __name__ == '__main__':

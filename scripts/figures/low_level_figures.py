@@ -1,20 +1,24 @@
 """Generate the figures on docs/packages/diffbot_base/low-level.md.
 
-It writes two includes, each with a wide layout and a tall one for phones, as inline SVG that
-follows the site's light and dark colors. CSS shows one of the layouts.
+It writes three includes as inline SVG that follows the site's light and dark colors. The wiring
+and the ports have a wide layout and a tall one for phones, and CSS shows one of them. The three
+stops have one layout for all screens.
 
 - includes/low-level-wiring.html: what Remo's microcontroller (MCU), a Teensy 4.0, connects to,
   and over which wire: the robot's computer over USB, the BNO055 and the motor FeatherWing over
   the I2C bus, the motors through the FeatherWing's outputs, and the motors' encoders on four pins.
 - includes/low-level-ports.html: WheelControl, the firmware's core, with its ports on its edge and
   the adapters that connect them, once as the MCU runs it and once as the unit tests run it.
+- includes/low-level-stops.html: three ways the wheels can stop, each as a row with the chain from
+  the Raspberry Pi to a motor, with what arrives at the Teensy and at the motor driver.
 
 The names, pins and motor outputs come from the firmware at the commit that the page pins:
 WheelControl's template parameters and functions in diffbot_firmware/lib/wheel_control/
 wheel_control.h, the adapters that src/main.cpp defines or connects, the fakes in test/fakes/
 fake_base_controller.h, which test/test_wheel_control/test_wheel_control.cpp uses, and the pins
 and outputs in lib/config/diffbot_base_config.h. The I2C pins are the ones of the Teensy's bus
-Wire, which the BNO055's page lists.
+Wire, which the BNO055's page lists. The motor command of the first stop is calculated with the
+firmware's gains, for the wheel in the example of the section "A wheel that stops" on pid.md.
 
 Run from the repository root after changing a figure:
 
@@ -24,6 +28,7 @@ Run from the repository root after changing a figure:
 from enum import Enum
 from typing import List
 from typing import NamedTuple
+from typing import Optional
 from typing import Sequence
 from typing import Tuple
 
@@ -39,6 +44,12 @@ from board_drawings import ENCODER_BOARD_OFFSET
 from board_drawings import Point
 from board_drawings import style_element
 from board_drawings import svg_element
+from pid_figures import K_D
+from pid_figures import K_I
+from pid_figures import K_P
+from pid_figures import motor_command
+from pid_test_figures import Gains
+from pid_test_figures import WheelPid
 
 SCRIPT = 'scripts/figures/low_level_figures.py'
 
@@ -56,7 +67,7 @@ Line = Tuple[str, str]
 
 
 class LineKind(Enum):
-    """The kinds of wire in the wiring figure, each with its CSS class."""
+    """The kinds of wire in the wiring figure and in the stops, each with its CSS class."""
 
     USB = 'usb'
     I2C = 'i2c'
@@ -122,6 +133,18 @@ def layout_rules(css_class: str) -> Tuple[Tuple[str, str], ...]:
     )
 
 
+def wire_rules(css_class: str) -> Tuple[Tuple[str, str], ...]:
+    """Return the CSS rules of the wires, so that a wire looks the same in each figure."""
+    return (
+        (f'.{css_class} .usb', f'fill:none;stroke:{FG};stroke-width:3.5;stroke-linecap:round'),
+        (f'.{css_class} .i2c', f'fill:none;stroke:{FG};stroke-width:2;stroke-dasharray:7 3'),
+        (f'.{css_class} .motor-output', f'fill:none;stroke:{FG};stroke-width:2;'
+                                        'stroke-dasharray:10 3 2 3'),
+        (f'.{css_class} .encoder-signal', f'fill:none;stroke:{FG};stroke-width:2;'
+                                          'stroke-dasharray:2 3'),
+    )
+
+
 def labels(figure: Figure, x: float, y: float, lines: Sequence[Line],
            anchor: str = 'middle') -> None:
     """Add text lines from (x, y) down, 14 px apart."""
@@ -150,12 +173,7 @@ WIRING_RULES = (
     *layout_rules('ll-wiring'),
     ('.ll-wiring .mcu', f'fill:var(--md-default-bg-color);stroke:{FG_LIGHT};stroke-width:1'),
     ('.ll-wiring .tab', f'fill:var(--md-code-bg-color);stroke:{FG_LIGHT};stroke-width:1'),
-    ('.ll-wiring .usb', f'fill:none;stroke:{FG};stroke-width:3.5;stroke-linecap:round'),
-    ('.ll-wiring .i2c', f'fill:none;stroke:{FG};stroke-width:2;stroke-dasharray:7 3'),
-    ('.ll-wiring .motor-output', f'fill:none;stroke:{FG};stroke-width:2;'
-                                 'stroke-dasharray:10 3 2 3'),
-    ('.ll-wiring .encoder-signal', f'fill:none;stroke:{FG};stroke-width:2;'
-                                   'stroke-dasharray:2 3'),
+    *wire_rules('ll-wiring'),
     ('.ll-wiring .wire-label', 'font-size:11px;font-weight:700'),
     *board_rules('.ll-wiring'),
 )
@@ -457,6 +475,190 @@ def ports_caption() -> str:
             'the same on the microcontroller and in the unit tests. Only the adapters change.')
 
 
+# The stops figure: one row per way the wheels can stop, in the order of the page's list. Each row
+# draws the same chain, so that a reader can compare what arrives at each part
+
+class Stop(NamedTuple):
+    """One way the wheels can stop: its name on the page and what is different in the chain.
+
+    wheel_command and motor_command are the values that the firmware gets over the USB cable and
+    sends over the I2C bus, or None without a command. link_note says why no wheel command
+    arrives, and motor_note what the motor command asks for.
+    """
+
+    name: str
+    wheel_command: Optional[str]
+    link_note: str
+    teensy_note: str
+    motor_command: Optional[int]
+    motor_note: str
+    teensy_has_power: bool = True
+
+
+SPEED_BEFORE_STOP = 6.0  # rad/s, the wheel in the example of "A wheel that stops" on pid.md
+
+
+def first_stop_command() -> int:
+    """Return the first motor command after a wheel at its target speed gets the target zero."""
+    pid = WheelPid(Gains(K_P, K_I, K_D))
+    pid.compute(SPEED_BEFORE_STOP, SPEED_BEFORE_STOP)
+    return motor_command(pid.compute(0.0, SPEED_BEFORE_STOP).raw_output)
+
+
+STOPS = (
+    Stop('A target of zero', '0 rad/s', '', 'PIDs calculate', first_stop_command(),
+         'opposes rotation'),
+    Stop('No new commands', None, 'no command', 'command timeout', 0, 'release requested'),
+    Stop('No power for the Teensy', None, 'unplugged', 'no power', None, 'no command sent',
+         teensy_has_power=False),
+)
+
+
+def check_stop(stop: Stop) -> None:
+    """Stop when a Teensy without power gets a wheel command or sends a motor command."""
+    if not stop.teensy_has_power and (stop.wheel_command or stop.motor_command is not None):
+        raise ValueError(f'the Teensy has no power in "{stop.name}", so no command can arrive '
+                         'there and none can leave it')
+
+
+STOPS_WIDTH = 360
+STOP_ROWS_TOP = 24
+STOP_ROW_HEIGHT = 121
+STOP_ROW_GAP = 6
+# The parts of the chain. y counts from the top of a row, and each size is the one of its drawing
+PI_IN_ROW = Box(12, 44, 50, 32)
+TEENSY_IN_ROW = Box(146, 53, 38, 14)
+DRIVER_IN_ROW = Box(222, 49, 44, 22)
+MOTOR_IN_ROW = Point(274, 46)
+WHEEL_MIDDLE_X = MOTOR_IN_ROW.x + 12  # the motor's shaft, see draw_gear_motor_with_wheel()
+CHAIN_Y = PI_IN_ROW.middle_y
+FRAME_MARGIN = 5
+STOPS_TITLE = 'What arrives at the Teensy and at the motor driver in each of the three stops'
+STOPS_RULES = (
+    ('.md-typeset figure.ll-stops-figure', 'margin:1em auto;width:100%;max-width:480px'),
+    ('.ll-stops', 'width:100%;height:auto;--ll-mark:#1e63c4;'
+                  'font-family:var(--md-text-font-family,Roboto),sans-serif'),
+    ('[data-md-color-scheme=slate] .ll-stops', '--ll-mark:#82b1ff'),
+    ('.ll-stops text', f'fill:{FG};font-size:12px'),
+    ('.ll-stops .stop-name', 'font-size:13px;font-weight:700'),
+    ('.ll-stops .part-name', f'font-size:11px;fill:{FG_LIGHT}'),
+    ('.ll-stops .value', 'font-weight:700'),
+    ('.ll-stops .row', 'fill:var(--md-default-fg-color--lightest)'),
+    ('.ll-stops .number-disc', f'fill:{FG}'),
+    ('.ll-stops .number', 'fill:var(--md-default-bg-color);font-size:11px;font-weight:700'),
+    ('.ll-stops .arrow', f'fill:none;stroke:{FG_LIGHT};stroke-width:1.3'),
+    ('.ll-stops .arrow-head', f'fill:{FG_LIGHT}'),
+    ('.ll-stops .frame', 'fill:none;stroke:var(--ll-mark);stroke-width:2.5'),
+    ('.ll-stops .without-power', 'opacity:.35'),
+    *wire_rules('ll-stops'),
+    *board_rules('.ll-stops'),
+)
+
+
+def part_in_row(part: Box, top: float) -> Box:
+    """Return a part of the chain where the row that starts at top draws it."""
+    return part._replace(y=top + part.y)
+
+
+def draw_part_names(figure: Figure) -> None:
+    """Add the names of the chain's parts above the rows."""
+    names = ((PI_IN_ROW.middle_x, 'Raspberry Pi'),
+             ((PI_IN_ROW.right + TEENSY_IN_ROW.x) / 2, 'USB cable'),
+             (TEENSY_IN_ROW.middle_x, 'Teensy'), (DRIVER_IN_ROW.middle_x, 'motor driver'),
+             (MOTOR_IN_ROW.x + ENCODER_BOARD_OFFSET / 2 + 4, 'motor'))
+    for x, name in names:
+        figure.text(x, STOP_ROWS_TOP - 8, name, 'part-name', 'middle')
+
+
+def signed(command: Optional[int]) -> str:
+    """Return a motor command as the figure writes it, with a real minus sign."""
+    if command is None:
+        raise ValueError('there is no motor command to write')
+    return str(command).replace('-', '\N{MINUS SIGN}')
+
+
+def draw_usb_link(figure: Figure, stop: Stop, y: float) -> None:
+    """Add the USB cable at the height y, and above it the wheel command or why none arrives."""
+    start_x, end_x = PI_IN_ROW.right, TEENSY_IN_ROW.x
+    middle_x = (start_x + end_x) / 2
+    if stop.teensy_has_power:
+        figure.wire((Point(start_x, y), Point(end_x, y)), LineKind.USB)
+    else:
+        figure.wire((Point(start_x, y), Point(middle_x - 12, y)), LineKind.USB)
+        figure.wire((Point(middle_x + 12, y), Point(end_x, y)), LineKind.USB)
+    figure.text(middle_x, y - 18, stop.wheel_command or stop.link_note,
+                'value' if stop.wheel_command else '', 'middle')
+    if stop.wheel_command:
+        figure.arrow((Point(start_x + 12, y - 10), Point(end_x - 12, y - 10)))
+
+
+def draw_motor_command(figure: Figure, stop: Stop, y: float) -> None:
+    """Add the I2C bus at the height y, and above it the motor command if one is sent."""
+    start_x, end_x = TEENSY_IN_ROW.right, DRIVER_IN_ROW.x
+    figure.wire((Point(start_x, y), Point(end_x, y)), LineKind.I2C)
+    if stop.motor_command is not None:
+        figure.arrow((Point(start_x + 8, y - 10), Point(end_x - 4, y - 10)))
+        figure.text((start_x + end_x) / 2 + 2, y - 18, signed(stop.motor_command), 'value',
+                    'middle')
+
+
+def draw_teensy_and_driver(figure: Figure, stop: Stop, top: float) -> None:
+    """Add both boards, pale without power, and a frame.
+
+    The frame marks the Teensy that chooses a command, or the driver that loses its logic power.
+    """
+    teensy, driver = part_in_row(TEENSY_IN_ROW, top), part_in_row(DRIVER_IN_ROW, top)
+    if not stop.teensy_has_power:
+        figure.elements.append('<g class="without-power">')
+    draw_teensy(figure, teensy.x - 4, teensy.y)
+    draw_motor_driver_board(figure, driver.x, driver.y)
+    if not stop.teensy_has_power:
+        figure.elements.append('</g>')
+        figure.text(driver.middle_x, driver.y - 12, 'no logic power', '', 'middle')
+    figure.text(teensy.middle_x, teensy.bottom + 24, stop.teensy_note, '', 'middle')
+    framed = teensy if stop.teensy_has_power else driver
+    figure.rect(framed.x - FRAME_MARGIN, framed.y - FRAME_MARGIN,
+                framed.width + 2 * FRAME_MARGIN, framed.height + 2 * FRAME_MARGIN, 'frame', 4)
+
+
+def draw_stop(figure: Figure, number: int, stop: Stop, top: float) -> None:
+    """Add one way the wheels stop as a row from top down: its number, its name and the chain."""
+    figure.rect(2, top, STOPS_WIDTH - 4, STOP_ROW_HEIGHT, 'row', 6)
+    figure.number_disc(16, top + 15, number, 'number-disc', 'number')
+    figure.text(30, top + 19.5, stop.name, 'stop-name')
+    chain_y = top + CHAIN_Y
+    draw_usb_link(figure, stop, chain_y)
+    draw_motor_command(figure, stop, chain_y)
+    figure.wire((Point(DRIVER_IN_ROW.right, chain_y), Point(MOTOR_IN_ROW.x, chain_y)),
+                LineKind.MOTOR_OUTPUT)
+    draw_raspberry_pi(figure, PI_IN_ROW.x, top + PI_IN_ROW.y)
+    draw_gear_motor_with_wheel(figure, MOTOR_IN_ROW.x, top + MOTOR_IN_ROW.y)
+    draw_teensy_and_driver(figure, stop, top)
+    figure.text(WHEEL_MIDDLE_X, top + STOP_ROW_HEIGHT - 7, stop.motor_note, '', 'middle')
+
+
+def stops() -> Figure:
+    """Return the figure of the three stops, one row per stop."""
+    height = STOP_ROWS_TOP + len(STOPS) * (STOP_ROW_HEIGHT + STOP_ROW_GAP)
+    figure = Figure('ll-stops', 'll-stops', STOPS_WIDTH, height)
+    draw_part_names(figure)
+    for index, stop in enumerate(STOPS):
+        top = STOP_ROWS_TOP + index * (STOP_ROW_HEIGHT + STOP_ROW_GAP)
+        draw_stop(figure, index + 1, stop, top)
+    return figure
+
+
+def stops_caption() -> str:
+    """Return the caption of the three stops."""
+    command = signed(STOPS[0].motor_command)
+    return ('The arrows show the commands that the software sends: over the USB cable the target '
+            'speed of a wheel, and over the dashed I2C line the motor command. The motor driver '
+            "gets the command's direction and its amount separately. The blue frame marks the "
+            'Teensy where it chooses the motor command, and the motor driver where it loses its '
+            f'logic power. The {command} is calculated for a wheel that still turns at its old '
+            f'target of {SPEED_BEFORE_STOP:g} rad/s, with a previous error of zero.')
+
+
 def write_include(path: str, rules: Sequence[Tuple[str, str]], figure_class: str,
                   layouts: Sequence[str], caption: str) -> None:
     """Write an include: a comment that names this script, the style, then the figure."""
@@ -469,12 +671,16 @@ def write_include(path: str, rules: Sequence[Tuple[str, str]], figure_class: str
 
 def main() -> None:
     """Write the includes of the Low-Level page's generated figures."""
+    for stop in STOPS:
+        check_stop(stop)
     write_include('includes/low-level-wiring.html', WIRING_RULES, 'll-wiring-figure',
                   [wide_wiring().svg(WIRING_TITLE), tall_wiring().svg(WIRING_TITLE)],
                   wiring_caption())
     write_include('includes/low-level-ports.html', PORTS_RULES, 'll-ports-figure',
                   [wide_ports().svg(PORTS_TITLE), tall_ports().svg(PORTS_TITLE)],
                   ports_caption())
+    write_include('includes/low-level-stops.html', STOPS_RULES, 'll-stops-figure',
+                  [stops().svg(STOPS_TITLE)], stops_caption())
 
 
 if __name__ == '__main__':

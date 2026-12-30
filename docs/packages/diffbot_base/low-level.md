@@ -80,7 +80,7 @@ timeout tells whether valid commands still reach the MCU, not whether the
 robot should move. On the robot, it expires when the commands stop, for
 example when the [`diffbot_base`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot) node stops.
 
-The next section compares this stop with a loss of power on the bench. The
+The next section sets this stop beside two other ways the wheels can stop. The
 sections after it follow the same path through the code: the
 [project and its libraries](#the-firmware-project-and-its-libraries),
 [how `main.cpp` connects the parts](#connecting-the-firmware-in-maincpp),
@@ -90,43 +90,60 @@ The firmware's design comes last.
 
 ### Three ways the wheels stop
 
-The ordinary stop is a wheel command with two zero speeds. The commands keep
-arriving, so the timeout doesn't expire, and every control step still calls
-[`write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491).
-The firmware stores the newest targets, and `write()` computes with them in the
-next control step. At a target of zero, the PIDs use no sum of the errors. A
-motor command of zero requests the release of its motor for this step.
-[A wheel that stops](pid.md#a-wheel-that-stops) calculates the motor commands of
-such a stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists
-how long the wheels took.
+Compare three ways Remo's wheels can stop:
 
-Two other stops don't need a zero command. A bench test on Remo's Teensy 4.0,
-with the wheels off the ground, shows how the command timeout differs from a loss
-of power
-([the bench results in diffbot#169](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745)).
-The test ran with an earlier commit of the firmware than the one in this page's
-excerpts:
+1. **A target of zero:** Zero wheel speeds keep arriving. In every control step,
+   nominally every 50&nbsp;ms,
+   [`write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491)
+   lets each PID calculate a new motor command. **The motors can drive against the
+   rotation.** A motor command of zero requests the release of the motor for that
+   step.
+2. **No new commands:** The Teensy keeps running, but valid wheel commands stop
+   arriving, for example because the node that sends them has stopped. On the first
+   check that finds the last one at least 1000 ms old,
+   [`eStop()`](#when-a-command-is-too-old) runs once. **It only requests the release
+   of both motors.** It sends no braking command.
+3. **No power for the Teensy:** Unplugging the USB cable from the Raspberry Pi takes
+   the power from the Teensy. The motor driver's logic runs on the Teensy's 3.3 V and
+   loses its power too. **No code runs.** The Teensy can neither request a release
+   nor check the timeout. On the bench, the wheels appeared to stop immediately.
 
-- **The wheel commands stop:** With the USB cable connected and the wheels
-  driving, `rosnode kill /diffbot/diffbot_base` stopped the hardware interface,
-  the node that sends the wheel commands. The firmware logged
-  [`Wheel command timeout: motors stopped`]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L46) once, 0.92 s after the node
-  stopped. The timeout counts from the last command that the firmware processed,
-  and that command's time wasn't logged. With a command every 100 ms, the
-  0.92 s is consistent with a last command about 80 ms before the node stopped,
-  but no log shows that arrival. The
-  next debug sample showed a motor output of zero, and the wheels came to rest
-  about 0.4 s after the warning.
-- **The Teensy loses its power:** On Remo, the Teensy gets its power over the USB
-  cable from the Raspberry Pi, and the Teensy's 3.3 V supplies the logic of the
-  motor driver. Pulling the USB cable while driving stopped the wheels at once
-  ([section 8 of the bench checklist](https://github.com/ros-mobile-robots/diffbot/issues/169)).
-  The motor driver lost its logic power together with the Teensy. The command
-  timeout played no part in this stop.
+In the figure, follow each row from left to right and compare what arrives at the
+motor driver:
 
-So pulling the Teensy's USB cable tests the power wiring, not the command
-timeout. To test the timeout, stop the node that sends the wheel commands and
-keep the Teensy powered.
+--8<-- "includes/low-level-stops.html"
+
+[A wheel that stops](pid.md#a-wheel-that-stops) calculates the motor commands of the
+first stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists how
+long the wheels took. The other two stops were tried on the bench:
+
+??? example "The bench tests of the stops 2 and 3"
+    These are two runs with Remo's Teensy 4.0. Each ran an earlier commit of the
+    firmware than the one in this page's excerpts:
+
+    - **No new commands:** In the
+      [timeout run at commit `58cf789`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745),
+      the wheels were off the ground and the USB cable stayed connected. While the
+      wheels were driving, `rosnode kill /diffbot/diffbot_base` stopped the node that
+      sends the wheel commands. The firmware logged
+      [`Wheel command timeout: motors stopped`]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L46)
+      once, 0.92&nbsp;s after the node stopped. The next debug sample showed a motor
+      output of zero, and the wheels came to rest about 0.4&nbsp;s after the warning. The
+      timeout counts from the last command that the firmware processed, and no log
+      shows when that was. A last command about 80 ms before the node stopped would
+      fit, because a command comes every 100 ms.
+    - **No power for the Teensy:** In the
+      [USB run at commit `22e4802`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600057117),
+      the Teensy's USB cable was pulled while the wheels were driving at 5.8 to
+      6.0 rad/s. The wheels appeared to stop immediately. They stayed still after the
+      cable was plugged in again. The result depends on the wiring:
+      [Remo's other connections](../../hardware_setup/electronics.md#remos-other-connections)
+      says what can happen when the Raspberry Pi supplies the logic of the motor
+      driver instead.
+
+Pulling the Teensy's USB cable tests the power wiring, not the command timeout.
+To test the timeout, stop the node that sends the wheel commands and keep the
+Teensy powered.
 
 ### The firmware project and its libraries
 
