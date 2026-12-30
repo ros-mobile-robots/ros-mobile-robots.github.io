@@ -127,7 +127,7 @@ Follow the values around the loop:
         --8<-- "{{ pid_src_raw }}/diffbot_firmware/lib/pid/pid.cpp:16:54"
         ```
 
-        [`proportional_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L33) is $e$, [`integral_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L34) is $\sum e$ in line 33, and [`derivative_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L35) is $e - e_\text{previous}$. [`kp_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L30), [`ki_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L31) and [`kd_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L32) are the gains. [The sum of the errors](#the-sum-of-the-errors) explains lines 20–29 and 35–42, which decide which sum stays stored for the next step.
+        [`proportional_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L33) is $e$, [`integral_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L34) is $\sum e$ in line 33, and [`derivative_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L35) is $e - e_\text{previous}$. [`kp_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L30), [`ki_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L31) and [`kd_`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.h#L32) are the gains. [The three rules in the code](#the-three-rules-in-the-code) explains lines 20–42, with the rules for the stored sum.
 
         `write()` calls `compute()` for each wheel with the target and the measured speed, and stores the result in the integers `motor_cmd_left_` and [`motor_cmd_right_`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L487), [lines 484–490]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L484-L490):
 
@@ -185,61 +185,76 @@ The example shows three properties of this PID that matter for tuning:
 
 ## The sum of the errors
 
-The sum of the errors $\sum e$ is the memory of the PID. A PID that adds every error to its sum would do harm in two situations:
+The sum of the errors $\sum e$ is the memory of the PID. A PID that adds every error $e$ to its sum would do harm in two situations:
 
-- **The target becomes zero:** the sum would still ask for the drive of the last speed. For a wheel that keeps turning at 6.06 rad/s, each step would add an error of −6.06 rad/s. The example's sum of 322.20 rad/s would stay above zero for 53 control steps, which take about 2.7 s.
-- **The output is at its limit:** an obstacle, a steep ramp or a weak battery can keep a wheel slower than its target, even at the largest motor command. The command can't rise above 255, but the sum would grow in every step. This is called integral windup. A sum that has grown large can keep the command at 255 even after the wheel speeds up.
+- **The target becomes zero:** the sum would still ask for the drive of the last speed. For a wheel that keeps turning at 6.06 rad/s, each step would add an error $e$ of −6.06 rad/s. The example's sum $\sum e$ of 322.20 rad/s would stay above zero for 53 control steps, about 2.7&nbsp;s.
+- **The motor command is at its limit:** an obstacle or a weak battery can keep a wheel slower than its target. The motor command $u$ can't rise above 255, but the sum $\sum e$ would grow in every step. This is called integral windup. Such a sum can keep the command at 255 even after the wheel speeds up.
 
-To prevent both, [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L16-L54) stores the sum for the next step by three rules. The first rule that applies is used. Each wheel has a PID of its own, so the rules hold for each wheel separately:
+To prevent both, [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L16-L54) stores the sum for the next step by three rules. The first one that applies is used:
 
-1. **The target or the gain $K_I$ is exactly zero:** the stored sum becomes zero. Only $K_P$ and $K_D$ act.
-2. **The raw output is beyond a limit, and the new error pushes it further out:** the old sum stays stored, without the new error. Beyond a limit means above 255 or below −255.
-3. **In every other case:** the old sum plus the new error is stored. This also holds for a raw output exactly at a limit. It holds beyond a limit too, when the new error pulls the raw output back or is zero.
+1. **The target $\dot{\phi}_\text{target}$ or the gain $K_I$ is exactly zero:** the stored sum becomes zero.
+2. **The raw output $u_\text{raw}$ is above 255 or below −255, and the new error $e$ pushes it further out:** the old sum stays stored.
+3. **In every other case:** the old sum plus the new error is stored.
 
-A target that changes its sign without a zero in between doesn't clear the sum by itself. In the [unit test of such a target](pid-tests.md#a-target-that-changes-its-sign), the sum shrinks step by step.
+[A target that changes its sign](pid-tests.md#a-target-that-changes-its-sign) without a zero in between doesn't clear the sum.
 
-A calculation with Remo's gains shows the second rule. New commands keep the target at 6 rad/s, but the wheel is blocked. Its measured speed is 0 rad/s, so the error is 6 rad/s in every control step. The sum starts at zero. The three terms of the raw output are:
+### A blocked wheel
 
-- **P term:** 0.6 · 6 = 3.6 in every step.
-- **I term:** each step adds 6 rad/s to the sum, so the term grows by 0.3 · 6 = 1.8 per step until the raw output crosses the limit.
-- **D term:** 0.5 · 6 = 3 in step 1, in which the error rises from 0 to 6 rad/s. The term is zero from step 2 on, because the error stays the same.
+Imagine that a door threshold blocks one of Remo's wheels. The target $\dot{\phi}_\text{target}$ stays at 6 rad/s, but the measured speed $\dot{\phi}_\text{measured}$ is 0 rad/s, so the error $e$ is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output $u_\text{raw}$ are:
 
-After 138 steps, the sum is 138 · 6 = 828 rad/s. The table shows the next three steps, in which the raw output crosses the limit of 255. The second column is the sum that the step calculates with. The last column is the sum that the next step starts from:
+- **P term:** $K_P \cdot e$ = 0.6 · 6 = 3.6 in every step.
+- **I term:** $K_I \cdot \sum e$ grows by $K_I \cdot e$ = 0.3 · 6 = 1.8 per step, until $u_\text{raw}$ crosses the limit.
+- **D term:** $K_D \cdot (e - e_\text{previous})$ = 0.5 · (6 − 0) =&nbsp;3 in step 1, and 0 from step 2 on.
 
-| Control step | Sum with the new error (rad/s) | Raw output | Returned output | Stored sum (rad/s) |
+After 138 steps, the stored sum is 138 · 6 = 828 rad/s. The raw output first exceeds 255 in step 140. The PID limits the output, and [`write()`]({{ pid_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L484-L491) drops the fraction. Compare the sum $\sum e$ used in each step with the sum stored for the next one:
+
+| Control step | Old sum + error $e$ = $\sum e$ (rad/s) | Raw output $u_\text{raw}$ | Motor command $u$ | Stored sum (rad/s) |
 | --: | --: | --: | --: | --: |
-| 139 | 828 + 6 =&nbsp;834 | 3.6 + 0.3 ·&nbsp;834 =&nbsp;253.8 | 253.8 | 834 |
-| 140 | 834 + 6 =&nbsp;840 | 3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6 | 255 | 834 |
-| 141 | 834 + 6 =&nbsp;840 | 3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6 | 255 | 834 |
+| 139 | 828 + 6 =&nbsp;834 | 3.6 + 0.3 ·&nbsp;834 =&nbsp;253.8 | 253 | 834, by rule&nbsp;3 |
+| 140 | 834 + 6 =&nbsp;840 | 3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6 | 255 | 834, by rule&nbsp;2 |
+| 141 | 834 + 6 =&nbsp;840 | 3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6 | 255 | 834, by rule&nbsp;2 |
 
-- **Step 139:** the raw output is below 255, so the new sum of 834 rad/s is stored.
-- **Step 140:** the raw output is above 255. The PID returns 255, and the old sum of 834 rad/s stays stored.
-- **Step 141 and later:** each step starts from the same sum as step 140, so the result stays the same while the wheel is blocked.
+Later steps give the same result until the wheel comes free, in the figure after step 339. Compare how long the two motor commands $u$ then stay at 255:
 
-At the nominal rate of 20 control steps per second, the 200 steps after step 139 take 10 s. Without the second rule, the sum would grow to 834 + 200 · 6 = 2034 rad/s in this time.
+--8<-- "includes/pid-windup.html"
 
-Follow `integral_`, the sum, through step 140 in the code. Line 29 adds the new error to the sum for this calculation. Line 41 can put the old sum back for the next step, [lines 20–42 of `pid.cpp`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L20-L42):
+In step 339, 200 steps after step 139, the stored sum is 834 rad/s with rule 2, and 834 + 200 · 6 = 2034 rad/s without it. In step 340, the assumed speed is 255 · 5.56 / 96 = 14.77 rad/s, above the target. With rule 2, the command falls to 234. Without it, the command stays at 255 through step 472 and falls to 252 in step 473. These 133 extra steps take 6.65&nbsp;s at 20 Hz. In this calculation, the wheel is too fast during all of them.
 
-```cpp title="pid.cpp: the sum of the errors" linenums="20"
---8<-- "{{ pid_src_raw }}/diffbot_firmware/lib/pid/pid.cpp:20:42"
+### The three rules in the code
+
+The variable `integral_` holds the sum. The excerpts of `pid.cpp` follow the order of execution.
+
+**Rule 1, a target or a gain $K_I$ of zero clears the sum:** in [lines 20–26]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L20-L26), `uses_integral` says whether both differ from zero. If one of them is zero, lines 25 and 26 use 0 instead of the old sum and instead of the new error:
+
+```cpp title="pid.cpp: rule 1" linenums="20" hl_lines="5 6 7"
+--8<-- "{{ pid_src_raw }}/diffbot_firmware/lib/pid/pid.cpp:20:26"
 ```
 
-In step 140, the lines do the following:
+In step 140, `uses_integral` is true. `previous_integral` is the old sum, 834 rad/s, and `integral_change` is the new error $e$, 6 rad/s.
 
-1. **Lines 24–26, prepare the sum:** the target and $K_I$ aren't zero, so `uses_integral` is true. Lines 25 and 26 then take the value before the colon. `previous_integral` is the old sum, 834 rad/s, and `integral_change` is the new error, 6 rad/s. With a target or a gain $K_I$ of zero, both lines take the zero after the colon. This is the first rule.
-2. **Lines 28–31, calculate the inputs of the three terms:** `proportional_` is the error, 6 rad/s. `integral_` becomes 834 + 6 = 840 rad/s. `derivative_` is 0 rad/s, because the previous error was 6 rad/s too. Line 31 keeps the error for the next step.
-3. **Line 33, add the three terms:** `output`, the raw output, becomes 0.6 · 6 + 0.3 · 840 + 0.5 · 0 = 255.6.
-4. **Lines 38–42, check the limits:** `output_change` is what the new error adds to the I term, 0.3 · 6 = 1.8. `output` is above `max_val_`, which is 255, and `output_change` is positive. This is the second rule, so line 41 sets `integral_` back to 834 rad/s. `output` isn't calculated again, and the PID returns 255.
+**The raw output $u_\text{raw}$:** in [lines 28–33]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L28-L33), line 29 adds the new error to the old sum, and line 33 adds the three terms:
 
-Line 41 also puts the old sum back when `output` is below `min_val_`, which is −255, and `output_change` is negative.
+```cpp title="pid.cpp: the raw output" linenums="28" hl_lines="2 6"
+--8<-- "{{ pid_src_raw }}/diffbot_firmware/lib/pid/pid.cpp:28:33"
+```
 
-In step 139, the condition in line 39 is false, so `integral_` keeps the value from line 29. This is the third rule.
+In step 140, `proportional_` is the error $e$, 6 rad/s. `integral_` is $\sum e$ = 834 + 6 = 840 rad/s. `derivative_` is $e - e_\text{previous}$ = 6 − 6 = 0 rad/s. `output` is $u_\text{raw}$ = 3.6 + 0.3 · 840 + 0 = 255.6.
 
-The unit test [An error that the limit keeps out](pid-tests.md#an-error-that-the-limit-keeps-out) checks the second rule with small numbers.
+**Rule 2, an error that pushes the raw output further beyond a limit isn't kept:** in [lines 35–42]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L35-L42), line 39 checks for this at both limits, and line 41 puts the old sum back:
+
+```cpp title="pid.cpp: rule 2" linenums="35" hl_lines="4 5 7"
+--8<-- "{{ pid_src_raw }}/diffbot_firmware/lib/pid/pid.cpp:35:42"
+```
+
+In step 140, line 38 gives $K_I \cdot e$ = 0.3 · 6 = 1.8. `output` is above `max_val_`, 255, and `output_change` is positive, so line 41 sets `integral_` back to 834 rad/s. `output` keeps its value, and the PID returns 255. Below −255, a negative `output_change` also restores the old sum.
+
+**Rule 3, in every other case the new error is kept:** this rule has no lines of its own. In step 139, rule 1 doesn't apply and the condition in line 39 is false. Line 29's sum stays stored. The rule also holds for an `output` exactly at a limit, and for an error that is zero or pulls `output` back.
+
+[An error that the limit keeps out](pid-tests.md#an-error-that-the-limit-keeps-out) is rule 2's unit test.
 
 ### A wheel that stops
 
-A normal stop begins when a control step computes with a target of exactly zero. The wheel can still be turning then. The first rule clears the sum in this step, so that the old sum can't keep driving the motor. The error is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error jumps from 0 to −6 rad/s:
+A normal stop begins when a control step computes with a target $\dot{\phi}_\text{target}$ of exactly zero. The wheel can still be turning then. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The error $e$ is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error $e$ jumps from 0 to −6 rad/s:
 
 $$
 \begin{aligned}
@@ -250,9 +265,9 @@ u_\text{raw} = {} & K_P \cdot e + K_I \cdot \sum e \\
 \end{aligned}
 $$
 
-The motor command is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
+The motor command $u$ is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
 
-The steps after that depend on how fast the wheel loses its speed. The sum stays zero while the target is zero. The wheel's speed is $\dot\phi_k$ in this step and $\dot\phi_{k-1}$ in the step before. From the second step with a target of zero on, the error is $e = -\dot\phi_k$ and the previous error is $e_\text{previous} = -\dot\phi_{k-1}$. The same formula then needs only these two speeds:
+The steps after that depend on how fast the wheel loses its speed. The sum $\sum e$ stays zero while the target is zero. The wheel's speed is $\dot\phi_k$ in this step and $\dot\phi_{k-1}$ in the step before. From the second step with a target of zero on, the error is $e = -\dot\phi_k$ and the previous error is $e_\text{previous} = -\dot\phi_{k-1}$. The same formula then needs only these two speeds:
 
 $$
 \begin{aligned}
@@ -265,19 +280,19 @@ $$
 
 Each row of the table is a separate example:
 
-| Speed in the step before (rad/s) | Speed in this step (rad/s) | Raw output | Motor command |
+| Speed in the step before $\dot\phi_{k-1}$ (rad/s) | Speed in this step $\dot\phi_k$ (rad/s) | Raw output $u_\text{raw}$ | Motor command $u$ |
 | --: | --: | --: | --: |
 | 6 | 6 | −3.6 | −3 |
 | 6 | 1 | 1.9 | 1 |
 | 0.5 | 0.5 | −0.3 | 0 |
 
-In the second row, the wheel has lost most of its speed within one step. The D part then outweighs the P part, and the command points in the direction of the rotation for this step. In the last row, the raw output lies between −1 and 1. Without its fraction, the motor command is zero, and a [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor. The next control step calculates again, so it can drive the motor once more.
+In the second row, the wheel has lost most of its speed within one step. The D term then outweighs the P term, and the motor command points in the direction of the rotation for this step. In the last row, the raw output $u_\text{raw}$ lies between −1 and 1. Without its fraction, the motor command is zero, and a [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor. The next control step calculates again, so it can drive the motor once more.
 
 These numbers are calculated from the gains and example speeds. [Stopping times on Remo](#stopping-times-on-remo) has measured stops.
 
 Two other events clear the sum as well:
 
-- **A command timeout:** when the last valid wheel command is at least 1000 ms old, [`eStop()`](low-level.md#when-a-command-is-too-old) resets both PIDs. The reset clears the sum and the previous error. `eStop()` also requests the release of both motors, whatever their speeds are.
+- **A command timeout:** when the last valid wheel command is at least 1000 ms old, [`eStop()`](low-level.md#when-a-command-is-too-old) resets both PIDs. The reset clears the sum $\sum e$ and the previous error $e_\text{previous}$. `eStop()` also requests the release of both motors, whatever their speeds are.
 - **A new gain $K_I$ of zero:** [`updateConstants()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L56-L67) clears the sum at once. Otherwise, two messages with gains between two control steps, the first with $K_I = 0$ and the second with the old value, would bring the old sum back.
 
 [Wheel PID Tests](pid-tests.md) walks through the unit tests of these rules.
