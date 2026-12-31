@@ -6394,18 +6394,23 @@ motor driver:</p>
 <figcaption>The arrows show the commands that the software sends: over the USB cable the target speed of a wheel, and over the dashed I2C line the motor command. The motor driver gets the command's direction and its amount separately. The blue frame marks the Teensy where it chooses the motor command, and the motor driver where it loses its logic power. The −6 is calculated for a wheel that still turns at its old target of 6 rad/s, with a previous error of zero.</figcaption>
 </figure>
 
-<p><a href="../pid/#a-wheel-that-stops">A wheel that stops</a> calculates the motor commands of the
-first stop, and <a href="../pid/#stopping-times-on-remo">Stopping times on Remo</a> lists how
-long the wheels took. The other two stops were tried on the bench:</p>
+<p>Two sections of the page <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> Controllers continue with the normal stop in row 1, a
+target of zero. <a href="../pid/#a-wheel-that-stops">A wheel that stops</a> shows how the firmware
+calculates the motor command of −6 and how the commands after it depend on the wheel's
+speed. <a href="../pid/#stopping-times-on-remo">Stopping times on Remo</a> lists how long Remo's
+wheels took to stop in seven test runs.</p>
+<p>The other two stops, no new commands and no power for the Teensy, were tested on the
+bench while Remo's wheels were turning. The following box describes one test of each,
+with what triggered the stop and how the wheels reacted:</p>
 <details class="example">
-<summary>The bench tests of the stops 2 and 3</summary>
-<p>These are two runs with Remo's Teensy 4.0. Each ran an earlier commit of the
-firmware than the one in this page's excerpts:</p>
+<summary>Bench tests: no new commands and no power for the Teensy</summary>
+<p>Both tests used Remo's Teensy 4.0, with earlier commits of the firmware than the
+one in this page's excerpts:</p>
 <ul>
 <li><strong>No new commands:</strong> In the
   <a href="https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745">timeout run at commit <code>58cf789</code></a>,
   the wheels were off the ground and the USB cable stayed connected. While the
-  wheels were driving, <code>rosnode kill /diffbot/diffbot_base</code> stopped the node that
+  wheels were turning, <code>rosnode kill /diffbot/diffbot_base</code> stopped the node that
   sends the wheel commands. The firmware logged
   <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/src/main.cpp#L46"><code>Wheel command timeout: motors stopped</code></a>
   once, 0.92&nbsp;s after the node stopped. The next debug sample showed a motor
@@ -6415,7 +6420,7 @@ firmware than the one in this page's excerpts:</p>
   fit, because a command comes every 100 ms.</li>
 <li><strong>No power for the Teensy:</strong> In the
   <a href="https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600057117">USB run at commit <code>22e4802</code></a>,
-  the Teensy's USB cable was pulled while the wheels were driving at 5.8 to
+  the Teensy's USB cable was pulled while the wheels were turning at 5.8 to
   6.0 rad/s. The wheels appeared to stop immediately. They stayed still after the
   cable was plugged in again. The result depends on the wiring:
   <a href="../../../hardware_setup/electronics/#remos-other-connections">Remo's other connections</a>
@@ -6423,9 +6428,10 @@ firmware than the one in this page's excerpts:</p>
   driver instead.</li>
 </ul>
 </details>
-<p>Pulling the Teensy's USB cable tests the power wiring, not the command timeout.
-To test the timeout, stop the node that sends the wheel commands and keep the
-Teensy powered.</p>
+<p>The two tests check different things, so one can't replace the other. Pulling the USB
+cable shows how the wheels react when the Teensy loses its power. The command timeout
+plays no part in that test, because the firmware doesn't run any more. To test the
+timeout, stop the node that sends the wheel commands and keep the Teensy powered.</p>
 <h3 id="the-firmware-project-and-its-libraries">The firmware project and its libraries</h3>
 <p>The firmware is a <a href="https://platformio.org/">PlatformIO</a> project in the
 <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware"><code>diffbot_firmware</code></a> folder of the diffbot repository.
