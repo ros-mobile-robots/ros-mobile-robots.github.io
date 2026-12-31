@@ -6127,23 +6127,33 @@ sections after it follow the same path through the code: the
 <a href="#timing-with-the-mcus-clock">the timing with the <abbr title="Microcontroller unit. A small computer on one chip that runs one program in real time, such as the Teensy that controls the motors.">MCU</abbr>'s clock</a>.
 The firmware's design comes last.</p>
 <h3 id="three-ways-the-wheels-stop">Three ways the wheels stop</h3>
-<p>Compare three ways Remo's wheels can stop:</p>
+<p>When Remo's wheels stop, you can't see from the outside why they do. The command
+timeout may have worked, but the target speed may also have become zero, or the Teensy
+may have lost its power. The three stops differ in whether the Teensy still has power
+and which commands it receives:</p>
 <ol>
-<li><strong>A target of zero:</strong> The Teensy keeps receiving a target speed of zero for each
-   wheel. In every control step, nominally every 50&nbsp;ms,
+<li><strong>A target of zero:</strong> This is the normal stop. The Raspberry Pi keeps sending
+   wheel commands, now with a target speed of zero, and the control steps go on as
+   during a drive, nominally every 50&nbsp;ms. In each of them,
    <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491"><code>write()</code></a>
-   lets each <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> calculate a new motor command. <strong>The motors can drive against the
-   rotation.</strong> A motor command of zero requests the release of the motor for that
-   step.</li>
-<li><strong>No new commands:</strong> The Teensy keeps running, but valid wheel commands stop
-   arriving, for example because the node that sends them has stopped. On the first
-   check that finds the last one at least 1000 ms old,
-   <a href="#when-a-command-is-too-old"><code>eStop()</code></a> runs once. <strong>It only requests the release
-   of both motors.</strong> It sends no braking command.</li>
-<li><strong>No power for the Teensy:</strong> Unplugging the USB cable from the Raspberry Pi takes
-   the power from the Teensy. The motor driver's logic runs on the Teensy's 3.3 V and
-   loses its power too. <strong>No code runs.</strong> The Teensy can neither request a release
-   nor check the timeout. On the bench, the wheels appeared to stop immediately.</li>
+   lets the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> of each wheel calculate a new motor command. Because the target is
+   zero, the error is the measured speed with the opposite sign, so the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> can command
+   the motor to work against the rotation. When the command comes out as zero,
+   <code>write()</code> <a href="../../../theory/actuation/#the-zero-command">requests the release</a> of the
+   motor for this step, which Adafruit describes as cutting the motor's power without
+   braking.</li>
+<li><strong>No new commands:</strong> The Teensy keeps running but gets no valid wheel commands any
+   more, for example because the node that sends them has stopped. At first, the PIDs
+   keep working toward the last targets. The first check that finds the last valid
+   command at least 1000 ms old then calls <a href="#when-a-command-is-too-old"><code>eStop()</code></a>
+   once. This function clears both targets, resets both PIDs and requests the release of
+   both motors, without commanding either of them to work against the rotation. After
+   that, the firmware skips <code>write()</code> until another valid command arrives.</li>
+<li><strong>No power for the Teensy:</strong> Unplugging the Teensy's USB cable from the Raspberry
+   Pi cuts the Teensy's power, so the firmware doesn't run any more. It can neither
+   calculate a motor command nor check the timeout nor request a release. The logic of
+   the motor driver loses its power too, because it runs on the Teensy's 3.3 V. When
+   the cable was pulled on the bench, the wheels appeared to stop immediately.</li>
 </ol>
 <p>In the figure, follow each row from left to right and compare what arrives at the
 motor driver:</p>
@@ -7449,7 +7459,8 @@ successful release, a wheel that still turns takes time to come to rest.</p>
   computer, and the motor driver keeps its last output until <code>begin()</code> switches
   the outputs off after that wait. This follows from the order of the calls in
   <code>setup()</code> and wasn't tried on the robot.</li>
-<li><strong>A slow pass of <code>loop()</code>:</strong> nothing bounds how late it makes the request.</li>
+<li><strong>A slow pass of <code>loop()</code>:</strong> it delays the timeout check, so the firmware can't
+  guarantee when it requests the release.</li>
 <li><strong>A failed write:</strong> the motor driver's library confirms no write, so nothing
   tells the firmware whether the release reached the motors.</li>
 <li><strong>The Teensy's program button or an upload:</strong> the Teensy runs its
