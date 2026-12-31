@@ -123,13 +123,18 @@ motor driver:
 
 --8<-- "includes/low-level-stops.html"
 
-[A wheel that stops](pid.md#a-wheel-that-stops) calculates the motor commands of the
-first stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists how
-long the wheels took. The other two stops were tried on the bench:
+The page PID Controllers continues with the normal stop, a target of zero. Its section
+[A wheel that stops](pid.md#a-wheel-that-stops) calculates which motor commands the PID
+sends in such a stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists
+how long Remo's wheels took to stop in seven test runs.
 
-??? example "The bench tests of the stops 2 and 3"
-    These are two runs with Remo's Teensy 4.0. Each ran an earlier commit of the
-    firmware than the one in this page's excerpts:
+The other two stops, no new commands and no power for the Teensy, were tested on the
+bench while Remo's wheels were driving. The following box describes one test of each,
+with what triggered the stop and how the wheels reacted:
+
+??? example "Bench tests: no new commands and no power for the Teensy"
+    Both tests used Remo's Teensy 4.0, with earlier commits of the firmware than the
+    one in this page's excerpts:
 
     - **No new commands:** In the
       [timeout run at commit `58cf789`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745),
@@ -151,9 +156,10 @@ long the wheels took. The other two stops were tried on the bench:
       says what can happen when the Raspberry Pi supplies the logic of the motor
       driver instead.
 
-Pulling the Teensy's USB cable tests the power wiring, not the command timeout.
-To test the timeout, stop the node that sends the wheel commands and keep the
-Teensy powered.
+The two tests check different things, so one can't replace the other. Pulling the USB
+cable shows how the wheels react when the Teensy loses its power. The command timeout
+plays no part in that test, because the firmware doesn't run any more. To test the
+timeout, stop the node that sends the wheel commands and keep the Teensy powered.
 
 ### The firmware project and its libraries
 
