@@ -3141,6 +3141,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-blocked-wheel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A blocked wheel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-rules-in-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three rules in the code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-wheel-that-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5641,6 +5663,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#a-blocked-wheel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A blocked wheel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-three-rules-in-the-code" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The three rules in the code
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#a-wheel-that-stops" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6318,7 +6362,7 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">output</span><span class="p">;</span>
 <span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L33"><code>proportional_</code></a> is <span class="arithmatex">\(e\)</span>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L34"><code>integral_</code></a> is <span class="arithmatex">\(\sum e\)</span> in line 33, and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L35"><code>derivative_</code></a> is <span class="arithmatex">\(e - e_\text{previous}\)</span>. <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L30"><code>kp_</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L31"><code>ki_</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L32"><code>kd_</code></a> are the gains. <a href="#the-sum-of-the-errors">The sum of the errors</a> explains lines 20–29 and 35–42, which decide which sum stays stored for the next step.</p>
+<p><a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L33"><code>proportional_</code></a> is <span class="arithmatex">\(e\)</span>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L34"><code>integral_</code></a> is <span class="arithmatex">\(\sum e\)</span> in line 33, and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L35"><code>derivative_</code></a> is <span class="arithmatex">\(e - e_\text{previous}\)</span>. <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L30"><code>kp_</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L31"><code>ki_</code></a> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.h#L32"><code>kd_</code></a> are the gains. <a href="#the-three-rules-in-the-code">The three rules in the code</a> explains lines 20–42, with the rules for the stored sum.</p>
 <p><code>write()</code> calls <code>compute()</code> for each wheel with the target and the measured speed, and stores the result in the integers <code>motor_cmd_left_</code> and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/base_controller/base_controller.h#L487"><code>motor_cmd_right_</code></a>, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/base_controller/base_controller.h#L484-L490">lines 484–490</a>:</p>
 <div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">base_controller.h: write()</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">484</span>
 <span class="normal">485</span>
@@ -6448,32 +6492,33 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <li><strong>The gains belong to the control rate:</strong> The firmware adds the error to the sum once per control step, and it takes the change of the error from one step to the next. It doesn't multiply or divide by the elapsed time between two steps. With another <code>UPDATE_RATE_CONTROL</code>, the same <span class="arithmatex">\(K_I\)</span> and <span class="arithmatex">\(K_D\)</span> have another effect.</li>
 </ul>
 <h2 id="the-sum-of-the-errors">The sum of the errors</h2>
-<p>The sum of the errors <span class="arithmatex">\(\sum e\)</span> is the memory of the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr>. A <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> that adds every error to its sum would do harm in two situations:</p>
+<p>The sum of the errors <span class="arithmatex">\(\sum e\)</span> is the memory of the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr>. A <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> that adds every error <span class="arithmatex">\(e\)</span> to its sum would do harm in two situations:</p>
 <ul>
-<li><strong>The target becomes zero:</strong> the sum would still ask for the drive of the last speed. For a wheel that keeps turning at 6.06 rad/s, each step would add an error of −6.06 rad/s. The example's sum of 322.20 rad/s would stay above zero for 53 control steps, which take about 2.7 s.</li>
-<li><strong>The output is at its limit:</strong> an obstacle, a steep ramp or a weak battery can keep a wheel slower than its target, even at the largest motor command. The command can't rise above 255, but the sum would grow in every step. This is called integral windup. A sum that has grown large can keep the command at 255 even after the wheel speeds up.</li>
+<li><strong>The target becomes zero:</strong> the sum would still ask for the drive of the last speed. For a wheel that keeps turning at 6.06 rad/s, each step would add an error <span class="arithmatex">\(e\)</span> of −6.06 rad/s. The example's sum <span class="arithmatex">\(\sum e\)</span> of 322.20 rad/s would stay above zero for 53 control steps, about 2.7&nbsp;s.</li>
+<li><strong>The motor command is at its limit:</strong> an obstacle or a weak battery can keep a wheel slower than its target. The motor command <span class="arithmatex">\(u\)</span> can't rise above 255, but the sum <span class="arithmatex">\(\sum e\)</span> would grow in every step. This is called integral windup. Such a sum can keep the command at 255 even after the wheel speeds up.</li>
 </ul>
-<p>To prevent both, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L16-L54"><code>PID::compute()</code></a> stores the sum for the next step by three rules. The first rule that applies is used. Each wheel has a <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> of its own, so the rules hold for each wheel separately:</p>
+<p>To prevent both, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L16-L54"><code>PID::compute()</code></a> stores the sum for the next step by three rules. The first one that applies is used:</p>
 <ol>
-<li><strong>The target or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum becomes zero. Only <span class="arithmatex">\(K_P\)</span> and <span class="arithmatex">\(K_D\)</span> act.</li>
-<li><strong>The raw output is beyond a limit, and the new error pushes it further out:</strong> the old sum stays stored, without the new error. Beyond a limit means above 255 or below −255.</li>
-<li><strong>In every other case:</strong> the old sum plus the new error is stored. This also holds for a raw output exactly at a limit. It holds beyond a limit too, when the new error pulls the raw output back or is zero.</li>
+<li><strong>The target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum becomes zero.</li>
+<li><strong>The raw output <span class="arithmatex">\(u_\text{raw}\)</span> is above 255 or below −255, and the new error <span class="arithmatex">\(e\)</span> pushes it further out:</strong> the old sum stays stored.</li>
+<li><strong>In every other case:</strong> the old sum plus the new error is stored.</li>
 </ol>
-<p>A target that changes its sign without a zero in between doesn't clear the sum by itself. In the <a href="../pid-tests/#a-target-that-changes-its-sign">unit test of such a target</a>, the sum shrinks step by step.</p>
-<p>A calculation with Remo's gains shows the second rule. New commands keep the target at 6 rad/s, but the wheel is blocked. Its measured speed is 0 rad/s, so the error is 6 rad/s in every control step. The sum starts at zero. The three terms of the raw output are:</p>
+<p><a href="../pid-tests/#a-target-that-changes-its-sign">A target that changes its sign</a> without a zero in between doesn't clear the sum.</p>
+<h3 id="a-blocked-wheel">A blocked wheel</h3>
+<p>Imagine that a door threshold blocks one of Remo's wheels. The target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> stays at 6 rad/s, but the measured speed <span class="arithmatex">\(\dot{\phi}_\text{measured}\)</span> is 0 rad/s, so the error <span class="arithmatex">\(e\)</span> is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output <span class="arithmatex">\(u_\text{raw}\)</span> are:</p>
 <ul>
-<li><strong>P term:</strong> 0.6 · 6 = 3.6 in every step.</li>
-<li><strong>I term:</strong> each step adds 6 rad/s to the sum, so the term grows by 0.3 · 6 = 1.8 per step until the raw output crosses the limit.</li>
-<li><strong>D term:</strong> 0.5 · 6 = 3 in step 1, in which the error rises from 0 to 6 rad/s. The term is zero from step 2 on, because the error stays the same.</li>
+<li><strong>P term:</strong> <span class="arithmatex">\(K_P \cdot e\)</span> = 0.6 · 6 = 3.6 in every step.</li>
+<li><strong>I term:</strong> <span class="arithmatex">\(K_I \cdot \sum e\)</span> grows by <span class="arithmatex">\(K_I \cdot e\)</span> = 0.3 · 6 = 1.8 per step, until <span class="arithmatex">\(u_\text{raw}\)</span> crosses the limit.</li>
+<li><strong>D term:</strong> <span class="arithmatex">\(K_D \cdot (e - e_\text{previous})\)</span> = 0.5 · (6 − 0) =&nbsp;3 in step 1, and 0 from step 2 on.</li>
 </ul>
-<p>After 138 steps, the sum is 138 · 6 = 828 rad/s. The table shows the next three steps, in which the raw output crosses the limit of 255. The second column is the sum that the step calculates with. The last column is the sum that the next step starts from:</p>
+<p>After 138 steps, the stored sum is 138 · 6 = 828 rad/s. The raw output first exceeds 255 in step 140. The <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> limits the output, and <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/base_controller/base_controller.h#L484-L491"><code>write()</code></a> drops the fraction. Compare the sum <span class="arithmatex">\(\sum e\)</span> used in each step with the sum stored for the next one:</p>
 <table>
 <thead>
 <tr>
 <th style="text-align: right;">Control step</th>
-<th style="text-align: right;">Sum with the new error (rad/s)</th>
-<th style="text-align: right;">Raw output</th>
-<th style="text-align: right;">Returned output</th>
+<th style="text-align: right;">Old sum + error <span class="arithmatex">\(e\)</span> = <span class="arithmatex">\(\sum e\)</span> (rad/s)</th>
+<th style="text-align: right;">Raw output <span class="arithmatex">\(u_\text{raw}\)</span></th>
+<th style="text-align: right;">Motor command <span class="arithmatex">\(u\)</span></th>
 <th style="text-align: right;">Stored sum (rad/s)</th>
 </tr>
 </thead>
@@ -6482,90 +6527,167 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <td style="text-align: right;">139</td>
 <td style="text-align: right;">828 + 6 =&nbsp;834</td>
 <td style="text-align: right;">3.6 + 0.3 ·&nbsp;834 =&nbsp;253.8</td>
-<td style="text-align: right;">253.8</td>
-<td style="text-align: right;">834</td>
+<td style="text-align: right;">253</td>
+<td style="text-align: right;">834, by rule&nbsp;3</td>
 </tr>
 <tr>
 <td style="text-align: right;">140</td>
 <td style="text-align: right;">834 + 6 =&nbsp;840</td>
 <td style="text-align: right;">3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6</td>
 <td style="text-align: right;">255</td>
-<td style="text-align: right;">834</td>
+<td style="text-align: right;">834, by rule&nbsp;2</td>
 </tr>
 <tr>
 <td style="text-align: right;">141</td>
 <td style="text-align: right;">834 + 6 =&nbsp;840</td>
 <td style="text-align: right;">3.6 + 0.3 ·&nbsp;840 =&nbsp;255.6</td>
 <td style="text-align: right;">255</td>
-<td style="text-align: right;">834</td>
+<td style="text-align: right;">834, by rule&nbsp;2</td>
 </tr>
 </tbody>
 </table>
-<ul>
-<li><strong>Step 139:</strong> the raw output is below 255, so the new sum of 834 rad/s is stored.</li>
-<li><strong>Step 140:</strong> the raw output is above 255. The <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> returns 255, and the old sum of 834 rad/s stays stored.</li>
-<li><strong>Step 141 and later:</strong> each step starts from the same sum as step 140, so the result stays the same while the wheel is blocked.</li>
-</ul>
-<p>At the nominal rate of 20 control steps per second, the 200 steps after step 139 take 10 s. Without the second rule, the sum would grow to 834 + 200 · 6 = 2034 rad/s in this time.</p>
-<p>Follow <code>integral_</code>, the sum, through step 140 in the code. Line 29 adds the new error to the sum for this calculation. Line 41 can put the old sum back for the next step, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L20-L42">lines 20–42 of <code>pid.cpp</code></a>:</p>
-<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">pid.cpp: the sum of the errors</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">20</span>
+<p>Later steps give the same result until the wheel comes free, in the figure after step 339. Compare how long the two motor commands <span class="arithmatex">\(u\)</span> then stay at 255:</p>
+<!-- Generated by scripts/figures/pid_windup_figure.py. -->
+<style>
+.md-typeset figure.pid-windup-figure{margin:1em auto;width:100%;max-width:480px}
+.pid-windup{width:100%;height:auto;--pid-with:#1e63c4;--pid-without:#b3541e;font-family:var(--md-text-font-family,Roboto),sans-serif}
+[data-md-color-scheme=slate] .pid-windup{--pid-with:#82b1ff;--pid-without:#ffab73}
+.pid-windup text{fill:var(--md-default-fg-color);font-size:12px}
+.pid-windup .note{font-size:11px;fill:var(--md-default-fg-color--light)}
+.pid-windup .value{font-weight:700}
+.pid-windup .symbol{font-style:italic}
+.pid-windup .axis{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1}
+.pid-windup .limit{fill:none;stroke:var(--md-default-fg-color--light);stroke-width:1;stroke-dasharray:2 3}
+.pid-windup .blocked{fill:var(--md-default-fg-color--lightest)}
+.pid-windup .with-rule{fill:none;stroke:var(--pid-with);stroke-width:2}
+.pid-windup .without-rule{fill:none;stroke:var(--pid-without);stroke-width:2;stroke-dasharray:6 3}
+.pid-windup .span{fill:none;stroke:var(--md-default-fg-color);stroke-width:1.2}
+</style>
+<figure class="pid-windup-figure">
+<svg class="pid-windup" viewBox="0 0 360 370" role="img" aria-labelledby="pid-windup-title"><title id="pid-windup-title">The sum of the errors and the motor command of a wheel that is blocked and then free, with and without rule 2</title>
+<path class="with-rule" d="M38,14 h24"></path>
+<text x="68" y="18" text-anchor="start">with rule 2, as in the firmware</text>
+<path class="without-rule" d="M38,32 h24"></path>
+<text x="68" y="36" text-anchor="start">without rule 2</text>
+<rect class="blocked" x="38" y="76" width="176.28" height="104" rx="0"></rect>
+<path class="axis" d="M38,76 V180 H350"></path>
+<path class="axis" d="M34,180.0 h4"></path>
+<text class="note" x="31" y="184" text-anchor="end">0</text>
+<path class="axis" d="M34,132.7 h4"></path>
+<text class="note" x="31" y="136.7" text-anchor="end">1000</text>
+<path class="axis" d="M34,85.5 h4"></path>
+<text class="note" x="31" y="89.5" text-anchor="end">2000</text>
+<path class="axis" d="M38,180 v4"></path>
+<path class="axis" d="M90,180 v4"></path>
+<path class="axis" d="M142,180 v4"></path>
+<path class="axis" d="M194,180 v4"></path>
+<path class="axis" d="M246,180 v4"></path>
+<path class="axis" d="M298,180 v4"></path>
+<path class="axis" d="M350,180 v4"></path>
+<text class="note" x="4" y="68" text-anchor="start">Stored sum (rad/s)</text>
+<rect class="blocked" x="38" y="210" width="176.28" height="104" rx="0"></rect>
+<path class="axis" d="M38,210 V314 H350"></path>
+<path class="axis" d="M34,314.0 h4"></path>
+<text class="note" x="31" y="318" text-anchor="end">0</text>
+<path class="axis" d="M34,278.1 h4"></path>
+<text class="note" x="31" y="282.1" text-anchor="end">100</text>
+<path class="axis" d="M34,242.3 h4"></path>
+<text class="note" x="31" y="246.3" text-anchor="end">200</text>
+<path class="axis" d="M34,222.6 h4"></path>
+<text class="note" x="31" y="226.6" text-anchor="end">255</text>
+<path class="axis" d="M38,314 v4"></path>
+<path class="axis" d="M90,314 v4"></path>
+<path class="axis" d="M142,314 v4"></path>
+<path class="axis" d="M194,314 v4"></path>
+<path class="axis" d="M246,314 v4"></path>
+<path class="axis" d="M298,314 v4"></path>
+<path class="axis" d="M350,314 v4"></path>
+<text class="note" x="4" y="202" text-anchor="start">Motor command <tspan class="symbol">u</tspan></text>
+<text class="note" x="38" y="330" text-anchor="middle">0</text>
+<text class="note" x="38" y="344" text-anchor="middle">0 s</text>
+<text class="note" x="90" y="330" text-anchor="middle">100</text>
+<text class="note" x="90" y="344" text-anchor="middle">5 s</text>
+<text class="note" x="142" y="330" text-anchor="middle">200</text>
+<text class="note" x="142" y="344" text-anchor="middle">10 s</text>
+<text class="note" x="194" y="330" text-anchor="middle">300</text>
+<text class="note" x="194" y="344" text-anchor="middle">15 s</text>
+<text class="note" x="246" y="330" text-anchor="middle">400</text>
+<text class="note" x="246" y="344" text-anchor="middle">20 s</text>
+<text class="note" x="298" y="330" text-anchor="middle">500</text>
+<text class="note" x="298" y="344" text-anchor="middle">25 s</text>
+<text class="note" x="350" y="330" text-anchor="middle">600</text>
+<text class="note" x="350" y="344" text-anchor="middle">30 s</text>
+<text class="note" x="350" y="360" text-anchor="end">Control step, and its time at the nominal rate</text>
+<path class="limit" d="M38,222.6 H350"></path>
+<path class="without-rule" d="M38.5,179.7 L214.3,83.8 L284.0,139.4 L284.5,139.8 L285.0,140.2 L285.5,140.6 L286.0,141.0 L286.6,141.4 L287.1,141.7 L287.6,142.1 L288.1,142.5 L288.6,142.8 L289.2,143.2 L289.7,143.5 L290.2,143.8 L290.7,144.2 L291.2,144.5 L291.8,144.8 L292.3,145.1 L292.8,145.5 L293.3,145.8 L293.8,146.1 L294.4,146.4 L294.9,146.6 L295.4,146.9 L295.9,147.2 L296.4,147.5 L297.0,147.7 L297.5,148.0 L298.0,148.3 L298.5,148.5 L299.0,148.8 L299.6,149.0 L300.1,149.3 L300.6,149.5 L301.1,149.8 L301.6,150.0 L302.2,150.2 L302.7,150.4 L303.2,150.7 L303.7,150.9 L304.2,151.1 L304.8,151.3 L305.3,151.5 L305.8,151.7 L306.3,151.9 L306.8,152.1 L307.4,152.3 L307.9,152.5 L308.4,152.7 L308.9,152.9 L309.4,153.0 L310.0,153.2 L310.5,153.4 L311.0,153.6 L311.5,153.7 L312.0,153.9 L312.6,154.1 L313.1,154.2 L313.6,154.4 L314.1,154.5 L314.6,154.7 L315.2,154.8 L315.7,155.0 L316.7,155.3 L317.2,155.4 L317.8,155.5 L318.3,155.7 L318.8,155.8 L319.8,156.1 L320.4,156.2 L320.9,156.3 L321.4,156.4 L322.4,156.7 L323.0,156.8 L324.0,157.0 L324.5,157.1 L325.6,157.3 L326.1,157.5 L327.1,157.7 L327.6,157.8 L328.7,158.0 L329.7,158.1 L330.8,158.3 L331.3,158.4 L332.3,158.6 L333.4,158.8 L334.4,158.9 L335.4,159.1 L336.5,159.2 L338.0,159.4 L339.1,159.6 L340.1,159.7 L341.7,159.9 L343.2,160.1 L344.3,160.2 L345.8,160.4 L347.4,160.5 L349.0,160.7 L350.0,160.8"></path>
+<path class="without-rule" d="M38.5,311.1 L39.0,311.5 L39.6,310.8 L40.1,310.4 L42.2,307.5 L42.7,307.2 L44.8,304.3 L45.3,304.0 L47.4,301.1 L47.9,300.7 L50.0,297.9 L50.5,297.5 L52.6,294.6 L53.1,294.3 L55.2,291.4 L55.7,291.0 L57.8,288.2 L58.3,287.8 L60.4,285.0 L60.9,284.6 L63.0,281.7 L63.5,281.4 L65.6,278.5 L66.1,278.1 L68.2,275.3 L68.7,274.9 L70.8,272.0 L71.3,271.7 L73.4,268.8 L73.9,268.5 L76.0,265.6 L76.5,265.2 L78.6,262.4 L79.1,262.0 L81.2,259.1 L81.7,258.8 L83.8,255.9 L84.3,255.5 L86.4,252.7 L86.9,252.3 L89.0,249.4 L89.5,249.1 L91.6,246.2 L92.1,245.9 L94.2,243.0 L94.7,242.6 L96.8,239.8 L97.3,239.4 L99.4,236.5 L99.9,236.2 L102.0,233.3 L102.5,233.0 L104.6,230.1 L105.1,229.7 L107.2,226.9 L107.7,226.5 L109.8,223.6 L110.3,223.3 L110.8,222.6 L283.4,222.6 L284.0,223.6 L284.5,224.3 L285.0,225.4 L285.5,226.1 L286.0,227.2 L287.1,228.6 L287.6,229.7 L294.4,239.0 L294.9,239.4 L296.4,241.6 L297.0,241.9 L297.5,242.6 L298.0,243.0 L299.0,244.4 L299.6,244.8 L300.1,245.5 L300.6,245.9 L301.1,246.6 L302.2,247.3 L302.7,248.0 L303.7,248.7 L304.2,249.4 L305.3,250.2 L305.8,250.9 L308.4,252.7 L308.9,253.4 L315.7,258.1 L316.2,258.1 L318.8,259.8 L319.3,259.8 L321.4,261.3 L321.9,261.3 L323.0,262.0 L323.5,262.0 L324.5,262.7 L325.0,262.7 L326.1,263.4 L326.6,263.4 L327.6,264.2 L328.2,264.2 L328.7,264.5 L329.2,264.5 L329.7,264.9 L330.2,264.9 L331.3,265.6 L331.8,265.6 L332.3,265.9 L332.8,265.9 L333.4,266.3 L333.9,266.3 L334.4,266.7 L334.9,266.7 L335.4,267.0 L336.0,267.0 L336.5,267.4 L337.5,267.4 L338.0,267.7 L338.6,267.7 L339.1,268.1 L339.6,268.1 L340.1,268.5 L341.2,268.5 L341.7,268.8 L342.7,268.8 L343.2,269.2 L343.8,269.2 L344.3,269.5 L345.3,269.5 L345.8,269.9 L346.9,269.9 L347.4,270.2 L348.4,270.2 L349.0,270.6 L350.0,270.6"></path>
+<path class="with-rule" d="M38.5,179.7 L110.3,140.6 L214.3,140.6 L214.8,141.0 L215.3,141.3 L215.8,141.7 L216.4,142.1 L216.9,142.5 L217.4,142.8 L217.9,143.2 L218.4,143.5 L219.0,143.8 L219.5,144.2 L220.0,144.5 L220.5,144.8 L221.0,145.1 L221.6,145.4 L222.1,145.7 L222.6,146.0 L223.1,146.3 L223.6,146.6 L224.2,146.9 L224.7,147.2 L225.2,147.5 L225.7,147.7 L226.2,148.0 L226.8,148.3 L227.3,148.5 L227.8,148.8 L228.3,149.0 L228.8,149.3 L229.4,149.5 L229.9,149.7 L230.4,150.0 L230.9,150.2 L231.4,150.4 L232.0,150.7 L232.5,150.9 L233.0,151.1 L233.5,151.3 L234.0,151.5 L234.6,151.7 L235.1,151.9 L235.6,152.1 L236.1,152.3 L236.6,152.5 L237.2,152.7 L237.7,152.9 L238.2,153.0 L238.7,153.2 L239.2,153.4 L239.8,153.6 L240.3,153.7 L240.8,153.9 L241.3,154.1 L241.8,154.2 L242.4,154.4 L242.9,154.5 L243.4,154.7 L243.9,154.8 L245.0,155.1 L245.5,155.3 L246.0,155.4 L246.5,155.5 L247.0,155.7 L247.6,155.8 L248.6,156.1 L249.1,156.2 L249.6,156.3 L250.7,156.6 L251.2,156.7 L251.7,156.8 L252.8,157.0 L253.3,157.1 L254.3,157.3 L254.8,157.5 L255.9,157.7 L256.4,157.8 L257.4,158.0 L258.5,158.1 L259.5,158.3 L260.0,158.4 L261.1,158.6 L262.1,158.8 L263.2,158.9 L264.2,159.1 L265.2,159.2 L266.8,159.4 L267.8,159.6 L268.9,159.7 L270.4,159.9 L272.0,160.1 L273.0,160.2 L274.6,160.4 L276.2,160.5 L277.7,160.7 L279.8,160.9 L281.4,161.0 L283.4,161.2 L285.5,161.3 L288.1,161.5 L290.7,161.7 L293.3,161.8 L295.9,162.0 L299.6,162.2 L303.2,162.3 L307.4,162.5 L312.0,162.6 L317.8,162.8 L324.5,163.0 L333.4,163.1 L333.9,163.1 L334.4,163.1 L346.4,163.3 L346.9,163.3 L347.4,163.3 L350.0,163.3"></path>
+<path class="with-rule" d="M38.5,311.1 L39.0,311.5 L39.6,310.8 L40.1,310.4 L42.2,307.5 L42.7,307.2 L44.8,304.3 L45.3,304.0 L47.4,301.1 L47.9,300.7 L50.0,297.9 L50.5,297.5 L52.6,294.6 L53.1,294.3 L55.2,291.4 L55.7,291.0 L57.8,288.2 L58.3,287.8 L60.4,285.0 L60.9,284.6 L63.0,281.7 L63.5,281.4 L65.6,278.5 L66.1,278.1 L68.2,275.3 L68.7,274.9 L70.8,272.0 L71.3,271.7 L73.4,268.8 L73.9,268.5 L76.0,265.6 L76.5,265.2 L78.6,262.4 L79.1,262.0 L81.2,259.1 L81.7,258.8 L83.8,255.9 L84.3,255.5 L86.4,252.7 L86.9,252.3 L89.0,249.4 L89.5,249.1 L91.6,246.2 L92.1,245.9 L94.2,243.0 L94.7,242.6 L96.8,239.8 L97.3,239.4 L99.4,236.5 L99.9,236.2 L102.0,233.3 L102.5,233.0 L104.6,230.1 L105.1,229.7 L107.2,226.9 L107.7,226.5 L109.8,223.6 L110.3,223.3 L110.8,222.6 L214.3,222.6 L214.8,230.1 L215.3,227.6 L215.8,229.0 L216.4,229.4 L216.9,230.4 L223.1,239.0 L223.6,239.4 L224.7,240.8 L225.2,241.2 L226.2,242.6 L226.8,243.0 L227.8,244.4 L228.3,244.8 L228.8,245.5 L229.9,246.2 L230.4,246.9 L230.9,247.3 L231.4,248.0 L232.5,248.7 L233.0,249.4 L234.0,250.2 L234.6,250.9 L237.2,252.7 L237.7,253.4 L243.9,257.7 L244.4,257.7 L247.6,259.8 L248.1,259.8 L249.6,260.9 L250.2,260.9 L251.7,262.0 L252.2,262.0 L253.3,262.7 L253.8,262.7 L254.8,263.4 L255.4,263.4 L256.4,264.2 L256.9,264.2 L257.4,264.5 L258.0,264.5 L258.5,264.9 L259.0,264.9 L260.0,265.6 L260.6,265.6 L261.1,265.9 L261.6,265.9 L262.1,266.3 L262.6,266.3 L263.2,266.7 L263.7,266.7 L264.2,267.0 L264.7,267.0 L265.2,267.4 L266.3,267.4 L266.8,267.7 L267.3,267.7 L267.8,268.1 L268.4,268.1 L268.9,268.5 L269.9,268.5 L270.4,268.8 L271.5,268.8 L272.0,269.2 L272.5,269.2 L273.0,269.5 L274.1,269.5 L274.6,269.9 L275.6,269.9 L276.2,270.2 L277.2,270.2 L277.7,270.6 L279.3,270.6 L279.8,271.0 L280.8,271.0 L281.4,271.3 L282.9,271.3 L283.4,271.7 L285.0,271.7 L285.5,272.0 L287.6,272.0 L288.1,272.4 L290.2,272.4 L290.7,272.8 L292.8,272.8 L293.3,273.1 L295.4,273.1 L295.9,273.5 L299.0,273.5 L299.6,273.8 L302.7,273.8 L303.2,274.2 L306.8,274.2 L307.4,274.6 L311.5,274.6 L312.0,274.9 L317.2,274.9 L317.8,275.3 L324.0,275.3 L324.5,275.6 L332.8,275.6 L333.4,276.0 L333.9,275.6 L334.4,276.0 L345.8,276.0 L346.4,276.3 L346.9,276.0 L347.4,276.3 L350.0,276.3"></path>
+<text class="value" x="208.28" y="133.6" text-anchor="end">834</text>
+<text class="value" x="194.28" y="87.8" text-anchor="end">2034</text>
+<path class="span" d="M214.3,211.6 v8 M214.3,215.6 H283.4 M283.4,211.6 v8"></path>
+<text class="value" x="289.4" y="219.6" text-anchor="start">6.7 s longer</text>
+<text x="146.14" y="172" text-anchor="middle">wheel blocked</text>
+<text x="350" y="88" text-anchor="end">wheel free</text>
+</svg>
+<figcaption>Calculated with Remo's gains and a target of 6&nbsp;rad/s, not measured. Both motor commands follow the same line while the wheel is blocked, through step 339. From step 340 on, the calculation assumes a speed of 5.56&nbsp;/&nbsp;96&nbsp;rad/s for each unit of the motor command of the step before. This scale takes two numbers of the logged step above. The speed of 5.56&nbsp;rad/s was measured before the command of 96 was set, so the log doesn't show which speed this command gives. A real wheel takes time to change its speed.</figcaption>
+</figure>
+
+<p>In step 339, 200 steps after step 139, the stored sum is 834 rad/s with rule 2, and 834 + 200 · 6 = 2034 rad/s without it. In step 340, the assumed speed is 255 · 5.56 / 96 = 14.77 rad/s, above the target. With rule 2, the command falls to 234. Without it, the command stays at 255 through step 472 and falls to 252 in step 473. These are 133 extra steps, or 6.65&nbsp;s at 20 Hz, although the wheel exceeds its target speed throughout.</p>
+<h3 id="the-three-rules-in-the-code">The three rules in the code</h3>
+<p>The variable <code>integral_</code> holds the sum. The excerpts of <code>pid.cpp</code> follow the order of execution.</p>
+<p><strong>Rule 1, a target or a gain <span class="arithmatex">\(K_I\)</span> of zero clears the sum:</strong> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L20-L26">lines 20–26</a>, <code>uses_integral</code> says whether both differ from zero. If one of them is zero, lines 25 and 26 use 0 instead of the old sum and instead of the new error:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">pid.cpp: rule 1</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">20</span>
 <span class="normal">21</span>
 <span class="normal">22</span>
 <span class="normal">23</span>
 <span class="normal">24</span>
 <span class="normal">25</span>
-<span class="normal">26</span>
-<span class="normal">27</span>
-<span class="normal">28</span>
+<span class="normal">26</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1">// The integral, times its gain, holds the output that keeps the wheel at its speed. At a</span>
+<span class="c1">// setpoint of zero, that output would keep turning the wheel. With an I gain of zero, errors</span>
+<span class="c1">// stored meanwhile would all act at once after the next change of the gain. The integral stays</span>
+<span class="c1">// at zero in both cases</span>
+<span class="hll"><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">setpoint</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">ki_</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="hll"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">previous_integral</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">integral_</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="hll"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">integral_change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>In step 140, <code>uses_integral</code> is true. <code>previous_integral</code> is the old sum, 834 rad/s, and <code>integral_change</code> is the new error <span class="arithmatex">\(e\)</span>, 6 rad/s.</p>
+<p><strong>The raw output <span class="arithmatex">\(u_\text{raw}\)</span>:</strong> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L28-L33">lines 28–33</a>, line 29 adds the new error to the old sum, and line 33 adds the three terms:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">pid.cpp: the raw output</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">28</span>
 <span class="normal">29</span>
 <span class="normal">30</span>
 <span class="normal">31</span>
 <span class="normal">32</span>
-<span class="normal">33</span>
-<span class="normal">34</span>
-<span class="normal">35</span>
+<span class="normal">33</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="n">proportional_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
+<span class="hll"><span class="n">integral_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">previous_integral</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">integral_change</span><span class="p">;</span>
+</span><span class="n">derivative_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">prev_error_</span><span class="p">;</span>
+<span class="n">prev_error_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
+
+<span class="hll"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">kp_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">proportional_</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">ki_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">integral_</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">kd_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">derivative_</span><span class="p">);</span>
+</span></code></pre></div></td></tr></tbody></table></div>
+<p>In step 140, <code>proportional_</code> is the error <span class="arithmatex">\(e\)</span>, 6 rad/s. <code>integral_</code> is <span class="arithmatex">\(\sum e\)</span> = 834 + 6 = 840 rad/s. <code>derivative_</code> is <span class="arithmatex">\(e - e_\text{previous}\)</span> = 6 − 6 = 0 rad/s. <code>output</code> is <span class="arithmatex">\(u_\text{raw}\)</span> = 3.6 + 0.3 · 840 + 0 = 255.6.</p>
+<p><strong>Rule 2, an error that pushes the raw output further beyond a limit isn't kept:</strong> in <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L35-L42">lines 35–42</a>, line 39 checks for this at both limits, and line 41 puts the old sum back:</p>
+<div class="highlight"><table class="highlighttable"><tbody><tr><th colspan="2" class="filename"><span class="filename">pid.cpp: rule 2</span></th></tr><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">35</span>
 <span class="normal">36</span>
 <span class="normal">37</span>
 <span class="normal">38</span>
 <span class="normal">39</span>
 <span class="normal">40</span>
 <span class="normal">41</span>
-<span class="normal">42</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1">// The integral, times its gain, holds the output that keeps the wheel at its speed. At a</span>
-<span class="c1">// setpoint of zero, that output would keep turning the wheel. With an I gain of zero, errors</span>
-<span class="c1">// stored meanwhile would all act at once after the next change of the gain. The integral stays</span>
-<span class="c1">// at zero in both cases</span>
-<span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">setpoint</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">ki_</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
-<span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">previous_integral</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">integral_</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">integral_change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">uses_integral</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-
-<span class="n">proportional_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
-<span class="n">integral_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">previous_integral</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">integral_change</span><span class="p">;</span>
-<span class="n">derivative_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">prev_error_</span><span class="p">;</span>
-<span class="n">prev_error_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
-
-<span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">kp_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">proportional_</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">ki_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">integral_</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">kd_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">derivative_</span><span class="p">);</span>
-
-<span class="c1">// The returned output is limited to the motor driver's range. A change of the integral that</span>
+<span class="normal">42</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="c1">// The returned output is limited to the motor driver's range. A change of the integral that</span>
 <span class="c1">// pushes the output further beyond that range can't increase it, and isn't kept, or the output</span>
 <span class="c1">// would stay at its limit for longer</span>
-<span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ki_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">integral_change</span><span class="p">;</span>
-<span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">max_val_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">output</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">min_val_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
-<span class="p">{</span>
-<span class="w">    </span><span class="n">integral_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">previous_integral</span><span class="p">;</span>
-<span class="p">}</span>
+<span class="hll"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ki_</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">integral_change</span><span class="p">;</span>
+</span><span class="hll"><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="n">output</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">max_val_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">output</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">min_val_</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">output_change</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span>
+</span><span class="p">{</span>
+<span class="hll"><span class="w">    </span><span class="n">integral_</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">previous_integral</span><span class="p">;</span>
+</span><span class="p">}</span>
 </code></pre></div></td></tr></tbody></table></div>
-<p>In step 140, the lines do the following:</p>
-<ol>
-<li><strong>Lines 24–26, prepare the sum:</strong> the target and <span class="arithmatex">\(K_I\)</span> aren't zero, so <code>uses_integral</code> is true. Lines 25 and 26 then take the value before the colon. <code>previous_integral</code> is the old sum, 834 rad/s, and <code>integral_change</code> is the new error, 6 rad/s. With a target or a gain <span class="arithmatex">\(K_I\)</span> of zero, both lines take the zero after the colon. This is the first rule.</li>
-<li><strong>Lines 28–31, calculate the inputs of the three terms:</strong> <code>proportional_</code> is the error, 6 rad/s. <code>integral_</code> becomes 834 + 6 = 840 rad/s. <code>derivative_</code> is 0 rad/s, because the previous error was 6 rad/s too. Line 31 keeps the error for the next step.</li>
-<li><strong>Line 33, add the three terms:</strong> <code>output</code>, the raw output, becomes 0.6 · 6 + 0.3 · 840 + 0.5 · 0 = 255.6.</li>
-<li><strong>Lines 38–42, check the limits:</strong> <code>output_change</code> is what the new error adds to the I term, 0.3 · 6 = 1.8. <code>output</code> is above <code>max_val_</code>, which is 255, and <code>output_change</code> is positive. This is the second rule, so line 41 sets <code>integral_</code> back to 834 rad/s. <code>output</code> isn't calculated again, and the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> returns 255.</li>
-</ol>
-<p>Line 41 also puts the old sum back when <code>output</code> is below <code>min_val_</code>, which is −255, and <code>output_change</code> is negative.</p>
-<p>In step 139, the condition in line 39 is false, so <code>integral_</code> keeps the value from line 29. This is the third rule.</p>
-<p>The unit test <a href="../pid-tests/#an-error-that-the-limit-keeps-out">An error that the limit keeps out</a> checks the second rule with small numbers.</p>
+<p>In step 140, line 38 gives <span class="arithmatex">\(K_I \cdot e\)</span> = 0.3 · 6 = 1.8. <code>output</code> is above <code>max_val_</code>, 255, and <code>output_change</code> is positive, so line 41 sets <code>integral_</code> back to 834 rad/s. <code>output</code> keeps its value, and the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> returns 255. Below −255, a negative <code>output_change</code> also restores the old sum.</p>
+<p><strong>Rule 3, in every other case the new error is kept:</strong> this rule has no lines of its own. In step 139, rule 1 doesn't apply and the condition in line 39 is false. Line 29's sum stays stored. The rule also holds for an <code>output</code> exactly at a limit, and for an error that is zero or pulls <code>output</code> back.</p>
+<p><a href="../pid-tests/#an-error-that-the-limit-keeps-out">An error that the limit keeps out</a> is rule 2's unit test.</p>
 <h3 id="a-wheel-that-stops">A wheel that stops</h3>
-<p>A normal stop begins when a control step computes with a target of exactly zero. The wheel can still be turning then. The first rule clears the sum in this step, so that the old sum can't keep driving the motor. The error is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error jumps from 0 to −6 rad/s:</p>
+<p>A normal stop begins when a control step computes with a target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> of exactly zero. The wheel can still be turning then. Rule 1 clears the sum <span class="arithmatex">\(\sum e\)</span> in this step, so that the old sum can't keep driving the motor. The error <span class="arithmatex">\(e\)</span> is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error <span class="arithmatex">\(e\)</span> jumps from 0 to −6 rad/s:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
@@ -6574,8 +6696,8 @@ u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
                  &amp; + 0.5 \cdot (-6 - 0) = -6.6
 \end{aligned}
 \]</div>
-<p>The motor command is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.</p>
-<p>The steps after that depend on how fast the wheel loses its speed. The sum stays zero while the target is zero. The wheel's speed is <span class="arithmatex">\(\dot\phi_k\)</span> in this step and <span class="arithmatex">\(\dot\phi_{k-1}\)</span> in the step before. From the second step with a target of zero on, the error is <span class="arithmatex">\(e = -\dot\phi_k\)</span> and the previous error is <span class="arithmatex">\(e_\text{previous} = -\dot\phi_{k-1}\)</span>. The same formula then needs only these two speeds:</p>
+<p>The motor command <span class="arithmatex">\(u\)</span> is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.</p>
+<p>The steps after that depend on how fast the wheel loses its speed. The sum <span class="arithmatex">\(\sum e\)</span> stays zero while the target is zero. The wheel's speed is <span class="arithmatex">\(\dot\phi_k\)</span> in this step and <span class="arithmatex">\(\dot\phi_{k-1}\)</span> in the step before. From the second step with a target of zero on, the error is <span class="arithmatex">\(e = -\dot\phi_k\)</span> and the previous error is <span class="arithmatex">\(e_\text{previous} = -\dot\phi_{k-1}\)</span>. The same formula then needs only these two speeds:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 u_\text{raw} = {} &amp; K_P \cdot (-\dot\phi_k) \\
@@ -6588,10 +6710,10 @@ u_\text{raw} = {} &amp; K_P \cdot (-\dot\phi_k) \\
 <table>
 <thead>
 <tr>
-<th style="text-align: right;">Speed in the step before (rad/s)</th>
-<th style="text-align: right;">Speed in this step (rad/s)</th>
-<th style="text-align: right;">Raw output</th>
-<th style="text-align: right;">Motor command</th>
+<th style="text-align: right;">Speed in the step before <span class="arithmatex">\(\dot\phi_{k-1}\)</span> (rad/s)</th>
+<th style="text-align: right;">Speed in this step <span class="arithmatex">\(\dot\phi_k\)</span> (rad/s)</th>
+<th style="text-align: right;">Raw output <span class="arithmatex">\(u_\text{raw}\)</span></th>
+<th style="text-align: right;">Motor command <span class="arithmatex">\(u\)</span></th>
 </tr>
 </thead>
 <tbody>
@@ -6615,11 +6737,11 @@ u_\text{raw} = {} &amp; K_P \cdot (-\dot\phi_k) \\
 </tr>
 </tbody>
 </table>
-<p>In the second row, the wheel has lost most of its speed within one step. The D part then outweighs the P part, and the command points in the direction of the rotation for this step. In the last row, the raw output lies between −1 and 1. Without its fraction, the motor command is zero, and a <a href="../../../theory/actuation/#the-zero-command">zero command</a> requests the release of the motor. The next control step calculates again, so it can drive the motor once more.</p>
+<p>In the second row, the wheel has lost most of its speed within one step. The D term then outweighs the P term, and the motor command points in the direction of the rotation for this step. In the last row, the raw output <span class="arithmatex">\(u_\text{raw}\)</span> lies between −1 and 1. Without its fraction, the motor command is zero, and a <a href="../../../theory/actuation/#the-zero-command">zero command</a> requests the release of the motor. The next control step calculates again, so it can drive the motor once more.</p>
 <p>These numbers are calculated from the gains and example speeds. <a href="#stopping-times-on-remo">Stopping times on Remo</a> has measured stops.</p>
 <p>Two other events clear the sum as well:</p>
 <ul>
-<li><strong>A command timeout:</strong> when the last valid wheel command is at least 1000 ms old, <a href="../low-level/#when-a-command-is-too-old"><code>eStop()</code></a> resets both PIDs. The reset clears the sum and the previous error. <code>eStop()</code> also requests the release of both motors, whatever their speeds are.</li>
+<li><strong>A command timeout:</strong> when the last valid wheel command is at least 1000 ms old, <a href="../low-level/#when-a-command-is-too-old"><code>eStop()</code></a> resets both PIDs. The reset clears the sum <span class="arithmatex">\(\sum e\)</span> and the previous error <span class="arithmatex">\(e_\text{previous}\)</span>. <code>eStop()</code> also requests the release of both motors, whatever their speeds are.</li>
 <li><strong>A new gain <span class="arithmatex">\(K_I\)</span> of zero:</strong> <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L56-L67"><code>updateConstants()</code></a> clears the sum at once. Otherwise, two messages with gains between two control steps, the first with <span class="arithmatex">\(K_I = 0\)</span> and the second with the old value, would bring the old sum back.</li>
 </ul>
 <p><a href="../pid-tests/">Wheel <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> Tests</a> walks through the unit tests of these rules.</p>
