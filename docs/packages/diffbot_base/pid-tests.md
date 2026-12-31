@@ -163,7 +163,7 @@ No control step runs between the two calls. On the robot, two messages with gain
 
 ## A target of zero
 
-Two tests have a target of zero, [lines 177–202]({{ pid_src_url }}/diffbot_firmware/test/googletest/test_pid/test_pid.cpp#L177-L202). In both, the held back wheel first fills the sum:
+When the target becomes zero, the PID has to clear the sum of the errors. Otherwise, the old sum could keep the wheel turning after a stop. Two tests check this, [lines 177–202]({{ pid_src_url }}/diffbot_firmware/test/googletest/test_pid/test_pid.cpp#L177-L202). In both, the held back wheel first fills the sum, so that there is something to clear:
 
 ```cpp title="test_pid.cpp: a target of zero" linenums="177"
 --8<-- "{{ pid_src_raw }}/diffbot_firmware/test/googletest/test_pid/test_pid.cpp:177:202"
@@ -204,7 +204,7 @@ In the picture, compare the outputs of the two PIDs:
 
 [`AdafruitMotorController::setSpeed()`]({{ pid_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L21-L43) passes a motor command on to Adafruit's library. [How Remo sets direction, duty cycle and frequency](../../theory/actuation.md#how-remo-sets-direction-duty-cycle-and-frequency) explains why the firmware requests a PWM output that is off before it requests a new direction. The tests check which calls the library gets, and in which order.
 
-On the PC, there is no motor driver. A stand-in for the library's header takes its place, [lines 11–30]({{ pid_src_url }}/diffbot_firmware/test/fakes/arduino_libraries/Adafruit_MotorShield.h#L11-L30). Its functions send nothing. Each one adds its name to a list of texts, and `run()` and `setSpeed()` add their number too. `getCalls()` returns the list:
+The tests run on the PC, which has no motor driver connected. A stand-in therefore replaces the library's header, [lines 11–30]({{ pid_src_url }}/diffbot_firmware/test/fakes/arduino_libraries/Adafruit_MotorShield.h#L11-L30). It has functions with the same names, but instead of sending anything, each one only adds its name to a list of texts. `run()` and `setSpeed()` add their number too. The test then reads the list with `getCalls()`:
 
 ```cpp title="Adafruit_MotorShield.h: the stand-in for the motor" linenums="11"
 --8<-- "{{ pid_src_raw }}/diffbot_firmware/test/fakes/arduino_libraries/Adafruit_MotorShield.h:11:30"
@@ -218,7 +218,7 @@ The test file has names for these texts, and a fixture, [lines 14–43]({{ pid_s
 
 In each test, the returned list has to be exactly the expected one, with the same calls in the same order. The pictures show the calls as code: `fullOff()` stands for the text `fullOff`, `run(FORWARD)` for `run 1`, `run(BACKWARD)` for `run 2`, `run(RELEASE)` for `run 4`, and `setSpeed(5)` for `setSpeed 5`.
 
-There are two functions with the name `setSpeed()`. In the pictures, the one above a blue frame belongs to `AdafruitMotorController` and takes the motor command with its sign. The calls in the frame are the library's functions that this command has to cause, the first call on top. The library's own `setSpeed()` takes only the magnitude.
+Two functions in these pictures have the name `setSpeed()`. The one above a blue frame belongs to `AdafruitMotorController` and takes the motor command with its sign. The calls in the frame are the library's functions that this command has to cause, the first call on top. The library's own `setSpeed()` takes only the magnitude.
 
 ### The first command
 

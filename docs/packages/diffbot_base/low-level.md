@@ -90,23 +90,34 @@ The firmware's design comes last.
 
 ### Three ways the wheels stop
 
-Compare three ways Remo's wheels can stop:
+Remo's wheels can stop in three ways, which differ in what the Teensy still does.
+With a target of zero, it keeps calculating motor commands. After a command timeout,
+it only requests the release of both motors. Without power, it does nothing at all.
+The difference matters when you test the robot, because a wheel that stops in one of
+these ways doesn't show that the other two work as well:
 
-1. **A target of zero:** The Teensy keeps receiving a target speed of zero for each
-   wheel. In every control step, nominally every 50&nbsp;ms,
+1. **A target of zero:** This is the normal stop. The Raspberry Pi keeps sending
+   wheel commands, now with a target speed of zero, and the control steps go on as
+   during a drive, nominally every 50&nbsp;ms. In each of them,
    [`write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491)
-   lets each PID calculate a new motor command. **The motors can drive against the
-   rotation.** A motor command of zero requests the release of the motor for that
-   step.
-2. **No new commands:** The Teensy keeps running, but valid wheel commands stop
-   arriving, for example because the node that sends them has stopped. On the first
-   check that finds the last one at least 1000 ms old,
-   [`eStop()`](#when-a-command-is-too-old) runs once. **It only requests the release
-   of both motors.** It sends no braking command.
-3. **No power for the Teensy:** Unplugging the USB cable from the Raspberry Pi takes
-   the power from the Teensy. The motor driver's logic runs on the Teensy's 3.3 V and
-   loses its power too. **No code runs.** The Teensy can neither request a release
-   nor check the timeout. On the bench, the wheels appeared to stop immediately.
+   lets the PID of each wheel calculate a new motor command from the wheel's measured
+   speed. While a wheel still turns, this command can point against the rotation, so
+   that the motor works against the wheel's motion. When the command comes out as
+   zero, `write()` [requests the release](../../theory/actuation.md#the-zero-command)
+   of the motor instead, which means that the motor driver should cut the motor's
+   power without braking. The next control step calculates again.
+2. **No new commands:** The Teensy keeps running but gets no valid wheel commands any
+   more, for example because the node that sends them has stopped. The last target can
+   then be out of date, so the firmware stops following it: the first check that finds
+   the last command at least 1000 ms old calls
+   [`eStop()`](#when-a-command-is-too-old) once. In contrast to the first stop, the
+   PIDs don't calculate motor commands here. `eStop()` only requests the release of
+   both motors, and no command works against the rotation.
+3. **No power for the Teensy:** Unplugging the Teensy's USB cable from the Raspberry
+   Pi cuts the Teensy's power, so the firmware doesn't run any more. It can neither
+   calculate a motor command nor check the timeout nor request a release. The logic of
+   the motor driver loses its power too, because it runs on the Teensy's 3.3 V. When
+   the cable was pulled on the bench, the wheels appeared to stop immediately.
 
 In the figure, follow each row from left to right and compare what arrives at the
 motor driver:

@@ -222,7 +222,7 @@ In step 339, 200 steps after step 139, the stored sum is 834 rad/s with rule 2, 
 
 ### The three rules in the code
 
-The variable `integral_` holds the sum. The excerpts of `pid.cpp` follow the order of execution.
+The three rules are part of [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L16-L54), which calculates the output for one wheel in each control step. The excerpts below follow this function from top to bottom. After each excerpt, the text continues the example of the blocked wheel, with the numbers of the steps 139 and 140. In the code, the variable `integral_` holds the sum of the errors $\sum e$.
 
 **Rule 1, a target or a gain $K_I$ of zero clears the sum:** in [lines 20–26]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L20-L26), `uses_integral` says whether both differ from zero. If one of them is zero, lines 25 and 26 use 0 instead of the old sum and instead of the new error:
 
@@ -254,7 +254,9 @@ In step 140, line 38 gives $K_I \cdot e$ = 0.3 · 6 = 1.8. `output` is above `ma
 
 ### A wheel that stops
 
-A normal stop begins when a control step computes with a target $\dot{\phi}_\text{target}$ of exactly zero. The wheel can still be turning then. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The error $e$ is the wheel's speed with the opposite sign. Take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error $e$ jumps from 0 to −6 rad/s:
+A normal stop begins with the first control step that has a target $\dot{\phi}_\text{target}$ of exactly zero, while the wheel usually still turns. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The raw output $u_\text{raw}$ then depends only on the error $e$ and its change. Because the target is zero, the error is the wheel's speed with the opposite sign.
+
+As an example, take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error $e$ then jumps from 0 to −6 rad/s:
 
 $$
 \begin{aligned}
@@ -299,7 +301,7 @@ Two other events clear the sum as well:
 
 ### Stopping times on Remo
 
-Seven test runs measured how long Remo's wheels take to stop. The robot was raised, so its wheels turned in the air. The Teensy ran the firmware of the [pull request about the wheel stop](https://github.com/ros-mobile-robots/diffbot/pull/230), whose description says how the runs were measured.
+Seven test runs measured how long Remo's wheels take to stop while the robot is raised and the wheels turn in the air. For these runs, the Teensy had the firmware of the [pull request about the wheel stop](https://github.com/ros-mobile-robots/diffbot/pull/230), whose description says how the runs were measured.
 
 In each run, a test program on the Raspberry Pi sent wheel targets straight to the firmware, nominally 20 times per second. The targets were zero for 1 s, then the values in the table for 4 s, then zero again. The first pair of zero targets after the 4 s is the **stop request**. The figure and the stopping times in the table count from the moment when the Raspberry Pi sent it.
 
