@@ -170,7 +170,7 @@ When the target becomes zero, the PID has to clear the sum of the errors. Otherw
 ```
 
 - **The first test, a stop:** after the held back wheel, the wheel turns at its target speed for one step, so the error is zero. In the next step the target is zero, and the wheel still turns at 10 rad/s. The error is −10 rad/s, and so is its change. The output has to be −10 · (0.6 + 0.5) = −11, within the tolerance. A PID that kept adding the errors to the sum at a target of zero would return about 233, in the direction of the rotation.
-- **The second test, four speeds:** the wheel's speed is 1000, −1000, 0.2 and −0.2 rad/s in four steps with a target of zero. The sum has to be exactly zero after each step. These four speeds are the same in both directions of the test. Only the steps before them turn around.
+- **The second test, four speeds:** the wheel's speed is 1000, −1000, 0.2 and −0.2 rad/s in four steps with a target of zero. The sum has to be exactly zero after each step. The backward case reverses the steps before, which fill the sum. The four test speeds are the same in both cases.
 
 In the first picture, the output bar points down, against the rotation of the wheel. In the second one, the speed in step 103 is only 0.2 rad/s, and the output is still at its limit. The change of the error is large there, −1000.2 rad/s, because the speed was −1000 rad/s in the step before:
 
