@@ -92,8 +92,8 @@ The firmware's design comes last.
 
 Compare three ways Remo's wheels can stop:
 
-1. **A target of zero:** Zero wheel speeds keep arriving. In every control step,
-   nominally every 50&nbsp;ms,
+1. **A target of zero:** The Teensy keeps receiving a target speed of zero for each
+   wheel. In every control step, nominally every 50&nbsp;ms,
    [`write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491)
    lets each PID calculate a new motor command. **The motors can drive against the
    rotation.** A motor command of zero requests the release of the motor for that

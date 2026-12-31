@@ -218,7 +218,7 @@ Later steps give the same result until the wheel comes free, in the figure after
 
 --8<-- "includes/pid-windup.html"
 
-In step 339, 200 steps after step 139, the stored sum is 834 rad/s with rule 2, and 834 + 200 · 6 = 2034 rad/s without it. In step 340, the assumed speed is 255 · 5.56 / 96 = 14.77 rad/s, above the target. With rule 2, the command falls to 234. Without it, the command stays at 255 through step 472 and falls to 252 in step 473. These 133 extra steps take 6.65&nbsp;s at 20 Hz. In this calculation, the wheel is too fast during all of them.
+In step 339, 200 steps after step 139, the stored sum is 834 rad/s with rule 2, and 834 + 200 · 6 = 2034 rad/s without it. In step 340, the assumed speed is 255 · 5.56 / 96 = 14.77 rad/s, above the target. With rule 2, the command falls to 234. Without it, the command stays at 255 through step 472 and falls to 252 in step 473. These are 133 extra steps, or 6.65&nbsp;s at 20 Hz, although the wheel exceeds its target speed throughout.
 
 ### The three rules in the code
 

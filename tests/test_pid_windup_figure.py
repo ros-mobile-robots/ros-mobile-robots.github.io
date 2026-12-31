@@ -297,7 +297,7 @@ class TestPage(unittest.TestCase):
                       '255 · 5.56 / 96 = 14.77 rad/s, above the target',
                       'the command falls to 234',
                       'stays at 255 through step 472 and falls to 252 in step 473',
-                      '133 extra steps take 6.65 s at 20 Hz'):
+                      '133 extra steps, or 6.65 s at 20 Hz'):
             with self.subTest(words=words):
                 self.assertIn(words, text)
 
