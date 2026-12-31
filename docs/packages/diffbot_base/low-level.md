@@ -123,13 +123,14 @@ motor driver:
 
 --8<-- "includes/low-level-stops.html"
 
-The page PID Controllers continues with the normal stop, a target of zero. Its section
-[A wheel that stops](pid.md#a-wheel-that-stops) calculates which motor commands the PID
-sends in such a stop, and [Stopping times on Remo](pid.md#stopping-times-on-remo) lists
-how long Remo's wheels took to stop in seven test runs.
+Two sections of the page PID Controllers continue with the normal stop in row 1, a
+target of zero. [A wheel that stops](pid.md#a-wheel-that-stops) shows how the firmware
+calculates the motor command of −6 and how the commands after it depend on the wheel's
+speed. [Stopping times on Remo](pid.md#stopping-times-on-remo) lists how long Remo's
+wheels took to stop in seven test runs.
 
 The other two stops, no new commands and no power for the Teensy, were tested on the
-bench while Remo's wheels were driving. The following box describes one test of each,
+bench while Remo's wheels were turning. The following box describes one test of each,
 with what triggered the stop and how the wheels reacted:
 
 ??? example "Bench tests: no new commands and no power for the Teensy"
@@ -139,7 +140,7 @@ with what triggered the stop and how the wheels reacted:
     - **No new commands:** In the
       [timeout run at commit `58cf789`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745),
       the wheels were off the ground and the USB cable stayed connected. While the
-      wheels were driving, `rosnode kill /diffbot/diffbot_base` stopped the node that
+      wheels were turning, `rosnode kill /diffbot/diffbot_base` stopped the node that
       sends the wheel commands. The firmware logged
       [`Wheel command timeout: motors stopped`]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L46)
       once, 0.92&nbsp;s after the node stopped. The next debug sample showed a motor
@@ -149,7 +150,7 @@ with what triggered the stop and how the wheels reacted:
       fit, because a command comes every 100 ms.
     - **No power for the Teensy:** In the
       [USB run at commit `22e4802`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600057117),
-      the Teensy's USB cable was pulled while the wheels were driving at 5.8 to
+      the Teensy's USB cable was pulled while the wheels were turning at 5.8 to
       6.0 rad/s. The wheels appeared to stop immediately. They stayed still after the
       cable was plugged in again. The result depends on the wiring:
       [Remo's other connections](../../hardware_setup/electronics.md#remos-other-connections)
