@@ -13,7 +13,9 @@ A few terms first:
 - **X server and X clients:** Linux GUI programs use the [X Window System](https://www.x.org/releases/current/doc/man/man7/X.7.xhtml) (X11). The *X server* is the program that draws windows on your screen, so it runs where the screen is. The programs that want windows, like RViz, Gazebo and rqt, are *X clients*: each one connects to the X server and tells it what to draw. One X server serves many clients, and the clients may run somewhere else, for example in the container. The naming feels backwards at first: the server is on your desk, and the apps are its clients.
 - **Which X server:** on a Linux desktop, the desktop's own (Xwayland on [Wayland](https://wayland.freedesktop.org/) desktops). On Windows, [WSLg](https://github.com/microsoft/wslg) (Windows Subsystem for Linux GUI, part of WSL 2 on Windows 11 and on Windows 10 build 19044 or later, see the [prerequisites](https://learn.microsoft.com/en-us/windows/wsl/tutorials/gui-apps)) is the X server for Linux programs and shows their windows on the Windows desktop.
 
-**Simulation, no robot needed:** everything runs in the container. Gazebo simulates the robot, RViz shows what it sees. They are X clients, and their windows appear on your screen through the host's X server (see [GUI apps](dev-container-internals.md#gui-apps-x11-and-wslg)):
+**Simulation, no robot needed:** Gazebo and the ROS nodes run in the dev container. You can run RViz and rqt there too. Follow the X11 arrows from the applications through the host's X server to the windows on your screen. [GUI apps](dev-container-internals.md#gui-apps-x11-and-wslg) explains how the windows reach the host.
+
+<figure markdown>
 
 ```mermaid
 graph TB
@@ -29,6 +31,9 @@ graph TB
   RV -->|X11 socket| XS
   XS --> SCREEN[Windows on<br/>your screen]
 ```
+
+<figcaption>How Gazebo, RViz and rqt display their windows on the host</figcaption>
+</figure>
 
 **With the real robot:** the robot runs ROS natively on its Raspberry Pi (see [Packages Setup](../packages/packages-setup.md)), and together with the container on your PC it forms one ROS network, with the ROS master on the PC. RViz, mapping and navigation run on the PC. How the PC and the robot connect is described in [ROS Network Setup](../processing_units/ros-network-setup.md).
 
@@ -152,7 +157,7 @@ Three windows open:
   <figcaption>Gazebo, RViz and Robot Steering after <code>roslaunch diffbot_control diffbot.launch</code> in the dev container</figcaption>
 </figure>
 
-RViz first shows a notice that ROS 1 has reached its end of life; close it with **OK**. Gazebo shows a similar note in its menu bar.
+RViz first shows a notice that ROS 1 has reached its end of life. Close the notice with **OK**. Gazebo shows a similar note in its menu bar.
 
 Your clone is mounted at `~/catkin_ws/src/diffbot`, so edits on the host show up in the container and the other way round. After changing code, rebuild in `~/catkin_ws`:
 
@@ -161,9 +166,11 @@ catkin build
 ```
 
 ??? info "Why ROS and the workspace are ready in every terminal"
-    The image adds `source /opt/ros/noetic/setup.bash` to `~/.bashrc`. When the container is created, [`setup.sh`]({{ diffbot_repo_url }}/.devcontainer/noetic/setup.sh) builds the workspace with `catkin build` and adds `source ~/catkin_ws/devel/setup.bash`. Every new interactive Bash terminal reads `~/.bashrc`. Scripts and other non-interactive commands don't; they need to source the two files themselves.
+    The image adds `source /opt/ros/noetic/setup.bash` to [`~/.bashrc`]({{ sim_video_src_url }}/.devcontainer/noetic/Dockerfile#L77-L80). When the container is created, [`setup.sh`](dev-container-internals.md#creating-the-container) builds the workspace with `catkin build` and adds `source ~/catkin_ws/devel/setup.bash`. A new interactive Bash terminal in this container reads `~/.bashrc`. Scripts can inherit that environment. If you start a script without it, load the ROS setup file first and the workspace setup file second.
 
 How the image, the container, VS Code, the network and the display access work in detail: [How the Dev Container Works](dev-container-internals.md).
+
+To record a separate DiffBot drive in the container, follow the [local recording steps](ci.md#simulation-video).
 
 ## Updating
 
