@@ -16,7 +16,8 @@ without its color. normal_values() makes the random values of a figure's example
 run. point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
 points, such as a body's projected corners. Figures of something in space share Vector3, its
 functions dot(), cross(), normalized(), offset_point() and direction_across(), and View, which
-projects a position onto the drawing.
+projects a position onto the drawing. Differential drive figures use velocity_from_wheel_speeds()
+to convert wheel rates to the robot's forward velocity and yaw rate.
 """
 
 import math
@@ -120,6 +121,28 @@ def convex_hull(points: Sequence[Point]) -> List[Point]:
         return hull[:-1]
 
     return hull_chain(ordered) + hull_chain(ordered[::-1])
+
+
+class Velocity(NamedTuple):
+    """A robot's linear (m/s) and angular (rad/s) velocity."""
+
+    linear: float
+    angular: float
+
+
+class WheelSpeeds(NamedTuple):
+    """The angular velocities (rad/s) of the left and the right wheel."""
+
+    left: float
+    right: float
+
+
+def velocity_from_wheel_speeds(speeds: WheelSpeeds, radius: float, separation: float) -> Velocity:
+    """Return the velocity that two wheel speeds give with a wheel radius and separation."""
+    return Velocity(
+        linear=radius * (speeds.right + speeds.left) / 2,
+        angular=radius * (speeds.right - speeds.left) / separation,
+    )
 
 
 class Vector3(NamedTuple):
