@@ -254,9 +254,9 @@ In step 140, line 38 gives $K_I \cdot e$ = 0.3 · 6 = 1.8. `output` is above `ma
 
 ### A wheel that stops
 
-A normal stop begins with the first control step in which the target wheel speed $\dot{\phi}_\text{target}$ is exactly zero. This is the angular velocity that the wheel should reach, in rad/s. The wheel usually still turns at that moment. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The raw output $u_\text{raw}$ then depends only on the error $e$ and its change. Because the target is zero, the error is the wheel's speed with the opposite sign.
+A normal stop begins with the first control step in which the target wheel speed $\dot{\phi}_\text{target}$ is exactly zero. This is the angular velocity that the wheel should reach, in rad/s. The wheel usually still turns at that moment. In this step, the PID clears the stored sum of the errors $\sum e$ by rule 1, so that the old sum can't keep driving the motor. The raw output $u_\text{raw}$ then depends only on the error $e$ and its change. The error is the target speed minus the measured speed. With a target of zero, it is the measured speed with the opposite sign.
 
-As an example, take a wheel that turns at its target of 6 rad/s. In the next control step, which is step 1 of the stop, the target is zero and the measured speed is still 6 rad/s. The error $e$ then jumps from 0 to −6 rad/s:
+As an example, take a wheel that turns at its target of 6 rad/s. In the next control step, which is step 1 of the stop, the target is zero and the measured speed is still 6 rad/s. The error $e$ then jumps from 0 to 0 − 6 =&nbsp;−6 rad/s:
 
 $$
 \begin{aligned}
@@ -267,12 +267,12 @@ u_\text{raw} = {} & K_P \cdot e + K_I \cdot \sum e \\
 \end{aligned}
 $$
 
-The motor command $u$ is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
+The firmware drops the fraction of −6.6, which gives the motor command $u$ of −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
 
 The next control steps calculate the motor command in the same way, each with the wheel speed that is measured in that step. The target stays zero, so the sum $\sum e$ stays zero too. Two terms are left in the raw output:
 
-- **P term, $K_P \cdot e$:** The error is still the wheel's speed with the opposite sign. This term therefore works against the rotation, and it gets smaller as the wheel slows down.
-- **D term, $K_D \cdot (e - e_\text{previous})$:** In step 1, the error jumped away from zero, and this term worked against the rotation too. While the wheel slows down afterwards, the error comes closer to zero again. The term then has the direction of the rotation and works against the P term.
+- **P term, $K_P \cdot e$:** The error is still the wheel's speed with the opposite sign. This term therefore works against the rotation as long as the wheel turns, and it gets weaker as the wheel slows down.
+- **D term, $K_D \cdot (e - e_\text{previous})$:** In step 1, the error jumped away from zero, and this term worked against the rotation too. While the wheel slows down afterwards, the error comes closer to zero again, and the term works against the P term. In the first step in which the wheel stands still, the P term is zero, but the D term still contains the last change of the speed.
 
 The table follows the same wheel from step 1 until it stands still, with one control step per row. The speeds are chosen for the example. In step 2, the wheel has slowed down to 5 rad/s, so the error is −5 rad/s. It was −6 rad/s in step 1, so its change is −5 − (−6) =&nbsp;1 rad/s. The P term is 0.6 · (−5) =&nbsp;−3, the D term is 0.5 · 1 =&nbsp;0.5, and together they give the raw output −2.5. Without its fraction, the motor command is −2. The other rows are calculated in the same way:
 
@@ -281,14 +281,15 @@ The table follows the same wheel from step 1 until it stands still, with one con
 | 1 | 6 | −6 | −6 | −3.6 | −3 | −6.6 | −6 |
 | 2 | 5 | −5 | 1 | −3 | 0.5 | −2.5 | −2 |
 | 3 | 1 | −1 | 4 | −0.6 | 2 | 1.4 | 1 |
-| 4 | 0 | 0 | 1 | 0 | 0.5 | 0.5 | 0 |
-| 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 4 | 0.5 | −0.5 | 0.5 | −0.3 | 0.25 | −0.05 | 0 |
+| 5 | 0 | 0 | 0.5 | 0 | 0.25 | 0.25 | 0 |
 
 The last column shows what the motor is asked to do during this stop:
 
 - **Steps 1 and 2:** The motor command is negative while the wheel turns forward. It asks the motor to work against the rotation.
 - **Step 3:** The wheel has lost most of its speed since step 2, so the change of the error is large. The D term outweighs the P term, and the motor command points in the direction of the rotation for this step. It is only 1 of at most 255.
-- **Steps 4 and 5:** The wheel stands still. The raw output of step 4 is 0.5, which is zero without its fraction, and in step 5 both terms are zero. A [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor.
+- **Step 4:** The wheel still turns slowly, but the raw output of −0.05 is zero without its fraction. A [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor for this step. The next step calculates a new command, which can drive the motor again.
+- **Step 5:** The wheel stands still. The raw output of 0.25 comes only from the D term, and the motor command is zero again. In the steps after that, all values are zero as long as the wheel stands still.
 
 These numbers are calculated from the gains and the example speeds. [Stopping times on Remo](#stopping-times-on-remo) has measured stops.
 
