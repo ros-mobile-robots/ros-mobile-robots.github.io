@@ -274,20 +274,24 @@ The next control steps calculate the motor command in the same way, each with th
 - **P term, $K_P \cdot e$:** The error is still the wheel's speed with the opposite sign. This term therefore works against the rotation as long as the wheel turns, and it gets weaker as the wheel slows down.
 - **D term, $K_D \cdot (e - e_\text{previous})$:** In step 1, the error jumped away from zero, and this term worked against the rotation too. While the wheel slows down afterwards, the error comes closer to zero again, and the term works against the P term. In the first step in which the wheel stands still, the P term is zero, but the D term still contains the last change of the speed.
 
-The table follows the same wheel from step 1 until it stands still, with one control step per row. The speeds are chosen for the example. In step 2, the wheel has slowed down to 5 rad/s, so the error is −5 rad/s. It was −6 rad/s in step 1, so its change is −5 − (−6) =&nbsp;1 rad/s. The P term is 0.6 · (−5) =&nbsp;−3, the D term is 0.5 · 1 =&nbsp;0.5, and together they give the raw output −2.5. Without its fraction, the motor command is −2. The other rows are calculated in the same way:
+The table follows the same wheel from step 1 until it stands still, with one control step per row. The speeds are chosen for the example. The last two columns are the raw output $u_\text{raw}$ and the motor command $u$. In step 2, the wheel has slowed down to 5 rad/s, so the error is −5 rad/s. It was −6 rad/s in step 1, so its change is −5 − (−6) =&nbsp;1 rad/s. The P term is 0.6 · (−5) =&nbsp;−3, the D term is 0.5 · 1 =&nbsp;0.5, and together they give the raw output −2.5. Without its fraction, the motor command is −2. The other rows are calculated in the same way:
 
-| Control step | Wheel speed (rad/s) | Error $e$ (rad/s) | Change of the error $e - e_\text{previous}$ (rad/s) | P term | D term | Raw output $u_\text{raw}$ | Motor command $u$ |
-| --: | --: | --: | --: | --: | --: | --: | --: |
-| 1 | 6 | −6 | −6 | −3.6 | −3 | −6.6 | −6 |
-| 2 | 5 | −5 | 1 | −3 | 0.5 | −2.5 | −2 |
-| 3 | 1 | −1 | 4 | −0.6 | 2 | 1.4 | 1 |
-| 4 | 0.5 | −0.5 | 0.5 | −0.3 | 0.25 | −0.05 | 0 |
-| 5 | 0 | 0 | 0.5 | 0 | 0.25 | 0.25 | 0 |
+<div class="readable-table" markdown="1">
 
-The last column shows what the motor is asked to do during this stop:
+| Step | Wheel speed (rad/s) | Error $e$ (rad/s) | P term | D term | $u_\text{raw}$ | $u$ |
+| --: | --: | --: | --: | --: | --: | --: |
+| 1 | 6 | −6 | −3.6 | −3 | −6.6 | −6 |
+| 2 | 5 | −5 | −3 | 0.5 | −2.5 | −2 |
+| 3 | 1 | −1 | −0.6 | 2 | 1.4 | 1 |
+| 4 | 0.5 | −0.5 | −0.3 | 0.25 | −0.05 | 0 |
+| 5 | 0 | 0 | 0 | 0.25 | 0.25 | 0 |
+
+</div>
+
+The motor commands in the last column show what the motor is asked to do during this stop:
 
 - **Steps 1 and 2:** The motor command is negative while the wheel turns forward. It asks the motor to work against the rotation.
-- **Step 3:** The wheel has lost most of its speed since step 2, so the change of the error is large. The D term outweighs the P term, and the motor command points in the direction of the rotation for this step. It is only 1 of at most 255.
+- **Step 3:** The wheel has lost most of its speed since step 2, so the error has changed a lot, from −5 to −1 rad/s. The D term outweighs the P term, and the motor command points in the direction of the rotation for this step. It is only 1 of at most 255.
 - **Step 4:** The wheel still turns slowly, but the raw output of −0.05 is zero without its fraction. A [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor for this step. The next step calculates a new command, which can drive the motor again.
 - **Step 5:** The wheel stands still. The raw output of 0.25 comes only from the D term, and the motor command is zero again. In the steps after that, all values are zero as long as the wheel stands still.
 
