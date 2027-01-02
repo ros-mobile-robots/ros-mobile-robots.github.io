@@ -1,0 +1,61 @@
+<!-- Written by scripts/figures/pid_test_figures.py -->
+<div class="pidt-grid">
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 146" role="img" aria-labelledby="pidt-StateIsZeroWhenConstructed-title"><title id="pidt-StateIsZeroWhenConstructed-title">The test StateIsZeroWhenConstructed</title>
+<text class="head" x="223" y="16" text-anchor="middle">new PID</text>
+<path class="rule" d="M8,22 H332"/>
+<text class="note" x="8" y="37" text-anchor="start">error (rad/s)</text>
+<rect class="checked" x="116" y="24" width="214" height="18" rx="3"/>
+<circle class="badge" cx="123" cy="33" r="8"/>
+<text class="badge-number" x="123" y="36.8" text-anchor="middle">1</text>
+<text x="227" y="37" text-anchor="middle">0</text>
+<path class="rule" d="M8,44 H332"/>
+<text class="note" x="8" y="59" text-anchor="start">sum (rad/s)</text>
+<rect class="checked" x="116" y="46" width="214" height="18" rx="3"/>
+<circle class="badge" cx="123" cy="55" r="8"/>
+<text class="badge-number" x="123" y="58.8" text-anchor="middle">1</text>
+<text x="227" y="59" text-anchor="middle">0</text>
+<path class="rule" d="M8,66 H332"/>
+<text class="note" x="8" y="81" text-anchor="start">change (rad/s)</text>
+<rect class="checked" x="116" y="68" width="214" height="18" rx="3"/>
+<circle class="badge" cx="123" cy="77" r="8"/>
+<text class="badge-number" x="123" y="80.8" text-anchor="middle">1</text>
+<text x="227" y="81" text-anchor="middle">0</text>
+<path class="rule" d="M8,88 H332"/>
+<text class="note" x="8" y="103" text-anchor="start">previous (rad/s)</text>
+<rect class="checked" x="116" y="90" width="214" height="18" rx="3"/>
+<circle class="badge" cx="123" cy="99" r="8"/>
+<text class="badge-number" x="123" y="102.8" text-anchor="middle">1</text>
+<text x="227" y="103" text-anchor="middle">0</text>
+<circle class="badge" cx="16" cy="134" r="8"/>
+<text class="badge-number" x="16" y="137.8" text-anchor="middle">1</text>
+<text x="30" y="138" text-anchor="start">all four stored values are exactly 0</text>
+</svg>
+<figcaption><code>State<wbr>Is<wbr>Zero<wbr>When<wbr>Constructed</code>: no control step has run.</figcaption>
+</figure>
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 192" role="img" aria-labelledby="pidt-FirstOutputIsTheSumOfTheThreeGainsForAnErrorOfOne-title"><title id="pidt-FirstOutputIsTheSumOfTheThreeGainsForAnErrorOfOne-title">The test FirstOutputIsTheSumOfTheThreeGainsForAnErrorOfOne</title>
+<text class="head" x="8" y="14" text-anchor="start">Parts and output (PWM units)</text>
+<text class="note" x="48" y="31" text-anchor="start">target 1 rad/s, wheel at rest</text>
+<rect class="bar" x="48" y="94.5714" width="26" height="33.4286" rx="0"/>
+<text class="note" x="61" y="90.5714" text-anchor="middle">0.6</text>
+<text class="head" x="61" y="156" text-anchor="middle">P</text>
+<rect class="bar" x="80" y="111.286" width="26" height="16.7143" rx="0"/>
+<text class="note" x="93" y="107.286" text-anchor="middle">0.3</text>
+<text class="head" x="93" y="156" text-anchor="middle">I</text>
+<rect class="bar" x="112" y="100.143" width="26" height="27.8571" rx="0"/>
+<text class="note" x="125" y="96.1429" text-anchor="middle">0.5</text>
+<text class="head" x="125" y="156" text-anchor="middle">D</text>
+<rect class="output-bar" x="144" y="50" width="26" height="78" rx="0"/>
+<text class="on-bar" x="157" y="61" text-anchor="middle">1.4</text>
+<text class="head" x="157" y="156" text-anchor="middle">output</text>
+<circle class="badge" cx="181" cy="89" r="8"/>
+<text class="badge-number" x="181" y="92.8" text-anchor="middle">1</text>
+<path class="axis" d="M44,128 H332"/>
+<circle class="badge" cx="16" cy="180" r="8"/>
+<text class="badge-number" x="16" y="183.8" text-anchor="middle">1</text>
+<text x="30" y="184" text-anchor="start">the output is 1.4, within 0.0001</text>
+</svg>
+<figcaption><code>First<wbr>Output<wbr>Is<wbr>The<wbr>Sum<wbr>Of<wbr>The<wbr>Three<wbr>Gains<wbr>For<wbr>An<wbr>Error<wbr>Of<wbr>One</code>: the error is 1 rad/s, so each of the three part bars is as high as its gain.</figcaption>
+</figure>
+</div>

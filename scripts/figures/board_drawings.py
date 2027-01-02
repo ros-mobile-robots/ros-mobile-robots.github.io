@@ -11,7 +11,8 @@ svg_subscript(), svg_element() with its arrowhead markers, Point for a position 
 rectangle with its edges and its middle, and Drawing, which collects the elements of one layout and
 draws its rectangles, circles, lines, text, boxes with text and numbers in discs. For the HTML
 around a drawing it has figure_element(), the figure with its panels and its caption, and
-tab_set(), a set of content tabs. hatch_pattern() is the pattern of a hatched area, which shows
+tab_set(), a set of content tabs. For a caption, code() writes inline code and breakable_name()
+a long name that may break. hatch_pattern() is the pattern of a hatched area, which shows
 without its color. normal_values() makes the random values of a figure's example, the same in every
 run. point_beyond() places a name beyond an arrow's end, and convex_hull() gives the outline around
 points, such as a body's projected corners. Figures of something in space share Vector3, its
@@ -19,6 +20,7 @@ functions dot(), cross(), normalized(), offset_point() and direction_across(), a
 projects a position onto the drawing.
 """
 
+import html
 import math
 from pathlib import Path
 import random
@@ -45,6 +47,21 @@ NEARLY_VERTICAL = 0.9
 def escape(text: str) -> str:
     """Return text with the characters escaped that have a meaning in SVG."""
     return text.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+
+
+def code(text: str) -> str:
+    """Return text as inline code in HTML."""
+    return f'<code>{html.escape(text)}</code>'
+
+
+def breakable_name(name: str) -> str:
+    """Return a test's name as inline code that may break before each capital and slash."""
+    pieces: List[str] = []
+    for character in name:
+        if (character.isupper() or character == '/') and pieces:
+            pieces.append('<wbr>')
+        pieces.append(html.escape(character))
+    return f'<code>{"".join(pieces)}</code>'
 
 
 def style_element(rules: Sequence[Tuple[str, str]]) -> str:

@@ -24,8 +24,8 @@ a Teensy, then the high-level hardware interface on the robot's computer.
 
 The robot's computer sends the MCU wheel commands, about ten per second. Each
 command holds the target speed of each wheel, in rad/s. The firmware stores the
-targets, drives the motors toward them in a control step every 50 ms, and
-releases the motors when no new command comes. The figure follows one command
+targets and drives the motors toward them in a control step every 50 ms. When no
+new command comes, it requests the release of the motors. The figure follows one command
 that arrives when the MCU's clock shows 100 ms, with no command after it. The
 control period is 50 ms and the command timeout 1000 ms, as on the robot.
 
@@ -34,7 +34,7 @@ graph TB
   T100["100 ms: a wheel command arrives<br/>targets stored,<br/>command timeout restarted"]
   T150["150 ms: control step<br/>read(): encoders and wheel states<br/>write(): PIDs and motors"]
   T200["200 ms, 250 ms, …<br/>a control step every 50 ms,<br/>with read() and write()"]
-  T1100["1100 ms: the command is<br/>1000 ms old<br/>eStop(): motors released<br/>timeout warning logged<br/>read()"]
+  T1100["1100 ms: the command is<br/>1000 ms old<br/>eStop() requests the release<br/>timeout warning logged<br/>read()"]
   T1150["1150 ms, …<br/>control steps with read() only"]
   T100 --> T150
   T150 --> T200
@@ -64,11 +64,12 @@ expiry, which is later when a pass of the firmware's loop takes long.
    targets.
 4. **1100 ms, the command is 1000 ms old:** `WheelControl::step()`, which `loop()` calls on every pass, finds that the command
    has expired. `eStop()` sets the targets and both motor outputs to
-   zero, which releases the motors, and then the firmware logs the timeout. The
+   zero, which requests the release of both motors, and then the firmware logs
+   the timeout. The
    unit test checks this order of calls: [`eStop log read`](#the-unit-tests).
 5. **After that:** the control steps only read and publish the wheel states.
-   So the robot's computer keeps seeing the wheels' speeds while they coast to
-   a stop. A new valid command lets the control steps drive again.
+   The robot's computer therefore keeps seeing the wheels' speeds until the
+   wheels stand still. A new valid command lets the control steps drive again.
 
 On the robot, the hardware interface sends a command every 100 ms, also while
 the robot stands still, with zero speeds. A valid command holds exactly two
@@ -79,7 +80,7 @@ timeout tells whether valid commands still reach the MCU, not whether the
 robot should move. On the robot, it expires when the commands stop, for
 example when the [`diffbot_base`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot) node stops.
 
-The next section compares this stop with a loss of power on the bench. The
+The next section sets this stop beside two other ways the wheels can stop. The
 sections after it follow the same path through the code: the
 [project and its libraries](#the-firmware-project-and-its-libraries),
 [how `main.cpp` connects the parts](#connecting-the-firmware-in-maincpp),
@@ -87,32 +88,79 @@ sections after it follow the same path through the code: the
 [the timing with the MCU's clock](#timing-with-the-mcus-clock).
 The firmware's design comes last.
 
-### Two kinds of stop
+### Three ways the wheels stop
 
-A bench test on Remo's Teensy 4.0, with the wheels off the ground, shows how the
-command timeout differs from a loss of power
-([the bench results in diffbot#169](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745)):
+When Remo's wheels stop, you can't see from the outside why they do. The command
+timeout may have worked, but the target speed may also have become zero, or the Teensy
+may have lost its power. The three stops differ in whether the Teensy still has power
+and which commands it receives:
 
-- **The wheel commands stop:** With the USB cable connected and the wheels
-  driving, `rosnode kill /diffbot/diffbot_base` stopped the hardware interface,
-  the node that sends the wheel commands. The firmware logged
-  [`Wheel command timeout: motors stopped`]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L46) once, 0.92 s after the node
-  stopped. The timeout counts from the last command that the firmware processed,
-  and that command's time wasn't logged. With a command every 100 ms, the
-  0.92 s is consistent with a last command about 80 ms before the node stopped,
-  but no log shows that arrival. The
-  next debug sample showed a motor output of zero, and the wheels came to rest
-  about 0.4 s after the warning.
-- **The Teensy loses its power:** On Remo, the Teensy gets its power over the USB
-  cable from the Raspberry Pi, and the Teensy's 3.3 V supplies the logic of the
-  motor driver. Pulling the USB cable while driving stopped the wheels at once
-  ([section 8 of the bench checklist](https://github.com/ros-mobile-robots/diffbot/issues/169)).
-  The motor driver lost its logic power together with the Teensy. The command
-  timeout played no part in this stop.
+1. **A target of zero:** This is the normal stop. The Raspberry Pi keeps sending
+   wheel commands, now with a target speed of zero, and the control steps go on as
+   during a drive, nominally every 50&nbsp;ms. In each of them,
+   [`write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491)
+   lets the PID of each wheel calculate a new motor command. Because the target is
+   zero, the error is the measured speed with the opposite sign, so the PID can command
+   the motor to work against the rotation. When the command comes out as zero,
+   `write()` [requests the release](../../theory/actuation.md#the-zero-command) of the
+   motor for this step, which Adafruit describes as cutting the motor's power without
+   braking.
+2. **No new commands:** The Teensy keeps running but gets no valid wheel commands any
+   more, for example because the node that sends them has stopped. At first, the PIDs
+   keep working toward the last targets. The first check that finds the last valid
+   command at least 1000 ms old then calls [`eStop()`](#when-a-command-is-too-old)
+   once. This function clears both targets, resets both PIDs and requests the release of
+   both motors, without commanding either of them to work against the rotation. After
+   that, the firmware skips `write()` until another valid command arrives.
+3. **No power for the Teensy:** Unplugging the Teensy's USB cable from the Raspberry
+   Pi cuts the Teensy's power, so the firmware doesn't run any more. It can neither
+   calculate a motor command nor check the timeout nor request a release. The logic of
+   the motor driver loses its power too, because it runs on the Teensy's 3.3 V. When
+   the cable was pulled on the bench, the wheels appeared to stop immediately.
 
-So pulling the Teensy's USB cable tests the power wiring, not the command
-timeout. To test the timeout, stop the node that sends the wheel commands and
-keep the Teensy powered.
+In the figure, follow each row from left to right and compare what arrives at the
+motor driver:
+
+--8<-- "includes/low-level-stops.html"
+
+Two sections of the page PID Controllers continue with the normal stop in row 1, a
+target of zero. [A wheel that stops](pid.md#a-wheel-that-stops) shows how the firmware
+calculates the motor command of −6 and how the commands after it depend on the wheel's
+speed. [Stopping times on Remo](pid.md#stopping-times-on-remo) lists how long Remo's
+wheels took to stop in seven test runs.
+
+The other two stops, no new commands and no power for the Teensy, were tested on the
+bench while Remo's wheels were turning. The following box describes one test of each,
+with what triggered the stop and how the wheels reacted:
+
+??? example "Bench tests: no new commands and no power for the Teensy"
+    Both tests used Remo's Teensy 4.0, with earlier commits of the firmware than the
+    one in this page's excerpts:
+
+    - **No new commands:** In the
+      [timeout run at commit `58cf789`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6661807745),
+      the wheels were off the ground and the USB cable stayed connected. While the
+      wheels were turning, `rosnode kill /diffbot/diffbot_base` stopped the node that
+      sends the wheel commands. The firmware logged
+      [`Wheel command timeout: motors stopped`]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L46)
+      once, 0.92&nbsp;s after the node stopped. The next debug sample showed a motor
+      output of zero, and the wheels came to rest about 0.4&nbsp;s after the warning. The
+      timeout counts from the last command that the firmware processed, and no log
+      shows when that was. A last command about 80 ms before the node stopped would
+      fit, because a command comes every 100 ms.
+    - **No power for the Teensy:** In the
+      [USB run at commit `22e4802`](https://github.com/ros-mobile-robots/diffbot/issues/169#issuecomment-6600057117),
+      the Teensy's USB cable was pulled while the wheels were turning at 5.8 to
+      6.0 rad/s. The wheels appeared to stop immediately. They stayed still after the
+      cable was plugged in again. The result depends on the wiring:
+      [Remo's other connections](../../hardware_setup/electronics.md#remos-other-connections)
+      says what can happen when the Raspberry Pi supplies the logic of the motor
+      driver instead.
+
+The two tests check different things, so one can't replace the other. Pulling the USB
+cable shows how the wheels react when the Teensy loses its power. The command timeout
+plays no part in that test, because the firmware doesn't run any more. To test the
+timeout, stop the node that sends the wheel commands and keep the Teensy powered.
 
 ### The firmware project and its libraries
 
@@ -123,10 +171,10 @@ runs as an extension of Visual Studio Code or from the command line, as in the
 [firmware container](../../development/firmware-container.md). Visual Studio Code
 opens the folder as a PlatformIO project because the folder contains
 `platformio.ini`. That file also lists the libraries that the firmware needs,
-here for Remo's Teensy 4.0, [lines 30–37]({{ low_level_src_url }}/diffbot_firmware/platformio.ini#L30-L37):
+here for Remo's Teensy 4.0, [lines 40–47]({{ low_level_src_url }}/diffbot_firmware/platformio.ini#L40-L47):
 
-```ini title="platformio.ini: Remo's Teensy 4.0" linenums="30"
---8<-- "{{ low_level_src_raw }}/diffbot_firmware/platformio.ini:30:37"
+```ini title="platformio.ini: Remo's Teensy 4.0" linenums="40"
+--8<-- "{{ low_level_src_raw }}/diffbot_firmware/platformio.ini:40:47"
 ```
 
 The firmware talks to the robot's computer with
@@ -143,7 +191,7 @@ which the motor driver and the IMU share.
   the cable routing, Remo uses terminals [`M4`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L20) and [`M3`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L21) for the left and the
   right motor.
 - **PID:** the gains of the two wheel PIDs, explained on [PID Controllers](pid.md).
-- **Motor output range:** [`PWM_MIN`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L80) and [`PWM_MAX`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L79), −255 and 255.
+- **Motor output range:** [`PWM_MIN`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L84) and [`PWM_MAX`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L83), −255 and 255.
 - **Update rates:** how often the control step and the debug output run,
   explained in [Timing with the MCU's clock](#timing-with-the-mcus-clock).
 - **Command timeout:** [`COMMAND_TIMEOUT_MS`](#the-command-timeout), how long the firmware drives the
@@ -213,9 +261,10 @@ own times. In the order of the file:
     through Adafruit's
     [`Adafruit_MotorShield`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.h#L89-L110) class and gets one of its DC
     motors with [`getMotor(motor_num)`](https://github.com/adafruit/Adafruit_Motor_Shield_V2_Library/blob/1.1.4/Adafruit_MotorShield.cpp#L119-L157).
-    [`AdafruitMotorController::setSpeed()`]({{ low_level_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L16-L36) turns a value from −255 to 255,
-    the range of [`PWM_MIN`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L80) and [`PWM_MAX`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L79), into a direction and a speed. Zero
-    releases the motor.
+    [`AdafruitMotorController::setSpeed()`]({{ low_level_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.cpp#L21-L43) turns a value from −255 to 255,
+    the range of [`PWM_MIN`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L84) and [`PWM_MAX`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L83), into a direction and a speed. Zero
+    requests the release of the motor. [How Remo sets direction, duty cycle and frequency](../../theory/actuation.md#how-remo-sets-direction-duty-cycle-and-frequency)
+    walks through this function.
 
 3. **The base controller:** `BaseController` holds most of the firmware's
    logic, [line 29]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L29-L29):
@@ -229,7 +278,7 @@ own times. In the order of the file:
     `AdafruitMotorController`, and the motor driver's type, `TMotorDriver`, here
     `Adafruit_MotorShield`. Its constructor takes the node handle and the two
     motor controllers. It holds two [`diffbot::Encoder`](#the-encoders-speed) objects
-    and two [`diffbot::PID`]({{ low_level_src_url }}/diffbot_firmware/lib/pid/pid.h#L6-L30) controllers, which compute each motor's
+    and two [`diffbot::PID`]({{ low_level_src_url }}/diffbot_firmware/lib/pid/pid.h#L6-L37) controllers, which compute each motor's
     output from the difference between the target and the measured wheel speed.
 
 4. **The wheel control:** the next objects are in an
@@ -244,7 +293,7 @@ own times. In the order of the file:
       parts that need it. The unit tests replace it with a fake clock.
     - `RosTimeoutLogger` sends the timeout warning to the robot's computer with
       [`nh.logwarn()`](https://github.com/frankjoshua/rosserial_arduino_lib/blob/0.9.1/src/ros/node_handle.h#L527-L530). `WheelControl` calls this logger after it has
-      stopped the motors.
+      requested the release of the motors.
     - `WHEEL_CONTROL_CONFIG` holds the wheel control's two times: the command
       timeout, [`COMMAND_TIMEOUT_MS`](#the-command-timeout), and the control period, 50 ms at an
       [`UPDATE_RATE_CONTROL`](#the-command-timeout-and-the-control-step) of 20 Hz. [`static_assert`](https://en.cppreference.com/cpp/language/static_assert) checks, when the firmware
@@ -282,13 +331,13 @@ own times. In the order of the file:
     --8<-- "{{ low_level_src_raw }}/diffbot_firmware/src/main.cpp:76:89"
     ```
 
-    Debugging is on when the ROS parameter [`/diffbot/debug/base_controller`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L401) is
-    true. [`BaseController::init()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L388-L414) reads it at the start. Then `publishDebugIfDue()` logs
+    Debugging is on when the ROS parameter [`/diffbot/debug/base_controller`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L404) is
+    true. [`BaseController::init()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L391-L417) reads it at the start. Then `publishDebugIfDue()` logs
     every 200 ms, at an [`UPDATE_RATE_DEBUG`](#the-time-stamps) of 5 Hz.
 
 `BaseController` communicates with the hardware interface on the robot's
 computer, [`DiffBotHWInterface`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot), through ROS publishers and subscribers.
-[`BaseController::setup()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L360-L386) sets them up, and `BaseController::init()` reads
+[`BaseController::setup()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L363-L389) sets them up, and `BaseController::init()` reads
 parameters from the ROS parameter server, such as the encoder resolution and
 the wheel radius. `setup()` in `main.cpp` calls both and sets the motor driver's
 PWM frequency, [lines 93–117]({{ low_level_src_url }}/diffbot_firmware/src/main.cpp#L93-L117):
@@ -313,7 +362,7 @@ and `init()` already receive messages while they wait for the connection and
 read the parameters. Wheel commands that arrive then reach `wheel_control`
 already, as [When a command is too old](#when-a-command-is-too-old) explains.
 
-The motor controllers' [`begin(uint16_t freq)`]({{ low_level_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L43-L49) has to be called in
+The motor controllers' [`begin(uint16_t freq)`]({{ low_level_src_url }}/diffbot_firmware/lib/motor_controllers/adafruit_feather_wing/adafruit_feather_wing.h#L45-L51) has to be called in
 `setup()` itself, because `MotorControllerIntf` has no `begin()` or `setup()`.
 Such a function would tie the interface to motor drivers that need one.
 
@@ -352,12 +401,12 @@ control step when it's due, [lines 85–109]({{ low_level_src_url }}/diffbot_fir
 
 The control step takes these steps at the control rate:
 
-1. [`BaseController::read()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L447-L467) reads the encoders and publishes the wheel
+1. [`BaseController::read()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L450-L470) reads the encoders and publishes the wheel
    states for `DiffBotHWInterface`, on the [`measured_joint_states`](#the-measured-joint-states) topic of message
    type [`sensor_msgs::JointState`](https://docs.ros.org/en/noetic/api/sensor_msgs/html/msg/JointState.html). `step()` calls `read()` also while the
    wheel commands are too old, so the robot's computer keeps getting the wheel
    states.
-2. In [`BaseController::write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L470-L489), the PIDs compute the motor outputs from the
+2. In [`BaseController::write()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L472-L491), the PIDs compute the motor outputs from the
    speed error, the difference between the target and the measured wheel
    speed, and the motor controllers set the motors. The targets come from the
    last wheel command. `step()` calls `write()` only if the last command was
@@ -400,14 +449,14 @@ valid message for a subscribed topic, for example the wheel commands' callback.
 ### The command timeout
 
 When the robot's computer stops sending wheel commands while the MCU keeps
-running, the firmware stops the motors. That happens, for example, when the
+running, the firmware requests the release of the motors. That happens, for example, when the
 [`diffbot_base`](#ros-control-high-level-hardware-interface-for-a-differential-drive-robot) node stops. The
 hardware interface on the robot's computer publishes the wheel commands in
 [`DiffBotHWInterface::write()`](#the-write-excerpt), once per pass of
 its control loop. That loop aims at 10 passes per second
 ([`ros::Rate rate(10.0)`]({{ low_level_src_url }}/diffbot_base/src/diffbot_base.cpp#L27-L27)), and it sends commands also
 while the robot stands, with zero speeds. [`COMMAND_TIMEOUT_MS`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L39) is 1000 ms in
-[`diffbot_base_config.h`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L36-L39), so the firmware stops after
+[`diffbot_base_config.h`]({{ low_level_src_url }}/diffbot_firmware/lib/config/diffbot_base_config.h#L36-L39), so the request comes after
 about ten missed commands.
 
 #### A wheel command arrives
@@ -451,7 +500,7 @@ The callback passes a valid command on to `WheelControl::receiveCommand()`,
 ```
 
 `receiveCommand()` hands the two target speeds to the base controller with
-[`setWheelTargets()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L241-L248), which only stores them for the next
+[`setWheelTargets()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L244-L251), which only stores them for the next
 [`write()`](#the-step-excerpt): no PID computation, no motor output and no time keeping. Then
 `receiveCommand()` tells its [`CommandTimeout`](#when-a-command-is-too-old) that a command arrived.
 `receiveCommand()` doesn't drive the motors. Whether the next control step
@@ -485,33 +534,34 @@ drives depends on the command's age when `step()` checks it.
 step excerpt above. `stopWhenCommandExpires()` notes what
 `timedOut()` answers, calls `update()` and asks again. Only on the first pass
 that finds the command expired, when the answer changes from false to true,
-`stopWhenCommandExpires()` stops the motors with `eStop()` and then logs the
-timeout. So the motors are stopped and the timeout is logged once per timeout,
-not on every pass. A delayed loop can find the expiry later than the deadline. The private `stopWhenCommandExpires()` keeps the timeout's stop and log
+`stopWhenCommandExpires()` calls `eStop()`, which requests the release of the
+motors, and then logs the timeout. The request and the log come once per timeout,
+not on every pass. A delayed loop can find the expiry later than the deadline. The private `stopWhenCommandExpires()` keeps the request and the log
 together, in that order.
 
 - **Before the first command:** `timedOut()` is true before and after `update()`.
-  So nothing is stopped and no warning is logged. `step()` only reads the wheel
+  Nothing is requested, and no warning is logged. `step()` only reads the wheel
   states.
 - **Commands during the setup:** rosserial processes commands while
-  [`base_controller.init()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L388-L414) waits for the parameters' replies. The first control
+  [`base_controller.init()`]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L391-L417) waits for the parameters' replies. The first control
   step runs after the motor controllers are initialized and checks the age of
   the last valid command like any later step. If that command has expired, the
-  first step releases the motors and logs the timeout before either PID computes
+  first step requests the release of the motors and logs the timeout before either PID computes
   a motor output, even if the motors haven't been driven yet. With commands
   arriving regularly and a prompt setup, no timeout warning is expected at the
   start.
 
-`eStop()` is the base controller's stop, [lines 491–502]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L491-L502):
+`eStop()` is the base controller's stop, [lines 493–504]({{ low_level_src_url }}/diffbot_firmware/lib/base_controller/base_controller.h#L493-L504):
 
-```cpp title="base_controller.h: eStop()" linenums="491"
---8<-- "{{ low_level_src_raw }}/diffbot_firmware/lib/base_controller/base_controller.h:491:502"
+```cpp title="base_controller.h: eStop()" linenums="493"
+--8<-- "{{ low_level_src_raw }}/diffbot_firmware/lib/base_controller/base_controller.h:493:504"
 ```
 
 `eStop()` sets both target wheel velocities to zero, resets both PIDs, so that no
 stored error drives the motors later, and sets both motors to zero. On the
-Adafruit FeatherWing, zero releases a motor, so the wheels coast without
-braking. Only then does the firmware log the timeout, because sending the log
+Adafruit FeatherWing, [a zero command](../../theory/actuation.md#the-zero-command)
+requests the release of a motor. Adafruit describes a released motor as one
+without power and without braking. Only then does the firmware log the timeout, because sending the log
 message can wait for the USB connection. The control step keeps reading and
 publishing the wheel states.
 
@@ -521,26 +571,26 @@ The PIDs start from the state cleared by `eStop()`.
 
 So the first check at which the last valid command that the firmware has
 processed is at least 1000 ms old calls `eStop()`. The command's age at the
-release is therefore 1000 ms or more. `eStop()` sends the release to both motors
+request is therefore 1000 ms or more. `eStop()` sends the request to both motors
 over I2C, and the motor driver's library gives the firmware no confirmation that
 a write succeeded. A slow `read()` in a control step can also delay a `write()`
 that the check before it allowed, past the deadline.
 [`loop()`](#the-loop-excerpt) runs its parts one after the other, and each part has to return before
 the next one runs. A part that blocks, for example a log message that waits for
-the USB connection or a slow I2C read, delays the next check. After the
-release, the wheels coast until friction stops them. So three moments follow
-each other: the commands stop, the firmware releases the motors, and the wheels
-come to rest.
+the USB connection or a slow I2C read, delays the next check. After a
+successful release, a wheel that still turns takes time to come to rest.
 
 The command timeout doesn't cover these cases yet:
 
 - **A firmware that hangs:** the firmware never reaches the next check, and the
   motor driver keeps its last output.
-- **A restart of the firmware:** no check runs while `setup()` waits for the
-  robot's computer, and the motor driver keeps its last output until `begin()`
-  switches the outputs off after that wait. This follows from the order in
-  [`setup()`](#connecting-the-firmware-in-maincpp) and wasn't tried on the robot.
-- **A slow pass of `loop()`:** nothing bounds how late it makes the release.
+- **A restart of the firmware:** no check runs while
+  [`setup()`](#connecting-the-firmware-in-maincpp) waits for the robot's
+  computer, and the motor driver keeps its last output until `begin()` switches
+  the outputs off after that wait. This follows from the order of the calls in
+  `setup()` and wasn't tried on the robot.
+- **A slow pass of `loop()`:** it delays the timeout check, so the firmware can't
+  guarantee when it requests the release.
 - **A failed write:** the motor driver's library confirms no write, so nothing
   tells the firmware whether the release reached the motors.
 - **The Teensy's program button or an upload:** the Teensy runs its
@@ -555,10 +605,12 @@ wheels rest.
 
 #### The unit tests
 
-Unit tests on the PC check the timeout, the wheel control, the subscriber and the
-PID's reset ([`test_pid.cpp`]({{ low_level_src_url }}/diffbot_firmware/test/test_pid/test_pid.cpp)), in the
-[firmware container](../../development/firmware-container.md):
-`.docker/firmware/run.sh pio test -e native`.
+Unit tests on the PC check the timeout, the wheel control, the subscriber, the
+PID and the calls to the motor driver, each part on its own. They run in the
+[firmware container](../../development/firmware-container.md).
+[Wheel PID Tests](pid-tests.md) walks through the tests of the PID and of the
+motor driver's calls. The other three suites run with
+`.docker/firmware/run.sh pio test -e native`:
 
 - [`test_command_timeout`]({{ low_level_src_url }}/diffbot_firmware/test/test_command_timeout/test_command_timeout.cpp) checks [`CommandTimeout`](#when-a-command-is-too-old)
   alone, for example that a timeout stays until the next command, also after

@@ -61,11 +61,11 @@ Run only the GoogleTest suites:
   -e native_googletest
 ```
 
-Run one Unity suite, here the PID controller's:
+Run one Unity suite, here the BNO055 driver's:
 
 ```console
 .docker/firmware/run.sh pio test \
-  -e native --filter test_pid
+  -e native --filter test_bno055
 ```
 
 Run one GoogleTest suite, here the I2C bus code's:
@@ -76,9 +76,9 @@ Run one GoogleTest suite, here the I2C bus code's:
   --filter googletest/test_wire_bus
 ```
 
-PlatformIO prints each test's name with `[PASSED]` or `[FAILED]`. At the end, a summary lists each PlatformIO test suite with its status, and the last line counts the test cases: 101 for every suite.
+PlatformIO prints each test's name with `[PASSED]` or `[FAILED]`. At the end, a summary lists each PlatformIO test suite with its status, and the last line counts the test cases: 126 cases across all nine suites.
 
-??? example "The output of every suite: the GoogleTest suite's tests and the summary"
+??? example "The end of a run of all nine suites: the I2C bus suite's tests and the summary"
 
     ```console
     Processing googletest/test_wire_bus in native_googletest environment
@@ -97,20 +97,21 @@ PlatformIO prints each test's name with `[PASSED]` or `[FAILED]`. At the end, a 
     ShortReads/WireBusShortReadTest.ReadRegistersFailsAndDrainsTheBytes/BothShort	[PASSED]
     ShortReads/WireBusShortReadTest.ReadRegistersFailsAndDrainsTheBytes/ReportedInFullOneByteMissing	[PASSED]
     ShortReads/WireBusShortReadTest.ReadRegistersFailsAndDrainsTheBytes/ReportedOneShortAllBytesThere	[PASSED]
-    ---- native_googletest:googletest/test_wire_bus [PASSED] Took 1.98 seconds ----
+    ---- native_googletest:googletest/test_wire_bus [PASSED] Took 0.76 seconds ----
 
     =================================== SUMMARY ===================================
-    Environment        Test                               Status    Duration
-    -----------------  ---------------------------------  --------  ------------
-    native             test_wheel_control                 PASSED    00:00:00.476
-    native             test_synced_node_handle            PASSED    00:00:00.482
-    native             test_ros_wheel_command_subscriber  PASSED    00:00:00.511
-    native             test_pid                           PASSED    00:00:00.448
-    native             test_imu_publisher                 PASSED    00:00:00.520
-    native             test_command_timeout               PASSED    00:00:00.450
-    native             test_bno055                        PASSED    00:00:00.478
-    native_googletest  googletest/test_wire_bus           PASSED    00:00:01.985
-    ================ 101 test cases: 101 succeeded in 00:00:05.349 ================
+    Environment        Test                                       Status    Duration
+    -----------------  -----------------------------------------  --------  ------------
+    native             test_bno055                                PASSED    00:00:00.534
+    native             test_ros_wheel_command_subscriber          PASSED    00:00:00.575
+    native             test_command_timeout                       PASSED    00:00:00.497
+    native             test_synced_node_handle                    PASSED    00:00:00.546
+    native             test_imu_publisher                         PASSED    00:00:00.629
+    native             test_wheel_control                         PASSED    00:00:00.627
+    native_googletest  googletest/test_pid                        PASSED    00:00:02.171
+    native_googletest  googletest/test_adafruit_motor_controller  PASSED    00:00:01.880
+    native_googletest  googletest/test_wire_bus                   PASSED    00:00:00.761
+    ================ 126 test cases: 126 succeeded in 00:00:08.221 ================
     ```
 
 With PlatformIO installed on your PC instead, in the virtual environment that [Firmware Container](firmware-container.md) sets up, call that environment's `pio` in the folder [`diffbot_firmware`]({{ firmware_tests_src_url }}/diffbot_firmware): `~/.venvs/platformio/bin/pio test -e native -e native_googletest`. That route needs a C++17 compiler on the PC. It wasn't tested with the GoogleTest environment.
@@ -215,12 +216,12 @@ Undo the edit before you go on.
 The firmware's suites are written with two test frameworks, [Unity](https://github.com/ThrowTheSwitch/Unity/tree/v2.6.1) and [GoogleTest](https://github.com/google/googletest/tree/v1.17.0). A test framework is the library that provides the checks and reports which tests passed. Which framework a test uses depends on the code that it tests:
 
 - **A new test of portable code:** GoogleTest. The suite's folder is `test/googletest/test_<name>/`, and the environment [`native_googletest`](#how-platformio-keeps-the-suites-apart) runs it. Portable code is code that builds on the PC. That is the firmware's core, the logic that includes no Arduino, [rosserial](../processing_units/teensy-mcu.md#other-boards-such-as-an-arduino) or other vendor library header ([Ports and adapters]({{ diffbot_repo_url }}/diffbot_firmware/README.md#ports-and-adapters) in the firmware's README). An adapter connects the core to a library or to the hardware, and most adapters need the Arduino core. An adapter that takes its library as a template argument, as [`WireBusT`]({{ firmware_tests_src_url }}/diffbot_firmware/lib/imu/wire_bus.h#L17-L18) does below, is portable code too.
-- **A test of the rosserial code:** Unity. Its three suites use rosserial's node handle with a fake serial port, and only the environment `native` has the rosserial library. Their folders are `test/test_<name>/`, and `native` runs them. The suites of the BNO055 driver, the command timeout, the PID controller and the wheel control are Unity suites too. A Unity suite of the core moves to GoogleTest when its code changes.
+- **A test of the rosserial code:** Unity. Its three suites use rosserial's node handle with a fake serial port, and only the environment `native` has the rosserial library. Their folders are `test/test_<name>/`, and `native` runs them. The suites of the BNO055 driver, the command timeout and the wheel control are Unity suites too. A Unity suite of the core moves to GoogleTest when its code changes.
 - **A test that has to run on the Teensy itself:** Unity. PlatformIO runs Unity on microcontrollers, and GoogleTest only on the PC and ESP boards ([GoogleTest in PlatformIO](https://docs.platformio.org/en/latest/advanced/unit-testing/frameworks/googletest.html)). The firmware has no such suite yet. Its checks on the Teensy are sketches that you run by hand, such as [`test/encoders`]({{ firmware_tests_src_url }}/diffbot_firmware/test/encoders), and the commands on this page leave them out.
 
 GoogleTest is a C++ framework. Tests that share a setup put it into a fixture, and a test that has to run with several values is written once and runs once per value. A failure names the value. GoogleTest also finds the tests by itself, while a Unity suite lists each test by hand. [Unity](https://github.com/ThrowTheSwitch/Unity) is a small framework written in C for microcontrollers ([Unity in PlatformIO](https://docs.platformio.org/en/latest/advanced/unit-testing/frameworks/unity.html)). Its checks are C macros, and the firmware's Unity suites are C++ files too. ROS uses GoogleTest for its C++ tests, in ROS 1 ([gtest](http://wiki.ros.org/gtest) on the ROS wiki) and in ROS 2 ([Writing Basic Tests with C++ with GTest](https://docs.ros.org/en/jazzy/Tutorials/Intermediate/Testing/Cpp.html)).
 
-[`test/googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest) holds one suite, [`test_wire_bus`](#write-a-googletest-suite). It tests `WireBusT` ([`wire_bus.h`]({{ firmware_tests_src_url }}/diffbot_firmware/lib/imu/wire_bus.h)), the adapter that carries out the BNO055 driver's I2C transfers with Arduino's Wire library ([How the firmware reads it](../packages/imu/driver-bno055.md#how-the-firmware-reads-it) on the IMU page). `WireBusT` takes the Wire library's class as a template argument. On the Teensy that is Arduino's [`TwoWire`](https://github.com/PaulStoffregen/Wire/blob/eec0c444a0c8daadcd6f9da8df085b574b9ad916/WireIMXRT.h#L41). The suite passes its fake, [`FakeWire`](#tests-that-share-a-setup-a-fixture), so the adapter builds and runs on the PC too.
+[`test/googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest) holds three suites. [Wheel PID Tests](../packages/diffbot_base/pid-tests.md) walks through two of them, `test_pid` and `test_adafruit_motor_controller`. The third, [`test_wire_bus`](#write-a-googletest-suite), is this page's example. It tests `WireBusT` ([`wire_bus.h`]({{ firmware_tests_src_url }}/diffbot_firmware/lib/imu/wire_bus.h)), the adapter that carries out the BNO055 driver's I2C transfers with Arduino's Wire library ([How the firmware reads it](../packages/imu/driver-bno055.md#how-the-firmware-reads-it) on the IMU page). `WireBusT` takes the Wire library's class as a template argument. On the Teensy that is Arduino's [`TwoWire`](https://github.com/PaulStoffregen/Wire/blob/eec0c444a0c8daadcd6f9da8df085b574b9ad916/WireIMXRT.h#L41). The suite passes its fake, [`FakeWire`](#tests-that-share-a-setup-a-fixture), so the adapter builds and runs on the PC too.
 
 ### How PlatformIO keeps the suites apart
 
@@ -233,18 +234,18 @@ graph TB
     GOOGLETEST[native_googletest:<br/>GoogleTest]
   end
   subgraph SUITES [suites]
-    UNITY_SUITES[test/test_bno055,<br/>test/test_pid, ...]
-    GOOGLETEST_SUITES[test/googletest/<br/>test_wire_bus]
+    UNITY_SUITES[test/test_bno055,<br/>test/test_wheel_control, ...]
+    GOOGLETEST_SUITES[test/googletest/test_pid,<br/>test/googletest/test_wire_bus, ...]
   end
   NATIVE -->|builds and runs| UNITY_SUITES
   GOOGLETEST -->|builds and runs| GOOGLETEST_SUITES
 ```
 
-PlatformIO takes every folder below [`test`]({{ firmware_tests_src_url }}/diffbot_firmware/test) whose name starts with `test_` as a PlatformIO test suite, and names the suite by its path: [`test_pid`]({{ firmware_tests_src_url }}/diffbot_firmware/test/test_pid), or [`googletest/test_wire_bus`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest/test_wire_bus) ([Test Hierarchy](https://docs.platformio.org/en/latest/advanced/unit-testing/structure/hierarchy.html)). The settings [`test_filter`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/test/test_filter.rst) and [`test_ignore`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/test/test_ignore.rst) of [`platformio.ini`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini) compare patterns with that path:
+PlatformIO takes every folder below [`test`]({{ firmware_tests_src_url }}/diffbot_firmware/test) whose name starts with `test_` as a PlatformIO test suite, and names the suite by its path: [`test_bno055`]({{ firmware_tests_src_url }}/diffbot_firmware/test/test_bno055), or [`googletest/test_wire_bus`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest/test_wire_bus) ([Test Hierarchy](https://docs.platformio.org/en/latest/advanced/unit-testing/structure/hierarchy.html)). The settings [`test_filter`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/test/test_filter.rst) and [`test_ignore`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/test/test_ignore.rst) of [`platformio.ini`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini) compare patterns with that path:
 
-- **The section [`[env]`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L21-L22):** sets [`test_ignore = googletest/*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L22). Its options hold for every environment that doesn't set them itself ([Common `[env]`](https://docs.platformio.org/en/latest/projectconf/sections/env/index.html#common-env)). So the two Teensy environments and [`native`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L53-L68) ignore every suite below [`test/googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest).
+- **The section [`[env]`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L21-L22):** sets [`test_ignore = googletest/*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L22). Its options hold for every environment that doesn't set them itself ([Common `[env]`](https://docs.platformio.org/en/latest/projectconf/sections/env/index.html#common-env)). So the two Teensy environments and [`native`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L53-L67) ignore every suite below [`test/googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/test/googletest).
 - **`native`:** [`test_framework = unity`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L55), and `test_filter` lists its [Unity](#which-framework-for-a-new-test) suites by name.
-- **[`native_googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L74-L88):** [`test_framework = googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L76), [`test_filter = googletest/*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L77), and its own [`test_ignore = test_*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L80), which matches the Unity suites. A new GoogleTest suite needs no change of the file.
+- **[`native_googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L74-L90):** [`test_framework = googletest`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L76), [`test_filter = googletest/*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L77), and its own [`test_ignore = test_*`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L80), which matches the Unity suites. A new GoogleTest suite needs no change of the file.
 
 A `--filter` on the command line replaces the environment's `test_filter`, but not its `test_ignore`. So a call that names a suite for the wrong environment builds nothing with the wrong framework: `pio test -e native --filter "googletest/*"` runs no suite. PlatformIO then reports `0 test cases` and no error. CI also checks the result: its unit test job fails when no test case of one of the two environments passed.
 
@@ -254,18 +255,18 @@ The two excerpts of `platformio.ini` show these settings. The first one is the s
 --8<-- "{{ firmware_tests_src_raw }}/diffbot_firmware/platformio.ini:14:22"
 ```
 
-??? example "The two environments for the PC, lines 49–88 of `platformio.ini`"
+??? example "The two environments for the PC, lines 49–90 of `platformio.ini`"
 
-    The second excerpt holds the two environments for the PC, [lines 49–88]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L49-L88):
+    The second excerpt holds the two environments for the PC, [lines 49–90]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L49-L90):
 
     ```ini title="platformio.ini: the two environments for the PC" linenums="49"
-    --8<-- "{{ firmware_tests_src_raw }}/diffbot_firmware/platformio.ini:49:88"
+    --8<-- "{{ firmware_tests_src_raw }}/diffbot_firmware/platformio.ini:49:90"
     ```
 
     - **[`platform = native`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/platform/platform.rst):** both environments build programs for the PC ([PlatformIO's native platform](https://docs.platformio.org/en/latest/platforms/native.html)).
     - **[`test_framework`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/test/test_framework.rst):** `unity` or `googletest`. PlatformIO downloads the framework's library and reads the test program's output in that framework's format.
     - **[`lib_deps`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/library/lib_deps.rst):** `native` gets the [rosserial](../processing_units/teensy-mcu.md#other-boards-such-as-an-arduino) library, which three of its suites use. `native_googletest` gets GoogleTest in one exact version, 1.17.0, so that every PC and CI build the tests with the same GoogleTest. The environment has no rosserial library: a GoogleTest suite that includes a rosserial header doesn't build.
-    - **[`build_flags`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/build/build_flags.rst):** [`${env:native.build_flags}`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L88) takes the value of `native`, so both environments compile as C++17 with the same warnings ([interpolation of values](https://docs.platformio.org/en/latest/projectconf/interpolation.html)).
+    - **[`build_flags`](https://github.com/platformio/platformio-docs/blob/3f4cd06920b15ad5d231de8d600e37de9696d50b/projectconf/sections/env/options/build/build_flags.rst):** [`${env:native.build_flags}`]({{ firmware_tests_src_url }}/diffbot_firmware/platformio.ini#L89) takes the value of `native`, so both environments compile as C++17 with the same warnings ([interpolation of values](https://docs.platformio.org/en/latest/projectconf/interpolation.html)). `-I test/fakes/arduino_libraries` adds a folder with stand-ins for `Wire.h` and `Adafruit_MotorShield.h`. The [motor driver's adapter](../packages/diffbot_base/pid-tests.md#the-order-of-the-calls-to-the-motor-driver) includes both, so its suite builds without the real libraries.
 
 ## Write a GoogleTest suite
 

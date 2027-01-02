@@ -1,0 +1,63 @@
+<!-- Written by scripts/figures/pid_test_figures.py -->
+<div class="pidt-grid">
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 222" role="img" aria-labelledby="pidt-ChangesOnlyTheDutyWhileTheDirectionStays-title"><title id="pidt-ChangesOnlyTheDutyWhileTheDirectionStays-title">The test ChangesOnlyTheDutyWhileTheDirectionStays</title>
+<text class="mono before" x="8" y="18" text-anchor="start">setSpeed(120)</text>
+<text class="note" x="332" y="18" text-anchor="end">before the check</text>
+<text class="mono" x="8" y="36" text-anchor="start">setSpeed(5)</text>
+<text class="note" x="332" y="36" text-anchor="end">calls the library:</text>
+<rect class="checked" x="30" y="42" width="180" height="42" rx="4"/>
+<circle class="badge" cx="210" cy="42" r="8"/>
+<text class="badge-number" x="210" y="45.8" text-anchor="middle">1</text>
+<text class="mono" x="40" y="56" text-anchor="start">run(FORWARD)</text>
+<text class="mono" x="40" y="74" text-anchor="start">setSpeed(5)</text>
+<text class="mono before" x="8" y="104" text-anchor="start">setSpeed(-120)</text>
+<text class="note" x="332" y="104" text-anchor="end">before the check</text>
+<text class="mono" x="8" y="122" text-anchor="start">setSpeed(-5)</text>
+<text class="note" x="332" y="122" text-anchor="end">calls the library:</text>
+<rect class="checked" x="30" y="128" width="180" height="42" rx="4"/>
+<circle class="badge" cx="210" cy="128" r="8"/>
+<text class="badge-number" x="210" y="131.8" text-anchor="middle">2</text>
+<text class="mono" x="40" y="142" text-anchor="start">run(BACKWARD)</text>
+<text class="mono" x="40" y="160" text-anchor="start">setSpeed(5)</text>
+<circle class="badge" cx="16" cy="192" r="8"/>
+<text class="badge-number" x="16" y="195.8" text-anchor="middle">1</text>
+<text x="30" y="196" text-anchor="start">exactly these calls, in this order</text>
+<circle class="badge" cx="16" cy="210" r="8"/>
+<text class="badge-number" x="16" y="213.8" text-anchor="middle">2</text>
+<text x="30" y="214" text-anchor="start">exactly these calls, in this order</text>
+</svg>
+<figcaption><code>Changes<wbr>Only<wbr>The<wbr>Duty<wbr>While<wbr>The<wbr>Direction<wbr>Stays</code>: the direction stays, so there is no full off.</figcaption>
+</figure>
+<figure class="pidt-picture">
+<svg class="pidt" viewBox="0 0 340 258" role="img" aria-labelledby="pidt-RequestsFullOffBeforeChangingDirection-title"><title id="pidt-RequestsFullOffBeforeChangingDirection-title">The test RequestsFullOffBeforeChangingDirection</title>
+<text class="mono before" x="8" y="18" text-anchor="start">setSpeed(120)</text>
+<text class="note" x="332" y="18" text-anchor="end">before the check</text>
+<text class="mono" x="8" y="36" text-anchor="start">setSpeed(-5)</text>
+<text class="note" x="332" y="36" text-anchor="end">calls the library:</text>
+<rect class="checked" x="30" y="42" width="180" height="60" rx="4"/>
+<circle class="badge" cx="210" cy="42" r="8"/>
+<text class="badge-number" x="210" y="45.8" text-anchor="middle">1</text>
+<text class="mono" x="40" y="56" text-anchor="start">fullOff()</text>
+<text class="mono" x="40" y="74" text-anchor="start">run(BACKWARD)</text>
+<text class="mono" x="40" y="92" text-anchor="start">setSpeed(5)</text>
+<text class="mono before" x="8" y="122" text-anchor="start">setSpeed(-120)</text>
+<text class="note" x="332" y="122" text-anchor="end">before the check</text>
+<text class="mono" x="8" y="140" text-anchor="start">setSpeed(5)</text>
+<text class="note" x="332" y="140" text-anchor="end">calls the library:</text>
+<rect class="checked" x="30" y="146" width="180" height="60" rx="4"/>
+<circle class="badge" cx="210" cy="146" r="8"/>
+<text class="badge-number" x="210" y="149.8" text-anchor="middle">2</text>
+<text class="mono" x="40" y="160" text-anchor="start">fullOff()</text>
+<text class="mono" x="40" y="178" text-anchor="start">run(FORWARD)</text>
+<text class="mono" x="40" y="196" text-anchor="start">setSpeed(5)</text>
+<circle class="badge" cx="16" cy="228" r="8"/>
+<text class="badge-number" x="16" y="231.8" text-anchor="middle">1</text>
+<text x="30" y="232" text-anchor="start">exactly these calls, in this order</text>
+<circle class="badge" cx="16" cy="246" r="8"/>
+<text class="badge-number" x="16" y="249.8" text-anchor="middle">2</text>
+<text x="30" y="250" text-anchor="start">exactly these calls, in this order</text>
+</svg>
+<figcaption><code>Requests<wbr>Full<wbr>Off<wbr>Before<wbr>Changing<wbr>Direction</code>: the full off comes before the new direction.</figcaption>
+</figure>
+</div>
