@@ -267,7 +267,7 @@ u_\text{raw} = {} & K_P \cdot e + K_I \cdot \sum e \\
 \end{aligned}
 $$
 
-The firmware drops the fraction of −6.6, which gives the motor command $u$ of −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
+The motor command $u$ is −6. This is the raw output of −6.6 without its fraction, which the firmware drops. The sign of the command is the opposite of the rotation, so it asks the motor to work against the wheel's motion.
 
 The next control steps calculate the motor command in the same way, each with the wheel speed that is measured in that step. The target stays zero, so the sum $\sum e$ stays zero too. Two terms are left in the raw output:
 
