@@ -6499,13 +6499,13 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 </ul>
 <p>To prevent both, <a href="https://github.com/ros-mobile-robots/diffbot/blob/1afa5815932cd2da9ef5f727efdf6949c4b86b6c/diffbot_firmware/lib/pid/pid.cpp#L16-L54"><code>PID::compute()</code></a> stores the sum for the next step by three rules. The first one that applies is used:</p>
 <ol>
-<li><strong>The target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum becomes zero.</li>
+<li><strong>The target wheel speed <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> or the gain <span class="arithmatex">\(K_I\)</span> is exactly zero:</strong> the stored sum becomes zero.</li>
 <li><strong>The raw output <span class="arithmatex">\(u_\text{raw}\)</span> is above 255 or below −255, and the new error <span class="arithmatex">\(e\)</span> pushes it further out:</strong> the old sum stays stored.</li>
 <li><strong>In every other case:</strong> the old sum plus the new error is stored.</li>
 </ol>
 <p><a href="../pid-tests/#a-target-that-changes-its-sign">A target that changes its sign</a> without a zero in between doesn't clear the sum.</p>
 <h3 id="a-blocked-wheel">A blocked wheel</h3>
-<p>Imagine that a door threshold blocks one of Remo's wheels. The target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> stays at 6 rad/s, but the measured speed <span class="arithmatex">\(\dot{\phi}_\text{measured}\)</span> is 0 rad/s, so the error <span class="arithmatex">\(e\)</span> is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output <span class="arithmatex">\(u_\text{raw}\)</span> are:</p>
+<p>Imagine that a door threshold blocks one of Remo's wheels. The target wheel speed <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> stays at 6 rad/s, but the measured speed <span class="arithmatex">\(\dot{\phi}_\text{measured}\)</span> is 0 rad/s, so the error <span class="arithmatex">\(e\)</span> is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output <span class="arithmatex">\(u_\text{raw}\)</span> are:</p>
 <ul>
 <li><strong>P term:</strong> <span class="arithmatex">\(K_P \cdot e\)</span> = 0.6 · 6 = 3.6 in every step.</li>
 <li><strong>I term:</strong> <span class="arithmatex">\(K_I \cdot \sum e\)</span> grows by <span class="arithmatex">\(K_I \cdot e\)</span> = 0.3 · 6 = 1.8 per step, until <span class="arithmatex">\(u_\text{raw}\)</span> crosses the limit.</li>
@@ -6687,8 +6687,8 @@ u_\text{raw} = {} &amp; 0.6 \cdot 0.50 + 0.3 \cdot 322.20 \\
 <p><strong>Rule 3, in every other case the new error is kept:</strong> this rule has no lines of its own. In step 139, rule 1 doesn't apply and the condition in line 39 is false. Line 29's sum stays stored. The rule also holds for an <code>output</code> exactly at a limit, and for an error that is zero or pulls <code>output</code> back.</p>
 <p><a href="../pid-tests/#an-error-that-the-limit-keeps-out">An error that the limit keeps out</a> is rule 2's unit test.</p>
 <h3 id="a-wheel-that-stops">A wheel that stops</h3>
-<p>A normal stop begins with the first control step that has a target <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> of exactly zero, while the wheel usually still turns. Rule 1 clears the sum <span class="arithmatex">\(\sum e\)</span> in this step, so that the old sum can't keep driving the motor. The raw output <span class="arithmatex">\(u_\text{raw}\)</span> then depends only on the error <span class="arithmatex">\(e\)</span> and its change. Because the target is zero, the error is the wheel's speed with the opposite sign.</p>
-<p>As an example, take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error <span class="arithmatex">\(e\)</span> then jumps from 0 to −6 rad/s:</p>
+<p>A normal stop begins with the first control step in which the target wheel speed <span class="arithmatex">\(\dot{\phi}_\text{target}\)</span> is exactly zero. This is the angular velocity that the wheel should reach, in rad/s. The wheel usually still turns at that moment. In this step, the <abbr title="Proportional-integral-derivative. A controller whose output is a weighted sum of the error, its integral and its derivative.">PID</abbr> clears the stored sum of the errors <span class="arithmatex">\(\sum e\)</span> by rule 1, so that the old sum can't keep driving the motor. The raw output <span class="arithmatex">\(u_\text{raw}\)</span> then depends only on the error <span class="arithmatex">\(e\)</span> and its change. The error is the target speed minus the measured speed. With a target of zero, it is the measured speed with the opposite sign.</p>
+<p>As an example, take a wheel that turns at its target of 6 rad/s. In the next control step, which is step 1 of the stop, the target is zero and the measured speed is still 6 rad/s. The error <span class="arithmatex">\(e\)</span> then jumps from 0 to 0 − 6 =&nbsp;−6 rad/s:</p>
 <div class="arithmatex">\[
 \begin{aligned}
 u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
@@ -6697,49 +6697,83 @@ u_\text{raw} = {} &amp; K_P \cdot e + K_I \cdot \sum e \\
                  &amp; + 0.5 \cdot (-6 - 0) = -6.6
 \end{aligned}
 \]</div>
-<p>The motor command <span class="arithmatex">\(u\)</span> is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.</p>
-<p>The steps after that depend on how fast the wheel loses its speed. The sum <span class="arithmatex">\(\sum e\)</span> stays zero while the target is zero. The wheel's speed is <span class="arithmatex">\(\dot\phi_k\)</span> in this step and <span class="arithmatex">\(\dot\phi_{k-1}\)</span> in the step before. From the second step with a target of zero on, the error is <span class="arithmatex">\(e = -\dot\phi_k\)</span> and the previous error is <span class="arithmatex">\(e_\text{previous} = -\dot\phi_{k-1}\)</span>. The same formula then needs only these two speeds:</p>
-<div class="arithmatex">\[
-\begin{aligned}
-u_\text{raw} = {} &amp; K_P \cdot (-\dot\phi_k) \\
-                 &amp; + K_D \cdot (-\dot\phi_k - (-\dot\phi_{k-1})) \\
-             = {} &amp; K_D \cdot \dot\phi_{k-1} - (K_P + K_D) \cdot \dot\phi_k \\
-             = {} &amp; 0.5 \cdot \dot\phi_{k-1} - 1.1 \cdot \dot\phi_k
-\end{aligned}
-\]</div>
-<p>Each row of the table is a separate example:</p>
+<p>The motor command <span class="arithmatex">\(u\)</span> is −6. This is the raw output of −6.6 without its fraction, which the firmware drops. The sign of the command is the opposite of the rotation, so it asks the motor to work against the wheel's motion.</p>
+<p>The next control steps calculate the motor command in the same way, each with the wheel speed that is measured in that step. The target stays zero, so the sum <span class="arithmatex">\(\sum e\)</span> stays zero too. Two terms are left in the raw output:</p>
+<ul>
+<li><strong>P term, <span class="arithmatex">\(K_P \cdot e\)</span>:</strong> The error is still the wheel's speed with the opposite sign. This term therefore works against the rotation as long as the wheel turns, and it gets weaker as the wheel slows down.</li>
+<li><strong>D term, <span class="arithmatex">\(K_D \cdot (e - e_\text{previous})\)</span>:</strong> In step 1, the error jumped away from zero, and this term worked against the rotation too. While the wheel slows down afterwards, the error comes closer to zero again, and the term works against the P term. In the first step in which the wheel stands still, the P term is zero, but the D term still contains the last change of the speed.</li>
+</ul>
+<p>The table follows the same wheel from step 1 until it stands still, with one control step per row. The speeds are chosen for the example. The last two columns are the raw output <span class="arithmatex">\(u_\text{raw}\)</span> and the motor command <span class="arithmatex">\(u\)</span>. In step 2, the wheel has slowed down to 5 rad/s, so the error is −5 rad/s. It was −6 rad/s in step 1, so its change is −5 − (−6) =&nbsp;1 rad/s. The P term is 0.6 · (−5) =&nbsp;−3, the D term is 0.5 · 1 =&nbsp;0.5, and together they give the raw output −2.5. Without its fraction, the motor command is −2. The other rows are calculated in the same way:</p>
+<div class="readable-table">
 <table>
 <thead>
 <tr>
-<th style="text-align: right;">Speed in the step before <span class="arithmatex">\(\dot\phi_{k-1}\)</span> (rad/s)</th>
-<th style="text-align: right;">Speed in this step <span class="arithmatex">\(\dot\phi_k\)</span> (rad/s)</th>
-<th style="text-align: right;">Raw output <span class="arithmatex">\(u_\text{raw}\)</span></th>
-<th style="text-align: right;">Motor command <span class="arithmatex">\(u\)</span></th>
+<th style="text-align: right;">Step</th>
+<th style="text-align: right;">Wheel speed (rad/s)</th>
+<th style="text-align: right;">Error <span class="arithmatex">\(e\)</span> (rad/s)</th>
+<th style="text-align: right;">P term</th>
+<th style="text-align: right;">D term</th>
+<th style="text-align: right;"><span class="arithmatex">\(u_\text{raw}\)</span></th>
+<th style="text-align: right;"><span class="arithmatex">\(u\)</span></th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td style="text-align: right;">1</td>
 <td style="text-align: right;">6</td>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">−6</td>
 <td style="text-align: right;">−3.6</td>
 <td style="text-align: right;">−3</td>
+<td style="text-align: right;">−6.6</td>
+<td style="text-align: right;">−6</td>
 </tr>
 <tr>
-<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">−5</td>
+<td style="text-align: right;">−3</td>
+<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">−2.5</td>
+<td style="text-align: right;">−2</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
 <td style="text-align: right;">1</td>
-<td style="text-align: right;">1.9</td>
+<td style="text-align: right;">−1</td>
+<td style="text-align: right;">−0.6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">1.4</td>
 <td style="text-align: right;">1</td>
 </tr>
 <tr>
+<td style="text-align: right;">4</td>
 <td style="text-align: right;">0.5</td>
-<td style="text-align: right;">0.5</td>
+<td style="text-align: right;">−0.5</td>
 <td style="text-align: right;">−0.3</td>
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;">−0.05</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0.25</td>
+<td style="text-align: right;">0.25</td>
 <td style="text-align: right;">0</td>
 </tr>
 </tbody>
 </table>
-<p>In the second row, the wheel has lost most of its speed within one step. The D term then outweighs the P term, and the motor command points in the direction of the rotation for this step. In the last row, the raw output <span class="arithmatex">\(u_\text{raw}\)</span> lies between −1 and 1. Without its fraction, the motor command is zero, and a <a href="../../../theory/actuation/#the-zero-command">zero command</a> requests the release of the motor. The next control step calculates again, so it can drive the motor once more.</p>
-<p>These numbers are calculated from the gains and example speeds. <a href="#stopping-times-on-remo">Stopping times on Remo</a> has measured stops.</p>
+</div>
+<p>The motor commands in the last column show what the motor is asked to do during this stop:</p>
+<ul>
+<li><strong>Steps 1 and 2:</strong> The motor command is negative while the wheel turns forward. It asks the motor to work against the rotation.</li>
+<li><strong>Step 3:</strong> The wheel has lost most of its speed since step 2, so the error has changed a lot, from −5 to −1 rad/s. The D term outweighs the P term, and the motor command points in the direction of the rotation for this step. It is only 1 of at most 255.</li>
+<li><strong>Step 4:</strong> The wheel still turns slowly, but the raw output of −0.05 is zero without its fraction. A <a href="../../../theory/actuation/#the-zero-command">zero command</a> requests the release of the motor for this step. The next step calculates a new command, which can drive the motor again.</li>
+<li><strong>Step 5:</strong> The wheel stands still. The raw output of 0.25 comes only from the D term, and the motor command is zero again. In the steps after that, all values are zero as long as the wheel stands still.</li>
+</ul>
+<p>These numbers are calculated from the gains and the example speeds. <a href="#stopping-times-on-remo">Stopping times on Remo</a> has measured stops.</p>
 <p>Two other events clear the sum as well:</p>
 <ul>
 <li><strong>A command timeout:</strong> when the last valid wheel command is at least 1000 ms old, <a href="../low-level/#when-a-command-is-too-old"><code>eStop()</code></a> resets both PIDs. The reset clears the sum <span class="arithmatex">\(\sum e\)</span> and the previous error <span class="arithmatex">\(e_\text{previous}\)</span>. <code>eStop()</code> also requests the release of both motors, whatever their speeds are.</li>
