@@ -192,7 +192,7 @@ The sum of the errors $\sum e$ is the memory of the PID. A PID that adds every e
 
 To prevent both, [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/pid.cpp#L16-L54) stores the sum for the next step by three rules. The first one that applies is used:
 
-1. **The target $\dot{\phi}_\text{target}$ or the gain $K_I$ is exactly zero:** the stored sum becomes zero.
+1. **The target wheel speed $\dot{\phi}_\text{target}$ or the gain $K_I$ is exactly zero:** the stored sum becomes zero.
 2. **The raw output $u_\text{raw}$ is above 255 or below −255, and the new error $e$ pushes it further out:** the old sum stays stored.
 3. **In every other case:** the old sum plus the new error is stored.
 
@@ -200,7 +200,7 @@ To prevent both, [`PID::compute()`]({{ pid_src_url }}/diffbot_firmware/lib/pid/p
 
 ### A blocked wheel
 
-Imagine that a door threshold blocks one of Remo's wheels. The target $\dot{\phi}_\text{target}$ stays at 6 rad/s, but the measured speed $\dot{\phi}_\text{measured}$ is 0 rad/s, so the error $e$ is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output $u_\text{raw}$ are:
+Imagine that a door threshold blocks one of Remo's wheels. The target wheel speed $\dot{\phi}_\text{target}$ stays at 6 rad/s, but the measured speed $\dot{\phi}_\text{measured}$ is 0 rad/s, so the error $e$ is 6 rad/s in every control step. For this example, start with a stored sum of zero and a previous error of zero. With Remo's gains, the three terms of the raw output $u_\text{raw}$ are:
 
 - **P term:** $K_P \cdot e$ = 0.6 · 6 = 3.6 in every step.
 - **I term:** $K_I \cdot \sum e$ grows by $K_I \cdot e$ = 0.3 · 6 = 1.8 per step, until $u_\text{raw}$ crosses the limit.
@@ -254,9 +254,9 @@ In step 140, line 38 gives $K_I \cdot e$ = 0.3 · 6 = 1.8. `output` is above `ma
 
 ### A wheel that stops
 
-A normal stop begins with the first control step that has a target $\dot{\phi}_\text{target}$ of exactly zero, while the wheel usually still turns. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The raw output $u_\text{raw}$ then depends only on the error $e$ and its change. Because the target is zero, the error is the wheel's speed with the opposite sign.
+A normal stop begins with the first control step in which the target wheel speed $\dot{\phi}_\text{target}$ is exactly zero. This is the angular velocity that the wheel should reach, in rad/s. The wheel usually still turns at that moment. Rule 1 clears the sum $\sum e$ in this step, so that the old sum can't keep driving the motor. The raw output $u_\text{raw}$ then depends only on the error $e$ and its change. Because the target is zero, the error is the wheel's speed with the opposite sign.
 
-As an example, take a wheel that turns at its target of 6 rad/s in one control step and has the target zero in the next one, before its speed has changed. The error $e$ then jumps from 0 to −6 rad/s:
+As an example, take a wheel that turns at its target of 6 rad/s. In the next control step, which is step 1 of the stop, the target is zero and the measured speed is still 6 rad/s. The error $e$ then jumps from 0 to −6 rad/s:
 
 $$
 \begin{aligned}
@@ -269,28 +269,28 @@ $$
 
 The motor command $u$ is −6. Its sign is the opposite of the rotation, so the command asks the motor to work against the wheel's motion.
 
-The steps after that depend on how fast the wheel loses its speed. The sum $\sum e$ stays zero while the target is zero. The wheel's speed is $\dot\phi_k$ in this step and $\dot\phi_{k-1}$ in the step before. From the second step with a target of zero on, the error is $e = -\dot\phi_k$ and the previous error is $e_\text{previous} = -\dot\phi_{k-1}$. The same formula then needs only these two speeds:
+The next control steps calculate the motor command in the same way, each with the wheel speed that is measured in that step. The target stays zero, so the sum $\sum e$ stays zero too. Two terms are left in the raw output:
 
-$$
-\begin{aligned}
-u_\text{raw} = {} & K_P \cdot (-\dot\phi_k) \\
-                 & + K_D \cdot (-\dot\phi_k - (-\dot\phi_{k-1})) \\
-             = {} & K_D \cdot \dot\phi_{k-1} - (K_P + K_D) \cdot \dot\phi_k \\
-             = {} & 0.5 \cdot \dot\phi_{k-1} - 1.1 \cdot \dot\phi_k
-\end{aligned}
-$$
+- **P term, $K_P \cdot e$:** The error is still the wheel's speed with the opposite sign. This term therefore works against the rotation, and it gets smaller as the wheel slows down.
+- **D term, $K_D \cdot (e - e_\text{previous})$:** In step 1, the error jumped away from zero, and this term worked against the rotation too. While the wheel slows down afterwards, the error comes closer to zero again. The term then has the direction of the rotation and works against the P term.
 
-Each row of the table is a separate example:
+The table follows the same wheel from step 1 until it stands still, with one control step per row. The speeds are chosen for the example. In step 2, the wheel has slowed down to 5 rad/s, so the error is −5 rad/s. It was −6 rad/s in step 1, so its change is −5 − (−6) =&nbsp;1 rad/s. The P term is 0.6 · (−5) =&nbsp;−3, the D term is 0.5 · 1 =&nbsp;0.5, and together they give the raw output −2.5. Without its fraction, the motor command is −2. The other rows are calculated in the same way:
 
-| Speed in the step before $\dot\phi_{k-1}$ (rad/s) | Speed in this step $\dot\phi_k$ (rad/s) | Raw output $u_\text{raw}$ | Motor command $u$ |
-| --: | --: | --: | --: |
-| 6 | 6 | −3.6 | −3 |
-| 6 | 1 | 1.9 | 1 |
-| 0.5 | 0.5 | −0.3 | 0 |
+| Control step | Wheel speed (rad/s) | Error $e$ (rad/s) | Change of the error $e - e_\text{previous}$ (rad/s) | P term | D term | Raw output $u_\text{raw}$ | Motor command $u$ |
+| --: | --: | --: | --: | --: | --: | --: | --: |
+| 1 | 6 | −6 | −6 | −3.6 | −3 | −6.6 | −6 |
+| 2 | 5 | −5 | 1 | −3 | 0.5 | −2.5 | −2 |
+| 3 | 1 | −1 | 4 | −0.6 | 2 | 1.4 | 1 |
+| 4 | 0 | 0 | 1 | 0 | 0.5 | 0.5 | 0 |
+| 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
-In the second row, the wheel has lost most of its speed within one step. The D term then outweighs the P term, and the motor command points in the direction of the rotation for this step. In the last row, the raw output $u_\text{raw}$ lies between −1 and 1. Without its fraction, the motor command is zero, and a [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor. The next control step calculates again, so it can drive the motor once more.
+The last column shows what the motor is asked to do during this stop:
 
-These numbers are calculated from the gains and example speeds. [Stopping times on Remo](#stopping-times-on-remo) has measured stops.
+- **Steps 1 and 2:** The motor command is negative while the wheel turns forward. It asks the motor to work against the rotation.
+- **Step 3:** The wheel has lost most of its speed since step 2, so the change of the error is large. The D term outweighs the P term, and the motor command points in the direction of the rotation for this step. It is only 1 of at most 255.
+- **Steps 4 and 5:** The wheel stands still. The raw output of step 4 is 0.5, which is zero without its fraction, and in step 5 both terms are zero. A [zero command](../../theory/actuation.md#the-zero-command) requests the release of the motor.
+
+These numbers are calculated from the gains and the example speeds. [Stopping times on Remo](#stopping-times-on-remo) has measured stops.
 
 Two other events clear the sum as well:
 
